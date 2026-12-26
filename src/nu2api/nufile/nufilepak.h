@@ -1,0 +1,19 @@
+#pragma once
+
+#include "nu2api/nucore/common.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+    i32 NuFilePakGetLastError(void);
+    u32 NuFilePakGetSize(void *pak);
+    i32 NuFilePakGetItem(void *pak, char *name);
+    i32 NuFilePakGetItemInfo(void *pak, i32 index, void **data, i32 *size);
+    i32 NuFilePakSetItemRequired(void *pak, i32 index, i32 required);
+    void NuFilePakRelocate(void *pak, void *destination);
+    i32 NuFilePakCondense(void *pak);
+    void *NuFilePakLoad(char *, VARIPTR *, VARIPTR, i32);
+    void *NuFilePakLoadKey(char *, VARIPTR *, VARIPTR, i32, const u8 *, u32);
+#ifdef __cplusplus
+}
+#endif

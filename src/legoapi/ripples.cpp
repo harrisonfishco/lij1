@@ -1,0 +1,370 @@
+// legoapi/ripples.cpp: from saga-pc's file of that name (tools/mapping/port.py).
+#include <new>
+#include "legoapi/misc/gamemain.h"
+#include "legoapi/world/world_shared.h"
+#include "nu2api/nu3d/nurndr.h"
+#include "nu2api/nucore/nustring.h"
+#include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
+
+typedef struct ripple_node_s RIPPLE_NODE;
+
+struct ripple_set_s {       // size 0x14
+    u16 capacity;           // 0x00
+    u16 active_count;       // 0x02
+    RIPPLE_NODE *nodes;     // 0x04
+    RIPPLE_NODE *free_head; // 0x08
+    RIPPLE_NODE *newest;    // 0x0c
+    RIPPLE_NODE *oldest;    // 0x10
+};
+
+struct ripple_node_s { // size 0x80
+    NUMTX matrix;      // 0x00
+    NUVEC velocity;    // 0x40
+    NUMTL *material;   // 0x4c
+    f32 initial_size;  // 0x50
+    f32 size;          // 0x54
+    f32 growth;        // 0x58
+
+    union { // size 0x4
+        u32 start_color;
+        u8 start_rgba[4];
+    }; // 0x5c
+
+    union { // size 0x4
+        u32 color;
+        u8 rgba[4];
+    }; // 0x60
+
+    union { // size 0x4
+        u32 end_color;
+        u8 end_rgba[4];
+    }; // 0x64
+
+    f32 age;               // 0x68
+    f32 lifetime;          // 0x6c
+    f32 delay;             // 0x70
+    u16 flags;             // 0x74
+    u8 unknown_76[2];      // 0x76
+    RIPPLE_NODE *next;     // 0x78
+    RIPPLE_NODE *previous; // 0x7c
+};
+
+// FUNCTION: LEGOINDY 0x0062bdf0
+static RIPPLE_NODE *RippleAlloc(RIPPLE_SET *set) {
+    RIPPLE_NODE *next_free = set->free_head;
+    RIPPLE_NODE *newest = set->newest;
+    RIPPLE_NODE *node;
+    if (set->active_count < set->capacity) {
+        node = next_free;
+        if (next_free->next == next_free) {
+            next_free = NULL;
+        } else {
+            next_free->next->previous = next_free->previous;
+            next_free->previous->next = next_free->next;
+            next_free = next_free->next;
+        }
+        if (newest != NULL) {
+            node->next = newest->next;
+            node->next->previous = node;
+            node->previous = newest;
+            newest->next = node;
+        } else {
+            node->next = node;
+            node->previous = node;
+        }
+        ++set->active_count;
+        set->free_head = next_free;
+        set->newest = node;
+        if (set->active_count == set->capacity) {
+            set->free_head = NULL;
+        }
+        return node;
+    }
+    return NULL;
+}
+
+// FUNCTION: LEGOINDY 0x0062bee0
+void AddRipple(RIPPLE_SET *set, NUMTX *matrix, f32 size, f32 growth, f32 lifetime, f32 delay, RGBA start_color, RGBA end_color, i32 flags,
+               NUMTL *material, NUVEC *velocity) {
+    RIPPLE_NODE *node;
+    if (material == NULL || set == NULL) {
+        return;
+    }
+    node = RippleAlloc(set);
+    if (node == NULL) {
+        node = set->oldest;
+        set->newest = set->oldest;
+        set->oldest = set->oldest->next;
+    } else if (set->oldest == NULL) {
+        set->oldest = node;
+    }
+    if (node != NULL) {
+        node->matrix = *matrix;
+        node->size = size;
+        node->growth = growth;
+        node->initial_size = size;
+        node->age = 0;
+        node->lifetime = lifetime;
+        node->delay = delay;
+        node->flags = (u16)flags;
+        node->start_color = node->color = start_color.value;
+        node->material = material;
+        node->end_color = end_color.value;
+        if (velocity != NULL) {
+            node->velocity = *velocity;
+        } else {
+            node->velocity = v000;
+        }
+    }
+}
+
+// GLOBAL: LEGOINDY 0x00939444
+static const char *RippleEffectNames[2] = {"water", "forcefield"};
+
+// FUNCTION: LEGOINDY 0x0062bc00
+i32 LookupRippleEffectIndex(char *name) {
+    i32 i;
+    for (i = 0; i < 2; ++i) {
+        if (NuStrICmp(RippleEffectNames[i], name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* Original ripples.cpp private erase worklist. Native allocation derives its
+ * pointer-array working view from the serialized caller count, clamped to64. */
+// GLOBAL: LEGOINDY 0x00ad27c4
+static RIPPLE_NODE **eraselist = 0;
+// GLOBAL: LEGOINDY 0x00ad27c8
+static i32 RippleEraseCount = 0;
+
+// FUNCTION: LEGOINDY 0x0062bc40
+static void SetupMainPoolPtrs(RIPPLE_NODE *nodes, i32 count) {
+    i32 i;
+    if (nodes != NULL) {
+        for (i = 1; i < count - 1; ++i) {
+            nodes[i].next = &nodes[i + 1];
+            nodes[i].previous = &nodes[i - 1];
+        }
+        nodes[0].next = &nodes[1];
+        nodes[0].previous = &nodes[count - 1];
+        nodes[count - 1].next = &nodes[0];
+        nodes[count - 1].previous = &nodes[count - 2];
+    }
+}
+
+/* Carving the set, its node pool and the erase list out of the level buffer. */
+// FUNCTION: LEGOINDY 0x0062bd40
+static RIPPLE_SET *RippleAllocSet(VARIPTR *buffer) {
+    RIPPLE_SET *set = (RIPPLE_SET *)((buffer->addr + 3) & ~3u);
+    buffer->addr = (u32)(set + 1);
+    return set;
+}
+
+// FUNCTION: LEGOINDY 0x0062bcf0
+static RIPPLE_NODE *RippleAllocNodes(VARIPTR *buffer, i32 count) {
+    RIPPLE_NODE *nodes = (RIPPLE_NODE *)((buffer->addr + 127) & ~127u);
+    buffer->addr = (u32)nodes + count * sizeof(*nodes);
+    return nodes;
+}
+
+// FUNCTION: LEGOINDY 0x0062bd00
+static RIPPLE_NODE **RippleAllocEraseList(VARIPTR *buffer, i32 count) {
+    RIPPLE_NODE **erase_list = (RIPPLE_NODE **)((buffer->addr + 3) & ~3u);
+    buffer->addr = (u32)(erase_list + count);
+    return erase_list;
+}
+
+// FUNCTION: LEGOINDY 0x0062bd10
+static RIPPLE_NODE *RippleAllocPool(VARIPTR *buffer, i32 count) {
+    RIPPLE_NODE *nodes = RippleAllocNodes(buffer, count);
+    SetupMainPoolPtrs(nodes, count);
+    eraselist = RippleAllocEraseList(buffer, count);
+    return nodes;
+}
+
+// FUNCTION: LEGOINDY 0x0062bd50
+void InitRipples(RIPPLE_SET **result, VARIPTR *buffer, VARIPTR *unused_end, i32 count) {
+    RIPPLE_NODE *nodes;
+    i32 node_count;
+    *result = RippleAllocSet(buffer);
+    node_count = count <= 0 ? 0 : count;
+    if (node_count >= 64) {
+        node_count = 64;
+    }
+    (*result)->capacity = (u16)node_count;
+    (*result)->active_count = 0;
+    nodes = RippleAllocPool(buffer, (*result)->capacity);
+    (*result)->nodes = nodes;
+    (*result)->free_head = (*result)->nodes;
+    (*result)->newest = NULL;
+    (*result)->oldest = NULL;
+}
+
+// FUNCTION: LEGOINDY 0x0062bca0
+void ResetRippleSet(RIPPLE_SET *set) {
+    u16 count = set->capacity;
+    RIPPLE_NODE *nodes = set->nodes;
+    memset(set->nodes, 0, set->capacity * sizeof(*set->nodes));
+    memset(set, 0, sizeof(*set));
+    set->nodes = nodes;
+    set->capacity = count;
+    SetupMainPoolPtrs(set->nodes, set->capacity);
+    set->free_head = set->nodes;
+}
+
+// FUNCTION: LEGOINDY 0x0062be60
+static void RippleFreeNode(RIPPLE_SET *set, RIPPLE_NODE *node) {
+    RIPPLE_NODE *free_head = set->free_head;
+    RIPPLE_NODE *newest = set->newest;
+    if (set->active_count > 0) {
+        if (node->previous != NULL) {
+            node->previous->next = node->next;
+        } else {
+            newest = node->next;
+        }
+        if (node->next != NULL) {
+            node->next->previous = node->previous;
+        }
+        if (free_head == NULL) {
+            node->previous = node;
+            node->next = node;
+        } else {
+            node->next = free_head->next;
+            free_head->next = node;
+            node->previous = free_head;
+            node->next->previous = node;
+        }
+        --set->active_count;
+        set->free_head = node;
+        set->newest = newest;
+        if (set->active_count == 0) {
+            set->newest = NULL;
+            set->oldest = NULL;
+        }
+    }
+}
+
+/* Frees an expired node, moving the oldest mark past it first. */
+// FUNCTION: LEGOINDY 0x0062bfb0
+static void RippleErase(RIPPLE_SET *set, RIPPLE_NODE *node) {
+    if (set != NULL && node != NULL) {
+        if (node == set->oldest) {
+            set->oldest = set->oldest->next;
+        }
+        RippleFreeNode(set, node);
+    }
+}
+
+// FUNCTION: LEGOINDY 0x0062bfd0
+void UpdateRippleSet(RIPPLE_SET *set) {
+    RIPPLE_NODE *node;
+    RIPPLE_NODE *next;
+    i32 i;
+    if (set == NULL) {
+        return;
+    }
+    node = set->newest;
+    for (i = 0; i < set->active_count; ++i) {
+        if (node == NULL) {
+            continue;
+        }
+        next = node->next;
+        if (node->age <= node->lifetime) {
+            if (node->delay > 0.0f) {
+                node->delay -= FRAMETIME;
+            } else {
+                f32 ratio = node->age / node->lifetime;
+                u16 flags = node->flags;
+                /* Existing original reader labels: +50 is animated size,
+                 * +54 base size, +5c current colour, +60 initial colour. */
+                if ((flags & 1) != 0) {
+                    node->initial_size = node->size + (node->growth - node->size) * ratio;
+                }
+                if ((flags & 2) != 0) {
+                    node->start_rgba[3] = (u8)(i32)(node->rgba[3] + (node->end_rgba[3] - node->rgba[3]) * ratio);
+                }
+                if ((flags & 4) != 0) {
+                    node->start_rgba[0] = (u8)(i32)(node->rgba[0] + (node->end_rgba[0] - node->rgba[0]) * ratio);
+                    node->start_rgba[1] = (u8)(i32)(node->rgba[1] + (node->end_rgba[1] - node->rgba[1]) * ratio);
+                    node->start_rgba[2] = (u8)(i32)(node->rgba[2] + (node->end_rgba[2] - node->rgba[2]) * ratio);
+                }
+                if ((flags & 8) != 0) {
+                    node->matrix.m30 += node->velocity.x;
+                    node->matrix.m31 += node->velocity.y;
+                    node->matrix.m32 += node->velocity.z;
+                }
+            }
+            node->age += FRAMETIME;
+        } else {
+            eraselist[RippleEraseCount++] = node;
+        }
+        node = next;
+    }
+    for (i = 0; i < RippleEraseCount; ++i) {
+        node = eraselist[i];
+        RippleErase(set, node);
+        eraselist[i] = NULL;
+    }
+    RippleEraseCount = 0;
+}
+
+// FUNCTION: LEGOINDY 0x0062c220
+extern "C" void DrawRipple(RIPPLE_NODE *node) {
+    NURND_VERTEX3D vertices[4];
+    NUMTX matrix;
+    NUVEC extent;
+    NUVEC corners[4];
+    extent.y = node->initial_size;
+    corners[0].x = 0;
+    corners[0].y = extent.y;
+    corners[0].z = 0;
+    extent.x = -extent.y;
+    corners[1].x = extent.x;
+    corners[1].y = 0;
+    corners[1].z = 0;
+    corners[2].x = -corners[0].x;
+    corners[2].y = extent.x;
+    corners[2].z = 0;
+    corners[3].x = -extent.x;
+    corners[3].y = -corners[1].y;
+    corners[3].z = 0;
+    vertices[0].position = corners[0];
+    vertices[1].position = corners[1];
+    vertices[2].position = corners[3];
+    vertices[3].position = corners[2];
+    vertices[0].u = 1;
+    vertices[0].v = 0;
+    vertices[1].u = 0;
+    vertices[1].v = 0;
+    vertices[2].u = 1;
+    vertices[2].v = 1;
+    vertices[3].u = 1;
+    vertices[3].v = 0;
+    vertices[0].colour = node->start_color;
+    vertices[1].colour = node->start_color;
+    vertices[2].colour = node->start_color;
+    vertices[3].colour = node->start_color;
+    matrix = node->matrix;
+    NuRndrTriStrip3dClip(vertices, 4, &matrix, node->material);
+}
+
+// FUNCTION: LEGOINDY 0x0062c380
+void DrawRippleSet(RIPPLE_SET *set) {
+    RIPPLE_NODE *node;
+    i32 i;
+    if (set == NULL) {
+        return;
+    }
+    node = set->newest;
+    for (i = 0; i < set->active_count; ++i) {
+        if (node != NULL) {
+            DrawRipple(node);
+            node = node->next;
+        }
+    }
+}

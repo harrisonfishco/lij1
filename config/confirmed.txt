@@ -1,0 +1,2 @@
+# Names checked by hand: `ADDR NAME`, one per line. They win over saga-pc's
+# (sagapc-names.csv); make refresh and make new read them.

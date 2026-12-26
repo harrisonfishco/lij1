@@ -1,0 +1,1309 @@
+// legoapi/utilities.cpp: from saga-pc's file of that name (tools/mapping/port.py).
+#include "legoapi/core/config/cheat.h"
+#include "legoapi/gizmos/transport/grapples.h"
+#include "legoapi/misc/gamemain.h"
+#include "legoapi/misc/utilities.h"
+#include "legoapi/world/levels.h"
+#include "legoapi/world/levels/levels.h"
+#include "nu2api/nuanimation_gen.h"
+#include "nu2api/nucore/NuMotionAccumFilter.h"
+#include "nu2api/nucore/nuanim3.h"
+#include "nu2api/nucore/nustring.h"
+#include "nu2api/numath/nufloat.h"
+#include "nu2api/numath/nutrig.h"
+
+#include <stdlib.h>
+#include "legoapi/menus/core/text.h"
+#include "legoapi/menus/screens/gamestatus_lsw.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
+
+static f32 UtilitiesFabs(f32 value);
+
+/* The SDK's inline NuFdiv: a quotient that is 0 when either operand is 0. */
+// Not paired with a LIJ1 address: the functions here need it.
+static f32 UtilitiesFdiv(f32 a, f32 b) {
+    if (a == 0.0f || b == 0.0f) {
+        return 0.0f;
+    }
+    return a / b;
+}
+
+// Not paired with a LIJ1 address: the functions here need it.
+static void ReflectionCopyMatrix(NUMTX *result, NUMTX *source) {
+    result->m00 = source->m00;
+    result->m01 = source->m01;
+    result->m02 = source->m02;
+    result->m03 = source->m03;
+    result->m10 = source->m10;
+    result->m11 = source->m11;
+    result->m12 = source->m12;
+    result->m13 = source->m13;
+    result->m20 = source->m20;
+    result->m21 = source->m21;
+    result->m22 = source->m22;
+    result->m23 = source->m23;
+    result->m30 = source->m30;
+    result->m31 = source->m31;
+    result->m32 = source->m32;
+    result->m33 = source->m33;
+}
+
+// GLOBAL: LEGOINDY 0x009334bc
+NUVEC v001 = {0.0f, 0.0f, 1.0f};
+// GLOBAL: LEGOINDY 0x009334e8
+NURAND GAMERAND = {0x1f3ad27f};
+// GLOBAL: LEGOINDY 0x009334ec
+i32 qseed = 0x3039;
+
+// FUNCTION: LEGOINDY 0x005a0080
+void ResetSeeds(void) {
+    // The PC runtime uses srand.
+    srand(0);
+    qseed = 0x3039;
+    GAMERAND.value = 0x1f3ad27f;
+    NuRandSeed(0);
+    DebrisSetSeed(0);
+    NuRandSetSeed(NULL, 0);
+    NuPartSetSeed(0);
+}
+
+// FUNCTION: LEGOINDY 0x005a00c0
+f32 SeekLinearF(f32 current, f32 target, f32 step) {
+    if (current > target) {
+        current -= step;
+        if (current < target) {
+            current = target;
+        }
+    } else if (current < target) {
+        current += step;
+        if (current > target) {
+            current = target;
+        }
+    }
+    return current;
+}
+
+// FUNCTION: LEGOINDY 0x005a0130
+f32 SeekValF(f32 current, f32 target, f32 rate) {
+    f32 blend;
+
+    blend = rate * FRAMETIME;
+    if (blend > 1.0f) {
+        blend = 1.0f;
+    }
+    return current + (target - current) * blend;
+}
+
+// FUNCTION: LEGOINDY 0x005a0170
+void SeekVec(NUVEC *result, NUVEC *current, NUVEC *target, f32 rate) {
+    f32 blend;
+
+    blend = rate * FRAMETIME;
+    if (blend > 1.0f) {
+        blend = 1.0f;
+    }
+    result->x = current->x + (target->x - current->x) * blend;
+    result->y = current->y + (target->y - current->y) * blend;
+    result->z = current->z + (target->z - current->z) * blend;
+}
+
+// FUNCTION: LEGOINDY 0x005a01d0
+extern "C" void CapVec(NUVEC *input, f32 maximum, NUVEC *output) {
+    f32 length_squared = input->x * input->x + input->y * input->y + input->z * input->z;
+    if (length_squared > maximum * maximum) {
+        f32 factor = maximum / NuFsqrt(length_squared);
+        output->x *= factor;
+        output->y *= factor;
+        output->z *= factor;
+    }
+}
+
+// FUNCTION: LEGOINDY 0x005a0260
+i32 SphereSphereOverlap(NUVEC *a, f32 radius_a, NUVEC *b, f32 radius_b) {
+    f32 x = b->x - a->x;
+    f32 y = b->y - a->y;
+    f32 z = b->z - a->z;
+    f32 radius = radius_a + radius_b;
+    return x * x + y * y + z * z <= radius * radius;
+}
+
+// FUNCTION: LEGOINDY 0x005a02d0
+i32 SphereSphereOverlapScaleY(NUVEC *position_a, f32 radius_a, f32 y_radius_a, NUVEC *position_b, f32 radius_b, f32 y_radius_b) {
+    f32 dx = position_b->x - position_a->x;
+    f32 dz = position_b->z - position_a->z;
+    f32 dy = position_b->y - position_a->y;
+    f32 radius;
+    if (radius_a != y_radius_a || radius_b != y_radius_b) {
+        dy *= (radius_a + radius_b) / (y_radius_a + y_radius_b);
+    }
+    radius = radius_a + radius_b;
+    return dx * dx + dy * dy + dz * dz <= radius * radius;
+}
+
+// FUNCTION: LEGOINDY 0x005a0380
+i32 OnOrInsidePlane(NUVEC *point, NUVEC *plane_point, NUVEC *plane_normal, NUVEC *corrected_point, f32 normal_offset, f32 *distance_out) {
+    NUVEC test_point;
+    f32 distance;
+    f32 correction;
+    if (normal_offset == 0.0f) {
+        test_point = *point;
+    } else {
+        NuVecScale(&test_point, plane_normal, normal_offset);
+        NuVecAdd(&test_point, &test_point, point);
+    }
+    distance = (f32)(((f64)test_point.x - (f64)plane_point->x) * (f64)plane_normal->x +
+                     ((f64)test_point.y - (f64)plane_point->y) * (f64)plane_normal->y +
+                     ((f64)test_point.z - (f64)plane_point->z) * (f64)plane_normal->z);
+    if (distance_out != NULL) {
+        *distance_out = distance;
+    }
+    if (distance <= 0.0f) {
+        if (corrected_point != NULL) {
+            correction = (f32)(-((f64)distance - 0.5));
+            NuVecScale(corrected_point, plane_normal, correction);
+            NuVecAdd(corrected_point, corrected_point, point);
+        }
+        return 1;
+    }
+    return 0;
+}
+
+// FUNCTION: LEGOINDY 0x005a0470
+extern "C" i32 OnOrOutsidePlane(NUVEC *point, NUVEC *plane_point, NUVEC *normal) {
+    return (point->y - plane_point->y) * normal->y + (point->x - plane_point->x) * normal->x + (point->z - plane_point->z) * normal->z >=
+           0.0;
+}
+
+// GLOBAL: LEGOINDY 0x00a9af90
+u16 temp_xrot = 0;
+// GLOBAL: LEGOINDY 0x00a9af94
+u16 temp_zrot = 0;
+
+// FUNCTION: LEGOINDY 0x005a04b0
+void FindAnglesZX(NUVEC *normal, u16 *x_rotation, u16 *z_rotation) {
+    u16 x_angle = (u16)NuAtan2D(normal->z, normal->y);
+    NUVEC rotated;
+    u16 z_angle;
+
+    if (x_rotation != NULL) {
+        *x_rotation = x_angle;
+    }
+    temp_zrot = x_angle;
+    NuVecRotateX(&rotated, normal, 0 - x_angle);
+    z_angle = (u16)NuAtan2D(rotated.x, rotated.y);
+    if (z_rotation != NULL) {
+        *z_rotation = (u16)-z_angle;
+    }
+    temp_xrot = (u16)-z_angle;
+}
+
+// GLOBAL: LEGOINDY 0x00a9af8c
+i32 i_temp_xrot = 0;
+// GLOBAL: LEGOINDY 0x00aaaf98
+u16 temp_yrot = 0;
+
+// FUNCTION: LEGOINDY 0x005a0530
+void FindAnglesXY(NUVEC *direction, u16 *x_rotation, u16 *y_rotation) {
+    f32 horizontal_squared;
+    temp_yrot = (u16)NuAtan2D(direction->x, direction->z);
+    if (y_rotation) {
+        *y_rotation = temp_yrot;
+    }
+    horizontal_squared = direction->x * direction->x + direction->z * direction->z;
+    i_temp_xrot = -NuAtan2D(direction->y, NuFsqrt(horizontal_squared));
+    temp_zrot = (u16)i_temp_xrot;
+    if (x_rotation) {
+        *x_rotation = temp_zrot;
+    }
+}
+
+// FUNCTION: LEGOINDY 0x005a05b0
+void GetRotationAngles(NUVEC *direction, u16 *x_rotation, u16 *y_rotation) {
+    NUVEC rotated;
+    NUVEC copy = *direction;
+    u16 y_angle = (u16)-NuAtan2D(copy.z, copy.x);
+    NuVecRotateY(&rotated, &copy, -y_angle);
+    *x_rotation = (u16)-NuAtan2D(rotated.x, rotated.y);
+    *y_rotation = y_angle;
+}
+
+// FUNCTION: LEGOINDY 0x005a0630
+i32 RotDiff(u16 current, u16 target) {
+    i32 difference = target - current;
+
+    if (difference > 0x8000) {
+        difference -= 0x10000;
+    } else if (difference < -0x8000) {
+        difference += 0x10000;
+    }
+    return difference;
+}
+
+// FUNCTION: LEGOINDY 0x005a0660
+u16 SeekRot(u16 current, u16 target, f32 rate) {
+    f32 blend;
+    i32 difference;
+    i32 angle;
+
+    blend = rate * FRAMETIME;
+    if (blend > 1.0f) {
+        blend = 1.0f;
+    }
+    difference = target - current;
+    if (difference > 0x8000) {
+        difference -= 0x10000;
+    } else if (difference < -0x8000) {
+        difference += 0x10000;
+    }
+    angle = (i32)((f32)current + (f32)difference * blend);
+    return (u16)angle;
+}
+
+// FUNCTION: LEGOINDY 0x005a0840
+f32 PushingTowardsAngle(u16 input_angle, u16 direction) {
+    NUVEC input;
+    NUVEC target;
+    NuVecRotateY(&input, &v001, input_angle);
+    NuVecRotateY(&target, &v001, direction);
+    return input.x * target.x + input.z * target.z;
+}
+
+// FUNCTION: LEGOINDY 0x005a0890
+extern "C" void AnglesBetweenPoints(NUVEC *from, NUVEC *to, u16 *vertical, u16 *horizontal) {
+    f32 x = to->x - from->x;
+    f32 y = to->y - from->y;
+    f32 z = to->z - from->z;
+    *vertical = NuAtan2D(y, NuFsqrt(x * x + z * z));
+    *horizontal = NuAtan2D(x, z);
+}
+
+// FUNCTION: LEGOINDY 0x005a0910
+void CalculateInterceptVector(NUVEC *origin, NUVEC *target, NUVEC *velocity, f32 speed, NUVEC *direction, NUVEC *intercept) {
+    NUVEC prediction = *target;
+    i32 i;
+    for (i = 0; i < 3; ++i) {
+        f32 distance;
+        f32 time;
+        NuVecSub(direction, &prediction, origin);
+        distance = NuVecMag(direction);
+        time = UtilitiesFdiv(distance, speed);
+        NuVecAddScale(&prediction, target, velocity, time);
+    }
+    NuVecSub(direction, &prediction, origin);
+    if (intercept != NULL) {
+        *intercept = prediction;
+    }
+}
+
+// FUNCTION: LEGOINDY 0x005a09f0
+void RotateGameMatrix(NUMTX *matrix, i32 order, u16 x, u16 y, u16 z) {
+    switch (order) {
+        case 0:
+            if (x != 0) {
+                NuMtxRotateX(matrix, x);
+            }
+            if (y != 0) {
+                NuMtxRotateY(matrix, y);
+            }
+            if (z != 0) {
+                NuMtxRotateZ(matrix, z);
+            }
+            break;
+        case 1:
+            if (y != 0) {
+                NuMtxRotateY(matrix, y);
+            }
+            if (x != 0) {
+                NuMtxRotateX(matrix, x);
+            }
+            if (z != 0) {
+                NuMtxRotateZ(matrix, z);
+            }
+            break;
+        case 2:
+            if (y != 0) {
+                NuMtxRotateY(matrix, y);
+            }
+            if (z != 0) {
+                NuMtxRotateZ(matrix, z);
+            }
+            if (x != 0) {
+                NuMtxRotateX(matrix, x);
+            }
+            break;
+        case 3:
+            if (z != 0) {
+                NuMtxRotateZ(matrix, z);
+            }
+            if (x != 0) {
+                NuMtxRotateX(matrix, x);
+            }
+            if (y != 0) {
+                NuMtxRotateY(matrix, y);
+            }
+            break;
+    }
+}
+
+// FUNCTION: LEGOINDY 0x005a0b50
+i32 MatrixReflection(NUMTX *matrix, i32 axis, f32 plane, f32 override_plane, NUMTX *result) {
+    switch (axis) {
+        case 1:
+            *result = *matrix;
+            result->m00 = -result->m00;
+            result->m10 = -result->m10;
+            result->m20 = -result->m20;
+            result->m30 = plane - (result->m30 - plane);
+            return 1;
+        case 2:
+            if ((f64)override_plane != 2000000.0 && (MatrixReflection_CanOverrideFn == NULL || MatrixReflection_CanOverrideFn() != 0)) {
+                plane = override_plane;
+            }
+            *result = *matrix;
+            result->m01 = -result->m01;
+            result->m11 = -result->m11;
+            result->m21 = -result->m21;
+            result->m31 = plane - (result->m31 - plane);
+            return 1;
+        case 3:
+            *result = *matrix;
+            result->m02 = -result->m02;
+            result->m12 = -result->m12;
+            result->m22 = -result->m22;
+            result->m32 = plane - (result->m32 - plane);
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+// FUNCTION: LEGOINDY 0x005a0c60
+i32 MatrixReflectionVU0_AXISY(NUMTX *matrix, f32 plane, f32 override_plane, NUMTX *result) {
+    if ((f64)override_plane != 2000000.0 && (MatrixReflection_CanOverrideFn == NULL || MatrixReflection_CanOverrideFn() != 0)) {
+        plane = override_plane;
+    }
+    ReflectionCopyMatrix(result, matrix);
+    result->m01 = -result->m01;
+    result->m11 = -result->m11;
+    result->m21 = -result->m21;
+    result->m31 = plane - (result->m31 - plane);
+    return 1;
+}
+
+// FUNCTION: LEGOINDY 0x005a0cd0
+extern "C" void InterpolateRotationMatrix(NUMTX *result, NUMTX *first, NUMTX *second, float fraction) {
+    SeekVec(NUMTX_GET_ROW_VEC(result, 0), NUMTX_GET_ROW_VEC(first, 0), NUMTX_GET_ROW_VEC(second, 0), fraction);
+    SeekVec(NUMTX_GET_ROW_VEC(result, 1), NUMTX_GET_ROW_VEC(first, 1), NUMTX_GET_ROW_VEC(second, 1), fraction);
+    SeekVec(NUMTX_GET_ROW_VEC(result, 2), NUMTX_GET_ROW_VEC(first, 2), NUMTX_GET_ROW_VEC(second, 2), fraction);
+    NuVecNorm(NUMTX_GET_ROW_VEC(result, 0), NUMTX_GET_ROW_VEC(result, 0));
+    NuVecNorm(NUMTX_GET_ROW_VEC(result, 1), NUMTX_GET_ROW_VEC(result, 1));
+    NuVecNorm(NUMTX_GET_ROW_VEC(result, 2), NUMTX_GET_ROW_VEC(result, 2));
+}
+
+// FUNCTION: LEGOINDY 0x005a0d50
+void QuatInterpolateRotationMatrix(NUMTX *out, NUMTX *left, NUMTX *right, f32 fraction) {
+    NUQUAT a;
+    NUQUAT b;
+    NUQUAT value;
+    NuMtxToQuat(right, &b);
+    NuMtxToQuat(left, &a);
+    NuQuatSlerp(&value, &a, &b, fraction);
+    NuQuatToMtx(&value, out);
+}
+
+// FUNCTION: LEGOINDY 0x005a0ef0
+f32 BlobShadowFade(NUVEC *position, f32 fade_start, f32 fade_end, f32 alpha) {
+    NUVEC delta;
+    f32 distance_squared;
+    if (alpha <= 0.0f) {
+        return 0.0f;
+    }
+    NuVecSub(&delta, position, &pNuCam->mtx.translation);
+    distance_squared = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    if (distance_squared < fade_end * fade_end) {
+        if (distance_squared > fade_start * fade_start) {
+            return (1.0f - (NuFsqrt(distance_squared) - fade_start) / (fade_end - fade_start)) * alpha;
+        }
+        return alpha;
+    }
+    return 0.0f;
+}
+
+// FUNCTION: LEGOINDY 0x005a0fb0
+static void SplinePointAngles(NUGSPLINE *spline, i32 index, i32 looping, u16 *pitch, u16 *angle) {
+    NUVEC *current;
+    NUVEC *previous;
+    NUVEC *next;
+    i32 previous_index;
+    i32 next_index;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+
+    if (pitch == NULL && angle == NULL) {
+        return;
+    }
+    dx = dy = dz = 0.0f;
+    current = &spline->pts[index];
+    previous = NULL;
+    previous_index = index - 1;
+    if (previous_index < 0 && looping) {
+        previous = &spline->pts[spline->length - 1];
+    } else if (previous_index >= 0) {
+        previous = &spline->pts[previous_index];
+    }
+    if (previous != NULL) {
+        dx += current->x - previous->x;
+        dy += current->y - previous->y;
+        dz += current->z - previous->z;
+    }
+    next = NULL;
+    next_index = index + 1;
+    if (next_index >= spline->length && looping) {
+        next = spline->pts;
+    } else if (next_index < spline->length) {
+        next = &spline->pts[next_index];
+    }
+    if (next != NULL) {
+        dx += next->x - current->x;
+        dy += next->y - current->y;
+        dz += next->z - current->z;
+    }
+    if (pitch != NULL) {
+        *pitch = NuAtan2D(dy, NuFsqrt(dx * dx + dz * dz));
+    }
+    if (angle != NULL) {
+        *angle = NuAtan2D(dx, dz);
+    }
+}
+
+// FUNCTION: LEGOINDY 0x005a10e0
+void PointAlongSpline(NUGSPLINE *spline, f32 along, NUVEC *position, u16 *angle, u16 *pitch, i32 looping) {
+    u32 extent;
+    u32 fixed;
+    i32 index;
+    i32 next_index;
+    NUVEC *current;
+    NUVEC *next;
+    f32 fraction;
+    u16 next_angle;
+    u16 next_pitch;
+
+    if (angle != NULL) {
+        *angle = 0;
+    }
+    if (pitch != NULL) {
+        *pitch = 0;
+    }
+    if (spline == NULL) {
+        return;
+    }
+    if (along > 1.0f) {
+        along = 1.0f;
+    } else if (along < 0.0f) {
+        along = 0.0f;
+    }
+
+    if (looping) {
+        extent = (u32)spline->length << 16;
+    } else {
+        extent = (u32)(spline->length - 1) << 16;
+    }
+    fixed = (u32)(i32)((f32)extent * along);
+    index = (i32)(fixed >> 16);
+    current = &spline->pts[index];
+    *position = *current;
+    SplinePointAngles(spline, index, looping, pitch, angle);
+    next_index = index + 1;
+    if (next_index >= spline->length) {
+        if (!looping) {
+            return;
+        }
+        next_index = 0;
+    } else if (next_index < 0) {
+        return;
+    }
+    fixed &= 0xffff;
+    if (fixed == 0) {
+        return;
+    }
+
+    next = &spline->pts[next_index];
+    fraction = fixed * (1.0f / 65536.0f);
+    position->x += (next->x - current->x) * fraction;
+    position->y += (next->y - current->y) * fraction;
+    position->z += (next->z - current->z) * fraction;
+    SplinePointAngles(spline, next_index, looping, pitch != NULL ? &next_pitch : NULL, angle != NULL ? &next_angle : NULL);
+    if (angle != NULL) {
+        *angle += (i32)(RotDiff(*angle, next_angle) * fraction);
+    }
+    if (pitch != NULL) {
+        *pitch += (i32)(RotDiff(*pitch, next_pitch) * fraction);
+    }
+}
+
+// FUNCTION: LEGOINDY 0x005a1310
+extern "C" f32 SplineLength(NUGSPLINE *spline, i32 closed) {
+    i32 segment_count;
+    i32 segment;
+    f32 length;
+    NUVEC *previous;
+    if (spline == NULL) {
+        return 0.0f;
+    }
+    if (spline->length < 2) {
+        return 0.0f;
+    }
+    segment_count = closed ? spline->length : spline->length - 1;
+    length = 0.0f;
+    previous = spline->pts;
+    for (segment = 0; segment < segment_count; ++segment) {
+        NUVEC *next = &spline->pts[segment == spline->length - 1 ? 0 : segment + 1];
+        NUVEC difference;
+        NuVecSub(&difference, next, previous);
+        length += NuVecMag(&difference);
+        previous = next;
+    }
+    return length;
+}
+
+// FUNCTION: LEGOINDY 0x005a13b0
+i32 StreamingInsideLineXZ(f32 x, f32 z, f32 x0, f32 z0, f32 x1, f32 z1) {
+    return (x - x0) * (z1 - z0) + (z - z0) * (x0 - x1) >= 0.0f;
+}
+
+// FUNCTION: LEGOINDY 0x005a1400
+extern "C" i32 LineCrossedXZ(f32 ax, f32 az, f32 bx, f32 bz, f32 cx, f32 cz, f32 dx, f32 dz) {
+    i32 result;
+    if (!((bx - cx) * (dz - cz) + (bz - cz) * (cx - dx) >= 0.0f) && (ax - cx) * (dz - cz) + (az - cz) * (cx - dx) >= 0.0f) {
+        result = 1;
+        if ((bx - ax) * (cz - az) + (bz - az) * (ax - cx) >= 0.0f && (bx - dx) * (az - dz) + (bz - dz) * (dx - ax) >= 0.0f) {
+            result = 2;
+        }
+    } else {
+        result = 0;
+    }
+    return result;
+}
+
+// Not paired with a LIJ1 address: the functions here need it.
+extern "C" f32 DistanceToLineXZ(NUVEC *position, NUVEC *first, NUVEC *second) {
+    u16 angle;
+
+    union {
+        f32 value;
+        u32 bits;
+    } result, absolute;
+
+    angle = (u16)-NuAtan2D(second->x - first->x, second->z - first->z);
+    result.value =
+        NuTrigTable[((angle + 0x4000) >> 1) & 0x7fff] * (position->x - first->x) + NuTrigTable[angle >> 1] * (position->z - first->z);
+    absolute.bits = result.bits & 0x7fffffffu;
+    return absolute.value;
+}
+
+// FUNCTION: LEGOINDY 0x005a1650
+extern "C" f32 RatioBetweenEdgesXZ(NUVEC *point, NUVEC *edge_a0, NUVEC *edge_a1, NUVEC *edge_b0, NUVEC *edge_b1) {
+    f32 distance_a = DistanceToLineXZ(point, edge_a0, edge_a1);
+    f32 distance_b = DistanceToLineXZ(point, edge_b0, edge_b1);
+    return distance_a / (distance_a + distance_b);
+}
+
+// FUNCTION: LEGOINDY 0x005a16a0
+i32 LineIntersectXY(NUVEC *a, NUVEC *b, NUVEC *c, NUVEC *d, NUVEC *first, NUVEC *second) {
+    f32 t_numerator = (d->x - c->x) * (a->y - c->y) - (d->y - c->y) * (a->x - c->x);
+    f32 t_denominator = (d->y - c->y) * (b->x - a->x) - (d->x - c->x) * (b->y - a->y);
+    f32 u_numerator = (b->x - a->x) * (a->y - c->y) - (b->y - a->y) * (a->x - c->x);
+    f32 u_denominator = (d->y - c->y) * (b->x - a->x) - (d->x - c->x) * (b->y - a->y);
+    f32 t;
+    f32 u;
+
+    if (t_numerator == 0.0f && t_denominator == 0.0f && u_numerator == 0.0f && u_denominator == 0.0f) {
+        return 0;
+    }
+    if (t_denominator == 0.0f || u_denominator == 0.0f) {
+        return 0;
+    }
+    t = t_numerator / t_denominator;
+    u = u_numerator / u_denominator;
+    if (first != NULL) {
+        first->x = (b->x - a->x) * t + a->x;
+        first->y = (b->y - a->y) * t + a->y;
+    }
+    if (second != NULL) {
+        second->x = (d->x - c->x) * u + c->x;
+        second->y = (d->y - c->y) * u + c->y;
+    }
+    return t >= 0.0f && t <= 1.0f && u >= 0.0f && u <= 1.0f;
+}
+
+// FUNCTION: LEGOINDY 0x005a1820
+i32 XZLinesIntersect(NUVEC *a, NUVEC *b, NUVEC *c, NUVEC *d, float *first, float *second) {
+    i32 angle;
+    NUVEC ac;
+    NUVEC bc;
+    NUVEC ca;
+    NUVEC da;
+    NUVEC direction;
+    NuVecSub(&direction, b, a);
+    angle = NuAtan2D(direction.x, direction.z);
+    NuVecSub(&ca, c, a);
+    NuVecRotateY(&ca, &ca, -angle);
+    NuVecSub(&da, d, a);
+    NuVecRotateY(&da, &da, -angle);
+    if (NuFsign(ca.x) != NuFsign(da.x)) {
+        NuVecSub(&direction, d, c);
+        angle = NuAtan2D(direction.x, direction.z);
+        NuVecSub(&ac, a, c);
+        NuVecRotateY(&ac, &ac, -angle);
+        NuVecSub(&bc, b, c);
+        NuVecRotateY(&bc, &bc, -angle);
+        if (NuFsign(ac.x) != NuFsign(bc.x)) {
+            if (first != NULL) {
+                *first = UtilitiesFabs(ac.x) / (UtilitiesFabs(ac.x) + UtilitiesFabs(bc.x));
+            }
+            if (second != NULL) {
+                *second = UtilitiesFabs(ca.x) / (UtilitiesFabs(ca.x) + UtilitiesFabs(da.x));
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Original source name unknown. XZ distance from a point, given in the segment's
+   rotated frame, to the segment from start to end; also returns the fraction
+   along the segment. */
+// FUNCTION: LEGOINDY 0x005a1a20
+static f32 XZPointToSegment(NUVEC *point, f32 *fraction, NUVEC *start, NUVEC *end, f32 length) {
+    if (point->z < 0.0f) {
+        *fraction = 0.0f;
+        return NuVecXZDist(start, point, NULL);
+    }
+    if (point->z > length) {
+        *fraction = 1.0f;
+        return NuVecXZDist(end, point, NULL);
+    }
+    *fraction = point->z / length;
+    return UtilitiesFabs(point->x);
+}
+
+// FUNCTION: LEGOINDY 0x005a1a90
+f32 XZLinesClosest(NUVEC *a, NUVEC *b, NUVEC *c, NUVEC *d, f32 *first, f32 *second) {
+    i32 angle;
+    f32 ab_length;
+    f32 cd_length;
+    f32 closest;
+    f32 distance;
+    f32 fraction;
+    NUVEC direction;
+    NUVEC ca;
+    NUVEC da;
+    NUVEC ac;
+    NUVEC bc;
+    closest = 1000000000.0f;
+    NuVecSub(&direction, b, a);
+    angle = NuAtan2D(direction.x, direction.z);
+    NuVecSub(&ca, c, a);
+    NuVecRotateY(&ca, &ca, -angle);
+    NuVecSub(&da, d, a);
+    NuVecRotateY(&da, &da, -angle);
+    NuVecSub(&direction, d, c);
+    angle = NuAtan2D(direction.x, direction.z);
+    NuVecSub(&ac, a, c);
+    NuVecRotateY(&ac, &ac, -angle);
+    NuVecSub(&bc, b, c);
+    NuVecRotateY(&bc, &bc, -angle);
+
+    if (NuFsign(ca.x) != NuFsign(da.x) && NuFsign(ac.x) != NuFsign(bc.x)) {
+        *first = UtilitiesFabs(ac.x) / (UtilitiesFabs(ac.x) + UtilitiesFabs(bc.x));
+        *second = UtilitiesFabs(ca.x) / (UtilitiesFabs(ca.x) + UtilitiesFabs(da.x));
+        return 0.0f;
+    }
+
+    ab_length = NuVecXZDist(b, a, NULL);
+    cd_length = NuVecXZDist(d, c, NULL);
+
+    distance = XZPointToSegment(&ca, &fraction, a, b, ab_length);
+    if (distance < closest) {
+        closest = distance;
+        *first = fraction;
+        *second = 0.0f;
+    }
+    distance = XZPointToSegment(&da, &fraction, a, b, ab_length);
+    if (distance < closest) {
+        closest = distance;
+        *first = fraction;
+        *second = 1.0f;
+    }
+    distance = XZPointToSegment(&ac, &fraction, c, d, cd_length);
+    if (distance < closest) {
+        closest = distance;
+        *second = fraction;
+        *first = 0.0f;
+    }
+    distance = XZPointToSegment(&bc, &fraction, c, d, cd_length);
+    if (distance < closest) {
+        closest = distance;
+        *second = fraction;
+        *first = 1.0f;
+    }
+    return closest;
+}
+
+// FUNCTION: LEGOINDY 0x005a1de0
+i32 LineIntersectSphere(NUVEC *origin, NUVEC *direction, NUVEC *center, f32 radius_squared, f32 *distance_squared) {
+    NUVEC delta;
+    f32 projection;
+    f32 point_squared;
+    f32 projection_squared;
+    f32 distance;
+    delta.x = center->x - origin->x;
+    delta.y = center->y - origin->y;
+    delta.z = center->z - origin->z;
+    projection = direction->x * delta.x + direction->y * delta.y + direction->z * delta.z;
+    if (projection < 0.0f) {
+        return 0;
+    }
+    point_squared = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    projection_squared = projection * projection;
+    distance = point_squared - projection_squared;
+    if (distance <= radius_squared) {
+        if (distance_squared != NULL) {
+            *distance_squared = distance;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+// FUNCTION: LEGOINDY 0x005a1eb0
+i32 LineIntersectCircle(NUVEC *origin, NUVEC *direction, NUVEC *center, f32 radius_squared) {
+    NUVEC delta;
+    f32 projection;
+    f32 point_squared;
+    f32 projection_squared;
+    f32 distance;
+    delta.x = center->x - origin->x;
+    delta.z = center->z - origin->z;
+    projection = direction->x * delta.x + direction->z * delta.z;
+    if (projection < 0.0f) {
+        return 0;
+    }
+    point_squared = delta.x * delta.x + delta.z * delta.z;
+    projection_squared = projection * projection;
+    distance = point_squared - projection_squared;
+    if (distance <= radius_squared) {
+        return 1;
+    }
+    return 0;
+}
+
+// FUNCTION: LEGOINDY 0x005a1f50
+void MoveSplinePosition(SPLINEPOS *position, f32 distance) {
+    i32 points;
+    NUVEC offset;
+    NUVEC *current;
+    NUVEC *next;
+    f32 fraction;
+
+    if (position == NULL || position->spline == NULL || position->spline->length <= 1) {
+        return;
+    }
+    if (position->looping) {
+        points = position->spline->length + 1;
+    } else {
+        points = position->spline->length;
+    }
+    if (position->segment >= points - 1) {
+        return;
+    }
+
+    if (distance >= 0.0f) {
+        if (distance > 0.0f) {
+            do {
+                position->segment_distance += distance;
+                if (!(position->segment_distance >= position->segment_length)) {
+                    current = (NUVEC *)((u8 *)(position->spline)->pts + position->segment * (position->spline)->pt_size);
+                    next = (NUVEC *)((u8 *)(position->spline)->pts +
+                                     ((position->segment + 1) % position->spline->length) * (position->spline)->pt_size);
+                    NuVecSub(&offset, next, current);
+                    fraction = position->segment_length != 0.0f ? position->segment_distance / position->segment_length : 0.0f;
+                    NuVecScale(&offset, &offset, fraction);
+                    NuVecAdd(&position->position, current, &offset);
+                    break;
+                }
+                distance = position->segment_distance - position->segment_length;
+                position->segment++;
+                if (position->segment >= points - 1) {
+                    if (!position->looping) {
+                        position->finished = 1;
+                        position->position = *((NUVEC *)((u8 *)(position->spline)->pts + position->segment * (position->spline)->pt_size));
+                        position->segment--;
+                        position->along = 1.0f;
+                        position->segment_distance = position->segment_length;
+                        return;
+                    }
+                    position->segment = 0;
+                }
+                current = (NUVEC *)((u8 *)(position->spline)->pts + position->segment * (position->spline)->pt_size);
+                next = (NUVEC *)((u8 *)(position->spline)->pts +
+                                 ((position->segment + 1) % position->spline->length) * (position->spline)->pt_size);
+                position->segment_distance = 0.0f;
+                position->segment_length = NuVecDist(next, current, &offset);
+                if (distance == 0.0f) {
+                    position->position = *current;
+                }
+            } while (distance > 0.0f);
+        }
+    } else if (position->segment >= 0 && distance < 0.0f) {
+        do {
+            position->segment_distance += distance;
+            if (!(position->segment_distance < 0.0f)) {
+                current = (NUVEC *)((u8 *)(position->spline)->pts + position->segment * (position->spline)->pt_size);
+                next = (NUVEC *)((u8 *)(position->spline)->pts +
+                                 ((position->segment + 1) % position->spline->length) * (position->spline)->pt_size);
+                NuVecSub(&offset, next, current);
+                fraction = position->segment_length != 0.0f ? position->segment_distance / position->segment_length : 0.0f;
+                NuVecScale(&offset, &offset, fraction);
+                NuVecAdd(&position->position, current, &offset);
+                break;
+            }
+            distance = position->segment_distance;
+            position->segment--;
+            if (position->segment < 0) {
+                if (!position->looping) {
+                    position->finished = 1;
+                    position->position = *((NUVEC *)((u8 *)(position->spline)->pts + 0 * (position->spline)->pt_size));
+                    position->segment++;
+                    position->along = 0.0f;
+                    position->segment_distance = 0.0f;
+                    return;
+                }
+                position->segment = (i16)(points - 2);
+            }
+            current = (NUVEC *)((u8 *)(position->spline)->pts + position->segment * (position->spline)->pt_size);
+            next = (NUVEC *)((u8 *)(position->spline)->pts +
+                             ((position->segment + 1) % position->spline->length) * (position->spline)->pt_size);
+            position->segment_length = NuVecDist(next, current, &offset);
+            position->segment_distance = position->segment_length;
+            if (distance == 0.0f) {
+                position->position = *next;
+            }
+        } while (distance < 0.0f);
+    }
+    fraction = position->segment_distance / position->segment_length;
+    position->along = (fraction + position->segment) / (points - 1);
+}
+
+// FUNCTION: LEGOINDY 0x005a2470
+extern "C" void EvaluateSplineXZIntersection(NUGSPLINE *first, i32 first_looping, SPLINEPOS *first_position, NUGSPLINE *second,
+                                             i32 second_looping, SPLINEPOS *second_position) {
+    f32 closest = 1000000000.0f;
+    i32 first_count;
+    i32 second_count;
+    i32 i;
+    i32 j;
+    i32 first_segment;
+    i32 second_segment;
+    NUVEC *first_start;
+    NUVEC *first_end;
+    NUVEC *second_start;
+    NUVEC *second_end;
+    f32 distance;
+    f32 first_fraction;
+    f32 second_fraction;
+    NUVEC direction;
+
+    memset(first_position, 0, sizeof(*first_position));
+    memset(second_position, 0, sizeof(*second_position));
+    first_position->spline = first;
+    first_position->looping = (i8)first_looping;
+    second_position->spline = second;
+    second_position->looping = (i8)second_looping;
+    if (first == NULL || second == NULL || first->length == 0 || second->length == 0) {
+        return;
+    }
+    first_count = first->length;
+    if (first_looping) {
+        first_count++;
+    }
+    second_count = second->length;
+    if (second_looping) {
+        second_count++;
+    }
+    for (i = 0; i < first_count - 1; ++i) {
+        first_segment = i % first->length;
+        first_start = &first->pts[first_segment];
+        first_end = &first->pts[(i + 1) % first->length];
+        /* Includes the wraparound segment of the second spline even
+         * without looping, and only stops this inner scan at an intersection. */
+        for (j = 0; j < second_count; ++j) {
+            second_segment = j % second->length;
+            second_start = &second->pts[second_segment];
+            second_end = &second->pts[(j + 1) % second->length];
+            distance = XZLinesClosest(first_start, first_end, second_start, second_end, &first_fraction, &second_fraction);
+            if (distance < closest) {
+                closest = distance;
+                first_position->segment = (i16)first_segment;
+                first_position->segment_distance = first_fraction;
+                second_position->segment = (i16)second_segment;
+                second_position->segment_distance = second_fraction;
+                if (distance == 0.0f) {
+                    break;
+                }
+            }
+        }
+    }
+    first_start = &first->pts[first_position->segment];
+    first_end = &first->pts[(first_position->segment + 1) % first->length];
+    first_position->segment_length = NuVecDist(first_end, first_start, &direction);
+    first_position->segment_distance *= first_position->segment_length;
+    MoveSplinePosition(first_position, 0.00001f);
+    second_start = &second->pts[second_position->segment];
+    second_end = &second->pts[(second_position->segment + 1) % second->length];
+    second_position->segment_length = NuVecDist(second_end, second_start, &direction);
+    second_position->segment_distance *= second_position->segment_length;
+    MoveSplinePosition(second_position, 0.00001f);
+}
+
+// FUNCTION: LEGOINDY 0x005a26e0
+i32 OutSideSplineArea(NUVEC *position, NUGSPLINE *spline, NUVEC *edge_end, NUVEC *edge_start, i32 inside) {
+    f32 best = 1000000000.0f;
+    i32 closest_index;
+    i32 count;
+    i32 i;
+    NUVEC closest;
+
+    if (position == NULL || spline == NULL) {
+        return 0;
+    }
+    {
+        NUVEC ray_start;
+        NUVEC ray_end;
+        NUVEC end;
+        f32 start_y;
+        f32 end_y;
+        i32 intersections;
+        i32 odd;
+        ray_end = *position;
+        ray_start = *position;
+        start_y = ray_start.y;
+        ray_start.y = -ray_start.z;
+        ray_start.z = start_y;
+        ray_end.z = ray_end.y;
+        ray_end.y = 100000.0f;
+        end = spline->pts[0];
+        end_y = end.y;
+        end.y = -end.z;
+        end.z = end_y;
+        intersections = 0;
+        for (i = 1; i < spline->length; ++i) {
+            NUVEC start = end;
+            f32 next_y;
+            end = spline->pts[i];
+            next_y = end.y;
+            end.y = -end.z;
+            end.z = next_y;
+            intersections += LineIntersectXY(&ray_start, &ray_end, &start, &end, NULL, NULL);
+        }
+        odd = intersections & 1;
+        if (inside == 0) {
+            if (odd != 0) {
+                return 0;
+            }
+        } else if (odd == 0) {
+            return 0;
+        }
+    }
+    closest_index = 0;
+    closest = spline->pts[0];
+    count = spline->length;
+    for (i = 0; i < count - 1; ++i) {
+        NUVEC point = spline->pts[i];
+        NUVEC delta;
+        f32 distance;
+        delta.x = point.x - position->x;
+        delta.z = point.z - position->z;
+        distance = delta.x * delta.x + delta.z * delta.z;
+        if (distance < best) {
+            closest = point;
+            closest_index = i;
+            best = distance;
+        }
+    }
+    {
+        NUVEC next_point;
+        NUVEC previous_point;
+        NUVEC start_point;
+        i32 previous;
+        i32 next;
+        NUVEC to_next;
+        NUVEC to_previous;
+        f32 next_distance;
+        f32 previous_distance;
+        if (closest_index == 0) {
+            next = closest_index + 1;
+            previous = count - 2;
+        } else if (closest_index == count - 2) {
+            next = 0;
+            previous = count - 3;
+        } else {
+            next = closest_index + 1;
+            previous = closest_index - 1;
+        }
+        next_point = spline->pts[next];
+        previous_point = spline->pts[previous];
+        to_next.x = next_point.x - position->x;
+        to_next.z = next_point.z - position->z;
+        to_previous.x = previous_point.x - position->x;
+        to_previous.z = previous_point.z - position->z;
+        next_distance = to_next.x * to_next.x + to_next.z * to_next.z;
+        previous_distance = to_previous.x * to_previous.x + to_previous.z * to_previous.z;
+        if (next_distance < previous_distance) {
+            start_point = closest;
+            closest = next_point;
+        } else {
+            start_point = previous_point;
+        }
+        if (edge_end != NULL) {
+            *edge_end = closest;
+        }
+        if (edge_start != NULL) {
+            *edge_start = start_point;
+        }
+    }
+    return 1;
+}
+
+// FUNCTION: LEGOINDY 0x005a2e20
+void EvalAnim2(nuhspecial_s *special, f32 frame) {
+    NUINSTANIM *instance_animation;
+    ANI3_HEADER *animation;
+    NUGSCN *scene;
+    NUMTX *instance_matrix;
+    i32 animation_index;
+
+    instance_animation = (NUINSTANIM *)NuSpecialGetInstAnim(special);
+    if (instance_animation == NULL) {
+        return;
+    }
+    scene = special->scene;
+    animation = (ANI3_HEADER *)scene->instance_animation_data[instance_animation->animation_index];
+    if (animation == NULL || instance_animation->prev_eval_time == frame) {
+        return;
+    }
+    instance_matrix = NuSpecialGetInstanceMtx(special);
+    NuAnimData2CalcMatrix(animation, 0, frame, &instance_animation->matrix);
+    instance_animation->prev_eval_time = frame;
+    animation_index = instance_animation - scene->instance_animations;
+    scene->instance_animation_matrices[animation_index] = instance_animation->matrix;
+    instance_animation->matrix.m30 += instance_matrix->m30;
+    instance_animation->matrix.m31 += instance_matrix->m31;
+    instance_animation->matrix.m32 += instance_matrix->m32;
+    NuSpecialUpdate(special);
+}
+
+// FUNCTION: LEGOINDY 0x005a2fd0
+extern "C" f32 NuSpecialGetAnimPos(nuhspecial_s *special) {
+    f32 end_frame;
+    f32 position = 0.0f;
+    NUINSTANIM *animation = (NUINSTANIM *)NuSpecialGetInstAnim(special);
+    if (animation != NULL && special->scene->instance_animation_data[animation->animation_index] != NULL) {
+        end_frame = NuSpecialGetAnimEndFrame(special);
+        position = (animation->ltime - 1.0f) / (end_frame - 1.0f);
+        if (position < 0.0f) {
+            position = 0.0f;
+        } else if (position > 1.0f) {
+            position = 1.0f;
+        }
+    }
+    return position;
+}
+
+// FUNCTION: LEGOINDY 0x005a3060
+void SaveSceneObjectAnimTFactors(NUGSCN *scene) {
+    NUINSTANCE *instance;
+    i32 count;
+
+    if (scene == NULL || scene->display_list != NULL) {
+        return;
+    }
+    count = scene->num_instances;
+    instance = scene->instances + count;
+    if (count == 0) {
+        return;
+    }
+    do {
+        NUINSTANIM *animation;
+        --instance;
+        --count;
+        animation = instance->animation;
+        if (animation != NULL) {
+            animation->fparam1 = animation->tfactor;
+        }
+    } while (count != 0);
+}
+
+// FUNCTION: LEGOINDY 0x005a30a0
+extern "C" void DrawRectRGBA(f32 x, f32 y, f32 width, f32 height, i32 colour, NUMTL *material, i32 alignment, f32 scale) {
+    i32 rect_width;
+    i32 rect_height;
+    width *= scale;
+    height *= scale;
+    rect_width = width * 10240.0 * 0.5;
+    rect_height = height * 3584.0 * 0.5;
+    if ((alignment & 5) == 4) {
+        y += height;
+    } else if ((alignment & 5) == 0) {
+        y += height * 0.5;
+    }
+    alignment &= TEXT_ALIGN_LEFT | TEXT_ALIGN_RIGHT;
+    if (alignment == TEXT_ALIGN_RIGHT) {
+        x -= width;
+    } else if (alignment == 0) {
+        x -= width * 0.5;
+    }
+    NuRndrRect2di(((x + 1.0) * 0.5 * 10240.0), ((2.0 - (y + 1.0)) * 0.5 * 3584.0), rect_width, rect_height, colour, material);
+}
+
+// GLOBAL: LEGOINDY 0x00a9af88
+char **TexAnimScriptTable = 0;
+
+// FUNCTION: LEGOINDY 0x005a31a0
+void InitTexAnimScripts(char **table) {
+    char path[0x40];
+    char **entry;
+    TexAnimScriptTable = table;
+    if (table == NULL) {
+        return;
+    }
+    for (entry = table; *entry != NULL; ++entry) {
+        permbuffer_ptr.addr = (permbuffer_ptr.addr + 3) & ~3u;
+        NuStrCpy(path, "stuff\\ats\\");
+        NuStrCat(path, *entry);
+        NuStrCat(path, ".ats");
+        if (NuTexAnimProgReadScript(path, &permbuffer_ptr, permbuffer_end, (i32)DEFAULTFPS) == NULL) {
+            NuTexAnimScriptMissing(path);
+        }
+    }
+    permbuffer_ptr.addr = (permbuffer_ptr.addr + 15) & ~15u;
+}
+
+// GLOBAL: LEGOINDY 0x00aaafb4
+u32 texanimbits = 0;
+
+// FUNCTION: LEGOINDY 0x005a3270
+void SetTexAnimSignals() {
+    NuTexAnimSetSignals(texanimbits);
+}
+
+// FUNCTION: LEGOINDY 0x005a33f0
+i32 DrawPanel3DObject(f32 x, f32 y, f32 z, f32 scale_x, f32 scale_y, f32 scale_z, u16 rotate_x, u16 rotate_y, u16 rotate_z,
+                      nuhspecial_s *special, i32 rotate_order, f32 alpha) {
+    if (alpha > 0.0f && special != NULL && NuSpecialExistsFn(special) != 0 && (scale_x != 0.0f || scale_y != 0.0f || scale_z != 0.0f)) {
+        NUVEC scale = {scale_x, scale_y, scale_z};
+        NUMTX matrix;
+        NuMtxSetScale(&matrix, &scale);
+        RotateGameMatrix(&matrix, rotate_order, rotate_x, rotate_y, rotate_z);
+        matrix.translation.x = x * PANEL3DMULX;
+        matrix.translation.y = y * PANEL3DMULY;
+        matrix.translation.z = z;
+        NuMtxMulVU0(&matrix, &matrix, NuCameraGetMtx());
+        NuSpecialDrawAtAlpha(special, &matrix, alpha);
+    }
+    return 0;
+}
+
+// FUNCTION: LEGOINDY 0x005a34f0
+i32 DrawPanel3DObjectNoAlpha(f32 x, f32 y, f32 z, f32 scale_x, f32 scale_y, f32 scale_z, u16 rotate_x, u16 rotate_y, u16 rotate_z,
+                             nuhspecial_s *special, i32 rotate_order) {
+    if (special != NULL && NuSpecialExistsFn(special) != 0 && (scale_x != 0.0f || scale_y != 0.0f || scale_z != 0.0f)) {
+        NUVEC scale = {scale_x, scale_y, scale_z};
+        NUMTX matrix;
+        NuMtxSetScale(&matrix, &scale);
+        RotateGameMatrix(&matrix, rotate_order, rotate_x, rotate_y, rotate_z);
+        matrix.translation.x = x * PANEL3DMULX;
+        matrix.translation.y = y * PANEL3DMULY;
+        matrix.translation.z = z;
+        NuMtxMulVU0(&matrix, &matrix, NuCameraGetMtx());
+        NuSpecialDrawAt(special, &matrix);
+    }
+    return 0;
+}
+
+// FUNCTION: LEGOINDY 0x005a3b80
+void CreateUsefulMaterials(void) {
+    SolidMtl = NuMtlCreate(1);
+    SolidMtl->attribs.word &= 0xffff3fffu;
+    SolidMtl->attribs.word &= 0xfffffff0u;
+    SolidMtl->attribs.word |= 0x40000u;
+    NuMtlUpdate(SolidMtl);
+    ZipUpLineMaterial = NuMtlCreate3D(1);
+    ZipUpLineMaterial->attribs.word &= 0xffff3fffu;
+    ZipUpLineMaterial->attribs.word &= 0xfffffff0u;
+    ZipUpLineMaterial->attribs.word |= 0x40000u;
+    NuMtlUpdate(ZipUpLineMaterial);
+}
+
+// FUNCTION: LEGOINDY 0x005a3bf0
+void IncreaseScore(u32 *total, u64 amount, i32 apply_multiplier) {
+    u64 score;
+    if (apply_multiplier != 0 && BonusArea == 0) {
+        if (Cheats_CheckFlags(CHEAT_SCORE_X2) != 0) {
+            amount *= 2;
+        }
+        if (Cheats_CheckFlags(CHEAT_SCORE_X4) != 0) {
+            amount *= 4;
+        }
+        if (Cheats_CheckFlags(CHEAT_SCORE_X6) != 0) {
+            amount *= 6;
+        }
+        if (Cheats_CheckFlags(CHEAT_SCORE_X8) != 0) {
+            amount *= 8;
+        }
+        if (Cheats_CheckFlags(CHEAT_SCORE_X10) != 0) {
+            amount *= 10;
+        }
+    }
+    score = *total;
+    score += amount;
+    if (score > 4000000000ULL) {
+        score = 4000000000ULL;
+    }
+    *total = (u32)score;
+}
+
+// FUNCTION: LEGOINDY 0x005a4090
+void InitSplinePosition(SPLINEPOS *position, NUGSPLINE *spline, f32 distance, i32 looping) {
+    NUVEC offset;
+    NUVEC *first;
+    NUVEC *second;
+
+    if (position == NULL) {
+        return;
+    }
+    memset(position, 0, sizeof(*position));
+    if (spline == NULL || spline->length <= 1) {
+        return;
+    }
+    position->spline = spline;
+    position->looping = (i8)looping;
+    first = (NUVEC *)((u8 *)(spline)->pts + 0 * (spline)->pt_size);
+    second = (NUVEC *)((u8 *)(spline)->pts + 1 * (spline)->pt_size);
+    position->segment_length = NuVecDist(second, first, &offset);
+    if (distance > 0.0f) {
+        MoveSplinePosition(position, distance);
+    } else {
+        position->position = *first;
+        position->along = 0.0f;
+    }
+}
+
+// Not paired with a LIJ1 address: the functions here need it.
+static __inline f32 UtilitiesFabs(f32 value) {
+    u32 bits = *(u32 *)&value & 0x7fffffff;
+    return *(f32 *)&bits;
+}

@@ -1,0 +1,37 @@
+#pragma once
+
+#include "nu2api/nucore/common.h"
+
+#include "legoapi/gizmo/object/gizbuildit.h"
+#include "legoapi/items/base/apiobject.h"
+#include "legoapi/legoapi_types.h"
+#include "legoapi/menus/core/hint.h"
+#include "legoapi/world/world.h"
+#include "nu2api/numath/nuvec.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+    void GizBuildIt_SetToStart(void *, i32, i32);
+    void ReleaseBuildIt(GAMEOBJECT *, i32);
+    i32 GizBuildIts_UpdateHint(HINT *);
+    extern i16 GizBuilditGDeb[6];
+    void GizGetBuildItPlayerPos(GAMEOBJECT *, NUVEC *, NUVEC *);
+    void GizBuildItPushAwayFromStart(GAMEOBJECT *, GIZBUILDIT *);
+    f32 GizBuildItMul(GAMEOBJECT *);
+    void *GizBuildIt_Find(WORLDINFO *, char *);
+    extern i32 (*GizBuildit_AutoBuildPosFn)(void *context, NUVEC *position, NUVEC *result, u16 *angle);
+    extern i32 (*GizBuildIt_CanStartBuildingFn)(struct GIZBUILDIT *input, GAMEOBJECT *object);
+    extern void (*GizBuildIt_FinishFn)(struct GIZBUILDIT *input);
+    void GizBuildIt_Finish(struct GIZBUILDIT *buildit);
+    void GizBuildIt_SetToEnd(GIZBUILDIT *);
+    GIZBUILDIT *GizBuildIt_FindNearest(WORLDINFO *, GAMEOBJECT *, i32, i32);
+
+    void BuildIt_MoveCode(GAMEOBJECT *);
+    void GizBuildItPushAwayFromEnd(GAMEOBJECT *);
+    void GizBuildIt_SetHeadTarget(GIZBUILDIT *, GAMEOBJECT *);
+    void GizBuildIt_SetStepTime(GIZBUILDIT *, GAMEOBJECT *);
+#ifdef __cplusplus
+}
+#endif

@@ -1,0 +1,49 @@
+# LIJ1
+
+<!-- progress -->
+<img src="docs/badges/code.svg" alt="game code matched: 4.02%" height="28">
+<img src="docs/badges/functions.svg" alt="functions matched: 1,164 / 14,000" height="28">
+<a href="../../actions/workflows/check.yml"><img src="../../actions/workflows/check.yml/badge.svg" alt="check" height="28"></a>
+
+<details>
+<summary>What the numbers mean, and more detail</summary>
+
+- **Game code matched**: 119,821 of 2,981,817 bytes of game code sit in functions that compile to the
+  original's exact bytes. One differing instruction and the whole function does not count.
+- **Functions matched**: by count, 1,164 of 14,000 game functions. Statically linked libraries are
+  not counted.
+- 0 more are written but not exact (stubs), 2,413 are not written but have a name, and
+  10,423 have no name yet.
+- Of the whole `LEGOIndy.exe`, 128,295 of 7,495,680 bytes (1.71%) come out of `src/`.
+- What each number counts exactly: [docs/manifest.md](docs/manifest.md#what-is-counted).
+
+</details>
+<!-- /progress -->
+
+**LIJ1** is a matching decompilation of the PC release of *LEGO Indiana Jones: The Original
+Adventures* (Steam, 2008): C/C++ source that compiles with the original compiler (MSVC 2005 SP1)
+into the exact bytes of the retail executable. Much of the engine code is adapted from
+[saga-pc](https://github.com/opensagadev/saga-pc), the decompilation of *LEGO Star Wars: The
+Complete Saga*, which shares its engine and compiler.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the workflow, and
+[docs/README.md](docs/README.md) for the documentation and the tools.
+
+The goal is 100% matched code. There is no playable build yet: `src/` compiles function by function
+and is compared with the original, and does not link into a game.
+
+## Credits
+
+This project stands on [saga](https://github.com/opensagadev/saga) and
+[saga-pc](https://github.com/opensagadev/saga-pc) by [opensaga](https://opensaga.dev/), and on
+[lb1](https://github.com/wasdhjklxyz/lb1), whose tools it started from.
+[docs/credits.md](docs/credits.md) has the full list.
+
+## License
+
+Source is distributed under [GNU GPL version 3](LICENSE). This independent project does not
+distribute the original game or its assets, which remain the property of their respective owners. It
+is not affiliated with or endorsed by TT Games, Lucasfilm, or the LEGO Group.
+
+The game has the open-source Ogg/Vorbis audio decoder built into it. Those sources are in `src/lib/`,
+under their own license; see [dependency provenance](DEPENDENCIES.md).
