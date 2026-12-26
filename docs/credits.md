@@ -44,14 +44,9 @@ checking the licence and the engine revision.
   glossary, the "Holy Trinity" of moddable Nu2 LEGO games).
 - TTGames-Explorer-Rebirth (DAT/GHG/GSC):
   https://github.com/AcK77/TTGames-Explorer-Rebirth
-- Bionicle Heroes PS2 prototype with ELF symbols, `.mdebug` and a linker
-  map, the authority on original TT names and types for the 2006 engine:
-  https://hiddenpalace.org/Bionicle_Heroes_(Sep_4,_2006_prototype) ,
-  parsed with https://github.com/chaoticgd/ccc .
 
 ## Tooling
 
 - Ghidra (NSA), ReVa (cyberkaida), ghidra-delinker-extension (boricj),
   wibo (decompals), objdiff (encounter), reccmp (isledecomp; the annotation
-  grammar), Steamless (atom0s) - the unpacker that produced our target,
-  encounter/winedll (Wine's msvcr80 build).
+  grammar), encounter/winedll (Wine's msvcr80 build).
