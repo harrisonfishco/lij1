@@ -2,9 +2,6 @@
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
 
-static f32 NuSinApprox(i32 angle);
-
-static f32 NuCosApprox(i32 angle);
 extern i32 g_nuWindArg;
 extern i32 g_nuWindCount;
 extern u8 *g_nuWindBuf;
@@ -69,7 +66,7 @@ struct NuWGrp {
     u8 pad38[0x14];
 };
 
-// ref/saga-pc nu2api/nu3d/nuhspecial.h: the 12-byte special handle.
+// saga-pc's src/nu2api/nu3d/nuhspecial.h: the 12-byte special handle.
 struct NuWSpecial {
     void *scene;           // 0x00
     void *special;         // 0x04

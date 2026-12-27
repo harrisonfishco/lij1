@@ -30,8 +30,8 @@ Inputs (all tracked, so this works on a fresh clone, without the exe):
   config/link.tsv           how much of the whole exe src/ produces, per area
                             (tools/decomp.py linkstat)
   docs/mapping/linkmap.md   leaked source-file anchors
-  ref/saga/src (optional)   marks todo items that already have a saga body
-  ref/saga-pc/matching.json (optional) the same for saga-pc, with its status
+  build/reference/ (optional) saga and saga-pc (make reference): marks todo items
+                            that have a body there
 
 Library functions (FID/EH-named by ghidra) are excluded from the denominator.
 """
@@ -54,7 +54,7 @@ MODULE = "LEGOINDY"
 # padding at 0x780000..0x810000 and a run of small stubs at
 # 0x816710..0x81D000. The complement of these two ranges is the static
 # libraries; the bounds get tighter as passes prove them. An
-# annotation outside the bounds is not counted, and main() says so.
+# function outside the bounds is not counted, and main() says so.
 GAME = ((0x00401000, 0x007126AA), (0x007518F2, 0x0081D000))
 FUNCS = ROOT / "config/functions.tsv"
 LINKMAP = ROOT / "docs/mapping/linkmap.md"
@@ -73,6 +73,7 @@ THUNKS = (0x401005, 0x402707)  # the exe's 1178 incremental-link jmp thunks
 DATA_LO = 0x81D000  # docs/mapping/recon.md
 BUILT_AT = "c:\\projects\\indy_branch\\"
 SYMBOLS = ROOT / "config"
+REFERENCE = ROOT / "build/reference"  # make reference: saga-pc and saga
 NOTES = ROOT / "docs/functions"
 COMPILER_NOTES = "tools/decomp-tools/notes/spots"
 UNPROVEN = ""
@@ -162,9 +163,9 @@ def write_todo_list(funcs, state, names, by):
         "`config/functions.tsv`.",
         "",
         "Smallest first inside each group. **saga-pc** = opensagadev/saga-pc (TCS PC,",
-        "same compiler and flags) has it under `ref/saga-pc/`; *exact* there means",
+        "same compiler and flags) has it in `build/reference/saga-pc/`; *exact* there means",
         "VC8 source for the same engine, so try it first. **saga** = opensagadev/saga",
-        "(TCS Android) has a body under `ref/saga/src/` (a starting point, not VC8).",
+        "(TCS Android) has a body under `build/reference/saga/src/` (a starting point, not VC8).",
         "**stub** = written but not byte-identical yet. **hint** = the name is",
         "saga-pc's own guess: check the code agrees; fix it in `config/confirmed.txt`",
         "or `config/rejected.txt`.",

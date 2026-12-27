@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Port one saga-pc source file: every function in it that compiles to our original's bytes.
 
-    tools/mapping/port.py src/nu2api/numath_includes.cpp        the path below ref/saga-pc
+    tools/mapping/port.py src/nu2api/numath_includes.cpp        the path in saga-pc (make reference)
     tools/mapping/port.py --replace src/nu2api/PCInput.cpp      when src/ has the file already
     tools/mapping/port.py --list                                what each file would give
 
@@ -36,7 +36,6 @@ ROOT, SAGA = match.ROOT, sagapc_match.SAGA
 HITS = Path(os.environ.get("HITS", match.BUILD / "sagapc-hits.tsv"))
 DONOR = os.environ.get("DONOR", "saga-pc")  # with SAGA_PC and HITS: another project laid out like it
 QUOTED = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
-UNPAIRED = "// Not paired with a LIJ1 address: the functions here need it.\n"
 short = sagapc_match.short
 
 
@@ -311,8 +310,6 @@ class Port:
                     continue
                 if p in self.addr:
                     note = f"// FUNCTION: {match.MODULE} 0x{self.addr[p]:08x}\n"
-                elif p.kind == "function":
-                    note = UNPAIRED
                 elif p.name in self.globals:
                     note = f"// GLOBAL: {match.MODULE} 0x{self.globals[p.name]:08x}\n"
                 out.append(gap + body[:at] + note + body[at:])
