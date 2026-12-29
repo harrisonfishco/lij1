@@ -1,4 +1,5 @@
 // legogame/unk_00518bf0.cpp: ported from lb1 (tools/mapping/port.py).
+#include "lb1/legogame/windowoptions_unk.h"
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include <stddef.h>
 #include <stdio.h>
@@ -887,58 +888,7 @@ struct PadAutoCfgRuntime {
 
 typedef struct nufpar_s NUFPAR;
 
-// Settings the xRead* keyword parsers fill. The base is inferred: FileVersion
-// is read first and the rest follow from +0x40c.
 struct PCSettingsManager {
-    i32 file_version; // 0x0
-    u8 pad4[0x40c - 0x4];
-    i32 screen_width;        // 0x40c
-    i32 screen_height;       // 0x410
-    i32 window_width;        // 0x414
-    i32 window_height;       // 0x418
-    i32 window_left;         // 0x41c
-    i32 window_top;          // 0x420
-    i32 screen_refresh_rate; // 0x424
-    bool vertical_sync;      // 0x428
-    u8 pad429[0x42c - 0x429];
-    i32 fsaa;                      // 0x42c
-    i32 widescreen;                // 0x430
-    i32 texture_quality;           // 0x434
-    bool force_multithreaded_d3_d; // 0x438
-    bool ignore_vendor_presets;    // 0x439
-    u8 pad43a[0x440 - 0x43a];
-    i32 sfxvolume;      // 0x440
-    i32 music_volume;   // 0x444
-    i32 master_volume;  // 0x448
-    bool music_enabled; // 0x44c
-    u8 pad44d[0x450 - 0x44d];
-    i32 mouse_sensitivity; // 0x450
-    bool invert_y;         // 0x454
-    bool vibration;        // 0x455
-    u8 pad456[0x457 - 0x456];
-    bool bloom_enabled; // 0x457
-    u8 pad458[0x45a - 0x458];
-    bool dof_enabled; // 0x45a
-    u8 pad45b[0x460 - 0x45b];
-    i32 desired_shadow_method; // 0x460
-    bool shadows_enabled;      // 0x464
-    u8 pad465[0x46c - 0x465];
-    i32 desired_dynamic_light_quality; // 0x46c
-    u8 pad470[0x472 - 0x470];
-    bool speed_blur_enabled; // 0x472
-    u8 pad473[0x474 - 0x473];
-    bool process_colour_enabled; // 0x474
-    u8 pad475[0x476 - 0x475];
-    bool edge_aaenabled; // 0x476
-    u8 pad477[0x478 - 0x477];
-    bool ssaoenabled; // 0x478
-    u8 pad479[0x47a - 0x479];
-    bool allow_vendor_extensions; // 0x47a
-    bool use_hires;               // 0x47b
-    bool use_hires_pending;       // 0x47c
-    u8 pad47d[0x480 - 0x47d];
-    i32 force_shader_model; // 0x480
-
     static void xReadFileVersion(NUFPAR *parser);
     static void xReadScreenWidth(NUFPAR *parser);
     static void xReadScreenHeight(NUFPAR *parser);
@@ -968,7 +918,6 @@ struct PCSettingsManager {
     static void xReadSpeedBlurEnabled(NUFPAR *parser);
     static void xReadProcessColourEnabled(NUFPAR *parser);
     static void xReadEdgeAAEnabled(NUFPAR *parser);
-    static void xReadSSAOEnabled(NUFPAR *parser);
     static void xReadAllowVendorExtensions(NUFPAR *parser);
     static void xReadUseHires(NUFPAR *parser);
     static void xReadUseHiresPending(NUFPAR *parser);
@@ -1063,10 +1012,10 @@ struct PcLoadRuntime {
 };
 
 struct PCSettingsView {
-    char pad0[0x456];
-    bool flag456;
-    char pad457;
-    bool flag458;
+    char pad0[0x452];
+    bool flag452;
+    char pad453;
+    bool flag454;
     void SetFlag(bool v);
 };
 
@@ -1117,34 +1066,205 @@ void Unk_InlineUser_pcsettingsmanager_unk(f32 *v, f32 a, i32 i) {
     NuVec4Set(v, a, a, a, a);
 }
 
+void PCSettingsView::SetFlag(bool v) {
+    flag452 = v;
+    if (!v) {
+        flag454 = v;
+    }
+}
+
+extern "C" PC_WINDOW_OPTIONS PcWindowOptions;
+i32 NuFParGetIntRDP(NUFPAR *parser);
+
+// from lb1 batman/unk_0051e910.cpp
+void PCSettingsManager::xReadFileVersion(NUFPAR *parser) {
+    PcWindowOptions.file_version = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadScreenWidth(NUFPAR *parser) {
+    PcWindowOptions.device_width = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadScreenHeight(NUFPAR *parser) {
+    PcWindowOptions.device_height = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadWindowWidth(NUFPAR *parser) {
+    PcWindowOptions.client_width = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadWindowHeight(NUFPAR *parser) {
+    PcWindowOptions.client_height = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadWindowLeft(NUFPAR *parser) {
+    PcWindowOptions.window_x = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadWindowTop(NUFPAR *parser) {
+    PcWindowOptions.window_y = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadScreenRefreshRate(NUFPAR *parser) {
+    PcWindowOptions.refresh_rate = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadVerticalSync(NUFPAR *parser) {
+    PcWindowOptions.verticalsync = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadFSAA(NUFPAR *parser) {
+    PcWindowOptions.multisample = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadWidescreen(NUFPAR *parser) {
+    PcWindowOptions.aspect_mode = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadTextureQuality(NUFPAR *parser) {
+    PcWindowOptions.texturequality = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadForceMultithreadedD3D(NUFPAR *parser) {
+    PcWindowOptions.forcemultithreadedd3d = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadIgnoreVendorPresets(NUFPAR *parser) {
+    PcWindowOptions.ignorevendorpresets = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadSFXVolume(NUFPAR *parser) {
+    PcWindowOptions.sfxvolume = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadMusicVolume(NUFPAR *parser) {
+    PcWindowOptions.musicvolume = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadMasterVolume(NUFPAR *parser) {
+    PcWindowOptions.mastervolume = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadMusicEnabled(NUFPAR *parser) {
+    PcWindowOptions.musicenabled = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadMouseSensitivity(NUFPAR *parser) {
+    PcWindowOptions.mousesensitivity = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadInvertY(NUFPAR *parser) {
+    PcWindowOptions.inverty = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadVibration(NUFPAR *parser) {
+    PcWindowOptions.vibration = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadBloomEnabled(NUFPAR *parser) {
+    PcWindowOptions.bloomenabled = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadDofEnabled(NUFPAR *parser) {
+    PcWindowOptions.dofenabled = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadDesiredShadowMethod(NUFPAR *parser) {
+    PcWindowOptions.desiredshadowmethod = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadShadowsEnabled(NUFPAR *parser) {
+    PcWindowOptions.shadowsenabled = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadDesiredDynamicLightQuality(NUFPAR *parser) {
+    PcWindowOptions.desireddynamiclightquality = NuFParGetIntRDP(parser);
+}
+
+void PCSettingsManager::xReadSpeedBlurEnabled(NUFPAR *parser) {
+    PcWindowOptions.speedblurenabled = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadProcessColourEnabled(NUFPAR *parser) {
+    PcWindowOptions.processcolourenabled = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadEdgeAAEnabled(NUFPAR *parser) {
+    PcWindowOptions.edgeaaenabled = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadAllowVendorExtensions(NUFPAR *parser) {
+    PcWindowOptions.allowvendorextensions = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadUseHires(NUFPAR *parser) {
+    PcWindowOptions.usehires = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadUseHiresPending(NUFPAR *parser) {
+    PcWindowOptions.usehirespending = NuFParGetIntRDP(parser) > 0;
+}
+
+void PCSettingsManager::xReadForceShaderModel(NUFPAR *parser) {
+    PcWindowOptions.forceshadermodel = NuFParGetIntRDP(parser);
+}
+
 extern u8 g_unk00920825;
 
-struct UnkSettingsClamp {
-    char pad0[0x40c];
-    i32 f40c;
-    i32 f410;
-    i32 f414;
-    i32 f418;
-    char pad41c[8];
-    i32 f424;
-    char pad428[4];
-    i32 f42c;
-    i32 f430;
-    i32 f434;
-    char pad438[8];
-    i32 f440;
-    i32 f444;
-    i32 f448;
-    char pad44c[0x10];
-    i32 f45c;
-    i32 f460;
-    char pad464[4];
-    i32 f468;
-    i32 f46c;
-    char pad470[0x10];
-    i32 f480;
-    void Validate();
-};
+extern i32 g_unk009cc2d8;
+extern i32 g_unk009cc2dc;
+extern i32 g_unk009cc2e0;
+
+void PC_WINDOW_OPTIONS::Validate() {
+    if (device_width <= 0) {
+        device_width = g_unk009cc2d8;
+    }
+    if (device_height <= 0) {
+        device_height = g_unk009cc2dc;
+    }
+    if (client_width <= 0) {
+        client_width = device_width;
+    }
+    if (client_height <= 0) {
+        client_height = device_height;
+    }
+    if (refresh_rate < 0) {
+        refresh_rate = g_unk009cc2e0;
+    }
+    if (multisample < 0 || multisample >= 5) {
+        multisample = 0;
+    }
+    if (aspect_mode < 0 || aspect_mode > 3) {
+        aspect_mode = 3;
+    }
+    if (texturequality < 0 || texturequality >= 2) {
+        texturequality = 1;
+    }
+    if (sfxvolume < 0 || sfxvolume > 10) {
+        sfxvolume = 10;
+    }
+    if (musicvolume < 0 || musicvolume > 10) {
+        musicvolume = 10;
+    }
+    if (mastervolume < 0 || mastervolume > 10) {
+        mastervolume = 10;
+    }
+    if (shadowmethod < 0 || shadowmethod >= 3) {
+        shadowmethod = 2;
+    }
+    if (desiredshadowmethod < 0 || desiredshadowmethod >= 3) {
+        desiredshadowmethod = 2;
+    }
+    if (dynamiclightquality < 0 || dynamiclightquality >= 3) {
+        dynamiclightquality = 2;
+    }
+    if (desireddynamiclightquality < 0 || desireddynamiclightquality >= 3) {
+        desireddynamiclightquality = 2;
+    }
+    if (forceshadermodel < 0 || forceshadermodel > 3) {
+        forceshadermodel = 0;
+    }
+}
 
 struct PcCfgLoadView {
     char pad0[4];

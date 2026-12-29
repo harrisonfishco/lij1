@@ -56,9 +56,9 @@ typedef struct WORLDINFO_s {
     struct AREADATA_s *area;           // 0x130
     u8 pad134[0x140 - 0x134];
     struct nugscn_s *scn140; // 0x140
-    u8 pad144[0x2af0 - 0x144];
-    void *cutscene_sys; // 0x2af0
-    u8 plb1x_ad2_af4[0x2b0c - 0x2af4];
+    u8 pad144[0x2ac0 - 0x144];
+    struct cutsys_s *cutscene_sys; // 0x2ac0
+    u8 plb1x_ad2_af4[0x2b0c - 0x2ac4];
     struct GIZMOSYS_s *gizmo_sys; // 0x2b0c
     u8 pad2b10[0x2bf8 - 0x2b10];
     struct AISYS_s *aisys; // 0x2bf8
@@ -70,6 +70,8 @@ typedef struct WORLDINFO_s {
 
 #define DOOR_FLAG_USE_AS_START 0x8
 struct GameObject_s;
+extern "C" WORLDINFO_s *WorldInfo_CurrentlyLoading(void);
+struct CUTINFO_s *CutScene_Find(struct cutsys_s *sys, char *name);
 
 extern "C" i32 NuFParGetWord(NUFPAR *parser);
 static WORLDINFO_s *D_worldinfo;
@@ -158,11 +160,44 @@ void D_level_again(NUFPAR *parser) {
     }
 }
 
+extern "C" LEVELDATA *LDataList;
+
+void D_level_freeplay(NUFPAR *parser) {
+    if (NuFParGetWord(parser) != 0) {
+        i32 index;
+        Level_FindByName(parser->word_buf, &index);
+        if (index != -1 && (LDataList[index].flags & 0xe0) == 0) {
+            D_door->freeplay_level = (i16)index;
+        }
+    }
+}
+
+extern i32 (*g_unk00ad7848)(char *name);
+
+void D_vehicle(NUFPAR *parser) {
+    if (NuFParGetWord(parser) != 0) {
+        if (NuStrICmp(parser->word_buf, "all") == 0) {
+            D_door->takeover_character_mask = 0xffff;
+        } else {
+            i32 type = (u8)g_unk00ad7848(parser->word_buf);
+            if (type < 64) {
+                D_door->takeover_character_mask |= (u64)1 << type;
+            }
+        }
+    }
+}
+
 static i32 D_ParseGround(NUFPAR *parser) {
     if (NuFParGetWord(parser) != 0 && NuStrICmp(parser->word_buf, "air") == 0) {
         return 0;
     }
     return 1;
+}
+
+void D_cut_scene(NUFPAR *parser) {
+    if (NuFParGetWord(parser) != 0) {
+        D_door->cutscene = CutScene_Find(WorldInfo_CurrentlyLoading()->cutscene_sys, parser->word_buf);
+    }
 }
 
 void D_teleport_player(NUFPAR *parser) {

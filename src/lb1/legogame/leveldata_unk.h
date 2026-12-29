@@ -2,7 +2,7 @@
 
 #include "lb1/nu2api/nucore/common.h"
 
-typedef struct LEVELDATA_s {
+typedef struct LEVELDATA_s {         // size 0x148
     char dir[0x40];                  // 0x00
     char name[0x20];                 // 0x40
     i16 name_id;                     // 0x60
@@ -107,6 +107,4 @@ typedef struct LEVELDATA_s {
     f32 wind_speed;                  // 0x128
     f32 wind_size;                   // 0x12c
     i32 music_tracks[3][2];          // 0x130
-    f32 slide_speed;                 // 0x148
-    f32 lateral_slide_speed;         // 0x14c
 } LEVELDATA;
