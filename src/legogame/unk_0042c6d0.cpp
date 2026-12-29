@@ -12,6 +12,43 @@ i32 FUN_0042d190(i32 a, char **name) {
     }
     return 0;
 }
+
+struct Unk432290Data {
+    u8 pad0[0xf0 - 0x0];
+    u32 flags;
+};
+
+struct Unk432290Char {
+    char pad0[0x24];
+    Unk432290Data *data;
+};
+
+struct Unk432290Obj {
+    char pad0[0x54];
+    Unk432290Char *chr;
+};
+
+extern i32 g_unk009b5598;
+struct Unk40f840Obj;
+i32 Unk_0040eb40(Unk40f840Obj *obj);
+
+struct Unk432200Data {
+    u8 pad0[0xc - 0x0];
+    u32 flags14;
+};
+
+struct Unk432200Obj {
+    u8 pad0[0x112c - 0x0];
+    Unk432200Data *data1144;
+};
+
+// from lb1 legogame/unk_00431950.cpp
+i32 Unk_0042d270(Unk432200Obj *obj) {
+    if (obj->data1144 != 0 && (obj->data1144->flags14 & 0x100) != 0) {
+        return 1;
+    }
+    return 0;
+}
 struct GameObject_s;
 struct AISYS_s;
 

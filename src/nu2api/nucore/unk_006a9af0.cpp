@@ -606,6 +606,23 @@ int NuFileExtractFile(char *dest, char *path) {
     return len;
 }
 
+extern int MAX_FILE_ADDRESS;
+
+struct NuFileAddress {
+    void *address;
+    __int64 position;
+};
+
+extern "C" NuFileAddress *addr_ref;
+extern "C" void NuFree(void *ptr, const char *file, int line);
+#define SOURCE_DIR "d:\\projects"
+extern "C" NuFileAddress *addr_pos;
+extern "C" void *NuMemAllocFn(int size, const char *file, int line);
+extern "C" int ref_count;
+extern "C" int pos_count;
+
+extern "C" void NuFree(void *ptr, const char *file, int line);
+
 __int64 NuDatFilePos(int file) {
     NuFileUnkae4ed0 *info;
 
@@ -635,11 +652,6 @@ int NuDatFileOpenSize(int file) {
     }
     return info->i18;
 }
-
-struct NuFileAddress {
-    void *address;
-    __int64 position;
-};
 
 struct nufile_info_s {
     unsigned char pad0[0x10];

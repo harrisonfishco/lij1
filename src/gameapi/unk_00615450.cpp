@@ -527,6 +527,16 @@ struct GIZMOPICKUPSYS_s_616130 {
 void Unk_00615d40(void) {
 }
 
+// from lb1 gameapi/unk_006334f0.cpp
+void Unk_00616110(GIZMOPICKUPSYS_s *value) {
+    GizmoPickupSys = value;
+}
+
+// from lb1 gameapi/unk_006334f0.cpp
+GIZMOPICKUPSYS_s *GetGizmoPickupSys() {
+    return GizmoPickupSys;
+}
+
 // from lb1 gameapi/unk_00616130.cpp
 static i32 FindPickupTypeIndex(u8 type_code) {
     i32 index;

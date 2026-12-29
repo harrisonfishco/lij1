@@ -167,6 +167,77 @@ void Whipper_SetVisibility(GIZMO *gizmo, i32 visible) {
     }
 }
 
+// from lb1 gameapi/unk_00605640.cpp
+u8 *FindNearestEntry_005e5660(u8 *ctx, nuvec_s *pos, u8 *obj, f32 *out) {
+    u8 *e = *(u8 **)(ctx + 0x5194);
+    u8 *best = 0;
+    f32 bestDist;
+    if (obj) {
+        f32 r = *(f32 *)(obj + 0x1dc) + 0.25;
+        bestDist = r * r;
+    } else {
+        bestDist = 1e9f;
+    }
+    for (i32 i = 0; i < *(i32 *)(ctx + 0x5198); i++, e += 0x90) {
+        f32 d;
+        if (obj) {
+            u8 fl = e[0x6f];
+            if (!(fl & 1) || !(fl & 2) || (fl & 0xc)) {
+                continue;
+            }
+            u8 *q = *(u8 **)(e + 0x8c);
+            if (q) {
+                u8 *r = *(u8 **)(q + 0x34);
+                if ((r[0xa] & 1) || *(i32 *)(r + 0x18) != 0) {
+                    continue;
+                }
+            }
+            d = NuVecDistSqr(pos, (nuvec_s *)(e + 0x1c), 0);
+        } else {
+            d = NuVecDistSqr(pos, (nuvec_s *)(e + 0x10), 0);
+        }
+        if (d < bestDist) {
+            bestDist = d;
+            best = e;
+        }
+    }
+    if (out) {
+        *out = bestDist;
+    }
+    return best;
+}
+
+extern "C" int NuSpecialDrawAt(nuhspecial_s *sp, numtx_s *mtx);
+void FloorTarget_Draw(WORLDINFO_s *world, nuvec_s *position, u16 x_rotation, u16 z_rotation, f32 alpha, f32 scale, i32 object0,
+                      i32 object1);
+
+// from lb1 gameapi/unk_00605640.cpp
+void Whippers_Draw(WORLDINFO_s *world, void *unused0, f32 unused1) {
+    WHIPPER *w = world->whippers;
+    if (w != NULL) {
+        for (i32 i = 0; i < world->whipper_count; i++, w++) {
+            if (w->visible) {
+                numtx_s m;
+                if (w->b72 != 3 && *(i16 *)Whipper_State != -1 && world->lev_objs[(i16) * (u16 *)Whipper_State].active != 0) {
+                    m = w->mtx;
+                    NuSpecialDrawAt((nuhspecial_s *)&world->lev_objs[(i16) * (u16 *)Whipper_State], &m);
+                    if (w->b72 == 0 && *(i16 *)((char *)Whipper_State + 2) != -1 &&
+                        world->lev_objs[(i16) * (u16 *)((char *)Whipper_State + 2)].active != 0) {
+                        NuSpecialDrawAt((nuhspecial_s *)&world->lev_objs[(i16) * (u16 *)((char *)Whipper_State + 2)], &m);
+                    }
+                }
+                if (w->active && !w->whipped && (*((u8 *)Whipper_State + 0x2e) & 1)) {
+                    nuvec_s p;
+                    p.x = w->v1c.x;
+                    p.y = w->v1c.y + (double)0.005f;
+                    p.z = w->v1c.z;
+                    FloorTarget_Draw(world, &p, 0, 0, 1.0f, 1.0f, -1, -1);
+                }
+            }
+        }
+    }
+}
+
 void Whippers_EarlyUpdate(void *world_ptr, void *unused, f32 dt) {
     WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
     WHIPPER *whipper = world->whippers;
@@ -488,34 +559,204 @@ void __fastcall FUN_005e6470(i32 a, i32 b) {
     }
 }
 
-// write it here
+struct WhipObjView0 {
+    u8 pad0[0x9a8 - 0x0];
+    i32 f9a8;
+    u8 pad9ac[0x9c5 - 0x9ac];
+    i8 f9c5;
+    u8 pad9c6[0x9ca - 0x9c6];
+    u8 f9ca;
+    u8 pad9cb[0x9cd - 0x9cb];
+};
+
+extern i32 g_unk00933cb0;
+void FUN_0061ae90(char *obj, i32 mode);
+
+// from lb1 gameapi/unk_00605640.cpp
+void FUN_005e64a0(GameObject_s *o_) {
+    WhipObjView0 *o = (WhipObjView0 *)o_;
+    if (g_unk00933cb0 != -1) {
+        if (o->f9c5 == g_unk00933cb0 && o->f9ca == 6 && o->f9a8 != 0) {
+            FUN_0061ae90((char *)o, 2);
+            o->f9c5 = -1;
+        }
+    }
+}
 
 struct CamPosView {
-    char pad0[0x5c];
+    u8 pad0[0x5c - 0x0];
     f32 f5c, f60, f64;
-    char pad1[0x94c - 0x68];
+    u8 pad68[0x94c - 0x68];
     f32 f94c[3];
     f32 f958, f95c, f960, f964[3];
-    char pad2[0x98c - 0x970];
-    f32 f98c;
-    char pad3[0x998 - 0x990];
-    f32 f998;
-    char pad4[0x9d9 - 0x99c];
-    u8 f9d9;
-    char pad5[0x9e1 - 0x9da];
-    u8 f9e1;
-    char pad6[2];
-    u8 f9e4;
+    u8 pad970[0x980 - 0x970];
+    f32 f980;
+    u8 pad984[0x988 - 0x984];
+    f32 f988;
+    u8 pad98c[0x9c3 - 0x98c];
+    u8 f9c3;
+    u8 pad9c4[0x9ca - 0x9c4];
+    u8 f9ca;
+    u8 pad9cb[0x9cc - 0x9cb];
+    u8 f9cc;
+    u8 pad9cd[0x9d0 - 0x9cd];
 };
 
-struct WhipObjView0 {
-    char pad0[0x9bc];
-    i32 f9bc;
-    char pad1[0x9db - 0x9c0];
-    i8 f9db;
-    char pad2[5];
-    u8 f9e1;
+// from lb1 gameapi/unk_00605640.cpp
+void FUN_005e64e0(CamPosView *p, nuvec_s *out_) {
+    f32 *out = (f32 *)out_;
+    if (p->f9c3 == 7 && !(p->f9cc & 8)) {
+        out[0] = p->f958;
+        out[2] = p->f960;
+        out[1] = p->f60;
+        return;
+    }
+    if (p->f9ca == 8) {
+        f32 t;
+        f32 *from;
+        f32 *to;
+        if (p->f9c3 == 0) {
+            t = p->f980 / p->f988;
+            from = p->f94c;
+            to = &p->f958;
+        } else if (p->f9cc & 8) {
+            t = p->f980 / p->f988;
+            from = &p->f958;
+            to = p->f964;
+        } else {
+            t = 1.0f;
+            to = &p->f958;
+            from = to;
+        }
+        out[0] = (to[0] - from[0]) * t + from[0];
+        out[1] = (to[1] - from[1]) * t + from[1];
+        out[2] = (to[2] - from[2]) * t + from[2];
+        return;
+    }
+    ((u32 *)out)[0] = ((u32 *)&p->f5c)[0];
+    ((u32 *)out)[1] = ((u32 *)&p->f5c)[1];
+    ((u32 *)out)[2] = ((u32 *)&p->f5c)[2];
+}
+
+struct Unk005e6620Inner {
+    char pad0[0x1c];
+    i32 v[3];
 };
+
+struct Unk005e6620Obj {
+    u8 pad0[0x9a8 - 0x0];
+    Unk005e6620Inner *inner9bc;
+    u8 pad9ac[0x9c5 - 0x9ac];
+    i8 b9c5;
+    u8 pad9c6[0x9ca - 0x9c6];
+    u8 b9ca;
+    u8 pad9cb[0x9cc - 0x9cb];
+    u8 b9cc;
+    u8 pad9cd[0x9d0 - 0x9cd];
+};
+
+extern i32 g_unk00933cb0;
+
+// from lb1 gameapi/unk_00605640.cpp
+Unk005e6620Inner *FUN_005e6620(Unk005e6620Obj *obj, i32 *out) {
+    Unk005e6620Inner *in;
+    if (g_unk00933cb0 != -1 && obj->b9c5 == g_unk00933cb0 && (obj->b9ca == 7 || obj->b9ca == 8) && (in = obj->inner9bc) != NULL &&
+        (obj->b9cc & 8) == 0) {
+        if (out != NULL && obj->b9ca == 8) {
+            out[0] = in->v[0];
+            out[1] = in->v[1];
+            out[2] = in->v[2];
+        }
+        return obj->inner9bc;
+    }
+    return NULL;
+}
+
+struct WhipTargetObj {
+    i16 id; // 0x00
+    char pad2[0x16 - 2];
+    u8 b16; // 0x16
+};
+
+extern i32 g_unk00936984;
+extern i32 g_unk00936988;
+
+struct WhipPlayerPart {
+    u8 pad0[0xf8 - 0x0];
+    u32 flags;
+};
+
+struct WhipPlayerInner {
+    char pad0[0x24];
+    WhipPlayerPart *part; // 0x24
+};
+
+struct WhipPlayerObj {
+    u8 pad0[0x54 - 0x0];
+    WhipPlayerInner *inner;
+    u8 pad58[0x19c - 0x58];
+    nuvec_s pos;
+    u8 pad1a8[0x1fc - 0x1a8];
+    u8 b1fc;
+    u8 pad1fd[0x137c - 0x1fd];
+    u32 f137c;
+};
+
+// from lb1 gameapi/unk_00605640.cpp
+i32 FUN_005e6690(WhipTargetObj *obj) {
+    if (obj->b16 != 0) {
+        return 0;
+    }
+    WORLDINFO_s *world = WorldInfo_CurrentlyActive();
+    WHIPPER *ws;
+    i32 which;
+    if (world == NULL || (ws = world->whippers) == NULL) {
+        return 0;
+    }
+    if (world->area != NULL && (*(u8 *)((char *)world->area + 0x7c) & 0x40) != 0) {
+        return 0;
+    }
+    if (g_unk00936984 != -1 && obj->id == g_unk00936984) {
+        which = g_unk00936984;
+    } else if (g_unk00936988 != -1 && obj->id == g_unk00936988) {
+        which = g_unk00936988;
+    } else {
+        return 0;
+    }
+    {
+        WhipPlayerObj *list[8];
+        i32 n = 0;
+#define WHIP_COLLECT(e)                                                                                                                    \
+    {                                                                                                                                      \
+        WhipPlayerObj *p = (WhipPlayerObj *)(e);                                                                                           \
+        if (p != NULL && (p->b1fc & 0x80) != 0 && (p->inner->part->flags & 0x80000000) != 0 && (p->f137c & 0x100000) == 0) {               \
+            list[n++] = p;                                                                                                                 \
+        }                                                                                                                                  \
+    }
+        for (i32 i = 0; i < 8; i += 4) {
+            WHIP_COLLECT(Player[i]);
+            WHIP_COLLECT(Player[i + 1]);
+            WHIP_COLLECT(Player[i + 2]);
+            WHIP_COLLECT(Player[i + 3]);
+        }
+#undef WHIP_COLLECT
+        if (n != 0) {
+            WHIPPER *w = ws;
+            for (i32 k = 0; k < world->whipper_count; k++, w++) {
+                if ((which == g_unk00936984 && w->b6e == 0) || (which == g_unk00936988 && w->b6e == 1)) {
+                    for (i32 j = 0; j < n; j++) {
+                        if (NuVecDistSqr(&list[j]->pos, &w->v1c, 0) < 0.0625f) {
+                            return 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+// write it here
 
 struct WhipObjView {
     char pad0[0x9a8];
@@ -544,39 +785,38 @@ struct Unklb1x00606ea0Obj {
     u8 b9e4;
 };
 
-struct WhipTargetObj {
-    i16 id; // 0x00
-    char pad2[0x16 - 2];
-    u8 b16; // 0x16
-};
-
-struct WhipPlayerPart {
-    char pad0[0x148];
-    u32 flags; // 0x148
-};
-
-struct WhipPlayerInner {
-    char pad0[0x24];
-    WhipPlayerPart *part; // 0x24
-};
-
-struct WhipPlayerObj {
-    char pad0[0x54];
-    WhipPlayerInner *inner; // 0x54
-    char pad58[0x19c - 0x58];
-    nuvec_s pos; // 0x19c
-    char pad1a8[0x1fc - 0x1a8];
-    u8 b1fc; // 0x1fc
-    char pad1fd[0x1418 - 0x1fd];
-    u32 f1418; // 0x1418
-};
-
 extern i32 g_unk00acc3bc;
 extern i32 g_unk00acc3c0;
 
 i32 FUN_005e6890(void) {
     return g_unk00acc3bc != 0 && (g_unk00acc3c4 == NULL || g_unk00acc3c4(g_unk00acc3bc, g_unk00acc3c0) != 0);
 }
+
+// from lb1 gameapi/unk_005f8a40.cpp
+void Unk_005e8370(void) {
+}
+
+typedef struct AREADATA_s {
+    char dir[0x40];
+    char file[0x20];
+    i16 levels[0xe];
+    u32 flags;
+    f32 object_scale;
+    u8 index;
+    u8 level_count;
+    u8 pad86[0x8c - 0x86];
+    u16 challenge_trial_time;
+    u8 episode_index;
+    u8 area_index;
+    u8 pad90[0x92 - 0x90];
+    i16 minikit_id;
+    u8 pad94[0x98 - 0x94];
+    i32 true_hero_targets[2];
+    u8 pada0[0xac - 0xa0];
+} AREADATA;
+
+extern "C" i32 AREACOUNT;
+extern "C" AREADATA_s *ADataList;
 
 struct Unklb1x00607140Obj {
     char pad0[0x9d9];

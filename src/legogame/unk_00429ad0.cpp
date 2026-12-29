@@ -4,6 +4,7 @@
 #include "lb1/nu2api/numath/nutrig_unk.h"
 
 #include "lb1/nu2api/nu3d/nucamera.h"
+#include "lb1/nu2api/numath/nuvec_api.h"
 struct AISYS_s;
 
 struct Unk0042Area {
@@ -165,6 +166,161 @@ i32 GetNumLocalPlayers(void) {
     return count < 0 ? 0 : count;
 }
 
+struct Unk42e480 {
+    u8 pad0[0x980 - 0x0];
+    f32 a;
+    u8 pad984[0x988 - 0x984];
+    f32 b;
+    u8 pad98c[0x9c5 - 0x98c];
+    char kind;
+};
+
+// from lb1 legogame/unk_0042dc90.cpp
+f32 FUN_00429da0(Unk42e480 *o) {
+    if (o->kind == 0x23) {
+        return NuSinApprox((i32)(o->a / o->b * 16384.0));
+    }
+    if (o->kind == 0x24) {
+        return NuCosApprox(-(i32)(o->a / o->b * -16384.0));
+    }
+    return 1.0f;
+}
+
+struct Unk42de40 {
+    u8 pad0[0x54 - 0x0];
+    Unk42de40Flags *fl;
+    u8 pad58[0x5c - 0x58];
+    nuvec_s pos;
+    f32 f68;
+    f32 f6c;
+    u8 pad70[0x24d - 0x70];
+    char f24d;
+    u8 pad24e[0x980 - 0x24e];
+    f32 timer;
+    u8 pad984[0x988 - 0x984];
+    f32 limit;
+    u8 pad98c[0x9c5 - 0x98c];
+    unsigned char type;
+};
+
+extern "C" f32 FRAMETIME;
+
+// from lb1 legogame/unk_0042dc90.cpp
+extern "C" void DropInOutCode(Unk42de40 *o) {
+    if (o->type == 0x23 || o->type == 0x24) {
+        o->timer = o->timer + FRAMETIME;
+        if (o->timer >= o->limit) {
+            if (o->type == 0x24) {
+                Unk42de40 *p = (Unk42de40 *)Player[0];
+                if (o == p) {
+                    p = (Unk42de40 *)Player[1];
+                }
+                o->pos = p->pos;
+            }
+            o->type = 0xff;
+            if (!(o->fl->flags & 0x2000)) {
+                o->f6c = -0.1f;
+                o->f24d = 0;
+            }
+        }
+    }
+}
+
+struct Unk42f3a0Tab {
+    char pad0[0x14];
+    i32 v[1];
+};
+
+struct Unk42fe30Cfg {
+    u8 pad0[0x180 - 0x0];
+    signed char idxC;
+    u8 pad181[0x190 - 0x181];
+    signed char idxA;
+    signed char idxB;
+};
+
+struct Unk42fe30Ref {
+    char pad0[0x24];
+    Unk42fe30Cfg *cfg;
+};
+
+struct Unk42fe30 {
+    char pad0[0x50];
+    Unk42f3a0Tab *tab;
+    Unk42fe30Ref *ref;
+    char pad58[0x80 - 0x58];
+    char base[0x258 - 0x80];
+    char enabled;
+};
+
+// from lb1 legogame/unk_0042f290.cpp
+char *FUN_0042ba10(Unk42fe30 *o) {
+    if (o->enabled != 0) {
+        Unk42fe30Cfg *c = o->ref->cfg;
+        int a = c->idxA;
+        if (a == -1 || o->tab->v[a] == 0) {
+            a = c->idxB;
+            if (a == -1 || o->tab->v[a] == 0) {
+                a = c->idxC;
+                if (a == -1 || o->tab->v[a] == 0) {
+                    goto fail;
+                }
+            }
+        }
+        return (char *)o + 0xbb0 + a * 64;
+    }
+fail:
+    return o->base;
+}
+
+struct Unk42fec0Target {
+    char pad0[0x5a];
+    u16 f5a;
+    char pad5c[0x246 - 0x5c];
+    u16 f246;
+};
+
+struct Unk42fec0Obj {
+    u8 pad0[0x5a - 0x0];
+    u16 f5a;
+    f32 f5c;
+    u8 pad60[0x64 - 0x60];
+    f32 f64;
+    f32 f68;
+    f32 f6c;
+    f32 f70;
+    u8 pad74[0x994 - 0x74];
+    Unk42fec0Target *f994;
+    u8 pad998[0x13a4 - 0x998];
+    f32 f13a4;
+    f32 f13a8;
+    f32 f13ac;
+};
+
+extern i32 g_unk00909844[3];
+
+// from lb1 legogame/unk_0042f290.cpp
+void FUN_0042baa0(Unk42fec0Obj *obj) {
+    Unk42fec0Target *t = obj->f994;
+    if (t != 0) {
+        i32 iv[3];
+        iv[0] = g_unk00909844[0];
+        iv[1] = g_unk00909844[1];
+        iv[2] = g_unk00909844[2];
+        f32 *v = (f32 *)iv;
+        NuVecRotateY((nuvec_s *)v, (nuvec_s *)v, t->f246);
+        NuVecAdd((nuvec_s *)v, (nuvec_s *)v, (nuvec_s *)((char *)t + 0x5c));
+        obj->f68 = obj->f13a4 = (v[0] - obj->f5c) * 10.0;
+        obj->f6c = obj->f13a8 = 0.0f;
+        obj->f70 = obj->f13ac = (v[2] - obj->f64) * 10.0;
+        obj->f5a = t->f5a + 0x8000;
+    } else {
+        obj->f68 = obj->f13a4 = 0.0f;
+        obj->f6c = obj->f13a8 = 0.0f;
+        obj->f70 = obj->f13ac = 0.0f;
+    }
+}
+
 #include "lb1/gameapi/gamepads_unk.h"
 
 struct Unklb1x_42e_500Obj {
@@ -234,6 +390,61 @@ struct Unk_0042c6b0_s {
 
 i32 Unk_0042c6b0_s::Get() {
     return value;
+}
+
+struct Unk00acad34 {
+    u8 pad0[0x84];
+    i16 id_weirdo1; // 0x84
+    i16 id_weirdo2; // 0x86
+};
+
+struct CustomiserRecord00acaec0 { // size 0x60
+    i32 unknown_00[9];
+    i32 active;      // 0x24
+    f32 f28;         // 0x28
+    f32 f2c;         // 0x2c
+    f32 position[3]; // 0x30
+    i32 unknown_3c[5];
+    i32 angle; // 0x50
+    i32 unknown_54[3];
+};
+
+struct Cust006130b0Obj {   // size 0x278
+    u8 *saved;             // 0x00
+    Unk00acad34 *chars;    // 0x04
+    i32 unknown_08[8];     // 0x08
+    f32 f28;               // 0x28
+    i32 f2c[2];            // 0x2c
+    i32 f34;               // 0x34
+    f32 f38[2];            // 0x38
+    i32 f40[2];            // 0x40
+    i32 f48;               // 0x48
+    u8 pad4c[0x7c - 0x4c]; // Unk672490View's selections
+    i32 f7c;               // 0x7c
+    u8 pad80[0xc8 - 0x80];
+    i32 fc8[2];                          // 0xc8
+    f32 mtx[32];                         // 0xd0, two matrices
+    f32 f150[2][4];                      // 0x150
+    i32 rot[6];                          // 0x170, two sets of angles
+    f32 f188[2];                         // 0x188
+    CustomiserRecord00acaec0 records[2]; // 0x190
+    void *material;                      // 0x250
+    u32 buffer_start;                    // 0x254
+    u32 buffer;                          // 0x258
+    u32 buffer_end;                      // 0x25c
+    u32 load_state;                      // 0x260
+    u8 pad264[0x270 - 0x264];
+    f32 f270; // 0x270
+    i32 f274; // 0x274
+
+    Cust006130b0Obj();
+};
+
+extern Cust006130b0Obj g_unk00936660;
+
+// from lb1 legogame/unk_00431950.cpp
+u8 *Unk_0042c6c0(void) {
+    return ((u8 *)&g_unk00936660);
 }
 
 void AdaptiveDifficultyReset(void) {

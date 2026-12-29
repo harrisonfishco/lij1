@@ -4,6 +4,11 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include "lb1/nu2api/nufile/nufpar.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/nu2api/nucore/numem.h"
+#include "lb1/gameapi/ai/aisys_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
 
 // MovePlayerSpline
 // Fields of GameObject_s that FUN_lb1x0041f150 and MovePlayer use.
@@ -456,6 +461,25 @@ struct GameObject_s;
 struct numtx_s;
 extern numtx_s vumtx_identity;
 
+extern "C" i32 NuFParGetWord(NUFPAR *parser);
+
+struct CHARCONFIG_RUNTIME_s {
+    u8 pad0[0x1a0 - 0x0];
+    i8 variant;
+    u8 pad1a1[0x1a9 - 0x1a1];
+    u8 security_guard;
+    u8 security_access;
+};
+
+// The parser state (charconfig_unk.cpp).
+struct CCState00628a70 {
+    void *character;
+    CHARCONFIG_RUNTIME_s *runtime;
+};
+
+extern CCState00628a70 g_unk00ace9b8;
+extern "C" i32 CharVariant_Find(char *name);
+
 // 0x0041a3c0's body, from lb1.
 static void NuMtxCopyInline(f32 *dst, f32 *src) {
     dst[0] = src[0];
@@ -475,6 +499,94 @@ static void NuMtxCopyInline(f32 *dst, f32 *src) {
     dst[14] = src[14];
     dst[15] = src[15];
 }
+
+extern variptr_u characterbuffer_end;
+extern VARIPTR characterbuffer_base;
+
+void AISysGetCharacterPathPos(AISYS_s *sys, GameObject_s *obj, AIPACKET_s *ai, i32 a, i32 b);
+
+struct Unk426f80Obj {
+    u8 pad0[0x123c - 0x0];
+    f32 powerup_time;
+};
+
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk00909964[71];
+
+// The index of each cheat in the table at 0x936f10, named after its text.
+enum CheatIndex {
+    CHEAT_EXTRATOGGLE,
+    CHEAT_POO,
+    CHEAT_DISGUISES,
+    CHEAT_DAISYCHAINS,
+    CHEAT_C3POBITS,
+    CHEAT_TOWDEATHSTAR,
+    CHEAT_SILHOUETTES,
+    CHEAT_BEEPBEEP,
+    CHEAT_HITBUBBLES,
+    CHEAT_ICERINK,
+    CHEAT_SUPERGONK,
+    CHEAT_POOMONEY,
+    CHEAT_WALKIETALKIEDISABLE,
+    CHEAT_POWERBRICKDETECTOR,
+    CHEAT_SUPERSLAP,
+    CHEAT_FORCEZIPUP,
+    CHEAT_COINMAGNET,
+    CHEAT_DISARMTROOPERS,
+    CHEAT_CHARACTERSTUDS,
+    CHEAT_PERFECTDEFLECT,
+    CHEAT_EXPLODINGBLASTERBOLTS,
+    CHEAT_FORCEPULL,
+    CHEAT_VEHICLESMARTBOMB,
+    CHEAT_SUPERASTROMECH,
+    CHEAT_SUPERJEDISLAM,
+    CHEAT_SUPERTHERMALDETONATOR,
+    CHEAT_DEFLECTBOLTS,
+    CHEAT_DARKSIDE,
+    CHEAT_SUPERBLASTERS,
+    CHEAT_FASTFORCE,
+    CHEAT_SUPERSABRES,
+    CHEAT_TRACTORBEAM,
+    CHEAT_INVINCIBILITY,
+    CHEAT_SCOREX2,
+    CHEAT_SELFDESTRUCT,
+    CHEAT_FASTBUILD,
+    CHEAT_SCOREX4,
+    CHEAT_REGENERATE,
+    CHEAT_MINIKITDETECTOR,
+    CHEAT_SCOREX6,
+    CHEAT_SUPERZAPPER,
+    CHEAT_ROCKETS,
+    CHEAT_SCOREX8,
+    CHEAT_SUPEREWOKCATAPULT,
+    CHEAT_INFINITETORPEDOS,
+    CHEAT_SCOREX10,
+    CHEAT_FASTDIG,
+    CHEAT_FASTMECHANIC,
+    CHEAT_INSTANTCABLEZAP,
+    CHEAT_SUPERFREEZE,
+    CHEAT_IMMUNETOFREEZE,
+    CHEAT_EXTRAHEARTS,
+    CHEAT_ALWAYSSCOREMULTIPLY,
+    CHEAT_ADAPTIVEDIFFICULTY,
+    CHEAT_SONARDISABLE,
+    CHEAT_SONAR360,
+    CHEAT_SONARBATS,
+    CHEAT_MOREDETONATORS,
+    CHEAT_GLIDESLAM,
+    CHEAT_MAGNETMOVE,
+    CHEAT_ATTRACTOSPEED,
+    CHEAT_TECHNODECOY,
+    CHEAT_HEATAURA,
+    CHEAT_MOREBATARANGTARGETS,
+    CHEAT_BATARANGMAXDMG,
+    CHEAT_FASTBATARANGS,
+    CHEAT_SHARDDETECTOR,
+    CHEAT_FASTGRAPPLE,
+    CHEAT_FLAMINGBATARANGS,
+    CHEAT_FREEZINGBATARANGS,
+    CHEAT_ARMOURPLATING,
+};
 
 static void Unk_00422bf0(f32 *dst) {
     NuMtxCopyInline(dst, (f32 *)&vumtx_identity);

@@ -70,6 +70,10 @@ static i32 ClimbTypeAllowed(u32 type, void *obj) {
     return 0;
 }
 
+// from lb1 gameapi/unk_005fa140.cpp
+void Unk_005e0080(void) {
+}
+
 i32 Unk_InlineUser_005df990(u32 type, void *obj) {
     return ClimbTypeAllowed(type, obj);
 }

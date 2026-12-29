@@ -137,6 +137,20 @@ void SetGameObjectCharacterData(GAMEOBJECT *object) {
     ScaleGameObject(object);
 }
 
+// from lb1 legogame/unk_0041d1c0.cpp
+void FUN_0041b2c0(char *from, char *to) {
+    *(u32 *)(to + 0x1114) = *(u32 *)(from + 0x1114);
+    *(u32 *)(to + 0xb70) = *(u32 *)(from + 0xb70);
+    *(u32 *)(to + 0xb74) = *(u32 *)(from + 0xb74);
+    *(u32 *)(to + 0xb7c) = *(u32 *)(from + 0xb7c);
+    *(u32 *)(to + 0x1130) = *(u32 *)(from + 0x1130);
+    *(u32 *)(to + 0x1134) = *(u32 *)(from + 0x1134);
+    *(u32 *)(to + 0x1118) = *(u32 *)(from + 0x1118);
+    *(u8 *)(to + 0x1522) = *(u8 *)(from + 0x1522);
+    *(u32 *)(to + 0x1328) = *(u32 *)(from + 0x1328);
+    *(u32 *)(to + 0x1f8) = *(u32 *)(from + 0x1f8);
+}
+
 void ClearAICreatures() {
     i32 i;
     GAMEOBJECT *object = Obj;

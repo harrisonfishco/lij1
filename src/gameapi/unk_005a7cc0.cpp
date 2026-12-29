@@ -313,6 +313,10 @@ static void GizSpinner_ClearProgress(void *world, void *progress_ptr) {
     }
 }
 
+struct HINT_s;
+extern "C" GameObject_s *Player[8];
+SPINNER *GizSpinner_FindNearest(nuvec_s *position, WORLDINFO_s *world, f32 *distance);
+
 extern "C" i32 GameAnimSet_JumpToStart(GAMEANIMSET_s *parts);
 
 i32 GameAnimSet_JumpToEnd(GAMEANIMSET_s *set);

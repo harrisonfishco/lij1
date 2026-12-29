@@ -133,7 +133,6 @@ struct Unk505b70Entry {
     }
 
 #include "lb1/nu2api/nufile/nufpar.h"
-#include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/legogame/leveldata_unk.h"
 
 struct VuVector {
@@ -261,6 +260,15 @@ void LC_AL_conveyor(NUFPAR *fp) {
 struct Unklb1x_60f_100Mission;
 
 extern "C" i32 NuFParGetInt(NUFPAR *parser);
+
+extern nufpcomjmp_s *g_unk00acc94c;
+extern i32 g_unk_00acc950;
+
+// from lb1 legogame/unk_0060d0d0.cpp
+void Unk_SetPair_005efda0(i32 a, i32 b) {
+    (*(i32 *)&g_unk00acc94c) = a;
+    g_unk_00acc950 = b;
+}
 
 void LC_BL_mipmapmode(NUFPAR *parser) {
     levelconfig_ldata->mipmapmode = NuFParGetInt(parser);

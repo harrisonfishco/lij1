@@ -78,3 +78,17 @@ i32 CheatUnlocked(i32 cheat) {
     }
     return 0;
 }
+
+struct Obj005dd0d0 {
+    u8 pad0[0x80 - 0x0];
+    nuvec_s v80;
+    u8 pad8c[0x1498 - 0x8c];
+    f32 f1498;
+    u8 pad149c[0x14b0 - 0x149c];
+    f32 f14b0;
+    u8 pad14b4[0x1522 - 0x14b4];
+    u8 b1522;
+    signed char b1523;
+};
+
+extern "C" i32 ParticlesPerSecond(f32 particles_per_second, f32 frame_time);

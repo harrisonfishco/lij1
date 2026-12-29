@@ -477,6 +477,7 @@ struct Unk5e0970Cam {
 };
 
 #include <math.h>
+#include "lb1/gameapi/anim_unk.h"
 
 struct Unk5e0870Cam {
     char pad0[8];
@@ -662,6 +663,141 @@ static i32 Ledge_LateralMiss(nuvec_s *pos, Unk5cad10Obj *obj) {
         return 1;
     }
     return 0;
+}
+
+struct Unk5e1230Model {
+    char pad0[0xc];
+    i32 *anims;
+};
+
+struct Unk5e1230Pad {
+    i32 *pad;
+};
+
+struct Unk5e1230Obj {
+    u8 pad0[0x8 - 0x0];
+    f32 f8;
+    u8 padc[0x50 - 0xc];
+    Unk5e1230Model *model;
+    u8 pad54[0x58 - 0x54];
+    u16 f58;
+    u16 f5a;
+    u8 pad5c[0x68 - 0x5c];
+    u32 f68, f6c, f70;
+    u8 pad74[0x97c - 0x74];
+    f32 f97c;
+    u8 pad980[0x9a8 - 0x980];
+    u32 f9a8;
+    u8 pad9ac[0x9ba - 0x9ac];
+    i16 s9ba;
+    u8 pad9bc[0x9c5 - 0x9bc];
+    u8 b9c5;
+    u8 pad9c6[0x9cc - 0x9c6];
+    u32 f9cc;
+    u8 pad9d0[0x1114 - 0x9d0];
+    Unk5e1230Pad *pad1114;
+    u8 pad1118[0x150c - 0x1118];
+    i16 s150c;
+    u8 pad150e[0x1510 - 0x150e];
+};
+
+extern i16 g_unk009349e8;
+extern i16 g_unk009349e4;
+extern "C" i32 LEGOCONTEXT_JUMP;
+extern i16 g_unk00934ab4;
+extern "C" f32 AnimDuration(i32 id, i32 anim, f32 a, f32 b, i32 c);
+extern "C" void ResetAnimPacket(ANIMPACKET_s *packet, i32 animation);
+extern i16 g_unk009349ec;
+extern i32 g_unk00933c0c;
+extern "C" nuvec_s v000;
+
+struct Unk5e0870Obj {
+    u8 pad0[0x5a - 0x0];
+    u16 angle;
+    u8 pad5c[0x1dc - 0x5c];
+    f32 f1dc;
+    u8 pad1e0[0x94c - 0x1e0];
+    nuvec_s p94c;
+    nuvec_s p958;
+    nuvec_s p964;
+    nuvec_s p970;
+    u8 pad97c[0x9a8 - 0x97c];
+    Unk5e0870Cam *cam;
+};
+
+void Ledge_SetPlayerAttach(Unk5e0870Obj *o, nuvec_s *pos, u16 angle);
+extern "C" void NewBuzzFrames(nupad_s *pad, i32 frames, i32 unused);
+void PlayGruntSfx(GameObject_s *obj);
+
+// from lb1 gameapi/unk_005dfcf0.cpp
+i32 Ledge_AttachTo(Unk5e1230Obj *obj, u32 a, nuvec_s *pos, u16 angle) {
+    i32 has8 = g_unk009349e8 != -1 && obj->model->anims[g_unk009349e8] != 0;
+    obj->f9a8 = a;
+    if (g_unk009349e4 == -1 || obj->model->anims[g_unk009349e4] == 0) {
+        if (has8) {
+            goto use8;
+        }
+    } else {
+        if (LEGOCONTEXT_JUMP != -1 && (i8)obj->b9c5 == LEGOCONTEXT_JUMP && g_unk00934ab4 != -1 && obj->s9ba == g_unk00934ab4) {
+            obj->s9ba = g_unk009349e4;
+            obj->f97c = AnimDuration(obj->s150c, obj->s9ba, 0.0f, 0.0f, 1);
+            ResetAnimPacket((ANIMPACKET_s *)&obj->f8, -1);
+            obj->f9cc |= 0x200;
+            goto done;
+        }
+        if (has8) {
+            goto use8;
+        }
+        f32 frame = AnimListFrame((CHARACTERMODEL_s *)obj->model, g_unk009349e4, 0);
+        if (frame >= 1.0f) {
+            f32 dur = AnimDuration(obj->s150c, g_unk009349e4, frame, 0.0f, 1);
+            if (dur > 0.0f) {
+                obj->s9ba = g_unk009349e4;
+                ResetAnimPacket((ANIMPACKET_s *)&obj->f8, obj->s9ba);
+                obj->f9cc |= 0x200;
+                obj->f97c = dur;
+                obj->f8 = frame;
+                goto done;
+            }
+        }
+    }
+    obj->s9ba = g_unk009349ec;
+    obj->f9cc &= 0xfffffdff;
+    ResetAnimPacket((ANIMPACKET_s *)&obj->f8, -1);
+    goto done;
+use8:
+    obj->s9ba = g_unk009349e8;
+    obj->f97c = AnimDuration(obj->s150c, obj->s9ba, 0.0f, 0.0f, 1);
+    obj->f9cc |= 0x200;
+    ResetAnimPacket((ANIMPACKET_s *)&obj->f8, -1);
+done:
+    obj->b9c5 = (u8)g_unk00933c0c;
+    obj->f68 = ((u32 *)&v000)[0];
+    obj->f6c = ((u32 *)&v000)[1];
+    obj->f70 = ((u32 *)&v000)[2];
+    Ledge_SetPlayerAttach((Unk5e0870Obj *)obj, pos, (u16)(angle + 0x8000));
+    *(u16 *)((char *)obj + 0x246) = obj->f5a;
+    obj->f58 = obj->f5a;
+    NewBuzzFrames((nupad_s *)obj->pad1114->pad, 2, 0);
+    PlayGruntSfx((GameObject_s *)obj);
+    return 0;
+}
+
+struct Unk5e1e80 {
+    u8 pad0[0x190 - 0x0];
+    f32 f190, f194, f198;
+    u8 pad19c[0x958 - 0x19c];
+    f32 f958, f95c, f960;
+    u8 pad964[0x13a4 - 0x964];
+    f32 o13a4, o13a8, o13ac;
+};
+
+// from lb1 gameapi/unk_005dfcf0.cpp
+i32 Unk5e1e80_Calc(Unk5e1e80 *p) {
+    p->o13a4 = (f32)((p->f958 - p->f190) * 20.0);
+    p->o13a8 = (f32)((p->f95c - p->f194) * 20.0);
+    p->o13ac = (f32)((p->f960 - p->f198) * 20.0);
+    return 1;
 }
 
 i32 Unk_InlineUser_005cad10(nuvec_s *pos, Unk5cad10Obj *obj) {

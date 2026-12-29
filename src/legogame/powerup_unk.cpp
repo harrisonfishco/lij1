@@ -136,6 +136,22 @@ void Pup_CollectPowerUp(void *world, char *pickup, i32 type, char *object, i32 f
     FUN_00489ae0(object, (nuvec_s *)(pickup + 8), *(u16 *)(pickup + 0x26), flags);
 }
 
+void ConstantRumble(GameObject_s *obj, f32 a, f32 b);
+
+// from lb1 legogame/powerup_unk.cpp
+void PowerupTimerTick(char *obj) {
+    if (*(f32 *)(obj + 0x123c) > 0.0f) {
+        f32 t = *(f32 *)(obj + 0x123c) - FRAMETIME;
+        *(f32 *)(obj + 0x123c) = t;
+        if (t <= 0.0f) {
+            GameAudio_PlaySfx(0x63, 0, 0, 0);
+            return;
+        }
+        GameAudio_PlaySfx(0x62, 0, 0, 0);
+        ConstantRumble((GameObject_s *)obj, (f32)((qrand() * (f64)(1.0f / 65535.0f)) * 0.5), 0.0f);
+    }
+}
+
 struct Unk489f20Tbl {
     char pad0[8];
     i32 *ids;
@@ -209,6 +225,37 @@ void Pup_UpdatePurpleCoin(WORLDINFO_s *world, GizmoPickup_489fd0 *pickup) {
     if ((pickup->flags & 0x10) != 0 && (pickup->flags & 0x20) != 0) {
         FUN_00489f20(57, &pickup->position);
     }
+}
+
+struct Unk0048a030Msg {
+    u8 unk_00[0x88];
+    f32 x; // 0x88
+    u8 unk_8c[0x101 - 0x8c];
+    i8 index; // 0x101
+};
+
+extern f32 g_unk009c472c[2];
+
+// from lb1 gameapi/unk_006334f0.cpp
+extern "C" void GameMsg_DrawAdjustNewPos_CoinToTotal(Unk0048a030Msg *msg) {
+    msg->x = g_unk009c472c[msg->index];
+}
+
+extern i32 g_unk00acc660;
+extern f32 RedBrickScale;
+extern "C" void NewRumbleAllPlayers(float strength, float duration, i32 frames, i32);
+extern "C" void GameCam_Judder(GAMECAMERA_s *camera, f32 amount, i32 axis, NUVEC *source);
+extern "C" GAMECAMERA_s *GameCam;
+
+// from lb1 legogame/powerup_unk.cpp
+void FUN_0048a890(void *message) {
+    if (g_unk00acc660 != 0) {
+        g_unk00acc660 = 2;
+    }
+    RedBrickScale = 2.0f;
+    GameAudio_PlaySfx(0x2f, 0, 0, 0);
+    NewRumbleAllPlayers(0.6f, 0.0f, 0, 0);
+    GameCam_Judder((GAMECAMERA_s *)GameCam, -0.2f, 0, 0);
 }
 
 void FUN_0048af20(PART_s *part, f32 timestep) {

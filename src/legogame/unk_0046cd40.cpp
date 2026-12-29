@@ -28,6 +28,49 @@ f32 CurrentHintAlpha(void) {
     return alpha * hintsys.alpha;
 }
 
+extern i32 TerrShapeAdjCnt;
+
+// from lb1 gameapi/gamelib/terrain.c
+void Unk_0046d0e0(void) {
+    TerrShapeAdjCnt = 0;
+}
+
+// from lb1 legogame/unk_004782f0.cpp
+i32 Unk_0046d9f0(void) {
+    return 0;
+}
+
+struct Unk47c410Kind {
+    u8 pad0[0xc];
+    i32 type;
+};
+
+struct StatusPacket64 {
+    u8 pad0[0x20];
+    u8 *area; // 0x20
+    u8 pad24[0x28 - 0x24];
+    u32 *score; // 0x28
+    u8 pad2c[0x90 - 0x2c];
+    u32 remaining[2]; // 0x90
+    u32 collected[2]; // 0x98
+    u8 pada0[0xb2 - 0xa0];
+    u8 challenge; // 0xb2
+    u8 mission;   // 0xb3
+    u8 padb4[0xbc - 0xb4];
+    u32 flags; // 0xbc
+    u8 pad_c0;
+    u8 count_c1; // 0xc1
+    u8 padc2[0x138 - 0xc2];
+    Unk47c410Kind *kind; // 0x138
+};
+
+extern "C" void NextStatusStage(StatusPacket64 *packet);
+
+// from lb1 legogame/unk_004782f0.cpp
+void FUN_00470720(i32 unused, StatusPacket64 *packet) {
+    NextStatusStage(packet);
+}
+
 struct STATUS_STAGE_s {                                                                          // size 0x20
     void (*draw_callback)(struct STATUS_STAGE_s *arg0, struct STATUSPACKET_s *arg1, i32 arg2);   // 0x00
     void (*update_callback)(struct STATUS_STAGE_s *arg0, struct STATUSPACKET_s *arg1, f32 arg2); // 0x04

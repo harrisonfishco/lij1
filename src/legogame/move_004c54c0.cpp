@@ -416,6 +416,34 @@ i32 SetObjTarget(GAMEOBJECT *object, GAMEOBJECT *target) {
     return 1;
 }
 
+struct Unk004cb560Src {
+    char pad0[0x58];
+    u32 pos[3];
+};
+
+struct Unk004cb560Obj {
+    u8 pad0[0x10f0 - 0x0];
+    u32 pos[3];
+    u32 dir[3];
+    u8 pad1108[0x1138 - 0x1108];
+    Unk004cb560Src *area;
+    u8 pad113c[0x1288 - 0x113c];
+    u32 flags;
+};
+
+// from lb1 legogame/move_unk.cpp
+i32 FUN_004cb560(Unk004cb560Obj *obj, Unk004cb560Src *src) {
+    obj->pos[0] = src->pos[0];
+    obj->pos[1] = src->pos[1];
+    obj->pos[2] = src->pos[2];
+    obj->dir[0] = ((u32 *)&v000)[0];
+    obj->dir[1] = ((u32 *)&v000)[1];
+    obj->dir[2] = ((u32 *)&v000)[2];
+    obj->flags |= 0x800;
+    obj->area = ((void *)VehicleArea) ? 0 : src;
+    return 1;
+}
+
 i32 SetPartTarget(GAMEOBJECT *object, PART *target) {
     object->player.attack_target_position = target->position;
     object->player.attack_target_velocity = target->velocity;

@@ -836,6 +836,35 @@ extern "C" i32 GetParentMenuID() {
     return MenuInfo[g_unk00ad793c[i].menu].id;
 }
 
+struct PlayerView_005efc60 {
+    u8 pad0[0x1fc - 0x0];
+    u32 flags;
+    u8 pad200[0x150c - 0x200];
+    u16 w;
+    u8 pad150e[0x1510 - 0x150e];
+};
+
+extern "C" GameObject_s *Player[8];
+extern i16 HubFreePlayModel[2];
+extern u8 HubMissionActive0[];
+
+// from lb1 legogame/unk_0060ce80.cpp
+void MakeMenuPacket() {
+    i32 i = 0;
+    do {
+        PlayerView_005efc60 *p = (PlayerView_005efc60 *)Player[i];
+        if (p != NULL) {
+            HubFreePlayModel[i] = p->w;
+            HubMissionActive0[i] = (p->flags >> 7) & 1;
+        } else {
+            HubFreePlayModel[i] = 0xffff;
+            HubMissionActive0[i] = 0;
+        }
+        HubMissionActive0[i + 2] = 0;
+        i++;
+    } while (i < 2);
+}
+
 struct PlayerView_lb1x0060cfb0 {
     char pad0[0x1fc];
     u32 flags;

@@ -24,6 +24,13 @@ TECHNO *Technos_FindControllingTechno(GAMEOBJECT *object) {
     return NULL;
 }
 
+// from lb1 gameapi/unk_005a63c0.cpp
+void Techno_Activate(GIZMO *gizmo, i32 active) {
+    if (gizmo != NULL) {
+        ((TECHNO *)gizmo->object)->active = active != 0;
+    }
+}
+
 extern "C" TECHNO *Techno_FindNearest(WORLDINFO *world, NUVEC *position, GAMEOBJECT *object, f32 *distance) {
     TECHNO *nearest = NULL;
     TECHNO *techno = world->technos;

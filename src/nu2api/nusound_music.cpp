@@ -147,6 +147,68 @@ const char *NuMusic::ClassToName(u32 class_mask) {
     return "UNKNOWN";
 }
 
+void *memset(void *, int, unsigned int);
+
+// from lb1 nu2api/numusic/numusic_unk.cpp
+i32 NuMusic::StopAll(i32 mode) {
+    Voice *voice;
+    i32 voice_index;
+
+    PCMusicTrackNotFound(mode);
+    for (voice_index = 0, voice = voices; voice_index < 2; ++voice_index, ++voice) {
+        if (voice->status != NUMUSIC_VOICE_IDLE_PENDING && voice->status != NUMUSIC_VOICE_IDLE) {
+            NuSound3StopStereoStream(voice->stream_index * 2);
+            voice->SetStatusFn(NUMUSIC_VOICE_IDLE, 0x3d5);
+            voice->track_index = 0;
+            memset(voice->tracks, 0, sizeof(voice->tracks));
+            voice->fade_rate = 0.0f;
+            voice->gain = 0.0f;
+        }
+    }
+    return 1;
+}
+
+// from lb1 nu2api/numusic/numusic_unk.cpp
+i32 NuMusic::StopTrack(u32 class_mask, i32 fade) {
+    i32 changed = 0;
+    Track *tracks[6];
+    i32 track_index;
+    Voice *voice;
+    if (this == NULL) {
+        return 0;
+    }
+    if (the_music_player == NULL) {
+        return 0;
+    }
+    if (album == NULL) {
+        return 0;
+    }
+    if (album->GetTracks(class_mask, tracks) != 0) {
+        for (track_index = 0; track_index < 6; track_index++) {
+            if (tracks[track_index] != NULL) {
+                voice = FindVoiceByTrack(tracks[track_index]);
+                if (voice != NULL) {
+                    if (voice->status == NUMUSIC_VOICE_PLAYPENDING || voice->status == NUMUSIC_VOICE_PLAYING) {
+                        if ((fade & 1) != 0) {
+                            voice->flags_word |= 1;
+                            voice->fade_rate = -1.0f;
+                        } else {
+                            NuSound3StopStereoStream(voice->stream_index * 2);
+                            voice->SetStatusFn(0, 0x406);
+                        }
+                        changed = 1;
+                    } else if (voice->status == NUMUSIC_VOICE_PAUSED_PENDING || voice->status == NUMUSIC_VOICE_PAUSED) {
+                        NuSound3StopStereoStream(voice->stream_index * 2);
+                        voice->SetStatusFn(0, 0x40c);
+                        changed = 1;
+                    }
+                }
+            }
+        }
+    }
+    return changed;
+}
+
 void NuMusic::Track::SetEntryTime(f32 time) {
     start_offset = time;
 }
@@ -1111,6 +1173,10 @@ i32 NuMusic::CueTrack(u32 class_mask) {
 
 i32 NuMusic::PlayTrack(u32 class_mask, u32 prepare_only) {
     return PlayTrackI(class_mask, prepare_only);
+}
+
+// from lb1 nu2api/numusic/numusic_unk.cpp
+void Unk_0052f6a0(void) {
 }
 
 i32 NuMusic::PlayTrack(u32 class_mask) {

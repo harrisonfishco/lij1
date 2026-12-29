@@ -583,3 +583,7 @@ u32 AIPathParseStarWarsFlag(char *name) {
     }
     return 0;
 }
+
+// from lb1 legogame/unk_004f6ca0.cpp
+void Unk_004ff1c0(void) {
+}

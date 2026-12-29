@@ -120,3 +120,7 @@ void LoadSpecialSfxFile(WORLDINFO *world) {
         SpecialSfxLoad(path, world);
     }
 }
+
+// from lb1 gameapi/unk_00674bd0.cpp
+extern "C" void MoviesListNoOp(void) {
+}

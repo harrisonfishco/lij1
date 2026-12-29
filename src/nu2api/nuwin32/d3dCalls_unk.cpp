@@ -284,6 +284,250 @@ PC_DEVICE_STATE_CACHE::PC_DEVICE_STATE_CACHE() {
     Invalidate();
 }
 
+extern i32 CpuFeaturesDetected;
+extern "C" void CpuDetectFeatures(void);
+#define CPU_ENSURE_DETECTED()                                                                                                              \
+    if (!CpuFeaturesDetected) {                                                                                                            \
+        CpuDetectFeatures();                                                                                                               \
+        CpuFeaturesDetected = 1;                                                                                                           \
+    }
+extern i32 CpuHasCpuid;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+i32 Unk_00529ce0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasCpuid;
+}
+
+extern u32 CpuFamily;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529d00(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuFamily;
+}
+
+extern u32 CpuProcessorType;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529d20(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuProcessorType;
+}
+
+extern u32 CpuModel;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529d40(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuModel;
+}
+
+extern u32 CpuStepping;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529d60(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuStepping;
+}
+
+extern u32 CpuUnk9d6c78;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529d80(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6c78;
+}
+
+extern i32 CpuBasicLeafMax;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+i32 Unk_00529da0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuBasicLeafMax;
+}
+
+extern u32 CpuUnk9d6c98;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529dc0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6c98;
+}
+
+extern u32 CpuHasFpu;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529de0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasFpu;
+}
+
+extern u32 CpuHasMmx;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529e00(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasMmx;
+}
+
+extern u32 CpuHasTsc;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529e20(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasTsc;
+}
+
+extern u32 CpuHasDe;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529e40(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasDe;
+}
+
+extern u32 CpuHasApic;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529e60(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasApic;
+}
+
+extern u32 CpuHasCmov;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529e80(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasCmov;
+}
+
+extern u32 CpuHasVme;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529ea0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasVme;
+}
+
+extern u32 CpuHasPse;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529ec0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasPse;
+}
+
+extern u32 CpuHasMsr;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529ee0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasMsr;
+}
+
+extern u32 CpuHasPae;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529f00(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasPae;
+}
+
+extern u32 CpuHasMce;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529f20(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasMce;
+}
+
+extern u32 CpuHasCx8;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529f40(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasCx8;
+}
+
+extern u32 CpuHasMtrr;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529f60(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasMtrr;
+}
+
+extern u32 CpuHasPge;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529f80(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasPge;
+}
+
+extern u32 CpuHasMca;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529fa0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasMca;
+}
+
+extern u32 CpuUnk9d6cd8;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529fc0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6cd8;
+}
+
+extern u32 CpuUnk9d6cdc;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529fe0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6cdc;
+}
+
+extern u32 CpuUnk9d6ce0;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_0052a000(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6ce0;
+}
+
+extern u32 CpuUnk9d6ce4;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_0052a020(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6ce4;
+}
+
+extern u32 CpuHas3dNow;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_0052a040(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHas3dNow;
+}
+
+extern i32 PCClipUseSSE;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_0052a060(void) {
+    CPU_ENSURE_DETECTED();
+    return PCClipUseSSE;
+}
+
+// from lb1 legogame/pc/openautomate_unk.cpp
+int NuSoundAbs(int value) {
+    return abs(value);
+}
+
 struct CpuVendorWords {
     i32 word0;
     i32 word1;

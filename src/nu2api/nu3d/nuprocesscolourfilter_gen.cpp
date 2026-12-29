@@ -172,3 +172,30 @@ void NuProcessColourFilterGen::render() {
     PCGraphicsBindEffectTexture(0, 0);
     PCGraphicsBindEffectTexture(0, 1);
 }
+
+struct NuEdgeAAFilterGen : NuPostFilterGen {
+    NuEdgeAAFilterGen();
+
+    virtual ~NuEdgeAAFilterGen() {
+    }
+
+    virtual void initResources();
+    virtual void destroyResources();
+    virtual void initTextureResources(i32 width, i32 height);
+    virtual void destroyTextureResources();
+    virtual void render();
+
+    i32 program; // 0x08
+};
+
+// from lb1 nu2api/nu3d/unk_006d9990.cpp
+NuEdgeAAFilterGen::NuEdgeAAFilterGen() {
+}
+
+// from lb1 nu2api/nu3d/unk_00702160.cpp
+void NuEdgeAAFilterGen::initResources() {
+}
+
+// from lb1 nu2api/nu3d/unk_00702160.cpp
+void NuEdgeAAFilterGen::destroyResources() {
+}

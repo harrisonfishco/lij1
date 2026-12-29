@@ -1047,3 +1047,7 @@ void Move_REPUBLICGUNSHIP(GAMEOBJECT *object) {
         CableCode(object, pad->buttons_pressed & GAMEPAD_SPECIAL, 0.5f);
     }
 }
+
+// from lb1 legogame/unk_004db840.cpp
+void Unk_004dc9f0(void) {
+}

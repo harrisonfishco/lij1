@@ -4,6 +4,7 @@
 #include "lb1/nu2api/numath/nuvec4_state.h"
 #include <stddef.h>
 #include <string.h>
+#include "lb1/nu2api/nu3d/nutex.h"
 extern i32 PCRndrGlobalId;
 extern u16 g_rndr_state_reflection_id;
 extern i32 g_rndr_state_reflection;
@@ -446,6 +447,19 @@ void Unk_006c3130(i32 value) {
     g_unk029963e4 = value;
 }
 
+struct nunativetex_s *NuTextureGetDimensions(i32 tex_id);
+extern "C" void PCDeviceSetTexture(u32 stage, void *texture);
+extern "C" void PCDeviceSetSamplerState(u32 stage, i32 state, u32 value);
+void NuShaderManagerSetfv(i32 id, void *data);
+
+struct RndrTexParams006c3340 {
+    i32 tex_ids[3];
+    f32 a;
+    f32 b;
+};
+
+void NuShaderManagerSetfv(i32 id, void *data);
+
 struct RndrTexParamslb1x006eca90 {
     i32 tex_ids[3];
     f32 a;
@@ -467,6 +481,10 @@ struct RndrSizePacket {
 
 void Unk_006c33e0(void) {
 }
+
+void NuShaderManagerSetfv(i32 id, void *data);
+extern i32 g_rndr_size_c;
+extern i32 g_rndr_size_8;
 
 extern i32 rndr_blend_shape_deformer_wt_cnt;
 extern i32 g_dwa_count;

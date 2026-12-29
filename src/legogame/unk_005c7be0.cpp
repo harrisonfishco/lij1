@@ -150,6 +150,26 @@ nuvec_s *Tube_GetPos(GIZMO *gizmo) {
     return &((TUBE *)gizmo->object)->position;
 }
 
+struct BitsObj005c7ea0 {
+    u8 pad0[0x44 - 0x0];
+    u32 bits[1];
+};
+
+// from lb1 gameapi/unk_005e4dd0.cpp
+void BitsObj005c7ea0Set(BitsObj005c7ea0 *o, i32 idx) {
+    o->bits[idx / 32] |= 1 << (idx & 0x1f);
+}
+
+struct BitsObj005e57f0 {
+    u8 pad0[0x44 - 0x0];
+    u32 bits[1];
+};
+
+// from lb1 gameapi/unk_005e4dd0.cpp
+i32 BitsObj005e57f0Test(BitsObj005e57f0 *o, i32 idx) {
+    return (o->bits[idx / 32] & (1 << (idx & 0x1f))) != 0;
+}
+
 i32 Tubes_Load(void *world, void *unused);
 
 void Tubes_Update(void *world, void *unused, f32 dt);

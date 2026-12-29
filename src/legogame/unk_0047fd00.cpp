@@ -30,8 +30,6 @@ struct GIZFORCEV {
 };
 
 #include "lb1/nu2api/nufile/nufpar.h"
-#include "lb1/legogame/worldinfo_unk.h"
-#include <stddef.h>
 struct GIZACTIONDEFN_s;
 
 void SetGizActionDefs(GIZACTIONDEFN_s *defs);
@@ -48,6 +46,11 @@ struct GRABBERSYS_s {
     u8 active;  // 0x692
     u8 visible; // 0x693
 };
+
+i32 NuSpecialExistsFn(nuhspecial_s *sp);
+nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *sp);
+void Rail_SetRailSpecial(struct EntryList00632630 *list, i32 index, u32 *pos);
+void Rail_SetJump(struct List006326a0 *list, i32 index, i32 on);
 
 void GizActions_PlaySfx(GIZFLOW_s *flow, FLOWBOX_s *box, char **params, i32 count) {
     char *name = 0;
@@ -172,8 +175,6 @@ struct Unklb1x_486_120View {
     char pad0[0xb8c];
     void *buf;
 };
-
-#include <string.h>
 
 typedef struct GIZFORCEPROGRESS_s {
     u32 a0[4];    // 0x00

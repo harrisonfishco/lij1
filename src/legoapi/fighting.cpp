@@ -35,6 +35,43 @@ i32 ObjOpponentStillThere(GAMEOBJECT *object, GAMEOBJECT *opponent, f32 gap) {
     return 0;
 }
 
+struct Obj005ddfb0 {
+    u8 pad0[0x11a4 - 0x0];
+    f32 f11a4;
+    f32 f11a8;
+    u8 pad11ac[0x1288 - 0x11ac];
+    u32 f1288;
+    u8 pad128c[0x1299 - 0x128c];
+    u8 f1299;
+    u8 pad129a[0x129c - 0x129a];
+};
+
+extern i32 g_unk00935184;
+extern "C" f32 SeekLinearF(f32 current, f32 target, f32 step);
+
+// from lb1 gameapi/unk_00639330.cpp
+void FUN_005ddfb0(Obj005ddfb0 *o) {
+    if (g_unk00935184 != 0) {
+        return;
+    }
+    switch (o->f1299) {
+        case 1:
+            o->f11a4 = SeekLinearF(o->f11a4, 1.0f, o->f11a8 * FRAMETIME);
+            if (o->f11a4 >= 1.0f) {
+                o->f1288 |= 0x40000;
+                o->f1299 = 0;
+            }
+            break;
+        case 2:
+            o->f11a4 = SeekLinearF(o->f11a4, 0.0f, o->f11a8 * FRAMETIME);
+            if (o->f11a4 <= 0.0f) {
+                o->f1288 &= ~0x40000;
+                o->f1299 = 0;
+            }
+            break;
+    }
+}
+
 i32 NewBlockAction(GAMEOBJECT *object) {
     i32 actions[3];
     i32 count = 0;
@@ -100,6 +137,20 @@ extern "C" void Fighting_UpdateHoldContext(GAMEOBJECT *object) {
             object->player.context_timer -= FRAMETIME;
         } else if ((object->player.pad->buttons_held & GAMEPAD_ACTION) == 0) {
             object->player.character_context = CHARACTER_CONTEXT_NONE;
+        }
+    }
+}
+
+extern "C" i32 LEGOCONTEXT_HOLD;
+extern "C" u32 GAMEPAD_ACTION;
+
+// from lb1 gameapi/unk_00639330.cpp
+void FUN_005de580(char *obj) {
+    if (LEGOCONTEXT_HOLD != -1 && *(i8 *)(obj + 0x9c5) == LEGOCONTEXT_HOLD) {
+        if (*(f32 *)(obj + 0x980) > 0.0f) {
+            *(f32 *)(obj + 0x980) = *(f32 *)(obj + 0x980) - FRAMETIME;
+        } else if ((*(u32 *)(*(char **)(obj + 0x1114) + 4) & GAMEPAD_ACTION) == 0) {
+            *(i8 *)(obj + 0x9c5) = -1;
         }
     }
 }

@@ -636,6 +636,44 @@ void fnAudioSample(NUFPAR *fpar) {
 #undef SFXE
 }
 
+extern "C" i32 GroupBuffer_MakeGroup(i32 sfx_id);
+extern "C" i32 NuSound3GroupSampleCount;
+extern "C" i16 NuSound3GroupSampleIds[1200];
+
+// TCS layout, from saga-pc legoapi/render/core/gameliball.h
+typedef struct SFX_GROUP { // size 0x8
+    i16 first_sample;      // 0x0
+    i16 sample_count;      // 0x2
+    i16 cursor;            // 0x4
+    i16 unknown_0006;      // 0x6
+} SFX_GROUP;
+
+extern "C" SFX_GROUP NuSound3Groups[240];
+
+// from lb1 nu2api/numusic/sfx_unk.c
+void fnAudioGroup(NUFPAR *fpar) {
+    i32 first = 1;
+    i32 group_id = -1;
+
+    while (NuFParGetWord(fpar) != 0) {
+        i32 sfx_id = GetSfxId(fpar->word_buf);
+        if (first) {
+            if (sfx_id == -1) {
+                return;
+            }
+            group_id = GroupBuffer_MakeGroup(sfx_id);
+            first = 0;
+        } else {
+            sfx_id = GetSfxId(fpar->word_buf);
+            if (sfx_id != -1 && NuSound3GroupSampleCount != 512) {
+                NuSound3GroupSampleIds[NuSound3GroupSampleCount++] = sfx_id;
+                ((SoundGroup *)NuSound3Groups)[group_id].sample_count++;
+                ((SoundGroup *)NuSound3Groups)[group_id].field_0x4 = 0;
+            }
+        }
+    }
+}
+
 void fnReverb(NUFPAR *fpar) {
     NuFParGetWord(fpar);
     if (num_reverb_defs < 0x40) {

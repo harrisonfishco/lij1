@@ -148,3 +148,7 @@ void Unk_00620160(MENU_s *menu) {
         BackupMenu();
     }
 }
+
+// from lb1 gameapi/unk_00649780.cpp
+void Unk_00620680(void) {
+}

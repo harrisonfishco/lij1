@@ -161,3 +161,7 @@ void FUN_0058ae70(f32 dt) {
         }
     }
 }
+
+// from lb1 nu2api/nu3d/unk_00594d70.cpp
+void Unk_0058af90(void) {
+}

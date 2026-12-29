@@ -7,6 +7,9 @@
 #include "lb1/nu2api/numath/nuvec_api.h"
 #include <stddef.h>
 #include <string.h>
+#include "lb1/nu2api/numath/nuplane.h"
+#include "lb1/gameapi/menu_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
 
 struct nugspline_s {
     i16 len; // 0x00
@@ -75,6 +78,176 @@ HUBEPISODEINFO *HubEpisodeInfo_FindNearestMapToPlayers(u32 players) {
     return best;
 }
 
+struct DOORSPLINE_s;
+
+typedef struct DOOR_s {
+    char name[0x80];               // 0x00
+    char camera_spline_name[0x20]; // 0x80
+    DOORSPLINE_s *spline;          // 0xa0
+    nuvec_s point0;                // 0xa4
+    nuvec_s point1;                // 0xb0
+    nuvec_s opposite_midpoint;     // 0xbc
+    nuvec_s point3;                // 0xc8
+    nuvec_s pos;                   // 0xd4
+    f32 radius;                    // 0xe0
+    nuvec_s normal;                // 0xe4
+    i16 level;                     // 0xf0
+    i16 level_f2;                  // 0xf2
+    i16 freeplay_level;            // 0xf4
+    u8 teleport_in;                // 0xf6, 0 = "air"
+    u8 teleport_out;               // 0xf7, 0 = "air"
+    i8 next_sock;                  // 0xf8
+    u8 flags;                      // 0xf9
+    i8 vehicle;                    // 0xfa
+    u8 locked;                     // 0xfb, set from "FALSE" by the ActivateDoor action
+    DOORSPLINE_s *camera_spline;   // 0xfc
+    f32 camera_wait;               // 0x100
+    f32 camera_blend_time;         // 0x104
+    u64 takeover_character_mask;   // 0x108
+    NUPLANE plane;                 // 0x110
+    void *cutscene;                // 0x120
+    u32 pad124;
+} DOOR_s;
+
+// Same layout as LEVELDATA_s, but the name Hub_ActivateDoorMenu mangles.
+struct HIDOORLEVEL_s {
+    u8 pad00[0x64];
+    u32 flags; // 0x64
+    u8 pad68[0xab - 0x68];
+    i8 area_index; // 0xab
+};
+
+extern i32 last_hub_area;
+
+// Raw view: only the area index is evidenced.
+struct HIAREADATA_s {
+    u8 pad00[0x84];
+    u8 index; // 0x84
+};
+
+typedef struct HUBAREAINFO_s {
+    char *area;
+    char *gizmo;
+    char *special;
+    char *gizmo2;
+    char *camera;
+    u8 pad14[0x18 - 0x14];
+    f32 f18;
+    u8 b1c;
+    u8 b1d;
+    u8 pad1e[0x20 - 0x1e];
+    HIAREADATA_s *areadata;
+    u8 pad24[0x30 - 0x24];
+    GIZMO_s *gizmo_ptr;
+    nuhspecial_s *sp_dummy[3];
+    GIZMO_s *gizmo2_ptr;
+    GIZMO_s *camera_gizmo;
+    nugspline_s *camera_spline;
+} HUBAREAINFO;
+
+HUBAREAINFO *HubAreaInfo_FindFromAreaIndex(i32 index);
+i32 HubAreaInfo_IsAreaOpen(WORLDINFO_s *world, HUBAREAINFO *info);
+
+struct HIADATA_s {
+    u8 pad0[0x60 - 0x0];
+    i16 levels[0xe];
+    u32 flags;
+    u8 pad80[0xac - 0x80];
+};
+
+extern "C" AREADATA_s *ADataList;
+extern i32 g_unk009360f4;
+extern i32 g_unk009360f8;
+void MakeMenuPacket();
+extern i32 hub_new_level;
+extern f32 HubAreaTime;
+extern f32 HubEpisodeTime;
+extern f32 MainRenderTargetTime;
+extern "C" void NeedScreenGrab(i32 needed);
+extern "C" void BackDrop_ResetColours();
+extern "C" void Hint_CancelCurrent();
+extern "C" menu_s *NewMenu(i32 a, i32 b, i32 c);
+
+// from lb1 gameapi/hubareainfo_unk.cpp
+void Hub_ActivateDoorMenu(WORLDINFO_s *world, DOOR_s *door, HIDOORLEVEL_s **level) {
+    i32 area = (*level)->area_index;
+    i32 menu;
+
+    if (area == -1) {
+        return;
+    }
+    if (last_hub_area == -1) {
+        HUBAREAINFO *info = HubAreaInfo_FindFromAreaIndex(area);
+        if (info != NULL && info->gizmo_ptr == NULL && HubAreaInfo_IsAreaOpen(world, info)) {
+            last_hub_area = area;
+        }
+    }
+    if (last_hub_area != area) {
+        *level = NULL;
+        return;
+    }
+    menu = (((HIADATA_s *)ADataList)[area].flags & 4) ? g_unk009360f4 : g_unk009360f8;
+    if (menu == -1) {
+        return;
+    }
+    MakeMenuPacket();
+    hub_new_level = ((HIADATA_s *)ADataList)[area].levels[0];
+    *level = NULL;
+    HubAreaTime = 0.0f;
+    HubEpisodeTime = 0.0f;
+    MainRenderTargetTime = 0.0f;
+    NeedScreenGrab(1);
+    BackDrop_ResetColours();
+    Hint_CancelCurrent();
+    NewMenu(menu, -1, -1);
+}
+
+extern "C" i32 ObjLandReady(GameObject_s *obj);
+extern i32 g_unk00933cf4;
+extern i32 g_unk00933cf8;
+extern TERRSURFACE_s TerSurface[32];
+
+// from lb1 gameapi/hubareainfo_unk.cpp
+u32 Hub_CanStartMenu(u32 mask, u32 *out) {
+    u32 players = 0;
+    i32 i;
+
+    if (out != NULL) {
+        *out = 0;
+    }
+    for (i = 0; i < 2; i++) {
+        GameObject_s *obj = Player[i];
+        if (obj == NULL || !(obj->flags1fc & 0x80)) {
+            continue;
+        }
+        if (obj->b24d == 0 && !(obj->f11c0 > 0.0f)) {
+            continue;
+        }
+        if (!ObjLandReady(obj) && (g_unk00933cf4 == -1 || obj->b9db != g_unk00933cf4) &&
+            (g_unk00933cf8 == -1 || obj->b9db != g_unk00933cf8)) {
+            continue;
+        }
+        i32 surface = obj->surface;
+        u32 flags = TerSurface[surface].flags;
+        if (surface == 12) {
+            if (mask == 0x10) {
+                players |= 1 << i;
+                if (out != NULL) {
+                    *out |= 0x10;
+                }
+                continue;
+            }
+        }
+        if ((u32)surface < 32 && (mask & flags)) {
+            players |= 1 << i;
+            if (out != NULL) {
+                *out |= TerSurface[obj->surface].flags & mask;
+            }
+        }
+    }
+    return players;
+}
+
 extern HUBEPISODEINFO *g_unk00ace858;
 
 i32 Hub_GetSelectAreaCamPos(nuvec_s *start, nuvec_s *next) {
@@ -94,5 +267,11 @@ void Unk_005faad0(void) {
 
 extern "C" void CutSceneConfigMissing(void) {
 }
+
+struct Unk_005fab30_s {
+    u8 unk_00[0x34];
+    i32 value; // 0x34
+    void Set(i32 v);
+};
 
 #define CUTINFO_NO_FOG 0x4 /* no_fog */

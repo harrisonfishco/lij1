@@ -48,6 +48,101 @@ extern nuhspecial_s g_puzzleGlow;
 
 extern "C" void NuSpecialSetVisibility(void *special_ptr, int visible);
 
+struct Entry0063db20 {
+    u32 pos[3];
+    char pad0[0x18 - 12];
+    f32 val;
+    u8 b1c;
+    u8 b1d;
+    char pad1[0x60 - 0x1e];
+};
+
+struct Pool0063db20 {
+    u8 pad0[0x4 - 0x0];
+    u16 enabled;
+    u8 pad6[0x28 - 0x6];
+    Entry0063db20 *entries;
+    u16 used;
+    u8 pad2e[0x46 - 0x2e];
+    u16 capacity;
+};
+
+struct Owner0063db20 {
+    u8 pad0[0x47e4 - 0x0];
+    Pool0063db20 *pool;
+};
+
+typedef struct GIZFLOCKCREATURE_s {
+    u8 pad0[0x38];
+} GIZFLOCKCREATURE;
+
+// Editor waypoints of a flock, 0x60 bytes each.
+typedef struct GIZFLOCKPOINT_s {
+    nuvec_s pos;    // 0x00
+    nuvec_s v0c;    // 0x0c
+    f32 f18;        // 0x18
+    u8 type;        // 0x1c
+    u8 flags;       // 0x1d, 1 moved to the end
+    u16 pad1e;      // 0x1e
+    u32 name[0x10]; // 0x20
+} GIZFLOCKPOINT;
+
+typedef struct sGizFlock {
+    char name[0x10];             // 0x00
+    GIZFLOCKCREATURE *creatures; // 0x10
+    u16 creature_count;          // 0x14
+    u16 pad16;
+    u32 flags_lo : 16;     // 0x18
+    u32 extra_special : 1; // 0x18 bit 16
+    u32 char_special : 1;  // 0x18 bit 17
+    u32 flags_hi : 14;
+    nuvec_s position; // 0x1c
+    u8 pad28[0x2c - 0x28];
+    f32 f2c; // 0x2c
+    u8 pad30[0x34 - 0x30];
+    f32 f34[4]; // 0x34
+    f32 f44[4]; // 0x44
+    u16 w54;    // 0x54
+    u16 pad56;
+    f32 f58[5]; // 0x58
+    f32 f6c[5]; // 0x6c
+    f32 f80;    // 0x80
+    u8 pad84[0x90 - 0x84];
+    f32 f90;               // 0x90
+    nuvec_s v94;           // 0x94
+    f32 fa0;               // 0xa0
+    GIZFLOCKPOINT *points; // 0xa4
+    u16 point_count;       // 0xa8
+    u16 padaa;
+    void *pac; // 0xac
+    u8 padb0[0xb4 - 0xb0];
+    f32 fb4;              // 0xb4
+    f32 fb8;              // 0xb8
+    nuhspecial_s special; // 0xbc
+    f32 anim_speed;       // 0xc8
+    u8 padcc[0xd0 - 0xcc];
+    u16 char_id; // 0xd0
+    u8 padd2[0x188 - 0xd2];
+    f32 f188; // 0x188
+    f32 f18c; // 0x18c
+    u8 b190;  // 0x190
+    u8 b191;  // 0x191
+    u8 pad192[2];
+    nuvec_s v194; // 0x194
+    f32 f1a0;     // 0x1a0
+    nuvec_s v1a4; // 0x1a4
+    nuvec_s v1b0; // 0x1b0
+    u16 w1bc;     // 0x1bc
+    u8 pad1be[0x1c4 - 0x1be];
+    nuvec_s v1c4; // 0x1c4
+    u16 b0 : 1;
+    u16 active : 1;    // 0x1d0 bit 1
+    u16 triggered : 1; // 0x1d0 bit 2
+    u16 finished : 1;  // 0x1d0 bit 3
+    u16 b4 : 1;        // 0x1d0 bit 4
+    u8 pad1d2[0x1d4 - 0x1d2];
+} GIZFLOCK;
+
 void Puzzle_PreLoad(void *world_ptr, void *unused) {
     char name[0x20];
     WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
@@ -157,9 +252,34 @@ struct PuzzleSysView0094 {
 };
 
 struct PuzzleWorldInfoView {
-    char pad0[0x52fc];
+    u8 pad0[0x5284 - 0x0];
     PuzzleSysView0094 *puzzle;
 };
+
+// from lb1 gameapi/unk_006763d0.cpp
+PuzzleItemView0094 *FUN_00640e20(PuzzleWorldInfoView *info, nuvec_s *pos, f32 *dist_out, nuvec_s *pos_out) {
+    f32 best = 1e9f;
+    PuzzleItemView0094 *found = 0;
+    if (info->puzzle == 0 || info->puzzle->items == 0) {
+        return 0;
+    }
+    PuzzleItemView0094 *item = info->puzzle->items;
+    for (i32 i = 0; i < info->puzzle->count; i++, item++) {
+        f32 d = NuVecDistSqr(pos, &item->pos10, 0);
+        if (d < best) {
+            best = d;
+            found = item;
+        }
+    }
+    if (dist_out != 0) {
+        *dist_out = best;
+    }
+    if (pos_out != 0 && found != 0) {
+        NuVecDistSqr(pos, &found->pos10, 0);
+        *pos_out = found->pos10;
+    }
+    return found;
+}
 
 struct PuzzleWorldView {
     char pad0[0x52fc];
@@ -1070,4 +1190,77 @@ ADDGIZMOTYPE *Puzzle_RegisterGizmo(i32 type_id) {
     addtype.fns.post_load_fn = Puzzles_PostLoadUnk00643260;
     puzzle_gizmotype_id = type_id;
     return &addtype;
+}
+
+// from lb1 gameapi/unk_006763d0.cpp
+void Unk_00643430(char *unused) {
+}
+
+typedef struct TELEPORT_s {
+    char name[0x10]; // 0x00
+    u8 pad10[0x40 - 0x10];
+    nuvec_s v40; // 0x40
+    nuvec_s v4c; // 0x4c
+    nuvec_s v58; // 0x58
+    nuvec_s v64; // 0x64
+    nuvec_s v70; // 0x70
+    nuvec_s v7c; // 0x7c
+    f32 f88;     // 0x88
+    f32 f8c;     // 0x8c
+    f32 f90;     // 0x90
+    f32 f94;     // 0x94
+    f32 f98;     // 0x98
+    f32 f9c;     // 0x9c
+    u8 pada0[0xaa - 0xa0];
+    u16 saa;        // 0xaa
+    u16 sac;        // 0xac
+    u16 sae;        // 0xae
+    u8 visible : 1; // 0xb0
+    u8 enabled : 1; // 0xb0 bit 1
+    u8 active : 1;  // 0xb0 bit 2, occupied
+    u8 padb1[0xb4 - 0xb1];
+    nuhspecial_s special_b4; // 0xb4
+    nuhspecial_s special_c0; // 0xc0
+    nuhspecial_s special_cc; // 0xcc
+    nuhspecial_s special_d8; // 0xd8
+    u16 rot[4];              // 0xe4
+    numtx_s mtx[2];          // 0xec
+    u16 s16c;                // 0x16c
+    u16 s16e;                // 0x16e
+    u16 s170;                // 0x170
+    u16 s172;                // 0x172
+    f32 f174;                // 0x174
+} TELEPORT;
+
+// from lb1 gameapi/unk_0066c280.cpp
+TELEPORT *Teleport_FindNearest(char *world, nuvec_s *pos, f32 *out_dist, nuvec_s *out_pos) {
+    f32 best = 1e9f;
+    TELEPORT *found = NULL;
+    TELEPORT *t = *(TELEPORT **)(world + 0x475c);
+    i32 i;
+    for (i = 0; i < *(i32 *)(world + 0x4760); i++) {
+        f32 d = NuVecDistSqr(pos, &t->v70, 0);
+        f32 d2 = NuVecDistSqr(pos, &t->v7c, 0);
+        if (d2 < d) {
+            d = d2;
+        }
+        if (d < best) {
+            best = d;
+            found = t;
+        }
+        t++;
+    }
+    if (out_dist) {
+        *out_dist = best;
+    }
+    if (out_pos && found) {
+        f32 a = NuVecDistSqr(pos, &found->v70, 0);
+        f32 b = NuVecDistSqr(pos, &found->v7c, 0);
+        if (b < a) {
+            *out_pos = found->v7c;
+        } else {
+            *out_pos = found->v70;
+        }
+    }
+    return found;
 }

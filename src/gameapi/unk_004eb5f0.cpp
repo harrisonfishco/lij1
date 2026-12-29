@@ -248,6 +248,12 @@ static void NuMtxRotateZInline(f32 *m, i32 a) {
     m[13] = m30 * sinx + m[13] * cosx;
 }
 
+// from lb1 legogame/shop_unk.cpp
+void FUN_004eba30(char *s, i32 b, f32 t) {
+    *(f32 *)(s + 0x11c8) = *(f32 *)(s + 0x11cc) = t;
+    *(i32 *)(s + 0x11d0) = b;
+}
+
 void NuMtxRotateXInline(f32 *m, i32 a);
 
 // from lb1 legogame/shop_unk.cpp

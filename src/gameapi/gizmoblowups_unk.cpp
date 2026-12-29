@@ -214,5 +214,26 @@ void GizmoBlowupGenShadowMatrix(GIZMOBLOWUP_s *blowup, numtx_s *m) {
     NuMtxTranslate(m, &v);
 }
 
+// from lb1 gameapi/gizmoblowups_unk.cpp
+GIZMOBLOWUPTYPE_s *GizmoBlowup_FindType(char *name, WORLDINFO_s *world) {
+    if (world == NULL) {
+        return NULL;
+    }
+    if (world->gizmo_blowup_types == NULL) {
+        return NULL;
+    }
+    if (world->gizmo_blowup_type_count == 0 && world->gizmo_blowup_extra_types == 0) {
+        return NULL;
+    }
+    if (name != NULL) {
+        for (i32 i = 0; i < world->current_level->max_gizmoblowuptypes + world->gizmo_blowup_extra_types; i++) {
+            if (NuStrICmp(world->gizmo_blowup_types[i].name, name) == 0) {
+                return &world->gizmo_blowup_types[i];
+            }
+        }
+    }
+    return NULL;
+}
+
 #define CAM_F(o) (*(f32 *)((u8 *)GameCam + (o)))
 struct GameObject_s;

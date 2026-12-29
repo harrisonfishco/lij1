@@ -138,6 +138,11 @@ struct nugspline_s;
 
 extern "C" nugspline_s *NuSplineFind(nugscn_s *scene, char *name);
 
+extern u8 *g_unk00909c80;
+#define G9C (*(char **)&g_unk00909c80)
+u8 *Unk_005f2b40(i32 idx, i32 saved);
+void FUN_005f4b40(i32 a, i32 b);
+
 void D_level(NUFPAR *parser) {
     if (NuFParGetWord(parser) != 0) {
         i32 index;

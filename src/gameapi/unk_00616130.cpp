@@ -345,3 +345,35 @@ ADDGIZMOTYPE *GizmoPickups_RegisterGizmo(i32 type_id) {
     gizmopickup_typeid = type_id;
     return &addtype;
 }
+
+struct ItemTable {
+    char *items;
+    i32 count;
+};
+struct SuitRouteRecord;
+
+struct SuitRouteList {
+    SuitRouteRecord *items;
+    i32 count;
+};
+
+extern SuitRouteList *g_itemTable;
+
+// from lb1 gameapi/unk_006410f0.cpp
+i32 Unk_FindItemIndex(char *item) {
+    ItemTable *t = (ItemTable *)g_itemTable;
+    i32 count = t->count;
+    i32 i = 0;
+    char *p;
+    if (count > 0) {
+        p = t->items;
+        do {
+            if (p == item) {
+                return i;
+            }
+            i++;
+            p += 0x44;
+        } while (i < count);
+    }
+    return -1;
+}

@@ -36,3 +36,7 @@ ShaderUniformRecord *NuShaderUniformGetByString(const char *name) {
     }
     return NULL;
 }
+
+// from lb1 nu2api/nu3d/unk_0069c950.cpp
+void Unk_00673ea0(void) {
+}

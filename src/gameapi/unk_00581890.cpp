@@ -156,7 +156,6 @@ struct nulnkhdr_s *NuLstGetByIdx(struct nulsthdr_s *list, int index);
 struct nulstnode_s;
 
 void NuLstFree(nulstnode_s *node);
-#include "lb1/nu2api/numath/nuvec4.h"
 
 // TCS layout, from saga-pc nu2api/numath/nuvec.h
 typedef struct BURN_OUT { // size 0x24
@@ -498,7 +497,6 @@ void ChainPush(void *p) {
     ((ChainPool *)g_unk02a1220c)->Free(p, 0x40);
 }
 
-#include <string.h>
 extern void *g_unk_vtbl_0083402c[];
 
 struct Unk0057f830 {
@@ -3133,8 +3131,6 @@ void edrtlCalculateBurnout(BURN_SET *set, f32 *threshold, f32 *intensity, f32 *d
     *dispersion = set->parameters_copy.dispersion;
 }
 
-#include <string.h>
-
 // from saga-pc gameapi/rtl.cpp
 void edrtlCalculateBurnoutEx(BURN_SET *set, BURN_PARAMETERS *parameters, NUVEC *camera_position, f32 frame_time) {
     memcpy(parameters, &set->parameters, sizeof(*parameters));
@@ -3266,6 +3262,37 @@ extern "C" BURN_SET *edrtlBurnoutLoad(char *filename, VARIPTR *buffer, i32 unuse
 
 i32 Unk_00584f60(void) {
     return 0;
+}
+
+struct Unk00584f70 {
+    f32 m[16];
+    void CopyFromGlobal();
+    void CopyFromGlobal2();
+};
+
+struct Unk0058f050 {
+    f32 m[16];
+    void CopyFromGlobal();
+    void CopyFromGlobal2();
+};
+
+static __declspec(noinline) void Unk_00514520(f32 *dst, f32 *src) {
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+    dst[3] = src[3];
+    dst[4] = src[4];
+    dst[5] = src[5];
+    dst[6] = src[6];
+    dst[7] = src[7];
+    dst[8] = src[8];
+    dst[9] = src[9];
+    dst[10] = src[10];
+    dst[11] = src[11];
+    dst[12] = src[12];
+    dst[13] = src[13];
+    dst[14] = src[14];
+    dst[15] = src[15];
 }
 
 struct Unklb1x0058f050 {

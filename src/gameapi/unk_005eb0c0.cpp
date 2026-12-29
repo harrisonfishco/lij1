@@ -404,6 +404,31 @@ extern "C" i8 Area_CharIDInCurrentList(i32 character_id) {
 
 extern i16 *g_AreaIdList_acc7c0;
 extern i32 g_AreaIdCount_acc7c4;
+extern "C" i32 AREACOUNT;
+extern "C" AREADATA_s *ADataList;
+
+// from lb1 gameapi/unk_005fa140.cpp
+void FUN_005eb100(variptr_u *cursor_, variptr_u end) {
+    u32 *cursor = (u32 *)cursor_;
+    i32 i;
+    *cursor = (*cursor + 3) & ~3;
+    g_AreaIdList_acc7c0 = (i16 *)*cursor;
+    g_AreaIdCount_acc7c4 = 0;
+    for (i = 0; i < AREACOUNT; i++) {
+        if (*((char *)ADataList + i * 0xac + 0x8a) == -1) {
+            g_AreaIdList_acc7c0[g_AreaIdCount_acc7c4] = (i16)i;
+            g_AreaIdCount_acc7c4++;
+        }
+    }
+    if (g_AreaIdCount_acc7c4 > 0) {
+        *cursor = ((u32)(g_AreaIdList_acc7c0 + g_AreaIdCount_acc7c4) + 3) & ~3;
+    } else {
+        g_AreaIdList_acc7c0 = 0;
+    }
+}
+
+extern i16 *g_AreaIdList_acc7c0;
+extern i32 g_AreaIdCount_acc7c4;
 
 i32 Area_FindIdInList(i32 id) {
     if (g_AreaIdList_acc7c0 == NULL) {
@@ -415,6 +440,38 @@ i32 Area_FindIdInList(i32 id) {
         }
     }
     return -1;
+}
+
+struct AreaSaveView5fcbd0 {
+    u8 pad0[0x2 - 0x0];
+    u8 f2;
+    u8 pad3[0x10 - 0x3];
+};
+
+extern AREASAVE_s *Game_AreaSave;
+
+struct AreaView5fcbd0 {
+    u8 pad0[0xa4 - 0x0];
+    u8 req7a;
+    u8 pada5[0xac - 0xa5];
+};
+
+// from lb1 gameapi/unk_005fa140.cpp
+void FUN_005eb880(i32 v) {
+    AreaSaveView5fcbd0 *save = (AreaSaveView5fcbd0 *)Game_AreaSave;
+    if (save != NULL) {
+        for (i32 i = 0; i < AREACOUNT; i++) {
+            u8 r = ((AreaView5fcbd0 *)ADataList)[i].req7a;
+            if (r != 0 && v >= r && save[i].f2 == 0) {
+                save[i].f2 = 1;
+                save = (AreaSaveView5fcbd0 *)Game_AreaSave;
+            }
+        }
+    }
+}
+
+// from lb1 gameapi/unk_00605640.cpp
+void Unk_005eb8f0(void) {
 }
 
 struct AreaViewlb1x_5fc_bd0 {

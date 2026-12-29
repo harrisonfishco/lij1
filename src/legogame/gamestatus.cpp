@@ -49,6 +49,23 @@ f32 iconalphaoverride = 0;
 f32 StatusAllMiniKitsY = -0.5f;
 f32 StatusIconY = 0;
 
+// from lb1 legogame/unk_00679840.cpp
+extern char g_unk00ad33c0[];
+
+const char *FUN_004751e0() {
+    return g_unk00ad33c0;
+}
+
+// from lb1 legogame/unk_00431950.cpp
+i32 Unk_00475230(void) {
+    return 0;
+}
+
+// from lb1 legogame/unk_00431950.cpp
+i32 Unk_00475240(void) {
+    return 0;
+}
+
 void Coins_LSW_Skip(STATUS_STAGE_s *stage, STATUSPACKET_s *packet) {
     u32 remaining;
     StatusIconY = StatusIconsOnOff(1.0f);

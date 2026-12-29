@@ -500,6 +500,61 @@ extern "C" i32 LevelCharacterGlobalID(u8 index) {
     }
     return -1;
 }
+
+PLAYERITEMTYPE_s *PlayerItemType_Get005d2350(i32 ix);
+
+struct CharItemsView {
+    u8 pad0[0x16e - 0x0];
+    i16 items[5];
+};
+
+struct CharItemsEntry {
+    char pad0[0x24];
+    CharItemsView *data;
+    char pad28[0x48 - 0x28];
+};
+
+struct CharItemsSys {
+    char pad0[0x20];
+    CharItemsEntry *chars;
+};
+
+// from lb1 legogame/gameai_unk.cpp
+// Name of one of a character's items (the item type starts with its name).
+const char *FUN_00442f30(i32 charidx, i16 item) {
+    if (item == -1) {
+        return "NONE";
+    }
+    if (charidx < CHARCOUNT && item < 5) {
+        const char *name =
+            (const char *)PlayerItemType_Get005d2350(((CharItemsSys *)(CharSysNameView *)apicharsys)->chars[charidx].data->items[item]);
+        if (name != NULL) {
+            return name;
+        }
+    }
+    return NULL;
+}
+
+PLAYERITEMTYPE_s *PlayerItemType_Get005d2350(i32 ix);
+
+// from lb1 legogame/gameai_unk.cpp
+i16 FindCharItemByName(i32 charidx, const char *name) {
+    if (NuStrICmp("NONE", name) == 0) {
+        return -1;
+    }
+    if (charidx < CHARCOUNT && name != NULL) {
+        i16 i = 0;
+        do {
+            const char *temp4 =
+                (const char *)PlayerItemType_Get005d2350(((CharItemsSys *)(CharSysNameView *)apicharsys)->chars[charidx].data->items[i]);
+            if (NuStrICmp(name, temp4) == 0) {
+                return i;
+            }
+            i++;
+        } while (i < 5);
+    }
+    return 0;
+}
 struct GameObject_s;
 
 char *FUN_004431d0(i32 id) {

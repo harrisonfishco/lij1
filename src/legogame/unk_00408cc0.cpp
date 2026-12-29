@@ -311,6 +311,21 @@ static AITriggerSetView00408cc0 *FUN_00408d30(AITriggerSetSys00408cc0 *system, i
     return 0;
 }
 
+struct Obj00409480 {
+    u8 pad0[0x9a8 - 0x0];
+    i32 f9a8;
+    u8 pad9ac[0x9c5 - 0x9ac];
+    u8 f9c5;
+};
+
+// from lb1 legogame/unk_00409200.cpp
+i32 Obj004099f0Check(Obj00409480 *o, i32 v) {
+    if (o->f9c5 == 0x4a && o->f9a8 == v) {
+        return 1;
+    }
+    return 0;
+}
+
 i32 Unk_InlineUser_00408d30(AITriggerSetSys00408cc0 *system, i32 *index, i32 *owner) {
     return FUN_00408d30(system, index[0], owner[0])->owner + FUN_00408d30(system, index[1], owner[1])->owner;
 }
@@ -319,4 +334,8 @@ void *FUN_0040a2c0(void *a, void *b) {
     void *p = AISysBufferAlloc((VARIPTR *)a, (VARIPTR *)b, 0x4b04);
     FUN_00408cc0(p);
     return p;
+}
+
+// from lb1 legogame/unk_00409200.cpp
+void Unk_0040a2f0(void) {
 }

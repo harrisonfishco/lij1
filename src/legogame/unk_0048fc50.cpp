@@ -67,17 +67,7 @@ extern char *g_unklb1x0093e74c;
 
 i32 GizPanels_GetMaxGizmos(void *world_ptr);
 
-void GizPanels_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    if (world == NULL || world->gizpanel_sys == NULL) {
-        return;
-    }
-    for (i32 i = 0; i < world->gizpanel_sys->count; i++) {
-        if (NuStrLen(world->gizpanel_sys->panels[i].name) != 0) {
-            AddGizmo(gizmo_sys, type_id, NULL, &world->gizpanel_sys->panels[i]);
-        }
-    }
-}
+void GizPanels_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused);
 
 char *GizPanel_GetGizmoName(GIZMO *gizmo);
 
@@ -172,4 +162,8 @@ ADDGIZMOTYPE *GizPanel_RegisterGizmo(i32 type_id) {
     addtype.fns.load_fn = GizPanel_Load;
     addtype.fns.add_level_sfx_fn = GizPanels_AddLevelSfx;
     return &addtype;
+}
+
+// from lb1 legogame/unk_0048eee0.cpp
+void Unk_0048fe00(void) {
 }

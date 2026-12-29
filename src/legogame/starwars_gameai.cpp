@@ -94,3 +94,13 @@ i32 StarWars_PrepareObstacle(AIPACKET *packet, APIOBJECT *object, i32 checks_unu
     ((GAMEOBJECT *)object)->ai_collision_priority |= 0x2000;
     return 1;
 }
+
+// from lb1 legogame/unk_00415b90.cpp
+f32 Unk_004135c0(f32 x) {
+    return (f32)ceil((f64)x);
+}
+
+// from lb1 legogame/unk_00415b90.cpp
+f32 Unk_004135f0(f32 x) {
+    return (f32)ceil((f64)x);
+}

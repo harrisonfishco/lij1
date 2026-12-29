@@ -1,6 +1,11 @@
 // legogame/creaturecrate_unk.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/legogame/worldinfo_unk.h"
 #include <string.h>
+#include "lb1/nu2api/nucore/numem.h"
+#include "lb1/nu2api/nu3d/nu3d_types.h"
+#include "lb1/nu2api/nu3d/nucamera.h"
+#include "lb1/nu2api/gamelib/sock_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
 
 struct CC_Part_s {
     u8 pad0[0x1b4];
@@ -12,6 +17,98 @@ struct CC_Part_s {
     u8 pad220[0x228 - 0x220];
     u32 f228;
 };
+
+struct BurnParams00435430 {
+    i32 enabled;
+    i32 w1, w2, w3, w4;
+    f32 intensity;
+    i32 w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20;
+};
+
+struct CutStop00435430 {
+    char pad0[0x50];
+    u32 flags;
+};
+struct CutStopInfo_unk;
+extern CutStopInfo_unk *g_unk00ace880;
+
+struct BurnWorld00439fd0 {
+    u8 pad0[0x2abc - 0x0];
+    void *burnset;
+};
+struct BURN_SET;
+void edrtlCalculateBurnoutEx(struct BURN_SET *set, BURN_PARAMETERS *parameters, NUVEC *camera_position, f32 frame_time);
+extern "C" NUCAMERA global_camera;
+extern "C" f32 FRAMETIME;
+void Unk_SetPostBlock(void *unused, BURN_PARAMETERS *src);
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+i32 Players_AveragePos(struct nuvec_s *position, struct SOCKPOSITION_s *socket_position);
+
+struct Light00435430 {
+    char pad0[4];
+    u8 enabled;
+};
+struct nulight_s;
+extern "C" nulight_s *PCShadowCurrentLight;
+extern "C" void NuRndrSetShadowCoefficient(i32 index, f32 value);
+
+struct ShadowEd00439fd0 {
+    char pad0[0x28];
+    f32 c0, c1, c2;
+};
+
+struct ShadowLevel_s {
+    char pad0[0x64];
+    u32 flags; // 0x64
+    char pad68[0xd4 - 0x68];
+    i32 mode; // 0xd4
+};
+
+struct ShadowArea_s {
+    char pad0[0x7c];
+    u32 flags; // 0x7c
+};
+
+struct ShadowEditor_s {
+    nuvec_s direction;      // 0x00
+    f32 secondary_strength; // 0x0c
+    f32 spread;             // 0x10
+    f32 falloff;            // 0x14
+    f32 bias;               // 0x18
+    f32 softness;           // 0x1c
+    f32 distance20;         // 0x20
+    f32 distance24;         // 0x24
+    char pad28[0x34 - 0x28];
+    f32 height_offset; // 0x34
+};
+
+struct ShadowWorld_s {
+    u8 pad0[0x12c - 0x0];
+    ShadowLevel_s *current_level;
+    ShadowArea_s *area;
+    u8 pad134[0x5214 - 0x134];
+    ShadowEditor_s *shadow_editor;
+};
+
+void UpdateShadowFlag(void);
 
 void FUN_00435ea0(CC_Part_s *part, f32 elapsed) {
     part->f21c -= elapsed;

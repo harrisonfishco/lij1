@@ -247,6 +247,30 @@ static __declspec(noinline) void SecurityDoor_PlatsOnOff(SECURITYDOOR *door, i32
     } while (--n);
 }
 
+struct Unk629eb0List {
+    char *data;
+    i32 count;
+};
+
+struct Unk629eb0Obj {
+    u8 pad0[0x51ac - 0x0];
+    Unk629eb0List *list;
+};
+
+void SecurityDoor_CreatePlats(SECURITYDOOR *door);
+
+// from lb1 gameapi/unk_00629750.cpp
+void Unk_004e7910(Unk629eb0Obj *obj) {
+    if (obj) {
+        Unk629eb0List *l = obj->list;
+        if (l) {
+            for (i32 i = 0; i < l->count; i++) {
+                SecurityDoor_CreatePlats((SECURITYDOOR *)(l->data + i * 0x1c4));
+            }
+        }
+    }
+}
+
 extern "C" i32 EdFileReadInt(void);
 
 extern "C" i16 EdFileReadShort(void);
@@ -1229,6 +1253,34 @@ i32 FUN_004e96a0(Unk4e8c10World *world, Unk4e96a0Obj *obj) {
             }
         }
     }
+    return 0;
+}
+
+struct SteerTarget {
+    char pad0[0x174];
+    f32 x;
+    char pad1[4];
+    f32 z;
+};
+
+struct SteerObj {
+    u8 pad0[0x5c - 0x0];
+    f32 px;
+    u8 pad60[0x64 - 0x60];
+    f32 pz;
+    u8 pad68[0x9a8 - 0x68];
+    SteerTarget *target;
+    u8 pad9ac[0x13a4 - 0x9ac];
+    f32 outx;
+    u8 pad13a8[0x13ac - 0x13a8];
+    f32 outz;
+};
+
+// from lb1 gameapi/unk_00629750.cpp
+i32 SteerTowardsTarget(SteerObj *o) {
+    SteerTarget *t = o->target;
+    o->outx = (t->x - o->px) * 5.0;
+    o->outz = (t->z - o->pz) * 5.0;
     return 0;
 }
 

@@ -31,4 +31,22 @@ extern "C" {
         }
         NuErrorPrint(captxt);
     }
+
+    typedef void (*NuErrorFunctionPtr)(char *, ...);
+
+    // from lb1 nu2api/nucore/nuerror.cpp
+    NuErrorFunctionPtr NuErrorProlog(char *file, i32 line) {
+        nufile = file;
+        nuline = line;
+        return NuErrorFunction;
+    }
+
+    void NuSevereWarningFunction(char *format, ...);
+
+    // from lb1 nu2api/nucore/nuerror.cpp
+    NuErrorFunctionPtr NuSevereWarningProlog(char *file, i32 line) {
+        nufile = file;
+        nuline = line;
+        return NuSevereWarningFunction;
+    }
 }

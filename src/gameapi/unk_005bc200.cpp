@@ -434,3 +434,111 @@ ADDGIZMOTYPE *Shards_RegisterGizmo(i32 type_id) {
     addtype.fns.add_level_sfx_fn = NULL;
     return &addtype;
 }
+
+// from lb1 gameapi/unk_005c9ac0.cpp
+void Shards_HandleLostObj(WORLDINFO_s *world, GameObject_s *obj) {
+    SHARD *shard = world->shards;
+    for (i32 i = 0; i < world->shard_count; i++, shard++) {
+        if (!shard->collected && shard->spinning && shard->collector == obj) {
+            shard->spinning = 0;
+            shard->f40 = 0.0f;
+            shard->collector = NULL;
+        }
+    }
+}
+
+typedef struct Unk5d75d0Obj_s {
+    i16 id; // 0x00
+    u8 pad2[0x16 - 2];
+    u8 off; // 0x16
+} Unk5d75d0Obj;
+
+typedef struct Unk5d75d0Elem_s {
+    u8 pad0[0x58 - 0x0];
+    f32 pos[3];
+    u8 pad64[0xa0 - 0x64];
+    u32 flags;
+    u32 mask;
+    u8 pada8[0x128 - 0xa8];
+} Unk5d75d0Elem;
+
+typedef struct Unk5d75d0World_s {
+    u8 pad0[0x51b8 - 0x0];
+    i32 count;
+    u8 pad51bc[0x51c0 - 0x51bc];
+    Unk5d75d0Elem *items;
+} Unk5d75d0World;
+
+extern i32 g_unk009369cc;
+extern i32 g_unk009369d0;
+
+typedef struct Unk5d75d0Char_s {
+    u8 pad0[0x54 - 0x0];
+    u32 *data;
+    u8 pad58[0x80 - 0x58];
+    f32 pos[3];
+    u8 pad8c[0x1fc - 0x8c];
+    u8 flags1fc;
+    u8 pad1fd[0x1140 - 0x1fd];
+    i32 f1140;
+} Unk5d75d0Char;
+
+extern "C" GameObject_s *Player[8];
+
+static __forceinline i32 Unk_005bdcb0_Has(Unk5d75d0Char *p) {
+    if (p->f1140 != 0 && (p->data[1] & 0x2000) != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+// from lb1 gameapi/unk_005d5590.cpp
+i32 FUN_005bdcb0(Unk5d75d0Obj *o) {
+    Unk5d75d0World *world = (Unk5d75d0World *)WorldInfo_CurrentlyActive();
+    if (o->off != 0 || o->id == -1) {
+        return 0;
+    }
+    Unk5d75d0Elem *items = world->items;
+    if (items == 0) {
+        return 0;
+    }
+    u32 mask;
+    if (o->id == g_unk009369cc) {
+        mask = 2;
+    } else if (o->id == g_unk009369d0) {
+        mask = 0x202;
+    } else {
+        return 0;
+    }
+    i32 i;
+    for (i = 0; i < 2; i++) {
+        Unk5d75d0Char *p = (Unk5d75d0Char *)Player[i];
+        if (p != 0 && (p->flags1fc & 0x80) != 0) {
+            i32 has = Unk_005bdcb0_Has(p);
+            if (o->id == g_unk009369cc) {
+                if (has == 0) {
+                    break;
+                }
+            } else if (o->id == g_unk009369d0) {
+                if (has != 0) {
+                    break;
+                }
+            }
+        }
+    }
+    if (i != 2) {
+        for (i32 j = 0; j < world->count; j++) {
+            Unk5d75d0Elem *e = &items[j];
+            if ((e->mask & mask) == mask && (e->flags & 1) == 0 && (e->flags & 0x4000) != 0 && (e->flags & 0x800000) != 0 &&
+                (e->flags & 0x8000) != 0) {
+                for (i32 k = 0; k < 2; k++) {
+                    Unk5d75d0Char *p = (Unk5d75d0Char *)Player[k];
+                    if (p != 0 && (p->flags1fc & 0x80) != 0 && NuVecDistSqr((nuvec_s *)p->pos, (nuvec_s *)e->pos, 0) < 4.0f) {
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}

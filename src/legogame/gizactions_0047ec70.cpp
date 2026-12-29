@@ -146,6 +146,38 @@ extern "C" void GizActions_PlayCutscene(GIZFLOW *unused0, FLOWBOX *unused1, char
     NewCutScene(NULL, WorldInfo_CurrentlyActive()->cutscene_sys, name, 0);
 }
 
+typedef void (*GIZMOADDGIZMOSFN)(struct GIZMOSYS_s *gizmo_sys, i32 type_id, void *world, void *data);
+
+struct GIZFLOW_s {          // size 0x10
+    GIZMOSYS_s *gizmo_sys;  // 0x0
+    i32 flowbox_count;      // 0x4
+    FLOWBOX *flowboxes;     // 0x8
+    u8 frame;               // 0xc
+    u8 pointers_need_reset; // 0xd
+};
+struct FLOWBOX_s;
+struct CUTINFO_s;
+CUTINFO_s *CutScene_Find(CUTSYS *system, char *name);
+struct CutsceneHolder_unk;
+void FUN_005fd5d0(CutsceneHolder_unk *h);
+
+// from lb1 legogame/unk_00481b80.cpp
+void GizActions_StopCutscene(GIZFLOW_s *flow, FLOWBOX_s *box, char **params, i32 count) {
+    char *name = 0;
+    for (i32 i = 0; i < count; i++) {
+        char *value = NuStrIStr(params[i], "name=");
+        if (value != 0) {
+            name = value + NuStrLen("name=");
+        }
+    }
+    if (name != 0) {
+        CUTINFO_s *cutscene = CutScene_Find((CUTSYS *)WORLD->cutscene_sys, name);
+        if (cutscene != 0) {
+            FUN_005fd5d0((CutsceneHolder_unk *)cutscene);
+        }
+    }
+}
+
 extern "C" void GizActions_HitBlowup(GIZFLOW *unused0, FLOWBOX *unused1, char **params, i32 count) {
     i32 index;
     i8 gizmo_type = 0;
@@ -225,5 +257,25 @@ extern "C" void GizActions_EnableSock(GIZFLOW *unused0, FLOWBOX *unused1, char *
         SockOn(WORLD->sock_sys, index);
     } else {
         SockOff(WORLD->sock_sys, index);
+    }
+}
+
+extern "C" i32 GetSfxId(const char *name);
+
+// from lb1 legogame/unk_00481b80.cpp
+void GizActions_PlaySfxInit(GIZFLOW_s *flow, FLOWBOX_s *box, char **params, i32 count) {
+    char *name = 0;
+    char *world = (char *)WorldInfo_CurrentlyActive();
+    for (i32 i = 0; i < count; i++) {
+        char *value = NuStrIStr(params[i], "name");
+        if (value != 0) {
+            name = value + NuStrLen("name") + 1;
+        }
+    }
+    if (name != 0) {
+        i32 id = GetSfxId(name);
+        if (id != -1) {
+            ((u16 *)(world + 0x2aec))[id / 16] |= 1 << (id % 16);
+        }
     }
 }

@@ -63,6 +63,10 @@ void NuFadeObjSetup(VARIPTR *buffer, VARIPTR end, i32 matrix_count, i32 group_co
     buffer->addr += matrix_count * sizeof(i16);
 }
 
+// from lb1 legogame/unk_0067b780.cpp
+void Unk_00653640(void) {
+}
+
 i32 NuFadeObjWave = 0;
 i32 NuFadeObjDataIndex = 0;
 i32 NuFadeObjDir = 0;

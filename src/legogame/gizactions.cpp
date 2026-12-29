@@ -251,3 +251,51 @@ extern "C" void GizActions_CompleteLevel(GIZFLOW *unused0, FLOWBOX *unused1, cha
         CompleteLevel(WORLD);
     }
 }
+
+typedef void (*GIZMOADDGIZMOSFN)(struct GIZMOSYS_s *gizmo_sys, i32 type_id, void *world, void *data);
+
+struct GIZFLOW_s {          // size 0x10
+    GIZMOSYS_s *gizmo_sys;  // 0x0
+    i32 flowbox_count;      // 0x4
+    FLOWBOX *flowboxes;     // 0x8
+    u8 frame;               // 0xc
+    u8 pointers_need_reset; // 0xd
+};
+struct FLOWBOX_s;
+
+struct LEVELDATA_s483510 {
+    char pad0[0x62];
+    i16 idx;
+};
+
+// from lb1 legogame/unk_00481b80.cpp
+void GizActions_GoToNewLevel(GIZFLOW_s *unused0, FLOWBOX_s *unused1, char **params, int count) {
+    LEVELDATA_s483510 *level = 0;
+    LEVELDATA_s483510 *freeplay_level = 0;
+    char *cutscene = 0;
+    for (i32 index = 0; index < count; ++index) {
+        char *value = NuStrIStr(params[index], "freeplay_level=");
+        if (value != 0) {
+            value += NuStrLen("freeplay_level=");
+            freeplay_level = (LEVELDATA_s483510 *)Level_FindByName(value, 0);
+        } else if ((value = NuStrIStr(params[index], "level=")) != 0) {
+            value += NuStrLen("level=");
+            level = (LEVELDATA_s483510 *)Level_FindByName(value, 0);
+        } else if ((value = NuStrIStr(params[index], "cutscene=")) != 0) {
+            cutscene = value + NuStrLen("cutscene=");
+        }
+    }
+    if (FreePlay == 0 && cutscene != 0 &&
+        ((void *(*)(void *, void *, char *, i32))NewCutScene)(0, *(void **)((u8 *)WORLD + 0x2ac0), cutscene, 0) != 0) {
+        return;
+    }
+    if (netclient == 0) {
+        if (FreePlay != 0 && freeplay_level != 0) {
+            GoToNewLevel(freeplay_level->idx);
+            return;
+        }
+        if (level != 0) {
+            GoToNewLevel(level->idx);
+        }
+    }
+}

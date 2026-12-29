@@ -212,6 +212,64 @@ found:
     return 1;
 }
 
+extern "C" i32 RotDiff(u16 current, u16 target);
+
+// from lb1 gameapi/unk_00642690.cpp
+u32 FUN_00619b80(char *obj, void *special, u16 target, f32 *out, f32 *out2, i16 *rot, f32 *size) {
+    nuvec_s mn;
+    nuvec_s mx;
+    nuvec_s d;
+    if (out == 0 || out2 == 0 || rot == 0 || size == 0) {
+        return 0;
+    }
+    NuSpecialGetBounds(special, &mn, &mx);
+    i32 raw = RotDiff(*(u16 *)(obj + 0x5a), target);
+    i32 diff = abs(raw);
+    if (diff < 0x2000) {
+        *rot = 0;
+    } else if (diff > 0x6000) {
+        *rot = (i16)0x8000;
+    } else {
+        u16 r = raw < 0 ? 0xc000 : 0x4000;
+        *rot = r;
+    }
+    NuVecSub(&d, &mx, &mn);
+    i16 s = *(i16 *)(obj + 0x9b6);
+    if (s == 0x4000 || s == -0x4000) {
+        if (d.x * (f64)0.8f > d.z) {
+            *(i16 *)(obj + 0x9b6) = s + 0x4000;
+        }
+    } else if (d.z * (f64)0.8f > d.x) {
+        *(i16 *)(obj + 0x9b6) = s + 0x4000;
+    }
+    if (*rot == 0) {
+        out[0] = 0.0f;
+        out[1] = -mn.y;
+        out[2] = -mn.z;
+        *size = NuFabs(mn.z) + NuFabs(mx.z);
+    } else if (*rot == -0x8000) {
+        out[0] = 0.0f;
+        out[1] = -mn.y;
+        out[2] = mx.z;
+        *size = NuFabs(mn.z) + NuFabs(mx.z);
+    } else if (*rot == -0x4000) {
+        out[0] = 0.0f;
+        out[1] = -mn.y;
+        out[2] = mx.x;
+        *size = NuFabs(mn.x) + NuFabs(mx.x);
+    } else {
+        *rot = 0x4000;
+        out[0] = 0.0f;
+        out[1] = -mn.y;
+        out[2] = -mn.x;
+        *size = NuFabs(mn.x) + NuFabs(mx.x);
+    }
+    out2[0] = out[0];
+    out2[1] = (mx.y - mn.y) * 0.5 + out[1];
+    out2[2] = out[2];
+    return target;
+}
+
 i32 Unk_InlineUser_00619af0(void *key) {
     return FUN_00619af0(key);
 }
@@ -256,6 +314,62 @@ void FUN_0061a420(char *obj) {
     if ((*(u32 *)(obj + 0x148) & 0x8000) || g_unk00ad1c84 != 0) {
         GizmoBlowUp_AddEffects(pos, inner, 0, 0xf, 0);
     }
+}
+
+extern u16 g_unk009389ac;
+extern u16 g_unk009389b0;
+
+// from lb1 gameapi/unk_00642690.cpp
+void FUN_0061aa70(char *obj, void *m, nuvec_s *out) {
+    nuvec_s v;
+    nuvec_s mn;
+    nuvec_s mx;
+    nuvec_s d;
+    NuVecRotateY(out, (nuvec_s *)(obj + 0x94c), *(u16 *)(obj + 0x246));
+    NuSpecialGetBounds((char *)*(char **)(*(char **)(obj + 0x9a8) + 0xb0) + 0x30, &mn, &mx);
+    NuVecSub(&d, &mx, &mn);
+    i32 deg;
+    if ((d.x + d.z) * (f64)0.1f > d.y) {
+        deg = g_unk009389ac;
+    } else {
+        deg = g_unk009389b0;
+    }
+    NuVecScale(&d, &d, 0.5f);
+    u16 s9ca = *(u16 *)(obj + 0x9b6);
+    mn.x = -d.x;
+    mn.y = -d.y;
+    mn.z = -d.z;
+    mx.x = d.x;
+    mx.y = d.y;
+    mx.z = d.z;
+    if (s9ca == 0) {
+        NuMtxSetRotationX((numtx_s *)m, ((i16)deg * -0x10000) / 0x168);
+        NuVecMtxTransform(&v, &mx, (numtx_s *)m);
+        NuVecSub(&v, &v, &mx);
+        NuVecRotateY(&v, &v, *(u16 *)(obj + 0x246));
+        NuVecAdd(out, out, &v);
+    } else if (s9ca == 0x4000) {
+        NuMtxSetRotationZ((numtx_s *)m, ((i16)deg * -0x10000) / 0x168);
+        mn.y = mx.y;
+        NuVecMtxTransform(&v, &mn, (numtx_s *)m);
+        NuVecSub(&v, &v, &mn);
+        NuVecRotateY(&v, &v, *(u16 *)(obj + 0x246) - 0xc000);
+        NuVecAdd(out, out, &v);
+    } else if (s9ca == 0x8000) {
+        NuMtxSetRotationX((numtx_s *)m, ((i16)deg * 0x10000) / 0x168);
+        mn.y = mx.y;
+        NuVecMtxTransform(&v, &mn, (numtx_s *)m);
+        NuVecSub(&v, &v, &mn);
+        NuVecRotateY(&v, &v, *(u16 *)(obj + 0x246) - 0x8000);
+        NuVecAdd(out, out, &v);
+    } else {
+        NuMtxSetRotationZ((numtx_s *)m, ((i16)deg * 0x10000) / 0x168);
+        NuVecMtxTransform(&v, &mx, (numtx_s *)m);
+        NuVecSub(&v, &v, &mx);
+        NuVecRotateY(&v, &v, *(u16 *)(obj + 0x246) - 0x4000);
+        NuVecAdd(out, out, &v);
+    }
+    NuMtxRotateY((numtx_s *)m, s9ca);
 }
 
 void FUN_0061ace0(char *obj, f32 *out, f32 offset) {
@@ -313,6 +427,43 @@ i32 FUN_0061b520(char *obj, i32 flag) {
         }
     }
     return 0;
+}
+
+extern i32 LEGOCONTEXT_SUPERCARRY;
+extern "C" i32 PLAYERCOUNT;
+
+struct Unk644650Gizmo {
+    char pad0[0xa0];
+    u32 f_a0;
+};
+
+struct Unk644650Player {
+    u8 pad0[0x1fc - 0x0];
+    u32 flags;
+    u8 pad200[0x9a8 - 0x200];
+    Unk644650Gizmo *gizmo;
+    u8 pad9ac[0x9c5 - 0x9ac];
+    i8 b9c5;
+};
+
+extern "C" GameObject_s *Player[8];
+
+// from lb1 gameapi/unk_00642690.cpp
+void FUN_0061b610(struct CreditsObj_s *obj) {
+    if (LEGOCONTEXT_SUPERCARRY != -1) {
+        for (i32 i = 0; i < PLAYERCOUNT; i++) {
+            Unk644650Player *p = (Unk644650Player *)Player[i];
+            if (p != 0 && (p->flags & 1) != 0 && (p->flags & 0x1000) != 0 && p->b9c5 == LEGOCONTEXT_SUPERCARRY) {
+                if (p->gizmo != 0) {
+                    p->gizmo->f_a0 &= ~0x20000000;
+                    p->gizmo->f_a0 &= ~0x40000000;
+                    p->gizmo->f_a0 |= 0x800000;
+                    GizmoBlowup_SetVisibility((GIZMOBLOWUP_s *)p->gizmo, 1);
+                }
+                p->b9c5 = -1;
+            }
+        }
+    }
 }
 
 extern "C" ADDGAMEMSG AddGameMsg_Default;

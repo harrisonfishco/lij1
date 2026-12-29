@@ -59,6 +59,14 @@ void GizmoBlowupVisibilityOverrides(WORLDINFO *world) {
     }
 }
 
+// from lb1 gameapi/gizmoblowups_unk.cpp
+i32 GizmoBlowupTypeGetCount(WORLDINFO_s *world) {
+    if (world == NULL) {
+        return -1;
+    }
+    return world->gizmo_blowup_type_count;
+}
+
 extern "C" char *GizmoBlowupTypeGetNameFromIndex(WORLDINFO *world, i32 index) {
     GIZMOBLOWUPTYPE *type;
     if (world == NULL || index == -1 || index > world->gizmo_blowup_type_count) {

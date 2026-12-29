@@ -329,6 +329,11 @@ char *rtlGetEnvSceneName(void) {
     return WORLD->config_file;
 }
 
+// from lb1 gameapi/lighting_unk.cpp
+void *FUN_00613280(void) {
+    return WORLD->rtl_set;
+}
+
 // from saga-pc legoapi/lighting.cpp
 void SetZeroLights(void) {
     NUVEC black = {0, 0, 0};

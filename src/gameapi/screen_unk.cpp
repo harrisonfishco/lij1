@@ -332,3 +332,7 @@ void FadeLoop(char *text, i32 direction, f32 duration, void (*draw)(f32)) {
         FinishLoop(2);
     }
 }
+
+// from lb1 gameapi/screen_unk.cpp
+void Unk_005bb990(void) {
+}

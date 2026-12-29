@@ -686,6 +686,11 @@ void Jump_CalcLaunchVel(f32 *out, f32 *p, f32 *q, f32 *r, f32 spd, f32 grav) {
     out[2] = spd * NuSinApprox(angle + 0x4000);
 }
 
+// from lb1 legogame/move_unk.cpp
+i32 Unk_004c4170(void) {
+    return 0;
+}
+
 // Player/creature fields the sabre (weapon) streak code reads.
 struct StreakModel {
     u32 pad0[5];
@@ -836,10 +841,6 @@ struct Unklb1x_4c6_fa0Obj {
     Unklb1x_4c6_fa0Tgt *p1140;
 };
 
-#include <stddef.h>
-#include "lb1/nu2api/numath/nutrig.h"
-#include "lb1/legogame/worldinfo_unk.h"
-
 struct Unklb1x004caa70Lim {
     char pad0[0xa8];
     f32 a8;
@@ -869,8 +870,6 @@ struct Unklb1x004caa70 {
     i16 s2;
 };
 struct nuhspecial_s;
-
-#include "lb1/nu2api/numath/nutrig_unk.h"
 
 struct MovePart {
     nuvec_s mtx_rows[3]; // 0x00
@@ -1238,10 +1237,6 @@ struct BoltTypeKw_s;
 #define MFO(T, off) (*(T *)((u8 *)object + (off)))
 #undef MFO
 
-#include "lb1/nu2api/numath/nuinline_unk.h"
-#include <stddef.h>
-#include <stdlib.h>
-
 struct NUGSCN_s;
 struct nudisplay_special_s;
 struct gameobject_s;
@@ -1455,11 +1450,6 @@ struct WORLDINFO_s;
 struct Unklb1x_5d7_ee0Node;
 
 #define WORLD_4D1100 ((Unklb1x_4d1_100World *)WORLD)
-#include "lb1/nu2api/numath/nuinline_unk.h"
-#include "lb1/nu2api/numath/nutrig.h"
-#include "lb1/nu2api/numath/nutrig_unk.h"
-#include <stddef.h>
-#include <stdlib.h>
 struct WORLDINFO_s;
 
 struct GameObject_s;

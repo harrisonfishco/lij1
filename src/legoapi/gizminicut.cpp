@@ -162,3 +162,8 @@ extern "C" i32 GizMiniCut_Load(void *world_ptr, void *data) {
     }
     return 1;
 }
+
+// from lb1 gameapi/unk_00670260.cpp
+char *GizMiniCut_GetGizmoName(GIZMO *gizmo) {
+    return gizmo != NULL ? (char *)gizmo->object : NULL;
+}

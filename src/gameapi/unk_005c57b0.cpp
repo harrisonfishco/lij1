@@ -121,3 +121,28 @@ Unk5e2220Entry *FUN_005c58f0(Unk5c58f0Table *t, Unklb1x_5e2_2c0 *p, i32 id, u8 a
     }
     return 0;
 }
+
+struct Unk5e22c0Inner {
+    i32 id;
+    char pad[8];
+    u8 b0c;
+    u8 b0d;
+};
+
+struct Unk5e22c0 {
+    u8 pad0[0x3ec - 0x0];
+    i32 f3ec;
+    u8 f3f0;
+    u8 pad3f1[0x1530 - 0x3f1];
+    Unk5e22c0Inner *inner;
+};
+
+// from lb1 gameapi/unk_005e20c0.cpp
+i32 FUN_005c5990(struct Ai445Obj *p_, u8 v) {
+    Unk5e22c0 *p = (Unk5e22c0 *)p_;
+    Unk5e22c0Inner *in = p->inner;
+    if (in != 0 && p->f3ec == in->id && (in->b0c == 0xff || p->f3f0 == in->b0c)) {
+        return v == in->b0d;
+    }
+    return 0;
+}

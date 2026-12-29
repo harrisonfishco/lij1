@@ -206,6 +206,18 @@ void NuPrimSetVertexUV(f32 u, f32 v) {
     vertex->v = v;
 }
 
+struct MenuFlagsView2 {
+    char pad0[0x46f];
+    char a;
+    char b;
+    int Check();
+};
+
+// from lb1 gameapi/menu_unk.cpp
+int MenuFlagsView2::Check() {
+    return b && a;
+}
+
 i32 Unk_006baff0_s::Get() {
     return value;
 }

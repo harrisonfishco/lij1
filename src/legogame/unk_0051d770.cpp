@@ -109,3 +109,37 @@ extern u8 g_unk009cbc98[];
 extern "C" i32 NuKeyboardDevicePresent(i32 index) {
     return g_unk009cbc98[index];
 }
+
+// from lb1 legogame/unk_00524ff0.cpp
+void Unk_0051e4a0(void) {
+}
+
+// from lb1 legogame/unk_00524ff0.cpp
+void Unk_0051e4b0(void) {
+}
+
+// from lb1 legogame/unk_00524ff0.cpp
+void Unk_0051e4c0(void) {
+}
+
+struct Unk_0051e500_s {
+    u8 unk_00[0x10];
+    i32 value; // 0x10
+    i32 *Get();
+};
+
+// from lb1 legogame/nuwin32_unk.cpp
+i32 *Unk_0051e500_s::Get() {
+    return &value;
+}
+
+struct Unk_0051e510_s {
+    u8 unk_00[0x1ac];
+    i32 value; // 0x1ac
+    i32 *Get();
+};
+
+// from lb1 legogame/nuwin32_unk.cpp
+i32 *Unk_0051e510_s::Get() {
+    return &value;
+}

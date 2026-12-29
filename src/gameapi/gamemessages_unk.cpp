@@ -5,6 +5,8 @@
 #include "lb1/gameapi/gamemsg_unk.h"
 #include <stdio.h>
 #include <string.h>
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/gameapi/anim_unk.h"
 
 extern "C" ADDGAMEMSG AddGameMsg_Default;
 
@@ -553,6 +555,11 @@ void AddFancyMessage(char *text, float x, float y, float scale, float duration, 
     }
     AddFancyMessageRGB(text, x, y, scale, duration, message_id, red, green, blue);
 }
+
+void SuperCarry_Release(struct GameObject_s *object);
+extern "C" i32 LEGOCONTEXT_JUMP;
+extern "C" void PlayJumpSfx(struct GameObject_s *object_, i32 type);
+extern "C" void ResetAnimPacket(struct ANIMPACKET_s *packet, i32 animation);
 
 struct FancyView_lb1x005d4480 {
     char pad0[0xf4];

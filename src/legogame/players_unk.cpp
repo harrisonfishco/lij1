@@ -282,6 +282,11 @@ struct nuhspecial_s;
 struct BOLT_s;
 
 #include <stdlib.h>
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/gameapi/menu_unk.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/nu2api/numusic/numusic_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
 struct GAMECAMERA_s;
 
 // Item type as the hit sound reads it.
@@ -1674,6 +1679,29 @@ void GizmoActivateReverse(GIZMOSYS_s *gizmo_sys, GIZMO *gizmo, i32 reverse, i32 
         GizmoSetVisibility(gizmo_sys, gizmo, reverse == 0, 1);
     }
 }
+
+extern "C" void NeedScreenGrab(i32 needed);
+extern i32 CutInstEndCount;
+void NuPause(i32 a);
+extern "C" menu_s *NewMenu(i32 a, i32 b, i32 c);
+extern i32 g_unk009360d0;
+void ResetTimer(TIMER *timer, f32 reset_time);
+extern TIMER PauseTimer;
+extern "C" void NuSound3StopRumble(void);
+extern f32 DoubleScoreTime;
+extern TIMER_s JoinInTimer;
+extern "C" GameObject_s *Player[8];
+extern f32 TOGGLEHOLDTIME;
+extern void *PauseGame_ExtraCodeFn;
+
+extern "C" i32 NetPaused;
+extern "C" void MenuRememberCursor(menu_s *menu);
+extern GAMEMENU_s GameMenu[10];
+extern i32 GameMenuLevel;
+void MenuReset(void);
+extern void (*ResumeGame_ExtraCodeFn)(void);
+void Unk_ClearHintFloat_005f82a0(void);
+void FUN_0061eea0(void);
 
 struct CHARACTERDATA_s {
     u8 pad0[4];

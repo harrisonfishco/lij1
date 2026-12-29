@@ -16,8 +16,6 @@ struct Unk00518bf0 {
     void Set(float a, int b);
 };
 
-#include <stddef.h>
-
 struct PC_INPUT_HASHBIND {
     u8 kind;
     u8 pad1;
@@ -503,8 +501,6 @@ struct FindCfgRuntime {
     PC_INPUT_CONFIG *FindConfig(u8 mask, i32 port, i32 key);
     PC_INPUT_CONFIG *FindConfigByName(u8 mask, const char *name);
 };
-
-#include <stddef.h>
 
 struct PcBindView {
     u8 kind;
@@ -1096,6 +1092,21 @@ i32 *Unk_0051c800_s::Get() {
     return &value;
 }
 
+struct Unk_0051c810_s {
+    u8 unk_00[0x46c];
+    u8 value; // 0x46c
+    u8 Get(i32 mode);
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+u8 Unk_0051c810_s::Get(i32 mode) {
+    u8 result = 1;
+    if (mode == 2) {
+        result = value;
+    }
+    return result;
+}
+
 struct Unk_lb1x00524120_s {
     u8 unk_00[0x470];
     u8 value; // 0x470
@@ -1212,6 +1223,28 @@ struct PcCfgLoadView {
 bool IsUnk00920825Set(void) {
     return g_unk00920825 != 0;
 }
+
+// from lb1 legogame/unk_0051e910.cpp
+void Unk_0051d680(void) {
+}
+
+struct Unk_0051d6b0_s {
+    u8 unk_00[0x439];
+    u8 value; // 0x439
+    u8 Get();
+};
+
+struct Unk_0051d6c0_s {
+    u8 unk_00[0x408];
+    u8 value; // 0x408
+    void Set(u8 v);
+};
+
+struct Unk_0051d6d0_s {
+    u8 unk_00[0x453];
+    u8 value; // 0x453
+    void Set(u8 v);
+};
 
 #include <string.h>
 

@@ -54,6 +54,51 @@ static void edSpline_UpdateFromOffset(SpecialObj00637d20 *o) {
         }
     }
 }
+
+struct Unk006382b0Item {
+    char pad0[4];
+    char *name;
+};
+
+struct Unk006382b0Slot {
+    Unk006382b0Item *item;
+    char pad4[0x14];
+};
+
+struct Unk006382b0Owner {
+    u8 pad0[0x140 - 0x0];
+    void *scene;
+    u8 pad144[0x47e8 - 0x144];
+    Unk006382b0Slot *slots;
+    i32 slot_count;
+};
+
+extern "C" i32 NuStrICmp(const char *a, const char *b);
+
+struct nugscn_s {
+    char pad0[0x30];
+    i32 spline_count;
+    VtxSet00637d20 *splines;
+};
+extern "C" struct nugspline_s *NuSplineFind(nugscn_s *scene, char *name);
+
+// from lb1 gameapi/unk_0065e670.cpp
+void *edSpline_SplineFind(WORLDINFO_s *owner_, char *name) {
+    Unk006382b0Owner *owner = (Unk006382b0Owner *)owner_;
+    void *scene = owner->scene;
+    i32 i;
+    if (owner->slots != 0) {
+        for (i = 0; i < owner->slot_count; i++) {
+            if (NuStrICmp(owner->slots[i].item->name, name) == 0) {
+                return owner->slots[i].item;
+            }
+        }
+    }
+    if (scene != 0) {
+        return (void *)NuSplineFind((nugscn_s *)scene, name);
+    }
+    return 0;
+}
 union variptr_u;
 struct nugscn_s;
 struct nuhspecial_s;
@@ -121,12 +166,6 @@ void FUN_lb1x0065ed40(char *obj) {
     }
 }
 
-struct nugscn_s {
-    char pad0[0x30];
-    i32 spline_count;
-    VtxSet00637d20 *splines;
-};
-
 struct Unk6385e0Vtx {
     u32 x, y, z;
     u32 pad0c[3];
@@ -177,6 +216,10 @@ void FUN_006385e0(Unk6385e0Obj *obj) {
             } while (n != 0);
         }
     }
+}
+
+// from lb1 gameapi/unk_0065e670.cpp
+void Unk_00638b80(void) {
 }
 
 struct Unklb1x_65f_0d0Hdr {

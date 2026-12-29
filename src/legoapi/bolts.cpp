@@ -98,6 +98,11 @@ extern "C" {
     BOLT Bolt[32] = {0};
 }
 
+// from lb1 gameapi/bolts_unk.cpp
+void Unk_005cca60(BOLT *bolt) {
+    bolt->active = 0;
+}
+
 extern "C" void Bolt_Reflect(NUVEC *normal, NUVEC *incoming, NUVEC *out) {
     f32 twice_dot = (normal->x * incoming->x + normal->y * incoming->y + normal->z * incoming->z) * 2.0f;
     out->x = incoming->x - normal->x * twice_dot;

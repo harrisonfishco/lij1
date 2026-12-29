@@ -31,3 +31,35 @@ i32 NuOnlineHasPlayerSignedIn(void) {
 void NuOnlineInit(void) {
     NuOnlineInitPS();
 }
+
+// from lb1 nu2api/nucore/nuonline.cpp
+void NuOnlineSetPresenceMode(int mode) {
+}
+
+// from lb1 nu2api/nucore/nuonline.cpp
+void NuOnlineSetPresenceModeEx(int player, int mode) {
+}
+
+// from lb1 nu2api/nucore/nuonline.cpp
+void NuOnlineSetDefaultPresenceMode(int mode) {
+}
+
+// from lb1 nu2api/nucore/nuonline.cpp
+void NuOnlineSetContext(int context, int value) {
+}
+
+// from lb1 nu2api/nucore/nuonline.cpp
+void NuOnlineSetContextEx(int player, int context, int value) {
+}
+
+// from lb1 nu2api/nucore/nuonline.cpp
+void NuOnlineSetDefaultContext(int context, int value) {
+}
+
+// from lb1 nu2api/nucore/nuonline.cpp
+void NuOnlineSetProperty(int property, void *value) {
+}
+
+// from lb1 nu2api/nucore/nuonline.cpp
+void NuOnlineSetPropertyEx(int player, int property, void *value) {
+}

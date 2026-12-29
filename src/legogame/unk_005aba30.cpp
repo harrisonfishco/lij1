@@ -184,17 +184,7 @@ i32 Levers_Load(void *world_ptr, void *unused) {
     return 0;
 }
 
-void *Levers_ReserveBufferSpace(void *world_ptr) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    world->levers = NULL;
-    world->lever_count = 0;
-    if (world->current_level->max_levers > 0) {
-        world->buf104.addr = (world->buf104.addr + 0xf) & ~0xf;
-        world->levers = (LEVER *)world->buf104.void_ptr;
-        world->buf104.addr += world->current_level->max_levers * sizeof(LEVER);
-    }
-    return world->levers;
-}
+void *Levers_ReserveBufferSpace(void *world_ptr);
 
 void Lever_SetVisibility(GIZMO *gizmo, i32 visible) {
     if (gizmo != NULL && gizmo->object != NULL) {
@@ -661,6 +651,24 @@ void Levers_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) {
             progress->active[word] &= ~bit;
         }
     }
+}
+
+i32 ActivePlayerInRange(nuvec_s *position, f32 range_squared, f32 *out);
+
+// from lb1 legogame/unk_005b9e30.cpp
+i32 Levers_UpdateHint(void *hint) {
+    WORLDINFO_s *world = WorldInfo_CurrentlyActive();
+    LEVER *lever = (LEVER *)world->levers;
+    if (lever == NULL) {
+        return 0;
+    }
+    for (i32 i = 0; i < world->lever_count; i++, lever++) {
+        if (lever->active && lever->visible && !(lever->state & 3) && lever->pull == 0.0f &&
+            ActivePlayerInRange(&lever->v40, 0.4f * 0.4f, NULL)) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 i32 lever_gizmotype_id = -1;

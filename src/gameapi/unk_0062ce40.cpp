@@ -115,3 +115,7 @@ void Pulses_AddSfx(LEVEL_SFX_PULSE *system, i32 *ids, i32 *count, i32 capacity) 
         AddLevelSfxFromId(system->sfx_hit_player, ids, count, capacity);
     }
 }
+
+// from lb1 gameapi/unk_006573a0.cpp
+void Unk_0062cee0(void) {
+}

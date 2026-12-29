@@ -53,6 +53,7 @@ typedef struct ANIMLIST_s {
 typedef struct nugscn_s NUGSCN;
 
 #include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "lb1/nu2api/nucore/nustring.h"
 
 typedef struct CHARSCENE_s {
     NUGSCN *scene;      // 0x00
@@ -189,6 +190,39 @@ void initHose() {
     g_hoseMtl->attrib_lo = 0;
     NuMtlUpdate((numtl_s *)g_hoseMtl);
     g_hoseMtlTextured = (HOSEMTL_s *)NuMtlCreate(1);
+}
+
+// from lb1 gameapi/characters_unk.cpp
+void Unk_00601a20(void) {
+}
+
+// from lb1 gameapi/characters_unk.cpp
+void Unk_00601a30(void) {
+}
+
+struct GCDataView {
+    u8 pad0[0xc - 0x0];
+    char *names;
+    i32 name_count;
+    u8 pad14[0x1cc - 0x14];
+};
+struct GAMECHARACTERDATA_s;
+extern "C" GAMECHARACTERDATA_s *GCDataList;
+
+// from lb1 gameapi/charconfig_unk.cpp
+char *GCData_FindName(char *name) {
+    for (i32 i = 0; i < CHARCOUNT; i++) {
+        char *s = ((GCDataView *)GCDataList)[i].names;
+        if (s) {
+            for (i32 j = 0; j < ((GCDataView *)GCDataList)[i].name_count; j++) {
+                if (NuStrCmp(s, name) == 0) {
+                    return s;
+                }
+                s += NuStrLen(s) + 1;
+            }
+        }
+    }
+    return 0;
 }
 
 struct CharPlayerView {

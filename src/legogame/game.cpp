@@ -269,6 +269,14 @@ void FUN_0042e3f0(i16 *ids) {
     }
 }
 
+// from lb1 legogame/unk_00431950.cpp
+char *Unk_0042e6a0(char *obj) {
+    if (*(i16 *)(obj + 0xe6) == 0xfd) {
+        return *(char **)((char *)WORLD + 0x2ad0) + 0xfe0;
+    }
+    return 0;
+}
+
 void Unk_0042e6d0(void) {
 }
 

@@ -1849,6 +1849,10 @@ void AddMiscPickups(nuvec_s *pos, i32 d, i32 type, i32 b, i32 e) {
     }
 }
 
+// from lb1 legogame/powerup_unk.cpp
+void Unk_0048d4b0(void) {
+}
+
 struct Unk636930Counter {
     u8 pad0[0x51b];
     u8 processed_flags; // 0x51b

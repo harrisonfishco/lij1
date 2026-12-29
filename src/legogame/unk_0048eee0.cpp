@@ -48,6 +48,26 @@ i32 GizPanels_GetMaxGizmos(void *world_ptr) {
     return 0;
 }
 
+extern "C" GIZMO *AddGizmo(GIZMOSYS_s *gizmo_sys, i32 type_id, char *name, void *object);
+
+typedef struct GIZPANELSYS_s {
+    i32 count;        // 0x00
+    GIZPANEL *panels; // 0x04
+} GIZPANELSYS;
+
+// from lb1 legogame/unk_0048eee0.cpp
+void GizPanels_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    if (world == NULL || world->gizpanel_sys == NULL) {
+        return;
+    }
+    for (i32 i = 0; i < world->gizpanel_sys->count; i++) {
+        if (NuStrLen(world->gizpanel_sys->panels[i].name) != 0) {
+            AddGizmo(gizmo_sys, type_id, NULL, &world->gizpanel_sys->panels[i]);
+        }
+    }
+}
+
 char *GizPanel_GetGizmoName(GIZMO *gizmo) {
     GIZPANEL *panel;
     if (gizmo != NULL && (panel = (GIZPANEL *)gizmo->object) != NULL) {

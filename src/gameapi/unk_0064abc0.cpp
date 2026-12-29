@@ -6,6 +6,7 @@
 #include "lb1/nu2api/numath/nurand.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include "lb1/gameapi/gameapi_types.h"
+#include "lb1/gameapi/gameobject_unk.h"
 
 // 23 bytes, m in ecx, v in eax.
 static void NuMtxSetDiagInline(f32 *m, f32 *v) {
@@ -302,6 +303,50 @@ i32 Clslb1x00672d90::Available(Entry64b080 *e) {
     }
 ok:
     return 1;
+}
+
+struct Unk6723e0View {
+    char pad0[0x70];
+    i32 f7c;
+    i32 Select(i32 arg);
+};
+
+struct Unk6723e0Player {
+    char pad0[0x1fc];
+    u32 flags1fc;
+
+    u32 Bit7() const {
+        return (flags1fc >> 7) & 1;
+    }
+};
+
+extern "C" GameObject_s *Player[8];
+
+// from lb1 gameapi/unk_00671b30.cpp
+i32 Unk6723e0View::Select(i32 arg) {
+    u32 p1 = ((Unk6723e0Player *)Player[0])->Bit7();
+    Unk6723e0Player *q = (Unk6723e0Player *)Player[1];
+
+    if (p1 && (q->flags1fc & 0x80)) {
+        return arg;
+    }
+    if (((Unk6723e0Player *)Player[0])->Bit7()) {
+        if (f7c && arg == 1) {
+            return 0;
+        }
+        if (!f7c && arg == 0) {
+            return 0;
+        }
+    }
+    if (((Unk6723e0Player *)Player[1])->Bit7()) {
+        if (f7c && arg == 0) {
+            return 1;
+        }
+        if (!f7c && arg == 1) {
+            return 1;
+        }
+    }
+    return -1;
 }
 
 struct Unklb1x_672_460View {

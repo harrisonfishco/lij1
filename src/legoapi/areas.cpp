@@ -103,6 +103,22 @@ i32 AreaFromMiniKitID(i32 id) {
     return -1;
 }
 
+struct AreaBuildUpSave {
+    u8 true_hero_complete[2];
+    u8 pad2[0x10 - 0x2];
+};
+
+// from lb1 gameapi/unk_005fa140.cpp
+void Areas_CompleteAllBuildUps(AreaBuildUpSave *save) {
+    if (save == NULL) {
+        return;
+    }
+    for (i32 i = 0; i < AREACOUNT; ++i) {
+        save[i].true_hero_complete[0] = 1;
+        save[i].true_hero_complete[1] = 1;
+    }
+}
+
 extern "C" {
     NEW_MINI_PIECE NewMiniPiece[10] = {0};
 }

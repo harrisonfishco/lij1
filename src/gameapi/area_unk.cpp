@@ -121,6 +121,7 @@ struct EXPLOSION {
 };
 
 #include <string.h>
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 struct WORLDINFO_s {
     u8 pad0[0x80];
@@ -186,6 +187,38 @@ void AddPartDebris(PARTDEBRISSYS *sys, i32 index, NUVEC *position) {
         return;
     }
     AddFiniteShotPART(effect, position, 1);
+}
+
+extern nuvec_s g_unk0099d6fc;
+extern f32 g_unk00935338;
+extern "C" void KillPart(PART_s *part, i32 reason);
+extern f32 brickimpactwait;
+void GameAudio_PlaySfxAndSetVolume(i32 sfx, nuvec_s *position, f32 volume);
+
+// from lb1 gameapi/unk_005f7790.cpp
+extern "C" void PartImpact_Brick(PART_s *part) {
+    f32 t = NuVecMagSqr(&g_unk0099d6fc);
+    nuvec_s *v80;
+    if (t > 0.0f) {
+        part->f22c = part->f22c + 1.0;
+        if (g_unk00935338 < part->f22c) {
+            KillPart(part, 0);
+        }
+    }
+    v80 = (nuvec_s *)((char *)part + 0x80);
+    if (NuVecMagSqr(v80) < t) {
+        NuVecAdd(v80, &g_unk0099d6fc, v80);
+    }
+    if (brickimpactwait <= 0.0f) {
+        f32 m = NuVecMag(v80);
+        if (m > 0.0f) {
+            if (m > 1.0f) {
+                m = 1.0f;
+            }
+            GameAudio_PlaySfxAndSetVolume(0x46, (nuvec_s *)((char *)part + 0x30), NuSinApprox(0x4000 - (i32)((1.0f - m) * -16384.0)));
+            brickimpactwait = 0.1f;
+        }
+    }
 }
 
 extern "C" void PartStop_Flickerer(PART_s *part) {

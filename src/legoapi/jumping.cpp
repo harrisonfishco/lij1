@@ -23,6 +23,59 @@ void MakeJumpReachHeight(GAMEOBJECT *object, f32 height, i32 force) {
 
 i32 (*FindSlamOrigin_UseCPosFn)(GAMEOBJECT *) = 0;
 
+extern "C" i32 LEGOCONTEXT_JUMP;
+extern "C" i16 LEGOACT_FALL;
+
+// from lb1 gameapi/unk_005cf5c0.cpp
+void Unk005b60f0(char *obj) {
+    i32 v = LEGOCONTEXT_JUMP;
+    if (v != -1) {
+        *(u8 *)(obj + 0x9c5) = (u8)v;
+        *(u8 *)(obj + 0x9c8) = 0;
+        *(i16 *)(obj + 0x9ba) = LEGOACT_FALL;
+        *(f32 *)(obj + 0x978) = 0.0f;
+        u32 f = *(u32 *)(obj + 0x9cc);
+        f = (f & 0xffed5fff) | 0x90000;
+        *(u8 *)(obj + 0x9c9) = 2;
+        *(u32 *)(obj + 0x9cc) = f;
+        *(i32 *)(obj + 0x1184) = 0;
+    } else {
+        *(i32 *)(obj + 0x1184) = 0;
+    }
+}
+
+extern i16 g_unk009349b8;
+extern i16 g_unk009349a8;
+
+// from lb1 gameapi/unk_005cf5c0.cpp
+i32 Unk005b6160(char *obj) {
+    i16 a = g_unk009349b8;
+    if (a != -1 && (*(i32 **)(*(char **)(obj + 0x50) + 0xc))[a] != 0) {
+        return a;
+    }
+    a = g_unk009349a8;
+    if (a != -1 && (*(i32 **)(*(char **)(obj + 0x50) + 0xc))[a] != 0) {
+        return a;
+    }
+    return *(i16 *)(obj + 0x15ac);
+}
+
+extern i16 g_unk009349bc;
+extern i16 g_unk009349b0;
+
+// from lb1 gameapi/unk_005cf5c0.cpp
+i32 Unk005b61b0(char *obj) {
+    i16 a = g_unk009349bc;
+    if (a != -1 && (*(i32 **)(*(char **)(obj + 0x50) + 0xc))[a] != 0) {
+        return a;
+    }
+    a = g_unk009349b0;
+    if (a != -1 && (*(i32 **)(*(char **)(obj + 0x50) + 0xc))[a] != 0) {
+        return a;
+    }
+    return *(i16 *)(obj + 0x15ae);
+}
+
 void FindSlamOrigin(GAMEOBJECT *object, NUVEC *start, NUVEC *end) {
     i32 joint;
     if (FindSlamOrigin_UseCPosFn != NULL && FindSlamOrigin_UseCPosFn(object)) {

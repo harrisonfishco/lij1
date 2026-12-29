@@ -88,6 +88,18 @@ extern "C" GIZAIMESSAGE_s *CheckGizAIMessage(GIZAIMESSAGESYS_s *sys, char *name,
 
 extern "C" GIZAIMESSAGE_s *LevAIMessage;
 
+// from lb1 legogame/unk_0050bda0.cpp
+void Unk_0050aef0(void) {
+}
+
+// from lb1 legogame/unk_0050bda0.cpp
+void Unk_0050b9b0(void) {
+}
+
+// from lb1 legogame/unk_0050bda0.cpp
+void Unk_0050b9e0(void) {
+}
+
 void FUN_0050ba10(void *world) {
     LevAIMessage = CheckGizAIMessage(gizaimessagesys, "FoundArk", 0);
 }
@@ -104,6 +116,13 @@ extern char g_unk009c8bac[];
 extern char g_unk009c8bbc;
 
 void Unk_0050cb00(void) {
+}
+
+extern char g_unk009c8760;
+
+// from lb1 legogame/unk_0050bda0.cpp
+i32 FUN_0050cfe0() {
+    return g_unk009c8760 != 0;
 }
 
 // from lb1 legogame/unk_0050d740.cpp
@@ -145,6 +164,143 @@ void Unk_005109e0(void) {
 void Unk_00511dc0(void) {
 }
 
+typedef enum _D3DTEXTUREFILTERTYPE D3DTEXTUREFILTERTYPE;
+struct RtView;
+struct D3DSurfaceHolder;
+
+// The methods of g_d3dCoreGrab's class; the data layout is CD3DCoreGrab.
+class CD3DCore {
+  public:
+    void FUN_0052b0e0(char flag);
+    void FUN_0052b1c0();
+    i32 FUN_0052bac0();
+    i32 FUN_0052bae0();
+    void FUN_0052bb00(char a, char b, i32 mode);
+    void FUN_0052b200();
+    void FUN_0052d040();
+    void FUN_0052df40(u32 color);
+    void FUN_0052ddc0(char flag);
+    void FUN_0052b150(char *target, D3DTEXTUREFILTERTYPE filter);
+    void FUN_0052d130(RtView *rt, i32 index);
+    void SetDepthSurfaceFrom(D3DSurfaceHolder *holder);
+    i32 FUN_0052b020();
+    void DrawGrid();
+    void FUN_0052b2f0(char flag);
+    void FUN_0064f2a0(char flag);
+    void FUN_0052b470(f32 *mtx, f32 fov, f32 width, f32 depth, f32 farDepth, char flag);
+};
+
+// D3DVIEWPORT9 and D3DDISPLAYMODE without the DirectX headers.
+struct D3DCOREVIEWPORT_s { // size 0x18
+    u32 x, y;
+    u32 width, height;
+    f32 min_z, max_z;
+};
+
+struct D3DCOREMODE_s { // size 0x10
+    u32 width, height;
+    u32 refresh_rate;
+    u32 format;
+};
+
+// The whole CD3DCore layout as its constructor writes it.
+struct CD3DCoreGrab { // size 0x754
+    u32 f0;
+    u32 d3d;      // 0x004
+    void *device; // 0x008
+    i32 adapter;  // 0x00c
+
+    struct { // D3DCAPS9
+        u32 unknown_00[15];
+        u32 texture_caps;        // 0x04c
+        u32 texture_filter_caps; // 0x050
+        u32 unknown_44[10];
+        u32 max_anisotropy; // 0x07c
+        u32 unknown_70[6];
+        u32 stencil_caps; // 0x098
+        u32 unknown_8c[3];
+        u32 max_simultaneous_textures; // 0x0a8
+        u32 unknown_9c[37];
+    } caps; // 0x010
+
+    struct {                    // D3DPRESENT_PARAMETERS
+        u32 back_buffer_width;  // 0x140
+        u32 back_buffer_height; // 0x144
+        i32 back_buffer_format; // 0x148
+        u32 unknown_0c[5];
+        i32 windowed; // 0x160
+        u32 unknown_24[5];
+    } parameters; // 0x140
+
+    D3DCOREVIEWPORT_s viewport; // 0x178
+    u8 pad190[0x1a8 - 0x190];
+    u32 f1a8;
+
+    struct { // D3DADAPTER_IDENTIFIER9
+        char driver[0x200];
+        char description[0x200];
+        char device_name[0x20];
+        u32 driver_version[2];
+        i32 vendor_id; // 0x5d4
+        i32 device_id; // 0x5d8
+        u32 unknown_430[7];
+    } identifier; // 0x1ac
+
+    u32 device_type;    // 0x5f8
+    u32 creation_flags; // 0x5fc
+    u8 f600;
+    u32 present_result;         // 0x604
+    D3DCOREMODE_s desktop_mode; // 0x608
+    u32 mode_count;             // 0x618
+    void *modes;                // 0x61c
+    i32 current_mode;           // 0x620
+    u32 aspect_mode;            // 0x624
+    f32 aspect;                 // 0x628
+    i32 aspect_mode2;           // 0x62c
+    f32 aspect2;                // 0x630
+    u8 f634;
+    i32 multisample_index; // 0x638
+    u8 multisample_tested; // 0x63c
+    i32 quality[5];        // 0x640
+    u8 pad654[4];
+    u32 f658;
+    u32 f65c;
+    u32 f660;
+    u8 requested_windowed;      // 0x664
+    i32 next_mode;              // 0x668
+    u8 next_vsync;              // 0x66c
+    i32 next_multisample;       // 0x670
+    u16 requested_target_count; // 0x674
+    u8 pad676[0x68c - 0x676];
+    u32 buffers[12];        // 0x68c
+    u32 grid_rows;          // 0x6bc
+    u32 grid_columns;       // 0x6c0
+    u32 counts[10];         // 0x6c4
+    u32 textures[4];        // 0x6ec
+    u32 target_surfaces[4]; // 0x6fc
+    i32 target_kinds[4];    // 0x70c
+    u16 target_count;       // 0x71c
+    u32 surfaces[4];        // 0x720
+    u32 target_cache[4];    // 0x730
+    i32 f740;               // 0x740
+    i32 f744;
+    i32 f748;
+    i32 f74c;
+    u8 f750;
+    char f751;
+
+    CD3DCoreGrab();
+    // noinline: the atexit stub jumps to 0x52d440.
+    __declspec(noinline) ~CD3DCoreGrab();
+};
+
+extern CD3DCoreGrab g_d3dCoreGrab;
+
+// from lb1 nu2api/nu3d/unk_006e8ec0.cpp
+void FUN_00513db0(char flag) {
+    ((CD3DCore *)&g_d3dCoreGrab)->FUN_0064f2a0(flag);
+}
+
 void Unk_00515460(void) {
 }
 
@@ -181,6 +337,22 @@ void Unk_00515590_s::Set(u8 v) {
     value = v;
 }
 
+struct Unk_005155a0_s {
+    u8 unk_00[0x4e54];
+
+    struct {
+        u8 action_keys_active;
+        u8 pad[0x17c - 1];
+    } devices[14]; // 0x4e54
+
+    void SetActionKeysActive(i32 port, u8 active);
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+void Unk_005155a0_s::SetActionKeysActive(i32 port, u8 active) {
+    devices[port].action_keys_active = active;
+}
+
 struct Unk_005155c0_s {
     u8 unk_00[0x657c];
     i32 value; // 0x657c
@@ -209,6 +381,27 @@ struct Unk_005156e0_s {
 
 void Unk_005156e0_s::Set() {
     value = 0;
+}
+
+struct ThresholdView {
+    char pad0[0x656c];
+    i32 axis_threshold;
+    i32 motion_threshold;
+    f32 ramp_seconds;
+    void SetThresholds(f32 threshold, i32 motion, f32 ramp);
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+void ThresholdView::SetThresholds(f32 threshold, i32 motion, f32 ramp) {
+    if (threshold >= 0.0f && threshold <= 1.0f) {
+        axis_threshold = (i32)(threshold * 32767.0);
+    }
+    if (motion > 0) {
+        motion_threshold = motion;
+    }
+    if (ramp >= 0.0f) {
+        ramp_seconds = ramp;
+    }
 }
 
 void PC_INPUT_RUNTIME::SetMouseAxisModes(u8 x_mode, u8 y_mode, u8 wheel_mode) {
@@ -446,6 +639,65 @@ void PC_INPUT_RUNTIME::NormalizeAxisPair(i16 *x, i16 *y) {
     }
     *x = (i16)(i32)vx;
     *y = (i16)(i32)vy;
+}
+
+struct PC_INPUT_CMD {
+    i8 active;
+    i8 axis;
+    i8 button;
+    i8 pad3;
+    u16 value;
+};
+
+struct PC_INPUT_RUNTIME_CMDVIEW {
+    char pad0[0x66d0];
+    i32 record_count;
+    char pad1[0x67f0 - 0x67e8];
+    PC_INPUT_CMD commands[32];
+    i32 FindButtonCommand(i32 button);
+    i32 FindAxisCommand(i32 axis, i32 active);
+    i32 GetCommand(i32 action, i32 *active, i32 *axis, i32 *button, i32 *value);
+    i32 FindCommand(i32 active, i32 code);
+    void InsertInputRecord(i32 index, i32 unknown_00, i32 field_01, i32 unknown_02, u16 unknown_04);
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+i32 PC_INPUT_RUNTIME_CMDVIEW::FindButtonCommand(i32 button) {
+    for (i32 index = 0; index < record_count; ++index) {
+        if (commands[index].active == 3 && commands[index].button == button) {
+            return index;
+        }
+    }
+    return -1;
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+i32 PC_INPUT_RUNTIME_CMDVIEW::FindAxisCommand(i32 axis, i32 active) {
+    for (i32 index = 0; index < record_count; ++index) {
+        if (commands[index].active == active && commands[index].axis == axis) {
+            return index;
+        }
+    }
+    return -1;
+}
+
+struct Unk00517990View {
+    void CopyCapture(i32 idx, i32 flag, i32 slot);
+};
+
+extern "C" void PCByteCopy(void *destination, const void *source, u32 count);
+
+// from lb1 legogame/unk_0051e910.cpp
+void Unk00517990View::CopyCapture(i32 idx, i32 flag, i32 slot) {
+    char *base = (char *)this;
+    if (idx >= 0) {
+        if (flag != 0) {
+            *(i32 *)(base + slot * 4 + 0x655c) = idx;
+            PCByteCopy(base + slot * 0x80 + 0x635c, base + idx * 0x17c + 0x4e9a, 0x80);
+        } else {
+            PCByteCopy(base + idx * 0x17c + 0x4e9a, base + slot * 0x80 + 0x635c, 0x80);
+        }
+    }
 }
 
 extern "C" {
@@ -850,6 +1102,21 @@ extern "C" u32 PcMouseButtonPressed(i32 button) {
     return 0;
 }
 
+struct Unk00518df0View {
+    u8 pad[0x66d0];
+    i32 shutdown_state;
+    void *ScalarDelete(u32 flags);
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+void *Unk00518df0View::ScalarDelete(u32 flags) {
+    shutdown_state = 0;
+    if (flags & 1) {
+        ::operator delete(this);
+    }
+    return this;
+}
+
 /* Add out-of-line definitions to existing pc_input.cpp. The actual global
    nu_keyboard_owner in data.cpp then uses genuine VC8 CRT construction/destruction. */
 void NuKeyboardOwner::ScheduleRescan(f32 interval, i32 repetitions) {
@@ -894,6 +1161,47 @@ extern "C" f32 NuMouseReadYRel(void) {
     return NuMouseSmoothAxis(1);
 }
 
+struct MouseSmoothView {
+    char pad[0x6308];
+    f32 accumulated[3];
+    f32 delta[3];
+    f32 smoothed[3];
+};
+
+struct KNOWNJOYPADMAPPINGS {
+    char name[0x5e];
+    i16 version;
+    u8 pad_0x60[0x9c - 0x60];
+};
+
+class InputRemapClass {
+  public:
+    u8 pad_0x0[0x1];
+    i32 MakeCtrlStringEx(int pad, int ctrl, char *out, int a4, int a5, int a6, int a7, char *brackets);
+    void FUN_0051b750();
+    i32 FUN_0051c2b0(i32 port, u8 *lx, u8 *ly, u8 *rx, u8 *ry, u8 *l1, u8 *l2, u8 *r1, u8 *r2, u32 *buttons, u8 *unknown, i32 *flags);
+    void DebugGenMappingText(char *out, KNOWNJOYPADMAPPINGS *m);
+    void DebugSaveMappingAsText(char *dir, KNOWNJOYPADMAPPINGS *m);
+};
+
+extern InputRemapClass *g_inputRemap;
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" f32 NuMouseReadXVel(void) {
+    return (f32)(((MouseSmoothView *)g_inputRemap)->delta[0] * -4.0);
+}
+
+struct Unk00519150MouseRuntime {
+    u8 pad0[0x6324 - 0x0];
+    f32 position_x;
+    f32 position_y;
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" f32 PcInputMouseX(void) {
+    return ((Unk00519150MouseRuntime *)g_inputRemap)->position_x;
+}
+
 extern "C" void PcInputSetThresholds(f32 threshold, i32 motion, f32 ramp) {
     nu_input_state->SetThresholds(threshold, motion, ramp);
 }
@@ -904,6 +1212,21 @@ extern "C" i32 PcInputHasBinding(i32 port, i32 kind, i32 value) {
 
 extern "C" void PcInputCopyBindings(i32 port, i32 to_auxiliary, i32 bank) {
     nu_input_state->CopyBindings(port, to_auxiliary, bank);
+}
+
+struct Unk00519460MouseRuntime {
+    u8 pad0[0x6300 - 0x0];
+    f32 motion_x;
+    f32 motion_y;
+    f32 motion_z;
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void PcInputResetMouseMotion(void) {
+    Unk00519460MouseRuntime *runtime = (Unk00519460MouseRuntime *)g_inputRemap;
+    runtime->motion_z = 0.0f;
+    runtime->motion_y = 0.0f;
+    runtime->motion_x = 0.0f;
 }
 
 extern "C" i32 PcInputPlayerOnKeyboardMouse(i32 player) {
@@ -967,6 +1290,26 @@ extern "C" void fun_006d60c0(void) {
 
 extern "C" void NuPadClosePS(FRAME_PAD *pad) {
     pad->flags &= ~4;
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void PcInputSetDeadzone(i32 port, i32 value) {
+    PC_INPUT_DEVICE *device = (PC_INPUT_DEVICE *)((u8 *)g_inputRemap + 0x4e2c) + port;
+    if ((u32)(port - 10) > 3) {
+        device->deadzone = value;
+    } else {
+        device->deadzone = 0;
+    }
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void PcInputSetAlternateDeadzone(i32 port, i32 value) {
+    PC_INPUT_DEVICE *device = (PC_INPUT_DEVICE *)((u8 *)g_inputRemap + 0x4e2c) + port;
+    if ((u32)(port - 10) <= 3) {
+        device->alternate_deadzone = value;
+    } else {
+        device->alternate_deadzone = 0;
+    }
 }
 
 void NuPadInitPS(void) {
@@ -1192,6 +1535,131 @@ extern "C" {
 void Unk_0051a220(void) {
 }
 
+struct PC_INPUT_BANKBIND {
+    u8 kind;
+    u8 pad1;
+    u16 value;
+};
+
+struct PC_INPUT_RUNTIME_BANKVIEW {
+    char pad0[0x6358];
+    PC_INPUT_BANKBIND auxiliary_bindings[4][32];
+    i32 auxiliary_ports[4];
+    void ClearOtherBankConflicts(i32 bank, i32 bank_count);
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void FUN_0051a250(i32 bank, i32 bank_count) {
+    ((PC_INPUT_RUNTIME_BANKVIEW *)g_inputRemap)->ClearOtherBankConflicts(bank, bank_count);
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void PcInputSetMouseField(i32 value) {
+    *(i32 *)((u8 *)g_inputRemap + 0x6358) = value;
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" i32 PcInput_RemapVirtualKeyboard(i32 port, i32 slot) {
+    if (port < 10) {
+        return port;
+    }
+    if (port >= 14) {
+        return port;
+    }
+    if (slot != *(i32 *)((u8 *)g_inputRemap + 0x657c)) {
+        port++;
+    }
+    if (slot >= 0) {
+        port += slot * 2;
+    }
+    return port;
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void PcInputSetCapturedPort(i32 port) {
+    *(i32 *)((u8 *)g_inputRemap + 0x657c) = port;
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+// (PCInput.h)
+extern "C" i32 PcInputCapturedPort(void) {
+    return *(i32 *)((u8 *)g_inputRemap + 0x657c);
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void Unk0051a2f0(void) {
+    u8 *keyboard = (u8 *)g_inputRemap + 0x5d2c;
+    for (i32 i = 4; i != 0; i--) {
+        *keyboard = 0;
+        keyboard += 0x17c;
+    }
+}
+
+struct NuKbRecView {
+    u8 active;
+    char pad[0x17b];
+};
+
+struct NuKeyboardActionState {
+    u8 pad0[0x4e54 - 0x0];
+    NuKbRecView records[14];
+    u8 pad631c[0x657c - 0x631c];
+    i32 fallback_action;
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+void PcInput_EnableKeyboards(const i16 *keys, i32 count) {
+    NuKeyboardActionState *state;
+    i32 i;
+    i32 recognized;
+
+    state = (NuKeyboardActionState *)g_inputRemap;
+    recognized = 0;
+    for (i = 0; i < count; ++i) {
+        i32 key;
+        key = keys[i];
+        if ((u32)(key - 10) <= 3) {
+            recognized = 1;
+            state->records[key].active = 1;
+        }
+    }
+    if (!recognized) {
+        i32 key = 10;
+        if (state->fallback_action != 0) {
+            key = 11;
+        }
+        state->records[key].active = 1;
+    }
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void PcInputSetBlockedKeys(const char *keys) {
+    char *blocked = (char *)g_inputRemap + 0x4e0b;
+    *blocked = 0;
+    if (keys != NULL) {
+        NuStrCpy(blocked, keys);
+    }
+}
+
+struct PC_INPUT_AVAILBIND {
+    u8 kind;
+    u8 pad1;
+    i16 value;
+};
+
+struct PC_INPUT_RUNTIME_AVAILVIEW {
+    char pad0[0x4e13];
+    char blocked_keys[0x6358 - 0x4e13];
+    PC_INPUT_AVAILBIND auxiliary_bindings[4][32];
+    i32 auxiliary_ports[4];
+    i32 BindingAvailable(i32 bank, i32 bank_count, i32 kind, i32 value);
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+i32 PcInput_BindingAvailable(i32 bank, i32 bank_count, i32 kind, i32 value) {
+    return ((PC_INPUT_RUNTIME_AVAILVIEW *)g_inputRemap)->BindingAvailable(bank, bank_count, kind, value);
+}
+
 extern "C" i32 NuKeyGet(u32 *modifiers) {
     i32 scan_code;
     if (PcKeyQueueTail != PcKeyQueueHead) {
@@ -1254,22 +1722,6 @@ i32 PC_INPUT_RUNTIME::SelectConfigurationKey(i32 key, i32 port) {
 }
 
 extern char g_pcInputName[];
-
-struct KNOWNJOYPADMAPPINGS {
-    char name[0x5e];
-    i16 version;
-    u8 pad_0x60[0x9c - 0x60];
-};
-
-class InputRemapClass {
-  public:
-    u8 pad_0x0[0x1];
-    i32 MakeCtrlStringEx(int pad, int ctrl, char *out, int a4, int a5, int a6, int a7, char *brackets);
-    void FUN_0051b750();
-    i32 FUN_0051c2b0(i32 port, u8 *lx, u8 *ly, u8 *rx, u8 *ry, u8 *l1, u8 *l2, u8 *r1, u8 *r2, u32 *buttons, u8 *unknown, i32 *flags);
-    void DebugGenMappingText(char *out, KNOWNJOYPADMAPPINGS *m);
-    void DebugSaveMappingAsText(char *dir, KNOWNJOYPADMAPPINGS *m);
-};
 
 class InputRemapClass;
 

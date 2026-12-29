@@ -658,3 +658,32 @@ void Unk_006e1770(i32 value) {
     g_unk009738f0 = 1;
     g_unk009738f8 = g_unk009738f4 = value != 0;
 }
+
+extern i32 g_nuInstSurfGeomUnk009738e4;
+
+// from lb1 nu2api/nu3d/nudeferredfilter_gen_unk.cpp
+void Unk_006e17a0(i32 value) {
+    g_nuInstSurfGeomUnk009738e4 = value;
+}
+
+extern i32 g_unk009738e0;
+
+// from lb1 nu2api/nu3d/nudeferredfilter_gen_unk.cpp
+i32 Unk_006e17b0(void) {
+    return g_unk009738e0;
+}
+
+extern i32 g_nuInstSurfGeomUnk009738e4;
+
+// from lb1 nu2api/nu3d/nuinstsurfgeom_gen.cpp
+i32 NuInstSurfGeom_GetUnk009a2464(void) {
+    return g_nuInstSurfGeomUnk009738e4;
+}
+
+extern i32 g_nuInstSurfGeomUnk029f3b18;
+i32 FUN_006ca930(void);
+
+// from lb1 nu2api/nu3d/nuinstsurfgeom_gen.cpp
+void Unk_006e17d0(void) {
+    g_nuInstSurfGeomUnk029f3b18 = FUN_006ca930();
+}

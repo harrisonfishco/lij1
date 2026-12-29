@@ -320,3 +320,33 @@ void *GameAntinode_UpdateAntiNodeUsingData(void *opaque_system, ANTINODE *node, 
     }
     return node;
 }
+
+// from lb1 gameapi/unk_0065d8a0.cpp
+void Unk_00637c40(void) {
+}
+
+// from lb1 gameapi/unk_0065d8a0.cpp
+void Unk_00637c50(void) {
+}
+
+// from lb1 gameapi/unk_0065d8a0.cpp
+void Unk_00637c60(void) {
+}
+
+// from lb1 gameapi/unk_0065e670.cpp
+i32 edSpline_GetNumSplines(WORLDINFO_s *p_) {
+    char *p = (char *)p_;
+    return *(i32 *)(p + 0x47ec);
+}
+
+// from lb1 gameapi/unk_0065e670.cpp
+i32 edSpline_GetSplineType(WORLDINFO_s *p_, i32 i) {
+    char *p = (char *)p_;
+    return *(i16 *)(*(char **)(p + 0x47e8) + i * 24 + 0x14);
+}
+
+// from lb1 gameapi/unk_0065e670.cpp
+i32 edSpline_GetSplinePtr(WORLDINFO_s *p_, i32 i) {
+    char *p = (char *)p_;
+    return *(i32 *)(*(char **)(p + 0x47e8) + i * 24);
+}

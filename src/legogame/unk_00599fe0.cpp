@@ -3,6 +3,7 @@
 #include "lb1/legogame/leveldata_unk.h"
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
+#include "lb1/gameapi/gameapi_types.h"
 struct Unklb1x_5a7_210Obj;
 
 typedef struct TECHNO_s {
@@ -247,6 +248,111 @@ char *Techno_GetOutputName(GIZMO *gizmo, i32 output_index) {
         return Techno_OutputNames[output_index];
     }
     return "Unknown";
+}
+
+extern "C" void *GizmoBufferAlloc(VARIPTR *buf, VARIPTR *buf_end, i32 size);
+
+// from lb1 gameapi/unk_005a63c0.cpp
+void *Technos_AllocateProgressData(VARIPTR *buf, VARIPTR *buf_end) {
+    return GizmoBufferAlloc(buf, buf_end, sizeof(TECHNOPROGRESS));
+}
+
+// from lb1 gameapi/unk_005a63c0.cpp
+void Technos_ClearProgress(void *world, void *progress_ptr) {
+    TECHNOPROGRESS *progress = (TECHNOPROGRESS *)progress_ptr;
+    if (progress != NULL) {
+        progress->active[0] = 0xffffffff;
+        progress->visible[0] = 0xffffffff;
+        progress->done[0] = 0;
+    }
+}
+
+// from lb1 gameapi/unk_005a63c0.cpp
+nuvec_s *Techno_GetPos(GIZMO *gizmo) {
+    if (gizmo != NULL && gizmo->object != NULL) {
+        return &((TECHNO *)gizmo->object)->position;
+    }
+    return NULL;
+}
+
+// from lb1 gameapi/unk_005a63c0.cpp
+char *Unk_0059a4b0(char *obj) {
+    if (LEGOCONTEXT_TECHNO != -1 && obj) {
+        char *o = *(char **)(obj + 0x70);
+        if (o && *(signed char *)(o + 0x9c5) == LEGOCONTEXT_TECHNO && *(char **)(o + 0x9a8) == obj) {
+            return o;
+        }
+    }
+    return 0;
+}
+
+struct Unk678170Target {
+    u8 pad0[0x5c - 0x0];
+    f32 f5c;
+    u8 pad60[0x64 - 0x60];
+    f32 f64;
+};
+
+struct Unk678170Obj {
+    u8 pad0[0x5c - 0x0];
+    f32 f5c;
+    u8 pad60[0x64 - 0x60];
+    f32 f64;
+    u8 pad68[0x9a8 - 0x68];
+    Unk678170Target *target;
+    u8 pad9ac[0x13a4 - 0x9ac];
+    f32 f13a4;
+    u8 pad13a8[0x13ac - 0x13a8];
+    f32 f13ac;
+};
+
+// from lb1 gameapi/unk_006763d0.cpp
+i32 FUN_0059a4f0(Unk678170Obj *o) {
+    Unk678170Target *t = o->target;
+    o->f13a4 = (t->f5c - o->f5c) * 5.0;
+    o->f13ac = (t->f64 - o->f64) * 5.0;
+    return 0;
+}
+
+struct TechnoTarget_s {
+    u8 pad0[0x7f - 0x0];
+    u8 target_mode;
+    u8 pad80[0x88 - 0x80];
+    char target_name[0x20];
+    u8 special[0xc];
+    void *controlled;
+};
+
+void *Technos_FindTgt(struct TechnoTarget_s *techno);
+extern "C" nuvec_s *NuSpecialGetPos(nuhspecial_s *sp);
+extern "C" void *GizmoGetPos(GIZMOSYS_s *gizmo_sys, GIZMO *gizmo);
+
+struct TechnoWorldView {
+    u8 pad0[0x2ad8 - 0x0];
+    GIZMOSYS_s *gizmo_sys;
+};
+
+// from lb1 gameapi/unk_005a63c0.cpp
+void *FUN_0059a740(char *obj) {
+    if (obj == 0) {
+        return 0;
+    }
+    if (*(void **)(obj + 0xb4) == 0) {
+        Technos_FindTgt((struct TechnoTarget_s *)obj);
+    }
+    switch (*(u8 *)(obj + 0x7f)) {
+        case 1:
+            return *(char **)(obj + 0xb4) + 0x80;
+        case 2:
+            return NuSpecialGetPos(*(nuhspecial_s **)(obj + 0xb4));
+        case 3:
+            return GizmoGetPos(((TechnoWorldView *)WORLD)->gizmo_sys, *(GIZMO **)(obj + 0xb4));
+    }
+    return 0;
+}
+
+// from lb1 gameapi/unk_005a63c0.cpp
+void Unk_0059b350(void) {
 }
 
 struct TechnoFlagView {

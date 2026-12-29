@@ -161,6 +161,52 @@ i32 Action_CircleLocator(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *p
                       packet->movement_param);
     return 0;
 }
+
+extern "C" void GizmoActivate(GIZMOSYS_s *sys, GIZMO_s *gizmo, i32 active, i32 a);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_GizmoActivate(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    GIZMO_s *gizmo = 0;
+    i32 active = 1;
+    if (flags != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "name=");
+            if (s != 0) {
+                s += NuStrLen("name=");
+                gizmo = GizmoFindByName(WORLD->gizmoSys2b0c, -1, s);
+            } else if (NuStrICmp(args[i], "FALSE") == 0) {
+                active = 0;
+            }
+        }
+        if (gizmo != 0) {
+            GizmoActivate(WORLD->gizmoSys2b0c, gizmo, active, 1);
+        }
+    }
+    return 1;
+}
+
+void GizmoSetVisibility(GIZMOSYS_s *sys, GIZMO_s *gizmo, i32 visible, i32 a);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_GizmoSetVisibility(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    GIZMO_s *gizmo = 0;
+    i32 visible = 1;
+    if (flags != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "name=");
+            if (s != 0) {
+                s += NuStrLen("name=");
+                gizmo = GizmoFindByName(WORLD->gizmoSys2b0c, -1, s);
+            } else if (NuStrICmp(args[i], "FALSE") == 0) {
+                visible = 0;
+            }
+        }
+        if (gizmo != 0) {
+            GizmoSetVisibility(WORLD->gizmoSys2b0c, gizmo, visible, 1);
+        }
+    }
+    return 1;
+}
 struct Unk_WorldInfo5220Entry;
 
 extern "C" Unk_WorldInfo5220Entry *GizmoPickup_FindByName(WORLDINFO_s *world, char *name);
@@ -182,6 +228,24 @@ i32 Action_TurnOnPickup(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *pa
         }
         if (pickup != 0) {
             GizmoPickup_TurnOnPickup(pickup, on);
+        }
+    }
+    return 1;
+}
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_OnlyActiveWhenTakenOver(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags,
+                                   f32 time) {
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    GameObject_s *object = packet->pd0->obj;
+    if (flags != 0) {
+        *(u32 *)((u8 *)object + 0x1378) |= 0x40000;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                *(u32 *)((u8 *)object + 0x1378) &= ~0x40000;
+            }
         }
     }
     return 1;

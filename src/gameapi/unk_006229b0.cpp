@@ -319,6 +319,14 @@ void FUN_00623150(void *message) {
     AddGameDebris(*(void **)((char *)WORLD + 0x138), g_unk00939940, (NUVEC *)((char *)message + 0x7c));
 }
 
+// from lb1 gameapi/gamestatus_lsw_unk.cpp
+void Unk_00624830(void) {
+}
+
+// from lb1 gameapi/gamestatus_lsw_unk.cpp
+void Unk_00624ca0(char *unused) {
+}
+
 struct StatusArea64 {
     char pad0[0x60];
     i16 level;

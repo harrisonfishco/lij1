@@ -170,6 +170,10 @@ void MenuDrawBonusComplete(MENU *menu) {
     SmartText(TTab[g_unk009c596c], 0.0f, STATSPOSY, 1.0f, 1.0f, 1.0f, 1.0f, 0, red, green, 0, 1.7f, 1);
 }
 
+// from lb1 legogame/unk_004b18d0.cpp
+void Unk_004b5cd0(void) {
+}
+
 struct Unk009cac90Area {
     char pad0[0x60];
     i16 level; // 0x60

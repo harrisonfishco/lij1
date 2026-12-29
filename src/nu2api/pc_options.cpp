@@ -11,3 +11,71 @@ extern "C" {}
 void PC_WINDOW_OPTIONS::SetDofEnabled(u8 value) {
     dofenabled = value;
 }
+
+struct Unk_0051d6f0_s {
+    u8 unk_00[0x460];
+    u8 value; // 0x460
+    void Set(u8 v);
+};
+
+// from lb1 legogame/unk_00524ff0.cpp
+void Unk_0051d6f0_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_0051d710_s {
+    u8 unk_00[0x475];
+    u8 value47b; // 0x475
+    u8 value47c; // 0x476
+    void Set(u8 v);
+};
+
+// from lb1 legogame/unk_00524ff0.cpp
+void Unk_0051d710_s::Set(u8 v) {
+    value47b = v;
+    value47c = v;
+}
+
+struct Unk_0051d730_s {
+    u8 unk_00[0x477];
+    u8 value; // 0x477
+    void Set(u8 v);
+};
+
+// from lb1 legogame/pc/d3dCore.cpp
+void Unk_0051d730_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_0051d740_s {
+    u8 unk_00[0x5d4];
+    i32 value; // 0x5d4
+    i32 Get();
+};
+
+// from lb1 legogame/unk_00524ff0.cpp
+i32 Unk_0051d740_s::Get() {
+    return value;
+}
+
+struct Unk_0051d750_s {
+    u8 unk_00[0x5d8];
+    i32 value; // 0x5d8
+    i32 Get();
+};
+
+// from lb1 legogame/unk_00524ff0.cpp
+i32 Unk_0051d750_s::Get() {
+    return value;
+}
+
+struct Unk_0051d760_s {
+    u8 unk_00[0x65c];
+    i32 value; // 0x65c
+    i32 Get();
+};
+
+// from lb1 legogame/unk_00524ff0.cpp
+i32 Unk_0051d760_s::Get() {
+    return value;
+}

@@ -558,6 +558,28 @@ void CutScenePlayer_SetObjects(CUTINFO *owner) {
     }
 }
 
+struct CutsceneEntry_s {
+    i16 id; // 0x0
+    i16 pad2;
+    void *ptr;
+    char pad8[0x64];
+};
+
+struct CutsceneOwner_s {
+    u8 pad0[0x531c - 0x0];
+    CutsceneEntry_s *entries;
+    i32 count;
+};
+
+void NuHGobjDestroy(void *p);
+
+// from lb1 gameapi/cutscene_unk.cpp
+void FUN_005ff8f0(CutsceneOwner_s *o) {
+    for (i32 i = 0; i < o->count; i++) {
+        NuHGobjDestroy(o->entries[i].ptr);
+    }
+}
+
 extern void (*g_unklb1x00acb7c4)(CUTINFO *);
 extern i32 g_unklb1x0096399c;
 extern i32 g_unk00ae05dc;

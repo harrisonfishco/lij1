@@ -73,6 +73,12 @@ void GizTorp_Update(void *world_ptr, void *unused, f32 elapsed) {
     }
 }
 
+// from lb1 legogame/unk_004916c0.cpp
+i32 GizTorp_GetMaxGizmos(void *world_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    return world != NULL ? world->current_level->max_torpmachines : 0;
+}
+
 void GizTorp_AddGizmos(GIZMOSYS *giz, i32 type, void *world_ptr, void *data) {
     WORLDINFO *w = (WORLDINFO *)world_ptr;
     TORPEDO_MACHINE_SYS *s;
@@ -87,4 +93,19 @@ void GizTorp_AddGizmos(GIZMOSYS *giz, i32 type, void *world_ptr, void *data) {
         }
         s = w->torpedo_machine_sys;
     }
+}
+
+// from lb1 legogame/unk_004916c0.cpp
+i32 GizTorp_GetOutput(GIZMO *gizmo, i32 a, i32 b) {
+    return 0;
+}
+
+// from lb1 legogame/unk_004916c0.cpp
+char *GizTorp_GetOutputName(GIZMO *gizmo, i32 output_index) {
+    return output_index == 0 ? (char *)"Ready" : NULL;
+}
+
+// from lb1 legogame/unk_004916c0.cpp
+i32 GizTorp_GetNumOutputs(GIZMO *gizmo) {
+    return 1;
 }

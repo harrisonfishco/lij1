@@ -641,3 +641,7 @@ bool NuFmvStreamPCBink::Open(char const *name, i32 language, NuFmvBuffer *buffer
     NuThreadCriticalSectionEnd(ms_OpenCriticalSection);
     return true;
 }
+
+// from lb1 nu2api/nu3d/unk_005941e0.cpp
+void Unk_0058ac80(void) {
+}

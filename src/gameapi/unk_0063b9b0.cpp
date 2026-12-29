@@ -562,6 +562,43 @@ void *GizTurrets_ReserveBufferSpace(void *world);
 
 i32 turret_gizmotype_id = -1;
 
+struct TurretEntryView {
+    char pad0[0x10c];
+    u16 count;
+    char pad1[0x13c - 0x10e];
+};
+
+struct TurretListView {
+    TurretEntryView *entries;
+    char pad0[4];
+    u16 num;
+};
+
+struct TurretOwnerView {
+    u8 pad0[0x4798 - 0x0];
+    TurretListView *list;
+};
+
+// from lb1 gameapi/gizturret_unk.cpp
+i32 GizTurrets_TotalScore(TurretOwnerView *owner) {
+    i32 sum = 0;
+    TurretListView *l = owner->list;
+    if (l != NULL) {
+        TurretEntryView *e = l->entries;
+        if (e != NULL) {
+            i32 n = l->num;
+            if (n > 0) {
+                do {
+                    sum += e->count;
+                    e++;
+                    n--;
+                } while (n != 0);
+            }
+        }
+    }
+    return sum;
+}
+
 ADDGIZMOTYPE *GizTurrets_RegisterGizmo(i32 type_id) {
     static char *name = "GizTurret";
     static ADDGIZMOTYPE addtype;
@@ -600,4 +637,8 @@ ADDGIZMOTYPE *GizTurrets_RegisterGizmo(i32 type_id) {
     addtype.fns.add_level_sfx_fn = GizTurrets_AddLevelSfx;
     turret_gizmotype_id = type_id;
     return &addtype;
+}
+
+// from lb1 gameapi/gizturret_unk.cpp
+void Unk_0063bb00(void) {
 }

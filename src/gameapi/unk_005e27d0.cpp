@@ -821,3 +821,7 @@ void FUN_005e2c10(nuvec_s *start, nuvec_s *end, f32 scale, void *mtl, f32 t, f32
     NuMtxTranslate((numtx_s *)m, start);
     NuRndrTriStrip3dClip(vtx, 10, m, mtl);
 }
+
+// from lb1 gameapi/grabber_unk.cpp
+void Unk_005e3250(void) {
+}

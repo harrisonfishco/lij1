@@ -921,6 +921,10 @@ int NuVideoGetNativeFPS(void) {
     return (int)nuapi.fps;
 }
 
+// from lb1 nu2api/nucore/nuvideo.cpp
+void NuVideoWaitForVSync(void) {
+}
+
 // --- nustring_c.cpp wide helpers (saga bodies; Mac order NuToUpperW,
 // NuToLowerW, NuStrCatW, NuStrNCatW, NuStrCpyW, NuStrNCpyW, NuStrChrW,
 // NuStrRChrW, NuStrLenW, NuStrStrW, NuStrCmpW) -------------------------------

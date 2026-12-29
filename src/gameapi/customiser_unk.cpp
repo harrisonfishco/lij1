@@ -189,6 +189,29 @@ void Unk_005f2ad0(i32 i, i32 v) {
     g_unk_936664[i] = v;
 }
 
+struct Cust006130b0Obj {};
+
+extern "C" Cust006130b0Obj g_obj00909c84;
+extern u8 *g_unk00909c80;
+
+static __forceinline i32 Unk_BytesDiffer005f2f20(const void *a, const void *b, u32 size) {
+    return memcmp(a, b, size) != 0;
+}
+
+// from lb1 gameapi/customiser_unk.cpp
+i32 Customiser::HasChangedSinceSave() {
+    u8 *saved = (*(u8 **)&g_obj00909c84);
+    u8 *cur = g_unk00909c80;
+    i32 changed = 0;
+    if (Unk_BytesDiffer005f2f20(cur, saved, 0x70) != 0 || Unk_BytesDiffer005f2f20(cur + 0x14, saved + 0x14, 0x20) != 0) {
+        changed = 1;
+    }
+    if (changed == 0 && (cur[0x34] != saved[0x34] || cur[0x6c] != saved[0x6c])) {
+        changed = 1;
+    }
+    return changed;
+}
+
 struct Clslb1x00673370 {
     void Fn();
 };
@@ -829,6 +852,10 @@ void Customiser::MenuSaveAndExit() {
         return;
     }
     MenuEnd();
+}
+
+// from lb1 gameapi/customiser_unk.cpp
+void Unk_005f62a0(void) {
 }
 
 struct Unklb1x_672_520View {

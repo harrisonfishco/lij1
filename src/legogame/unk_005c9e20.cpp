@@ -56,3 +56,7 @@ i32 PickRandomExcluding_005c9e80(i16 *list, i32 count, i32 exclude) {
     } while (exclude != -1 && v == exclude);
     return v;
 }
+
+// from lb1 gameapi/unk_005dfa40.cpp
+void Unk_005ca030(void) {
+}

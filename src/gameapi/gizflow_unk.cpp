@@ -1373,3 +1373,27 @@ i32 ProcessActionFlowBox(GIZFLOW *system, FLOWBOX *box, u8 frame) {
     PerformActionFlowBox(system, box);
     return 1;
 }
+
+// from lb1 gameapi/gizflow_unk.cpp
+void Unk_00628480(void) {
+}
+
+// from lb1 gameapi/grabber_unk.cpp
+void Unk00629eb0(char *a, char *b) {
+    if (a && b) {
+        char *p = *(char **)(a + 0x47cc);
+        if (p) {
+            *(f32 *)(b + 0x2810) = *(f32 *)(p + 0x58c);
+            *(f32 *)(b + 0x2814) = *(f32 *)(p + 0x584);
+            *(f32 *)(b + 0x2818) = *(f32 *)(p + 0x594);
+            *(u8 *)(b + 0x281c) = *(u8 *)(p + 0x672);
+            *(u8 *)(b + 0x281d) = *(u8 *)(p + 0x673);
+        } else {
+            *(f32 *)(b + 0x2814) = 2000000.0f;
+        }
+    }
+}
+
+// from lb1 gameapi/faders_unk.cpp
+void Unk_0062b8d0(void) {
+}

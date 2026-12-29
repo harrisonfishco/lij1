@@ -179,3 +179,5 @@ void GizPanels_Reset(void *world_pointer, void *unused, void *progress_pointer) 
         }
     }
 }
+
+extern "C" void Hat_GetAbsTargetPos(HATMACHINE *machine, NUVEC *position);

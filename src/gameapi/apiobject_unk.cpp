@@ -859,8 +859,6 @@ extern "C" i32 ParticlesPerSecond(f32 particles_per_second, f32 frame_time) {
 }
 
 #include "lb1/nu2api/nucore/nustring.h"
-#include "lb1/nu2api/numath/nuinline_unk.h"
-#include "lb1/nu2api/numath/nutrig_unk.h"
 
 extern "C" i32 FindGameDebris(APIDEBRISSYS_s *debris_sys, char *name) {
     for (i32 index = debris_sys->named_count; index < debris_sys->capacity; ++index) {
@@ -2788,4 +2786,20 @@ void APICharacterSysInit(VARIPTR *cursor, VARIPTR end, i32 character_count, i32 
     }
     apicharsys->char_data = characters;
     apicharsys->set_creature_lights = lights;
+}
+
+// from lb1 gameapi/edtools/edfile_unk.cpp
+i32 Unk00592820(void) {
+    return 0;
+}
+
+// from lb1 gameapi/edtools/edfile_unk.cpp
+void Unk00592830(void) {
+}
+
+extern i32 g_unklb1x00a95798;
+
+// from lb1 gameapi/edtools/edfile_unk.cpp
+void SetUnk00a95798(i32 value) {
+    g_unklb1x00a95798 = value;
 }

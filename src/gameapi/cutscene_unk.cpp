@@ -119,6 +119,7 @@ void CS_nextcutscene_inplayablelevel(NUFPAR *parser) {
 }
 
 #include "lb1/legogame/leveldata_unk.h"
+#include "lb1/legogame/worldinfo_unk.h"
 
 struct CS_WORLDINFO_s {
     u8 pad0[0x140];
@@ -558,6 +559,46 @@ i32 CutScene_PlayingOrRequested(void *cutscene) {
         }
     } else if (g_unk00ace880 != NULL || g_unk00ace914 != 0) {
         return 1;
+    }
+    return 0;
+}
+
+struct Unk005fd4f0List {
+    i32 *items;
+    i32 count;
+};
+
+struct Unk005fd4f0Inner {
+    char pad0[0x2824];
+    u32 mask;
+};
+
+struct Unk005fd4f0World {
+    u8 pad0[0x134 - 0x0];
+    Unk005fd4f0Inner *inner;
+    u8 pad138[0x2ac0 - 0x138];
+    Unk005fd4f0List *list;
+};
+
+// from lb1 gameapi/cutscene_unk.cpp
+i32 FUN_005fd4f0(i32 *key) {
+    Unk005fd4f0List *list = ((Unk005fd4f0World * (*)()) WorldInfo_CurrentlyActive)()->list;
+    if (list && key) {
+        i32 found = -1;
+        i32 count = list->count;
+        i32 i = 0;
+        i32 *p;
+        if (count > 0) {
+            p = list->items;
+            for (; i < count; i++, p++) {
+                if (*p == (i32)key) {
+                    found = i;
+                }
+            }
+        }
+        if (found != -1) {
+            return (((Unk005fd4f0World * (*)()) WorldInfo_CurrentlyActive)()->inner->mask & (1 << found)) != 0;
+        }
     }
     return 0;
 }

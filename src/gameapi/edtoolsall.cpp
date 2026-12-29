@@ -520,6 +520,10 @@ extern "C" {
         }
         return 0;
     }
+
+    // from lb1 gameapi/edtools/edfile_unk.cpp
+    void Unk_005932a0(void) {
+    }
 }
 extern "C" {}
 extern "C" {}

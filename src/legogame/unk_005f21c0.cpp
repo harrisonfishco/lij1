@@ -88,3 +88,7 @@ void FUN_005f22a0(void) {
         }
     }
 }
+
+// from lb1 legogame/unk_0060d0d0.cpp
+void Unk_005f2490(char *unused) {
+}

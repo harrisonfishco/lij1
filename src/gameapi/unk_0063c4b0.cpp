@@ -9,6 +9,8 @@ struct Unk663db0Entry {
 extern Unk663db0Entry lbl_00ad2da8[4];
 
 #include <string.h>
+#include "lb1/nu2api/nufile/nufpar.h"
+#include "lb1/legogame/worldinfo_unk.h"
 
 void FUN_0063c4b0(void) {
     memset(lbl_00ad2da8, 0, 0xe0);
@@ -104,6 +106,39 @@ void Unk_0063c4d0(Unk63c4d0Ref *key, Unk63c4d0Ref *other, const char *name, cons
 #undef T
 }
 
+struct Unklb1x_663_d70Obj {
+    u8 pad0[0x9c5 - 0x0];
+    u8 b9c5;
+};
+
+struct Unk663d70Entry {
+    void *key; // 0x00
+    char pad4[4];
+    Unklb1x_663_d70Obj *owner; // 0x08
+    f32 fc;                    // 0x0c
+    char pad10[0x24 - 0x10];
+    u8 b24; // 0x24
+    char pad25[0x38 - 0x25];
+};
+
+extern Unk663db0Entry lbl_00ad2da8[4];
+
+// from lb1 gameapi/unk_00663840.cpp
+void FUN_0063c910(void *key) {
+    Unk663d70Entry *entries = (Unk663d70Entry *)lbl_00ad2da8;
+    for (i32 i = 0; i < 4; i++) {
+        if (entries[i].key == key) {
+            if (entries[i].owner != 0) {
+                entries[i].owner->b9c5 = 0xff;
+            }
+            entries[i].fc = 0.0f;
+            entries[i].owner = 0;
+            entries[i].key = 0;
+            entries[i].b24 = 0;
+        }
+    }
+}
+
 struct Unklb1x_663_ad0Obj {
     char pad0[0x5c];
     nuvec_s pos;
@@ -119,21 +154,6 @@ struct Unklb1x_663_ad0Obj {
     u8 b259;
     char pad25a[0x1524 - 0x25a];
     f32 f1524;
-};
-
-struct Unklb1x_663_d70Obj {
-    char pad0[0x9db];
-    u8 b9db;
-};
-
-struct Unk663d70Entry {
-    void *key; // 0x00
-    char pad4[4];
-    Unklb1x_663_d70Obj *owner; // 0x08
-    f32 fc;                    // 0x0c
-    char pad10[0x24 - 0x10];
-    u8 b24; // 0x24
-    char pad25[0x38 - 0x25];
 };
 
 Unk663db0Entry *FUN_0063c950(void *key) {
@@ -220,6 +240,67 @@ Unk663db0Entry *RideObject_FindAvailable(Unk63c9d0Obj *obj, int flag) {
                     n = n->next;
                 } while (n);
             }
+        }
+    }
+    return 0;
+}
+
+struct Ent0063ca60 {
+    void *key;
+    char pad4[4];
+    void *owner;
+    char pad0c[0x14 - 0xc];
+    void *special;
+    char pad18[0x2c - 0x18];
+    nuvec_s off;
+};
+
+struct Obj0063ca60 {
+    u8 pad0[0x5c - 0x0];
+    nuvec_s p5c;
+    u8 pad68[0x80 - 0x68];
+    nuvec_s p80;
+    u8 pad8c[0x980 - 0x8c];
+    f32 f980;
+    u8 pad984[0x9a8 - 0x984];
+    void *f9a8;
+    u8 pad9ac[0x9c3 - 0x9ac];
+    u8 b9c3;
+    u8 pad9c4[0x9c5 - 0x9c4];
+    char b9c5;
+    u8 pad9c6[0x1560 - 0x9c6];
+    nuvec_s p1560;
+};
+
+extern Unk663db0Entry lbl_00ad2da8[4];
+
+struct Unk664920Mtx {
+    char pad0[0x30];
+    f32 x, y, z;
+};
+
+extern i32 g_unk00933d0c;
+extern "C" numtx_s *NuSpecialGetDrawMtx(nuhspecial_s *sp);
+
+// from lb1 gameapi/unk_00663840.cpp
+Ent0063ca60 *FUN_0063ca60(Obj0063ca60 *obj, void *key) {
+    i32 i = 0;
+    Ent0063ca60 *e = (Ent0063ca60 *)lbl_00ad2da8;
+#define A ((Ent0063ca60 *)lbl_00ad2da8)
+    for (; (i32)e < (i32)(A + 4); e++, i++) {
+        if (e->key != 0 && e->owner == 0 && key == e->key) {
+            Unk664920Mtx *m;
+            obj->b9c5 = g_unk00933d0c;
+            obj->f9a8 = A[i].key;
+            obj->f980 = 0.0f;
+            obj->b9c3 = 2;
+            m = (Unk664920Mtx *)NuSpecialGetDrawMtx((nuhspecial_s *)A[i].special);
+            obj->p1560.x = obj->p5c.x = obj->p80.x = A[i].off.x + m->x;
+            obj->p1560.y = obj->p5c.y = obj->p80.y = A[i].off.y + m->y;
+            obj->p1560.z = obj->p5c.z = obj->p80.z = A[i].off.z + m->z;
+            A[i].owner = obj;
+            return &A[i];
+#undef A
         }
     }
     return 0;
@@ -385,6 +466,82 @@ int FUN_0063d4c0(void *unused, Unk63c9d0Obj *o) {
         d = NuVecDistSqr(&v, &obj->pos, &dd);
         if (d < e->radius) {
             return 1;
+        }
+    }
+    return 0;
+}
+
+// from lb1 gameapi/unk_006649c0.cpp
+void Unk_0063d560(void) {
+}
+
+extern u8 g_unk00ad3220;
+
+// from lb1 gameapi/gizflock_unk.cpp
+void FUN_0063d750(u8 v) {
+    g_unk00ad3220 = v;
+}
+
+extern u16 g_unk00ad3224;
+
+// from lb1 gameapi/gizflock_unk.cpp
+void SetUnk00ad2594(u16 v) {
+    g_unk00ad3224 = v;
+}
+
+extern u8 g_unk00ad3221;
+
+// from lb1 gameapi/gizflock_unk.cpp
+void SetUnk00ad2590(u8 v) {
+    g_unk00ad3221 = v;
+}
+
+typedef struct GIZFLOCKEXTRA_s {
+    u32 pad0;
+    f32 anim_speed; // 0x04
+} GIZFLOCKEXTRA;
+
+extern GIZFLOCKEXTRA *g_unk00ad321c;
+extern "C" f32 NuFParGetFloat(NUFPAR *parser);
+
+// from lb1 gameapi/gizflock_unk.cpp
+void GizFlock_Config_anim_speed(NUFPAR *parser) {
+    g_unk00ad321c->anim_speed = NuFParGetFloat(parser);
+}
+
+struct Ent0063da50 {
+    char pad0[0x20];
+    char name[0x40];
+};
+
+struct List0063da50 {
+    char pad0[0x18];
+    Ent0063da50 *a;
+    u16 a_count;
+    char pad1e[0x28 - 0x1e];
+    Ent0063da50 *b;
+    u16 b_count;
+};
+
+// from lb1 gameapi/gizflock_unk.cpp
+struct sGizFlockAntinode *GizFlock_FindAntinodeByName(char *name) {
+    WORLDINFO_s *wi = WorldInfo_CurrentlyActive();
+    List0063da50 *l;
+    i32 i;
+    if (wi != 0) {
+        l = *(List0063da50 **)((char *)wi + 0x47e4);
+        if (l != 0) {
+            for (i = 0; i < l->a_count; i++) {
+                if (NuStrCmp(l->a[i].name, name) == 0) {
+                    return (struct sGizFlockAntinode *)&l->a[i];
+                }
+            }
+            for (i = 0; i < l->b_count; i++) {
+                if (NuStrCmp(l->b[i].name, name) == 0) {
+                    return (struct sGizFlockAntinode *)&l->b[i];
+                }
+            }
+            return 0;
         }
     }
     return 0;

@@ -128,6 +128,24 @@ i32 GizSpinner_GetState(SPINNER *spinner) {
     return (((struct GAMEANIMSET_s *)spinner->parts)->state == 2) + 1;
 }
 
+extern i32 g_unk00933c34;
+i32 GameAnimSet_GetAveragePos(struct GAMEANIMSET_s *set, nuvec_s *position, i32 frame_selection, i32 include_animated, i32 include_static);
+
+// from lb1 gameapi/unk_005b2ce0.cpp
+i32 FUN_005a5940(GameObject_s *object, nuvec_s *position) {
+    if (object == NULL || position == NULL) {
+        return 0;
+    }
+    if (object->b9db != g_unk00933c34) {
+        return 0;
+    }
+    SPINNER *spinner = (SPINNER *)object->techno;
+    if (spinner == NULL || !spinner->baa_7) {
+        return 0;
+    }
+    return GameAnimSet_GetAveragePos((struct GAMEANIMSET_s *)spinner->parts, position, 2, 1, 1);
+}
+
 extern "C" i32 GameAnimSet_Play(GAMEANIMSET_s *set, f32 speed, i32 evaluate_state);
 
 i32 FUN_005a5a50(SPINNER *spinner, i32 context) {

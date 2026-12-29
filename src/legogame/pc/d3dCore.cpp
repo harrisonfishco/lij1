@@ -26,12 +26,28 @@ void NudxFw_GrabThumbnailScreenshotAsBMP(int width, int height) {
     PcApiCallBufferCount = PCDeviceBackend.SaveBackBufferAsBMPInMemory(width, height, &PcApiCallBuffer);
 }
 
+// from lb1 legogame/unk_004efef0.cpp
+f32 FUN_005222f0(f32 x) {
+    x = fabsf(x);
+    return x;
+}
+
 f32 FUN_00522300(f32 x) {
     return cosf(x);
 }
 
 f32 FUN_00522320(f32 x) {
     return sinf(x);
+}
+
+// from lb1 legogame/unk_004efef0.cpp
+f32 FUN_00522340(f32 x) {
+    x = fabsf(x);
+    return x;
+}
+
+// from lb1 legogame/pc/d3dCore.cpp
+void Unk_00522350(...) {
 }
 
 static void Unk_lb1x00529de0(...) {
@@ -1948,4 +1964,19 @@ void CNuConsole::CloseOutputUnk005265f0() {
             NuFileClose((int)output);
         }
     }
+}
+
+struct Unk_00526610_s {
+    u8 unk_00[0x1];
+    u8 value; // 0x1
+    void Set(u8 v);
+};
+
+// from lb1 legogame/cnuconsole_unk.cpp
+void Unk_00526610_s::Set(u8 v) {
+    value = v;
+}
+
+// from lb1 legogame/cnuconsole_unk.cpp
+void Unk_00526620(void) {
 }

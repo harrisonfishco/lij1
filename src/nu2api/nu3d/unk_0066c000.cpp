@@ -798,6 +798,13 @@ i32 NuShaderObject_66c1c0::GetMarker() {
     return NuShaderObjectGetMarker(this);
 }
 
+extern i32 PCDeviceHardwareVertexProcessingPC;
+
+// from lb1 nu2api/nu3d/unk_006951b0.cpp
+i32 Unk_0066c1d0(void) {
+    return PCDeviceHardwareVertexProcessingPC;
+}
+
 template <class T> struct ShaderManagerTemplate_66c740 {
     virtual bool CreateShader(const struct PC_SHADER_MATERIAL_FILTER *filter, bool a, T *shader, i32 b);
     virtual void AdaptDescriptor(const nushadermtldesc_s *desc, const struct numtl_s *mtl);

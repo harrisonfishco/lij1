@@ -123,6 +123,36 @@ i32 Unk_006960d0_s::Get() {
     return value;
 }
 
+struct Unk_006960e0_s {
+    u8 unk_00[0x452];
+    u8 a; // 0x452
+    u8 b; // 0x453
+    i32 Get();
+};
+
+// from lb1 legogame/pc/unk_00532960.cpp
+i32 Unk_006960e0_s::Get() {
+    if (b && a) {
+        return 1;
+    }
+    return 0;
+}
+
+struct Unk_00696100 {
+    i32 FUN_00696100();
+    char pad[0x46d];
+    u8 a;
+    u8 b;
+};
+
+// from lb1 legogame/pc/unk_00532960.cpp
+i32 Unk_00696100::FUN_00696100() {
+    if (b && a) {
+        return 1;
+    }
+    return 0;
+}
+
 int MenuFlagsView::Check() {
     return b && a;
 }

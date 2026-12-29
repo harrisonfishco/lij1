@@ -32,6 +32,7 @@
 #include "legoapi/gizmos/object/gizobstacle.h"
 #include "legoapi/gizmos/traps/gizturret.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/nucore/nupad.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -162,6 +163,14 @@ extern "C" i32 IsACoinType(i32 type) {
 void Pup_CollectCoin(WORLDINFO *world, GIZMOPICKUP *pickup, i32 type, GAMEOBJECT *object, i32 flags) {
     GizmoPickup_CollectCoin(world, &pickup->position, type, pickup->model_variant, object, flags);
 }
+
+struct PupPickupView {
+    char pad0[8];
+    char position[14];
+    unsigned char model_variant;
+};
+
+void FUN_0048aa80(nuvec_s *position, char *name, u16 rotation);
 
 void Pup_CollectRedBrick(WORLDINFO *world, GIZMOPICKUP *pickup, i32 type, GAMEOBJECT *object, i32 flags) {
     CollectRedBrick(&pickup->position);

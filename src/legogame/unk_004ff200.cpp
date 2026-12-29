@@ -76,3 +76,7 @@ void Text_DecodeButtons(char *in, char *out) {
 
 void Text_FillInExtendedSaveInfo(void) {
 }
+
+// from lb1 legogame/thermaldetonators_unk.cpp
+void Unk_00500970(void) {
+}

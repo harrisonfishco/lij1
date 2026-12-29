@@ -248,31 +248,97 @@ void FUN_004442e0(char *o, i32 first, i32 last) {
         ((u32 *)(o + 0x24))[i / 32] |= 1 << (i % 32);
     }
 }
+
+struct Unk448a10Inner {
+    char pad0[0x24c];
+    i8 group;
+};
+
+struct Unk448a10Owner {
+    char pad0[0x374];
+    Unk448a10Inner *inner;
+};
+struct Unk448a10Api;
+
+struct Unklb1x_448_a10Obj {
+    u8 pad0[0x80 - 0x0];
+    nuvec_s collision_position;
+    u8 pad8c[0x1fc - 0x8c];
+    u32 flags_1fc;
+    u8 pad200[0x374 - 0x200];
+    Unk448a10Api *opponent;
+    u8 pad378[0x1416 - 0x378];
+    u8 flags_1416;
+    u8 pad1417[0x1528 - 0x1417];
+    u8 slot;
+    u8 pad1529[0x15a8 - 0x1529];
+};
+
+struct Unk448a10Api {
+    Unklb1x_448_a10Obj *owner; // 0x0
+};
+
+struct Unk448a10Obj {
+    u8 pad0[0x80 - 0x0];
+    nuvec_s collision_position;
+    u8 pad8c[0x1fc - 0x8c];
+    u32 flags_1fc;
+    u8 pad200[0x374 - 0x200];
+    Unk448a10Api *opponent;
+    u8 pad378[0x1416 - 0x378];
+    u8 flags_1416;
+    u8 pad1417[0x1528 - 0x1417];
+    u8 slot;
+    u8 pad1529[0x15a8 - 0x1529];
+};
+
+struct Unk448a10Ent {
+    Unk448a10Obj *obj;
+    f32 distance;
+};
+
+struct Unk448a10Row {
+    Unk448a10Ent ents[17];
+};
+
+extern Unk448a10Row g_unk009bbf00[8];
+extern f32 g_unk0090d4f0;
+extern f32 g_unk0090d4f4;
+extern i32 AtOnce_attackersPerRow;
+
+// from lb1 legogame/gameai_unk.cpp
+extern "C" f32 oneAtOnce_GetHoldRange(GameObject_s *owner_) {
+    Unk448a10Owner *owner = (Unk448a10Owner *)owner_;
+    i32 n = 0;
+    i32 row = 0;
+    i32 group = owner->inner->group;
+    if ((u32)group <= 8) {
+        i32 j = 0;
+        Unk448a10Obj *o = g_unk009bbf00[group].ents[0].obj;
+        while (o != 0 && j < 17) {
+            if ((void *)o == (void *)owner) {
+                return (f32)row * g_unk0090d4f0 + g_unk0090d4f4;
+            }
+            if (o->slot == 0xff) {
+                n++;
+            }
+            if (n >= AtOnce_attackersPerRow) {
+                row++;
+                n = 0;
+            }
+            j++;
+            o = g_unk009bbf00[group].ents[j].obj;
+        }
+        return g_unk0090d4f4;
+    }
+    return 0.75f;
+}
 struct GIZMOSYS_s;
 struct GIZMO_s;
 struct Giz00485520;
 
 i32 GizForce_Complete(Giz00485520 *g);
 struct Unklb1x_448_a10Obj;
-
-struct Unk448a10Api {
-    Unklb1x_448_a10Obj *owner; // 0x0
-};
-
-struct Unklb1x_448_a10Obj {
-    char pad0[0x80];
-    nuvec_s collision_position; // 0x80
-    char pad8c[0x1fc - 0x8c];
-    u32 flags_1fc; // 0x1fc
-    char pad200[0x374 - 0x200];
-    Unk448a10Api *opponent; // 0x374
-    char pad378[0x1414 - 0x378];
-    u8 pad1414[2];
-    u8 flags_1416; // 0x1416 bit 0 = use one-at-once
-    char pad1417[0x15c8 - 0x1417];
-    u8 slot;
-    char pad15c9[0x1648 - 0x15c9];
-};
 
 extern f32 g_unk0090d4f0;
 extern f32 g_unk0090d4f4;
@@ -498,6 +564,31 @@ static i32 AIProcessor_GetMaxGizmos(void *world) {
     return 0x20;
 }
 
+struct LevelScriptProcessView_s {
+    char name[0x10];         // 0x00
+    u8 processor[4];         // 0x10, AISCRIPTPROCESS
+    LevelScriptView *script; // 0x14
+    u8 pad18[0xb4 - 0x18];
+    char *trigger_area; // 0xb4
+    char *locator;      // 0xb8
+    char *locator_set;  // 0xbc
+    u8 padc0[0xdc - 0xc0];
+};
+
+extern "C" GIZMO *AddGizmo(GIZMOSYS_s *gizmo_sys, i32 type_id, char *name, void *object);
+
+// from lb1 legogame/gameai_unk.cpp
+static void AIProcessor_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused) {
+    i32 i;
+    LevelScriptProcessView_s *item = (LevelScriptProcessView_s *)((WORLDINFO_s *)world_ptr)->processors;
+    if (item == NULL) {
+        return;
+    }
+    for (i = 0; i < ((WORLDINFO_s *)world_ptr)->processor_count; ++i) {
+        AddGizmo(gizmo_sys, type_id, NULL, &item[i]);
+    }
+}
+
 void AIProcessor_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused);
 
 static char g_unk009bc494[0x10];
@@ -601,6 +692,41 @@ ADDGIZMOTYPE *AIProcessor_RegisterGizmo(i32 type_id) {
     addtype.fns.get_num_outputs_fn = AIProcessor_GetNumOutputs;
     addtype.fns.activate_fn = AIProcessor_Activate;
     return &addtype;
+}
+
+struct Unk449f70Inner {
+    u8 pad0[0xf0 - 0x0];
+    u8 f0f0;
+    u8 padf1[0x17a - 0xf1];
+    u16 f17a;
+};
+
+struct Unk449f70Mid {
+    char pad0[0x24];
+    Unk449f70Inner *inner;
+};
+
+struct Unk449f70Obj {
+    u8 pad0[0x54 - 0x0];
+    Unk449f70Mid *mid;
+    u8 pad58[0x1f8 - 0x58];
+    u32 f1f8;
+    u8 f1fc;
+    u8 pad1fd[0x3c8 - 0x1fd];
+    u8 f3c8;
+    u8 pad3c9[0x15b0 - 0x3c9];
+};
+
+// from lb1 legogame/gameai_unk.cpp
+i32 FUN_00445de0() {
+    i32 sum = 0;
+    Unk449f70Obj *o = (Unk449f70Obj *)Obj;
+    for (i32 i = 0; i < HIGHGAMEOBJECT; i++, o++) {
+        if ((o->f1fc & 1) && (o->f1f8 & 0x400) && o->f3c8 != 0xff && (o->mid->inner->f0f0 & 0x40) == 0) {
+            sum += o->mid->inner->f17a;
+        }
+    }
+    return sum;
 }
 
 // Local views for GameAIProcess (offsets from the disassembly).

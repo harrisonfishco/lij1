@@ -60,3 +60,11 @@ void FUN_00408ba0(void) {
         g_unk00933178 = 0x40;
     }
 }
+
+// from lb1 legogame/text_unk.cpp
+void Unk_00408c10(void) {
+}
+
+// from lb1 legogame/pc/d3dCore.cpp
+void FUN_00408c20(...) {
+}

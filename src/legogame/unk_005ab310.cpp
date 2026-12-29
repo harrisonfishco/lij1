@@ -63,6 +63,34 @@ typedef struct LEVER_s {
     f32 fac;              // 0xac
 } LEVER;
 
+extern i32 g_unk009337cc;
+extern "C" i32 NewPlatPickupInst(void *object, i32 type);
+extern "C" void PlatInstRotate(i32 id, i32 rotate);
+
+// from lb1 legogame/unk_005b9e30.cpp
+void Levers_InitTerrain(WORLDINFO_s *world) {
+    if (world->levers == NULL || g_unk009337cc == -1) {
+        return;
+    }
+    for (i32 i = 0; i < world->lever_count; i++) {
+        world->levers[i].plat = NewPlatPickupInst(&world->levers[i], g_unk009337cc);
+        PlatInstRotate(world->levers[i].plat, 1);
+    }
+}
+
+// from lb1 legogame/unk_005b9e30.cpp
+void *Levers_ReserveBufferSpace(void *world_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    world->levers = NULL;
+    world->lever_count = 0;
+    if (world->current_level->max_levers > 0) {
+        world->buf104.addr = (world->buf104.addr + 0xf) & ~0xf;
+        world->levers = (LEVER *)world->buf104.void_ptr;
+        world->buf104.addr += world->current_level->max_levers * sizeof(LEVER);
+    }
+    return world->levers;
+}
+
 i32 Lever_ActivateRev(GIZMO *gizmo, i32 value, i32 query) {
     if (gizmo != NULL && gizmo->object != NULL) {
         LEVER *lever = (LEVER *)gizmo->object;

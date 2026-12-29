@@ -557,3 +557,7 @@ void NuEdgeAAFilter::destroyTextureResources() {
     NuEdgeAAFilterGen::destroyTextureResources();
     attachment.Unk006bf090();
 }
+
+// from lb1 nu2api/nu3d/unk_006e8ec0.cpp
+void __stdcall Unk_006bf840(i32 a, i32 b) {
+}

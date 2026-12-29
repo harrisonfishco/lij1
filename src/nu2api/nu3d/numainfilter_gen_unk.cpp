@@ -381,8 +381,6 @@ static void NuMtxCopyRaw(f32 *dst, f32 *src) {
     dst[15] = src[15];
 }
 
-#include "lb1/nu2api/numath/nuvec4.h"
-
 struct VuVec { // size 0x10
 
     union { // size 0xc
@@ -1252,6 +1250,11 @@ void Unk_006d5e20(void) {
     g_nutex_029ddccc = 0;
 }
 
+// from lb1 nu2api/nu3d/pc/nutex_pc.cpp
+void __stdcall Unk_006d5e30(u32 reg, const f32 *data, i32 floats) {
+    PCDeviceSetVertexShaderConstantsF(reg, data, (floats + 3) / 4);
+}
+
 extern nueffecttex_s *g_unk029ddcfc;
 
 nueffecttex_s *Unk_006d5e60(void) {
@@ -1944,6 +1947,21 @@ i32 Unk_006d6840_s::Get() {
     return value;
 }
 
+struct Unk_006d6850_params {
+    i32 v[7];
+};
+
+struct Unk_006d6850_s {
+    u8 unk_00[0x30];
+    Unk_006d6850_params params; // 0x30
+    void Set(const Unk_006d6850_params *p);
+};
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void Unk_006d6850_s::Set(const Unk_006d6850_params *p) {
+    params = *p;
+}
+
 i32 Unk_006d6870(void) {
     return g_unk029f3aec;
 }
@@ -2151,8 +2169,6 @@ i32 NuPostEffectIsInitialised(u32 mask) {
     return (NuPostEffectInitialisedFlags & mask) != 0;
 }
 
-#include <math.h>
-
 struct Blk28 {
     i32 d[7];
 };
@@ -2189,6 +2205,35 @@ void FilterParamsSet(FilterParamsSrc *s) {
         p->e = s->e;
         p->d = s->d;
     }
+}
+
+extern NuPostFilterGen *g_unk029f3a68;
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void Unk_006d6d40(Blk28 *src) {
+    if (g_unk029f3a68 != 0) {
+        *(Blk28 *)((char *)g_unk029f3a68 + 0x30) = *src;
+    }
+}
+
+extern NuPostFilterGen *g_unk029f3a68;
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+i32 Unk_006d6d60(void) {
+    if (g_unk029f3a68 != 0) {
+        return *(i32 *)((char *)g_unk029f3a68 + 0x48);
+    }
+    return 0;
+}
+
+extern NuPostFilterGen *g_unk029f3a68;
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+i32 Unk_006d6d70(void) {
+    if (g_unk029f3a68 != 0) {
+        return *(i32 *)((char *)g_unk029f3a68 + 0x44);
+    }
+    return 0;
 }
 
 struct Unk_006ff540Arg {
@@ -2732,4 +2777,46 @@ extern "C" void PostGaussianKernel(i32 width, i32 height, NUVEC4 *taps, f32 scal
         f32 normalised = taps[i].z / total;
         taps[i].z = normalised * scale;
     }
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void Unk_006d8aa0(void) {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void Unk_006d8ab0(void) {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void Unk_006d8ac0(void) {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void NuPostFilterGen::initResources() {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void NuPostFilterGen::destroyResources() {
+}
+
+// Vtable 0x897c70, bodies in numainfilter_gen_unk.cpp.
+struct NuCopyFilter : NuPostFilterGen {
+    virtual void initResources();
+    virtual void destroyResources();
+    virtual void reset();
+    virtual void Unk24(i32 a);
+
+    i32 program; // 0x08
+};
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void NuCopyFilter::initResources() {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void NuCopyFilter::destroyResources() {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void NuCopyFilter::reset() {
 }

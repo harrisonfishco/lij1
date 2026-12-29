@@ -406,3 +406,11 @@ struct SUPERCARRYOBJ_s {
 extern "C" f32 LightLerp(f32 *from, f32 *to, f32 *t) {
     return (*to - *from) * *t + *from;
 }
+
+// from lb1 gameapi/lighting_unk.cpp
+void CollectionConfigDiagnostic(void) {
+}
+
+// from lb1 gameapi/lighting_unk.cpp
+void Unk_00614d70(void) {
+}

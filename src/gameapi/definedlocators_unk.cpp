@@ -109,6 +109,11 @@ static i32 RedirectTextFile(char *text, char *filename, i32 name_size, i32 *char
     return result;
 }
 
+// from lb1 gameapi/charconfig_unk.cpp
+i32 Unk_00601ed0(void) {
+    return 0;
+}
+
 // Keeps RedirectTextFile alive and static until its caller (in charconfig) is
 // in this file.
 void Unk_InlineUser_00601dd0(char *a, char *b, char *name, i32 *ids) {

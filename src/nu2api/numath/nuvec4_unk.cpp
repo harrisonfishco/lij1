@@ -468,6 +468,42 @@ void NuShaderManagerReleaseShader(Unk0066a610Shader *shader) {
     --shader->ref_count;
 }
 
+struct PcShaderSlotsView {
+    void *Retrieve(const void *desc, const void *mtl, i32 a, i32 b, bool c);
+};
+
+extern PcShaderSlotsView *PCShaderSlots;
+struct Obj00694660;
+void FUN_0066bc60(Obj00694660 *o);
+
+// from lb1 nu2api/nu3d/unk_00692fa0.cpp
+void FUN_0066a650(u32 index) {
+    if (index <= 999) {
+        i32 *slot = (i32 *)((char *)PCShaderSlots + index * 0x5bc + 4);
+        if (*slot >= 0) {
+            FUN_0066bc60((Obj00694660 *)slot);
+        }
+    }
+}
+
+// from lb1 nu2api/nu3d/unk_00692fa0.cpp
+void FUN_0066a680(i32 value) {
+    *(i32 *)((char *)(ShaderManagerHLSL *)PCShaderSlots + 0x166668) = value;
+}
+
+// from lb1 nu2api/nu3d/unk_00692fa0.cpp
+char *FUN_0066a6a0(void) {
+    return *(char **)((char *)PCShaderSlots + 0x166668);
+}
+
+// from lb1 nu2api/nu3d/unk_00692fa0.cpp
+char *Unk_0066a6b0(u32 index) {
+    if (index <= 1000) {
+        return (char *)PCShaderSlots + index * 0x5bc + 4;
+    }
+    return 0;
+}
+
 extern char *g_unk00ad58fc;
 extern f32 g_unk0093c0a0;
 
@@ -525,10 +561,6 @@ void Unk_0066a710(f32 value) {
 f32 NuVec4Unk0093c0a0(void) {
     return g_unk0093c0a0;
 }
-
-struct PcShaderSlotsView {
-    void *Retrieve(const void *desc, const void *mtl, i32 a, i32 b, bool c);
-};
 
 extern PcShaderSlotsView *PCShaderSlots;
 struct nushadermtldesc_s;

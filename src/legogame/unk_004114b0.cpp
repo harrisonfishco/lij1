@@ -136,6 +136,40 @@ i32 FUN_004114b0(Packetlb1x00411d90 *packet, Objectlb1x00412f80 *object) {
     return 0;
 }
 
+struct Owner004115d0 {
+    u8 pad0[0x418 - 0x0];
+    char *node;
+    u8 pad41c[0x958 - 0x41c];
+    nuvec_s launch_origin;
+    u8 pad964[0x9c5 - 0x964];
+    u8 context;
+};
+
+struct Object004115d0 {
+    Owner004115d0 *owner;
+    char pad4[0x25e - 4];
+    u16 flags; // 0x25e
+};
+
+extern "C" void ClearSpecialMove(UnkAIResetView *o);
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_004115d0(void *system, void *packet, Object004115d0 *object) {
+    Owner004115d0 *owner = object->owner;
+    if (owner->context == 0x1f) {
+        owner->launch_origin = *(nuvec_s *)(owner->node + 4);
+        object->flags |= 0x4000;
+        return 1;
+    }
+    ClearSpecialMove((UnkAIResetView *)owner);
+    return 0;
+}
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 Unk_00411c30(void) {
+    return 0;
+}
+
 typedef struct climb_slot_s {     // size 0x20
     nuvec_s normal;               // 0x00
     f32 impact_x;                 // 0x0c

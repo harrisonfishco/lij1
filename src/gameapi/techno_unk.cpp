@@ -220,6 +220,37 @@ struct Unk5a9b80Ent {
     u8 pad3c[0x19c - 0x3c];
 };
 
+struct Unk5a9b80Obj {
+    u8 pad0[0x5184 - 0x0];
+    Unk5a9b80Ent *ents;
+    i32 count;
+};
+
+// from lb1 gameapi/techno_unk.cpp
+Unk5a9b80Ent *FUN_0059c210(Unk5a9b80Obj *obj, nuvec_s *pos) {
+    nuvec_s center;
+    Unk5a9b80Ent *found = 0;
+    f32 best = 1e9f;
+    Unk5a9b80Ent *e = obj->ents;
+    i32 i;
+    if (e == 0) {
+        return 0;
+    }
+    for (i = 0; i < obj->count; i++, e++) {
+        f32 d;
+        f64 h = 0.5;
+        center.x = (e->f30 + e->f24) * h;
+        center.y = (e->f34 + e->f28) * h;
+        center.z = (e->f38 + e->f2c) * h;
+        d = NuVecDistSqr(&center, pos, 0);
+        if (d < best) {
+            best = d;
+            found = e;
+        }
+    }
+    return found;
+}
+
 struct Unklb1x_5a9_b80Obj {
     u8 pad0[0x51f4];
     Unk5a9b80Ent *ents;
@@ -1004,6 +1035,52 @@ GRAPPLE *DynamicGrapple_Detach(void *object) {
     return NULL;
 }
 
+struct Unk5aba20Inner {
+    u8 pad0[0x1e];
+    u8 flags1e;
+    u8 pad1f[0x28 - 0x1f];
+    f32 f28;
+    u8 pad2c[0x40 - 0x2c];
+    f32 f40;
+    u8 pad44[0x50 - 0x44];
+    f32 f50;
+};
+
+struct Unk5aba20 {
+    u8 pad0[0x17c];
+    f32 f17c;
+    u8 pad180[0x188 - 0x180];
+    f32 f188;
+    u8 pad18c[0x194 - 0x18c];
+    f32 f194;
+    u8 pad198[0x1a0 - 0x198];
+    f32 f1a0;
+    u8 pad1a4[0x9a8 - 0x1a4];
+    Unk5aba20Inner *p9bc;
+    f32 Calc();
+};
+
+// from lb1 gameapi/techno_unk.cpp
+f32 Unk5aba20::Calc() {
+    f32 t = f188 - f17c + p9bc->f28 + 0.10000000149011612;
+    f32 r;
+    if (p9bc->f28 != 2000000.0) {
+        r = p9bc->f40 - t;
+        if (r < 0.0f) {
+            r = 0.0f;
+        }
+    } else {
+        r = 6.0 - t;
+    }
+    if (p9bc->flags1e & 4) {
+        f32 v = p9bc->f50 - (0.10000000149011612 + (f194 - f1a0) * 0.5);
+        if (v < r) {
+            r = v;
+        }
+    }
+    return r;
+}
+
 struct Unklb1x_5ab_a20Inner {
     u8 pad0[0x1e];
     u8 flags1e;
@@ -1366,6 +1443,20 @@ static u16 Grapple_QuantizeAngle(GrappleAngleObj *obj, u16 angle) {
         return obj->angle + 0x4000;
     }
     return obj->angle - 0x4000;
+}
+
+struct TechnoView_0059fd60 {
+    u8 pad0[0x9c3 - 0x0];
+    u8 a;
+    u8 pad9c4[0x151e - 0x9c4];
+    u8 b;
+};
+
+// from lb1 gameapi/techno_unk.cpp
+void Techno_SetUnk15c2(TechnoView_0059fd60 *t) {
+    if (t->a != 1) {
+        t->b = 2;
+    }
 }
 
 void Unk_InlineUser_0059ddb0(GrappleAngleObj *obj, u16 angle, u16 *out) {

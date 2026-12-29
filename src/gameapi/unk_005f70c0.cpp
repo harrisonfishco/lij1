@@ -142,6 +142,9 @@ void Doors_SetLastDoor(DOOR_s *door) {
         Door_Last = door;
     }
 }
+
+extern "C" i32 Text_ExpandButtonString(char *input, char *output);
+
 struct nugspline_s;
 
 i32 Door_GetMaxGizmos(void *door) {

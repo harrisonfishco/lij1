@@ -47,3 +47,7 @@ void LSW_Hub_InitAI(WORLDINFO *world) {
         HubAiMusicState.table_locators[index] = NULL;
     }
 }
+
+// from lb1 legogame/unk_004b18d0.cpp
+void Unk_004aeea0(void) {
+}

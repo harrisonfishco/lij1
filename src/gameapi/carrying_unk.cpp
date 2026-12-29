@@ -205,6 +205,7 @@ void MiniKit_InitPieces(MINIKIT *minikit, i32 count, variptr_u *buf, variptr_u *
 #include "lb1/legogame/leveldata_unk.h"
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
+#include "lb1/gameapi/sfx_unk.h"
 
 extern "C" void NuRndrEndReflectionRender(void);
 
@@ -243,6 +244,125 @@ void CharMiniKit_Draw(i32 id, NUMTX *matrix, i32 reflection_axis, f32 reflection
     }
 }
 
+struct Unk647660Flags {
+    char pad0[0x7c];
+    u32 flags;
+};
+
+struct Unk647660Obj {
+    u8 pad0[0x130 - 0x0];
+    Unk647660Flags *f130;
+    u8 pad134[0x297c - 0x134];
+    void *p297c;
+    i32 i2980;
+    u8 b2984;
+    u8 pad2985[0x2998 - 0x2985];
+    i32 **p2998;
+};
+
+void NuGScnRemove(nugscn_s *obj_);
+extern variptr_u characterbuffer_ptr;
+extern i32 g_unk00ad1cac;
+extern "C" int AREACOUNT;
+
+// from lb1 gameapi/carrying_unk.cpp
+void CharacterMiniKits_Dump(Unk647660Obj *o) {
+    i32 i;
+    if (o->p297c) {
+        NuGScnRemove((nugscn_s *)o->p297c);
+        o->p297c = 0;
+        o->i2980 = 0;
+        o->b2984 = 0;
+    }
+    if (o->p2998) {
+        if (o->f130 && (o->f130->flags & 5) == 5) {
+            if ((*(MINIKIT ***)&Char_MiniKit)) {
+                for (i = 0; i < CHARCOUNT; i++) {
+                    if (o->p2998[i] && *o->p2998[i]) {
+                        NuGScnRemove((nugscn_s *)*o->p2998[i]);
+                        *o->p2998[i] = 0;
+                    }
+                    (*(MINIKIT ***)&Char_MiniKit)[i] = 0;
+                }
+                (*(i32 *)&characterbuffer_ptr) = g_unk00ad1cac;
+            }
+        } else {
+            for (i = 0; i < AREACOUNT; i++) {
+                if (o->p2998[i] && *o->p2998[i]) {
+                    NuGScnRemove((nugscn_s *)*o->p2998[i]);
+                    *o->p2998[i] = 0;
+                }
+            }
+        }
+    }
+}
+
+extern "C" i32 ChallengeMode;
+extern i32 g_unk009361fc;
+extern i32 g_unk00936200;
+extern i32 g_unk00936204;
+extern i32 g_unk00936208;
+extern f32 g_unk00938a7c;
+extern f32 g_unk00938a84;
+extern f32 g_unk00938a80;
+extern f32 g_unk00938a88;
+extern struct TIMER_s g_unk00a90c38;
+extern f32 g_unk00938a8c;
+i32 DrawPanel3DObjectNoAlpha(f32 x, f32 y, f32 z, f32 scale_x, f32 scale_y, f32 scale_z, u16 rotate_x, u16 rotate_y, u16 rotate_z,
+                             nuhspecial_s *special, i32 rotate_order);
+extern f32 g_unk00938a90;
+extern f32 g_unk00938a94;
+extern "C" void Text3D(char *text, f32 x, f32 y, f32 z, f32 x_scale, f32 y_scale, f32 z_scale, u32 alignment, u8 red, u8 green, u8 blue);
+extern f32 g_unk00938a98;
+
+// from lb1 gameapi/carrying_unk.cpp
+void DrawMiniKitCount(f32 time, f32 scale, i32 amount, i32 total) {
+    i32 ids[3];
+    ids[1] = -1;
+    ids[2] = -1;
+    if (ChallengeMode != 0) {
+        ids[0] = g_unk009361fc;
+    } else {
+        ids[0] = g_unk00936200;
+        ids[1] = g_unk00936204;
+        ids[2] = g_unk00936208;
+    }
+    if (ids[0] == -1 || time <= 0.0f) {
+        return;
+    }
+    f32 factor = NuSinApprox((i32)(time * 16384.0));
+    f32 x = (g_unk00938a7c - g_unk00938a84) * factor + g_unk00938a84;
+    f32 y = (((g_unk00938a80 - g_unk00938a88))) * factor + g_unk00938a88;
+    WORLDINFO_s *world = WorldInfo_CurrentlyActive();
+    for (i32 i = 0; i < 3; i++) {
+        if (world->lev_objs[ids[i]].active != 0) {
+            u16 pitch;
+            u16 angle;
+            u16 roll;
+            if (i == 0) {
+                angle = (u16)(i32)(NuFmod(g_unk00a90c38.time_elapsed, 4.0f) * 0.25 * 65536.0);
+                pitch = (u16)(i32)(NuSinApprox(angle * 2) * 1820.0);
+                roll = 0;
+            } else {
+                angle = 0;
+                pitch = 0;
+                if (i == 1) {
+                    roll = (u16)(i32)(NuFmod(g_unk00a90c38.time_elapsed, 15.0f) / 15.0 * -65536.0);
+                } else {
+                    roll = (u16)(i32)(NuFmod(g_unk00a90c38.time_elapsed, 15.0f) / 15.0 * 65536.0);
+                }
+            }
+            factor = g_unk00938a8c * scale;
+            DrawPanel3DObjectNoAlpha(x, y + g_unk00938a90, 1.0f, factor, factor, factor, pitch, angle, roll,
+                                     &world->lev_objs[ids[i]].special, 2);
+        }
+    }
+    char text[32];
+    sprintf(text, "%i/%i", amount, total);
+    factor = g_unk00938a94 * scale;
+    Text3D(text, x, y + g_unk00938a98, 1.0f, factor, factor, factor, 0, 255, 0, 127);
+}
+
 struct GameCharData00647430 {
     u8 pad0[0x144];
     u32 flags; // 0x144
@@ -264,11 +384,6 @@ struct AreaData006477f0 {
     char pad0[0x7c];
     u32 flags;
     char pad1[0xbc - 0x80];
-};
-
-struct Unk647660Flags {
-    char pad0[0x7c];
-    u32 flags;
 };
 
 struct Unklb1x_647_660Obj {
@@ -302,6 +417,72 @@ struct Unk0061eb50Obj {
 void FUN_0061eb50(Unk0061eb50Obj *o) {
     o->fe2 = (u16)(i32)((f32)o->ffa / o->fc0 * FRAMETIME + (FRAMETIME * 16384.0 + (f64)o->fe2));
     o->fe0 = (u16)(i32)(NuSinApprox(o->fe2 * 2) * 1820.0);
+}
+
+struct Unk0061ec00Msg {
+    char pad0[0xe0];
+    u16 pitch;            // 0xe0
+    u16 angle;            // 0xe2
+    u16 roll;             // 0xe4
+    char pade6[2];        // 0xe6
+    nuhspecial_s special; // 0xe8
+};
+
+extern i32 g_unk00936204;
+extern struct TIMER_s g_unk00a90c38;
+extern i32 g_unk00936208;
+
+// from lb1 gameapi/carrying_unk.cpp
+void FUN_0061ec00(Unk0061ec00Msg *msg, NUVEC *pos, f32 scale) {
+    DrawPanel3DObjectNoAlpha(pos->x, pos->y, pos->z, scale, scale, scale, msg->pitch, msg->angle, msg->roll, &msg->special, 2);
+    i32 id = g_unk00936204;
+    if (id != -1 && WORLD->lev_objs[id].active != 0) {
+        DrawPanel3DObjectNoAlpha(pos->x, pos->y, pos->z, scale, scale, scale, 0, 0,
+                                 (u16)(i32)(NuFmod(g_unk00a90c38.time_elapsed, 15.0f) / 15.0 * -65536.0), &WORLD->lev_objs[id].special, 2);
+    }
+    id = g_unk00936208;
+    if (id != -1 && WORLD->lev_objs[id].active != 0) {
+        DrawPanel3DObjectNoAlpha(pos->x, pos->y, pos->z, scale, scale, scale, 0, 0,
+                                 (u16)(i32)(NuFmod(g_unk00a90c38.time_elapsed, 15.0f) / 15.0 * 65536.0), &WORLD->lev_objs[id].special, 2);
+    }
+}
+
+struct Unk0061edc0Msg {
+    char pad0[0xe6];
+    u16 icon;
+};
+
+extern f32 MiniKitScale;
+extern i32 g_unk00936200;
+extern i32 g_unk00acc66c;
+extern i32 g_unk00acc664;
+extern i32 g_unk009361fc;
+extern i32 g_unk00acc678;
+extern i32 g_unk00acc674;
+void EndChallenge(i32 mode, i32 b);
+extern "C" void NewRumbleAllPlayers(float strength, float duration, i32 frames, i32);
+extern "C" void GameCam_Judder(GAMECAMERA_s *camera, f32 amount, i32 axis, NUVEC *source);
+extern "C" GAMECAMERA_s *GameCam;
+
+// from lb1 gameapi/carrying_unk.cpp
+void MiniKit_End(Unk0061edc0Msg *message) {
+    MiniKitScale = 2.0f;
+    if (WorldInfo_CurrentlyActive()->area != NULL && (i16)message->icon != -1) {
+        if ((i16)message->icon == g_unk00936200) {
+            ++g_unk00acc66c;
+            if (g_unk00acc66c > g_unk00acc664) {
+                g_unk00acc66c = g_unk00acc664;
+            }
+        } else if ((i16)message->icon == g_unk009361fc && g_unk00acc678 < g_unk00acc674) {
+            ++g_unk00acc678;
+            if (g_unk00acc678 == g_unk00acc674 && g_unk00acc674 >= 10) {
+                EndChallenge(2, 1);
+            }
+        }
+    }
+    GameAudio_PlaySfx(0x2f, NULL, 0, 0);
+    NewRumbleAllPlayers(0.6f, 0.0f, 0, 0);
+    GameCam_Judder(GameCam, -0.2f, 0, NULL);
 }
 
 struct Unklb1x00647c10Msg {

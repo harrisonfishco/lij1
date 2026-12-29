@@ -524,3 +524,7 @@ void FUN_0058bac0(IDirect3DDevice9 *d, char *obj, i32 a, i32 b, f32 x, f32 y, f3
 
 void Unk_0058bda0(void) {
 }
+
+// from lb1 nu2api/nu3d/unk_00595380.cpp
+void Unk_0058bdb0(void) {
+}

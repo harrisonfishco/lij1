@@ -117,6 +117,9 @@ void NuLightSpeedBlurOldCameraPos(struct numtx_s *camera);
 extern "C" GAMECAMERA *GameCam;
 
 #include <stddef.h>
+#include "lb1/nu2api/nucore/nupad.h"
+#include "lb1/gameapi/gizobstacle_unk.h"
+#include "lb1/nu2api/numusic/sfx_id.h"
 
 // TCS layout, from saga-pc legogame/game.h
 struct EPISODESAVE_s {           // size 0xc
@@ -135,6 +138,32 @@ struct EPISODESAVE_s {           // size 0xc
 
 extern "C" void ReCalculateCompletionPoints(void);
 extern struct EPISODESAVE_s *EpisodeSave;
+
+struct GameObject_s;
+extern "C" GameObject_s *Player[8];
+void NewBuzz(nupad_s *pad, f32 duration, i32 a);
+extern "C" void NewRumble(struct nupad_s *pad, float strength, i32);
+
+// from lb1 legogame/unk_00431950.cpp
+void Game_KillPart(char *obj, i32 mode) {
+    if (mode == 1) {
+        u8 flags = obj[0x216];
+        if (flags != 0xff) {
+            if (flags & 1) {
+                if ((char *)Player[0] != 0) {
+                    NewBuzz((nupad_s *)(**(void ***)((char *)Player[0] + 0x1114)), 0.2f, 0);
+                    NewRumble((nupad_s *)(**(void ***)((char *)Player[0] + 0x1114)), 0.8f, 0);
+                }
+            }
+            if (obj[0x216] & 2) {
+                if ((char *)Player[1] != 0) {
+                    NewBuzz((nupad_s *)(**(void ***)((char *)Player[1] + 0x1114)), 0.2f, 0);
+                    NewRumble((nupad_s *)(**(void ***)((char *)Player[1] + 0x1114)), 0.8f, 0);
+                }
+            }
+        }
+    }
+}
 
 // from saga-pc legogame/game.cpp
 void Episodes_CompleteAllSuperStories(void) {
@@ -188,6 +217,13 @@ i32 Unk_00431fe0(void) {
 
 i32 Unk_00431ff0(void) {
     return 0;
+}
+
+// from lb1 legogame/unk_00431950.cpp
+void GizObstacle_SetDefaultSFXFn_BATMAN(void *world, GIZOBSTACLE_s *obstacle) {
+    if (obstacle->mode == 2 && obstacle->trigger_radius < 0.25f) {
+        obstacle->sfx[0] = (i16)GetSfxId("SwPPad");
+    }
 }
 struct nuvec_s;
 
@@ -486,6 +522,10 @@ void BuildRippleMtx(numtx_s *matrix, nuvec_s *normal, nuvec_s *position, u16, u1
     NuMtxSetRotationX(matrix, (u16)temp_xrot);
     NuMtxRotateY(matrix, (u16)temp_yrot);
     NuMtxTranslate(matrix, position);
+}
+
+// from lb1 legogame/unk_004395a0.cpp
+void Unk_00435c00(void) {
 }
 
 struct BurnParamslb1x00439fd0 {

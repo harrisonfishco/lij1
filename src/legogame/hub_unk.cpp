@@ -173,6 +173,22 @@ i32 Hub_AnyCustomiserSlotState2() {
     return Customiser_GetSlotState_005f2af0(0) == 2 || Customiser_GetSlotState_005f2af0(1) == 2;
 }
 
+struct Unk_00491b60_s {
+    u8 unk_00[0x390];
+    i32 state; // 0x390
+    i32 IsState1();
+    i32 IsState2();
+    i32 IsState3();
+    i32 IsState4();
+    i32 IsState1Or2();
+    i32 IsState3Or4();
+};
+
+// from lb1 legogame/unk_00679840.cpp
+i32 Unk_00491b60_s::IsState1() {
+    return state == 2;
+}
+
 struct Unk_lb1x00492f80_s {
     u8 unk_00[0x954];
     i32 value; // 0x954
@@ -181,6 +197,29 @@ struct Unk_lb1x00492f80_s {
 
 bool Hub_HasUnk009c2134() {
     return g_unk009c2134 != 0;
+}
+
+struct HubAreaEntry {
+    i32 active;
+    u8 pad4[0x40 - 0x4];
+    i32 *key;
+    u8 pad44[0x4c - 0x44];
+};
+typedef struct HUBAREAINFO_s HUBAREAINFO;
+HUBAREAINFO_s *HubAreaInfo_Get(void);
+
+// from lb1 legogame/hub_unk.cpp
+extern "C" i32 Hub_BonusBuildIt(i32 key) {
+    HubAreaEntry *e = (HubAreaEntry *)HubAreaInfo_Get();
+    if (e && e->active) {
+        do {
+            if (e->key && *e->key == key) {
+                return 1;
+            }
+            e++;
+        } while (e->active);
+    }
+    return 0;
 }
 
 extern void *g_unklb1x009c971c;
@@ -262,13 +301,6 @@ extern "C" i32 GetMenuID();
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc legogame/hub.cpp
-
-struct HubAreaEntry {
-    i32 active;
-    char pad4[0x30];
-    i32 *key;
-    char pad38[8];
-};
 
 struct HubAreaHdr {
     i32 active;
@@ -652,7 +684,6 @@ void Arcade_Kill(i32 player_index, i32 killed_player) {
 }
 
 #include "lb1/gameapi/menu_unk.h"
-#include <stddef.h>
 
 extern "C" void SmartTextEx(char *text, f32 x, f32 y, f32 z, f32 x_scale, f32 y_scale, f32 z_scale, u32 alignment, u8 red, u8 green,
                             u8 blue, f32 max_width, i32 max_lines, void *message_box, i32 suppress_draw, i32 alpha);
@@ -1136,6 +1167,22 @@ void Unk_00493790(void) {
 
 void FUN_00494630(WORLDINFO_s *wi, i32 unused) {
     Customiser::LoadAll(wi);
+}
+
+extern i32 g_unk009c26f4;
+HUBAREAINFO *HubAreaInfo_FindFromAreaIndex(i32 index);
+extern i32 HubMiniKitArea;
+
+// from lb1 legogame/hub_unk.cpp
+i32 Unk_00494c70(void) {
+    if (g_unk009c2134 != 0) {
+        return g_unk009c26f4;
+    }
+    HUBAREAINFO *info = HubAreaInfo_FindFromAreaIndex(HubMiniKitArea);
+    if (info) {
+        return *(i32 *)((char *)info + 0x48);
+    }
+    return 0;
 }
 
 // Raw view of the hub's WORLDINFO_s: only what the mini-kit code touches.
@@ -1793,6 +1840,119 @@ void Unk_004978e0(i32 value) {
     g_unk00936690 = value;
 }
 
+void HubDrawFreePlaySelect(void);
+
+// from lb1 legogame/hub_unk.cpp
+void FUN_0049f5a0(void) {
+    if (MenuStopDraw == 0) {
+        HubDrawFreePlaySelect();
+    }
+}
+
+void HubDrawBonusMode(void);
+
+// from lb1 legogame/hub_unk.cpp
+void FUN_0049f5c0(void) {
+    if (MenuStopDraw == 0) {
+        HubDrawBonusMode();
+    }
+}
+
+void HubDrawSelectMode(void);
+
+struct PathNode00411d90 { // 0x5c
+    char pad0[4];
+    nuvec_s position;
+    f32 radius;
+    f32 radius_squared;
+    f32 min_height;
+    char pad1c[0x2a - 0x1c];
+    u8 has_special;
+    u8 runtime_flags;
+    char pad2c[0x40 - 0x2c];
+    char special_handle[0x5c - 0x40];
+};
+
+struct Path00411d90 {
+    char pad0[0x18];
+    u8 updated_node_bits[0x38 - 0x18];
+    u8 inside_node_bits[0x7c - 0x38];
+    PathNode00411d90 *nodes;
+};
+
+struct Connection00411d90 {
+    u32 traversal_flags[4];
+    u8 node_indices[4];
+    char pad14[0x1c - 0x14];
+    f32 horizontal_distance;
+};
+
+struct Packet00411d90 {
+    char pad0[0x104];
+    nuvec_s movement_destination;
+    f32 movement_stopping_distance;
+    char pad114[0x120 - 0x114];
+    f32 mover_height;
+    i16 inside_path_node;
+    char pad126[0x139 - 0x126];
+    u8 path_connection_state;
+    char pad13a[0x158 - 0x13a];
+    Path00411d90 *path;
+    Connection00411d90 *connection;
+    u8 direction;
+    char pad161[0x166 - 0x161];
+    u8 path_flags;
+    char pad167;
+    f32 path_distance;
+    char pad16c[0x1ec - 0x16c];
+    nuvec_s *movement_look_target;
+    u32 flags;
+    char pad1f4[0x1fc - 0x1f4];
+    u32 capabilities;
+};
+
+struct Owner00412f80 {
+    u8 pad0[0x418 - 0x0];
+    char *node;
+    u8 pad41c[0x958 - 0x41c];
+    nuvec_s launch_origin;
+    u8 pad964[0x9c5 - 0x964];
+    u8 context;
+};
+
+struct Object00412f80 {
+    Owner00412f80 *owner;
+    char pad4[0x25e - 4];
+    u16 flags; // 0x25e
+};
+
+#define UAT(p, o, T) (*(T *)((char *)(p) + (o)))
+void GameObjectSetCanUse(GameObject_s *object, void *target, u8 action, u8 b, f32 time);
+struct UnkAIResetView;
+extern "C" void ClearSpecialMove(UnkAIResetView *o);
+i32 Ledge_AttachPoint(void *a, void *b, f32 *pos, f32 *dir, f32 *c, i32 *out, i32 *d, i32 *e, i32 f);
+i32 Ledge_AttachTo(struct Unk5e1230Obj *obj, u32 a, nuvec_s *pos, u16 angle);
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_004a2f40(void *system, Packet00411d90 *packet, Object00412f80 *object) {
+    Owner00412f80 *owner = object->owner;
+    if (owner->context == 0x1f && UAT(owner, 0x9c3, u8) == 1) {
+        owner->launch_origin = *(nuvec_s *)(owner->node + 4);
+        owner->launch_origin.y = owner->launch_origin.y - (UAT(owner, 0x194, f32) - UAT(owner, 0x60, f32));
+        object->flags |= 0x4000;
+        return 1;
+    }
+    GameObjectSetCanUse((GameObject_s *)owner, UAT(UAT(owner, 0x1530, char *), 4 + (packet->direction == 0) * 4, void *), 6, 0, 1.0f);
+    ClearSpecialMove((UnkAIResetView *)owner);
+    nuvec_s pos = UAT(owner, 0x80, nuvec_s);
+    i32 angle;
+    i32 hit = Ledge_AttachPoint(owner, WORLD, &pos.x, 0, 0, &angle, 0, 0, 0);
+    if (hit != 0) {
+        Ledge_AttachTo((struct Unk5e1230Obj *)owner, hit, (nuvec_s *)&pos.x, angle);
+    }
+    return 0;
+}
+
 i32 Unk_004a4910(void) {
     return 0;
 }
@@ -1824,4 +1984,12 @@ void TakeOverGameObject(GameObject_s *rider, GameObject_s *vehicle, i32 blend_ca
     } else {
         TakeOver2GetIn(rider, vehicle);
     }
+}
+
+// from lb1 legogame/gameobjects_unk.cpp
+void Unk_004a7cc0(void) {
+}
+
+// from lb1 legogame/gameobjects_unk.cpp
+void Unk_004a7cd0(i32 a, i32 b) {
 }

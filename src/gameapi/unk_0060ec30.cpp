@@ -1010,6 +1010,10 @@ ADDGIZMOTYPE *GizBuildIts_RegisterGizmo(i32 type_id) {
     return &addtype;
 }
 
+// from lb1 gameapi/gizdig_unk.cpp
+void Unk_00612890(void) {
+}
+
 struct BuildItMoveBoltSys {
     char pad0[0xc];
     void (*stop_targeting)(GameObject_s *player, nuvec_s *position,

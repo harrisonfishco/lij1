@@ -527,3 +527,7 @@ ADDGIZMOTYPE *GizBombGen_RegisterGizmo(i32 type_id) {
     bombgen_gizmotype_id = type_id;
     return &addtype;
 }
+
+// from lb1 legogame/unk_00485150.cpp
+void Unk_00480a30(void) {
+}

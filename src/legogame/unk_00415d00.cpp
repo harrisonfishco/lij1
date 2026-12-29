@@ -62,7 +62,6 @@ struct Unk4166b0Player {
 struct nuvec_s;
 
 #include "lb1/nu2api/numath/numtx_api.h"
-#include "lb1/nu2api/numath/nuvec.h"
 
 struct Unklb1x_41a_080Spline {
     u8 pad0[8];
@@ -411,6 +410,18 @@ static void FUN_004166b0(i32 arg, nuvec_s *out) {
     if (count > 0) {
         ((void (*)(void *, void *, f32 s))NuVecScale)(out, out, 1.0f / (f32)count);
     }
+}
+
+// from lb1 legogame/unk_00418d80.cpp
+void Unk_00419fa0(void) {
+}
+
+// from lb1 legogame/unk_00418d80.cpp
+void Unk_00419fb0(void) {
+}
+
+// from lb1 legogame/unk_00418d80.cpp
+void Unk_00419fc0(void) {
 }
 
 void Unk_InlineUser_004166b0(i32 a, nuvec_s *out) {

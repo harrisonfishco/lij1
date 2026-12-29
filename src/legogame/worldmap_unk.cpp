@@ -393,6 +393,12 @@ u32 __stdcall Unk_0064f970(f32 r, f32 g, f32 b, u8 a) {
     return Unk_Pack((i32)(r * 255.0), (i32)(g * 255.0), (i32)(b * 255.0), a);
 }
 
+struct Depth_0064fb80 {
+    char pad0[0x6dc];
+    f32 depth;
+    void StepDepth();
+};
+
 struct Color_lb1x005186c0 {
     char pad0[0x89c];
     f32 r;

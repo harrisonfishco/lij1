@@ -13,6 +13,7 @@
 #include "nu2api/numath/nutrig.h"
 #include "nu2api/numath/nuvec.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/nucore/nupad.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -449,6 +450,40 @@ extern "C" {
             }
         }
         return 0;
+    }
+
+    struct Unk60a3a0Pad {
+        void *pad0;
+    };
+
+    struct Unk60a3a0Pl {
+        u8 pad0[0x1114 - 0x0];
+        Unk60a3a0Pad *p1114;
+    };
+
+    struct Unk60a3a0 {
+        char pad0[0x30];
+        Unk60a3a0Pl *player;
+        char pad1[0xe4 - 0x34];
+        u32 flags;
+        char pad2[4];
+        u8 bits;
+    };
+
+    void GameCam_HitRoll(void);
+    void NewBuzz(nupad_s *pad, f32 duration, i32 frames);
+
+    // from lb1 legogame/unk_00608b00.cpp
+    void FUN_005ed1a0(Unk60a3a0 *o, i32 bit) {
+        o->bits |= (u8)(1 << bit);
+        o->flags &= ~0x200u;
+        if ((o->flags & 0x20000000u) == 0) {
+            o->flags |= 0x02000100u;
+        }
+        if (o->player != NULL) {
+            GameCam_HitRoll();
+            NewBuzz((nupad_s *)o->player->p1114->pad0, 0.1f, 0);
+        }
     }
 }
 

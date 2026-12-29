@@ -108,6 +108,8 @@ extern "C" WORLDINFO *WorldInfo_CurrentlyActive(void) {
     return WORLD;
 }
 
+extern "C" WORLDINFO *LWORLD;
+
 void Unk_005b3740(void) {
 }
 

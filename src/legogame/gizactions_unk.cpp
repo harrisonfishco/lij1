@@ -27,8 +27,6 @@ extern "C" i32 force_gizmotype_id;
 
 #include "lb1/nu2api/nufile/nufpar.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
-#include "lb1/legogame/worldinfo_unk.h"
-#include <stddef.h>
 struct Unklb1x00487280Player;
 extern "C" Unklb1x00487280Player *Player[];
 
@@ -135,7 +133,6 @@ extern "C" char *NuSpecialGetName(nuhspecial_s *sp);
 // RegisterGizmo 0x48a620 slot.
 
 #include "lb1/legogame/leveldata_unk.h"
-#include <string.h>
 
 typedef struct GIZFORCEPROGRESS_s {
     u32 a0[4];    // 0x00
@@ -597,6 +594,28 @@ static void ForceGroupPop(GfForce *force) {
         GameAnimSet_SetOffset(force->anim_set, &v000);
     }
 }
+
+struct Unk00487280Cam {
+    char pad0[0x7c];
+    u8 flags;
+};
+
+struct Unk004851f0World {
+    char pad0[0x130];
+    Unk00487280Cam *cam;
+};
+
+struct Unk004851f0Player {
+    u8 pad0[0x1fc - 0x0];
+    u8 flags;
+    u8 pad1fd[0xb4c - 0x1fd];
+    i32 b64;
+    u8 padb50[0xb54 - 0xb50];
+    f32 b6c;
+    u8 padb58[0xb6a - 0xb58];
+    u8 b82;
+    u8 padb6b[0xb6c - 0xb6b];
+};
 
 extern "C" struct numtx_s *NuSpecialGetDrawMtx(nuhspecial_s *sp);
 

@@ -26,6 +26,21 @@ extern f32 g_unk00918a18;
 extern f32 g_unk00918a1c;
 extern f32 g_unk009c1f34[];
 
+extern variptr_u characterbuffer_ptr;
+extern VARIPTR characterbuffer_base;
+
+// from lb1 legogame/unk_004dbbc0.cpp
+i32 Unk_004dcc20(void) {
+    return (*(i32 *)&characterbuffer_ptr) - (*(i32 *)&characterbuffer_base);
+}
+
+extern variptr_u characterbuffer_end;
+
+// from lb1 legogame/unk_004dbbc0.cpp
+i32 Unk_004dcc30(void) {
+    return (*(i32 *)&characterbuffer_end) - (*(i32 *)&characterbuffer_base);
+}
+
 f32 FUN_004dcc60(i32 index) {
     if (index == -1) {
         return g_unk00918a18;

@@ -106,6 +106,21 @@ nuvec_s *Signal_GetPos(GIZMO *gizmo) {
     return NULL;
 }
 
+struct Unk004f6b10View {
+    u8 pad0[0x40 - 0x0];
+    nuvec_s pos;
+    u8 pad4c[0x50 - 0x4c];
+    nuvec_s pos2;
+};
+
+// from lb1 legogame/unk_004efef0.cpp
+void Unk_004f6b10(Unk004f6b10View *view, const nuvec_s *pos) {
+    if (view != NULL && pos != NULL) {
+        view->pos2 = *pos;
+        view->pos = *pos;
+    }
+}
+
 struct Unklb1x004f0650View {
     char pad0[0x30];
     nuvec_s pos; // 0x30
@@ -405,10 +420,105 @@ void Signals_ClearProgress(void *world, void *progress_data) {
 }
 
 struct SignalWorldView {
-    char pad0[0x51d4];
+    u8 pad0[0x5164 - 0x0];
     char *signals;
     i32 signal_count;
 };
+
+struct Unk4f2070Progress {
+    char state[0x20];
+    i32 m20[1];
+    i32 m24[1];
+};
+
+struct Unk4f2070Signal {
+    u8 pad0[0x77 - 0x0];
+    u8 f77;
+    u8 pad78[0x8c - 0x78];
+    char *p8c;
+    u8 pad90[0x3d0 - 0x90];
+};
+
+// from lb1 legogame/unk_004efef0.cpp
+void Signals_StoreProgress(void *world, void *unused, void *progress) {
+    SignalWorldView *w = (SignalWorldView *)world;
+    Unk4f2070Progress *p = (Unk4f2070Progress *)progress;
+    if (p == NULL) {
+        return;
+    }
+    memset(p->state, 0, sizeof(p->state));
+    p->m20[0] = -1;
+    p->m24[0] = -1;
+    if (w == NULL || w->signals == NULL) {
+        return;
+    }
+    Unk4f2070Signal *s = (Unk4f2070Signal *)w->signals;
+    for (i32 i = 0; i < w->signal_count && i < 32; i++, s++) {
+        i32 word = i / 32;
+        i32 bit = 1 << (i & 0x1f);
+        p->state[i] = ((Unk4f2070Signal *)w->signals)[i].p8c[0x11];
+        if ((s->f77 & 1) == 0) {
+            p->m24[word] &= ~bit;
+        }
+        if ((s->f77 & 2) == 0) {
+            p->m20[word] &= ~bit;
+        }
+    }
+}
+
+struct Unk004f8470Target {
+    char pad0[0x90];
+    f32 x;
+    f32 y;
+    f32 z;
+};
+
+struct Unk004f8470 {
+    u8 pad0[0x80 - 0x0];
+    f32 px;
+    f32 py;
+    f32 pz;
+    u8 pad8c[0x9a8 - 0x8c];
+    Unk004f8470Target *target;
+    u8 pad9ac[0x13a4 - 0x9ac];
+    f32 vx;
+    f32 vy;
+    f32 vz;
+};
+
+// from lb1 legogame/unk_004efef0.cpp
+i32 FUN_004f8470(Unk004f8470 *p) {
+    Unk004f8470Target *t = p->target;
+    p->vx = (t->x - p->px) * 5.0;
+    p->vy = (t->y - p->py) * 5.0;
+    p->vz = (t->z - p->pz) * 5.0;
+    return 1;
+}
+
+extern i32 g_unk00ac9394;
+extern "C" GameObject_s *Player[8];
+extern i32 g_unk00933c3c;
+
+// from lb1 legogame/unk_004f28c0.cpp
+i32 FUN_004f9910(void) {
+    if (g_unk00ac9394 == 0) {
+        return 0;
+    }
+    for (i32 i = 0; i < 8; i++) {
+        char *obj = (char *)Player[i];
+        if (obj != NULL && (*(u8 *)(obj + 0x1fc) & 0x80) && *(i32 *)(obj + 0x1140) == 0 &&
+            (g_unk00933c3c == -1 || *(i8 *)(obj + 0x9c5) != g_unk00933c3c)) {
+            if (*(u32 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0xfc) & 0x2000) {
+                return 1;
+            }
+            char *part = *(char **)(obj + 0x112c);
+            if (part != NULL && (*(u8 *)(part + 0xc) & 8)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 struct Unklb1x_4f2_070Signal {
     char pad0[0x77];

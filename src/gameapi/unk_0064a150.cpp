@@ -173,6 +173,22 @@ i32 GizMiniCut_GetGuid(GIZMO *gizmo) {
     return ((MINICUT *)gizmo->object)->guid;
 }
 
+struct Special0064a6a0 {
+    int a, b, c;
+};
+
+GameObject_s *GetNamedGameObject(AISYS_s *sys, char *name);
+i32 NuSpecialExistsFn(nuhspecial_s *sp);
+extern "C" nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *sp);
+
+// from lb1 gameapi/unk_00670260.cpp
+void GizMiniCut_ResetAll(void *world_ptr, void *a, void *b) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    for (i32 i = 0; i < world->minicut_count; i++) {
+        GizMiniCut_Reset(&world->minicuts[i], world);
+    }
+}
+
 void GizMiniCut_Activate(GIZMO *gizmo, i32 active);
 
 void GizMiniCut_Activate(GIZMO *gizmo, i32 active) {

@@ -3,6 +3,7 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "lb1/nu2api/numath/nufloat.h"
 
 struct NUANGVEC {
     i32 x;
@@ -177,6 +178,30 @@ void FUN_004ec9e0(char *obj) {
         if (NuSpecialFind(WORLD->scn140, (nuhspecial_s *)sp, name, 1)) {
             NuSpecialSetVisibility(sp, 0);
         }
+    }
+}
+
+struct Unk004ecaa0Shop {
+    u8 pad0[0x11c0 - 0x0];
+    char *cheat_name;
+    f32 cheat_timer;
+};
+
+extern "C" void SmartTextEx(char *text, f32 x, f32 y, f32 z, f32 x_scale, f32 y_scale, f32 z_scale, u32 alignment, u8 red, u8 green,
+                            u8 blue, f32 max_width, i32 max_lines, void *message_box, i32 suppress_draw, i32 alpha);
+extern f32 HubEpisodeTitleY;
+extern f32 HubEpisodeSubtitleY;
+extern "C" f32 FRAMETIME;
+
+// from lb1 legogame/shop_unk.cpp
+void Unk004ecaa0() {
+    Unk004ecaa0Shop *s = (Unk004ecaa0Shop *)WORLD->shop;
+    if (s != 0 && s->cheat_timer > 0.0f) {
+        if (s->cheat_name != 0 && s->cheat_timer < 3.1499998569488525 && NuFmod(s->cheat_timer, 0.35f) < 0.175f) {
+            SmartTextEx(s->cheat_name, 0.0f, (f32)((HubEpisodeTitleY + HubEpisodeSubtitleY) * 0.5), 1.0f, 0.8f, 0.8f, 0.8f, 0, 0, 255, 0,
+                        1.7f, 1, 0, 0, 128);
+        }
+        s->cheat_timer -= FRAMETIME;
     }
 }
 
@@ -415,6 +440,34 @@ void Unk004f61a0() {
     g_unk009c49a8 = 0;
     g_unk009c49ac = 0;
     memset(&g_unk0091a584, 'A', 6);
+}
+
+// from lb1 legogame/shop_unk.cpp
+void Unk004f6280(i32 index) {
+    char *p = (char *)WORLD->shop;
+    if (p != 0) {
+        *(u8 *)(*(char **)(p + 0xb38) + index * 0x74 + 0x63) = 1;
+    }
+}
+
+// from lb1 legogame/shop_unk.cpp
+void Unk004f62b0(i32 index) {
+    char *p = (char *)WORLD->shop;
+    if (p != 0) {
+        *(u8 *)(*(char **)(p + 0xb50) + index * 0x74 + 0x63) = 1;
+    }
+}
+
+// from lb1 legogame/shop_unk.cpp
+void FUN_004f62e0(i32 i) {
+    char *p = (char *)WORLD->shop;
+    if (p != 0) {
+        (*(ShopListItem **)(p + 0xb44))[i].unlocked = 1;
+    }
+}
+
+// from lb1 legogame/shop_unk.cpp
+void Unk_004f63d0(void) {
 }
 
 struct ShopStickEdges {

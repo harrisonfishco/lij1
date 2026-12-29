@@ -74,6 +74,14 @@ f32 GameSetSoundVolume(OPTIONSSAVE *options) {
     return volume;
 }
 
+// from lb1 gameapi/unk_0059f140.cpp
+void ResetLevSfx(WORLDINFO_s *world) {
+    for (i32 i = 0; i < 0x40; i++) {
+        world->level_sfx[i].id = -1;
+    }
+    world->level_sfx_count = 0;
+}
+
 extern "C" {
     void AddLevSfx(WORLDINFO *world, NUVEC *position, char *name, i32 sfx_id) {
         i32 index;

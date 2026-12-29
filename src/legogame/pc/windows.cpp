@@ -411,3 +411,60 @@ i32 NuPCCreateWindow(HINSTANCE__ *instance, i32 show, i32 icon_resource) {
     SendMessageA(window, 0x80, 0, icon);
     return result;
 }
+
+// from lb1 legogame/pc/windows.cpp
+void Unk_00520bc0(void) {
+}
+
+// from lb1 legogame/pc/windows.cpp
+void Unk_00520bd0(void) {
+}
+
+// from lb1 legogame/pc/windows.cpp
+void Unk_00520be0(void) {
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+void Unk_00520c10(void) {
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+void Unk_00520c20(void) {
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+void Unk_00520c30(void) {
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+void Unk_00520c40(void) {
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+i32 Unk_00520c50(void) {
+    return 0;
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+void Unk_00520c60(void) {
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+void Unk_00520c70(void) {
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+void Unk_00520c80(void) {
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+void Unk_00520c90(void) {
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+void Unk_00520ca0(void) {
+}
+
+// from lb1 nu2api/nu3d/nuscratch_android_unk.cpp
+void Unk_00520cb0(void) {
+}
