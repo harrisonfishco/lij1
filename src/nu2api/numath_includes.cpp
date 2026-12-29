@@ -967,6 +967,9 @@ extern f32 NuPowKeyY[];
 
 extern f32 NuPowKeyX[];
 
+void Unk_00666a90(void) {
+}
+
 f32 NuPow(f32 base, f32 exponent) {
     i32 i;
     f32 result;

@@ -524,6 +524,9 @@ struct GIZMOPICKUPSYS_s_616130 {
     i8 type_e; // 0x0e
 };
 
+void Unk_00615d40(void) {
+}
+
 // from lb1 gameapi/unk_00616130.cpp
 static i32 FindPickupTypeIndex(u8 type_code) {
     i32 index;

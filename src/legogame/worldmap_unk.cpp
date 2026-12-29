@@ -366,6 +366,29 @@ static __forceinline u32 Unk_Pack(i32 r, i32 g, i32 b, i32 a) {
     return ((((a & 0xff) << 8 | (b & 0xff)) << 8 | (g & 0xff)) << 8) | (r & 0xff);
 }
 
+void Unk_0064f7f0(void) {
+}
+
+struct Unk_0064f920_s {
+    u8 unk_00[0x10];
+    i32 value; // 0x10
+    i32 *Get();
+};
+
+i32 *Unk_0064f920_s::Get() {
+    return &value;
+}
+
+struct Unk_0064f930_s {
+    u8 unk_00[0x38];
+    f32 value; // 0x38
+    f32 Get();
+};
+
+f32 Unk_0064f930_s::Get() {
+    return value;
+}
+
 u32 __stdcall Unk_0064f970(f32 r, f32 g, f32 b, u8 a) {
     return Unk_Pack((i32)(r * 255.0), (i32)(g * 255.0), (i32)(b * 255.0), a);
 }

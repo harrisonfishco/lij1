@@ -721,6 +721,12 @@ extern "C" i32 Unk_006c6fc0(void) {
     return 0;
 }
 
+void Unk_006c6fe0(void) {
+}
+
+void Unk_006c6ff0(void) {
+}
+
 i32 NuInitItemLinks(Unk006c7690Obj *obj, u32 *unused0, u32 unused1, char *unused2) {
     u32 i;
     for (i = 0; i != obj->count; ++i) {

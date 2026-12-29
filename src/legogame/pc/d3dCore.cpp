@@ -288,8 +288,28 @@ struct Unk_00522630_s {
     i32 Get();
 };
 
+struct Unk_005225e0_s {
+    u8 unk_00[0x452];
+    u8 value; // 0x452
+    u8 Get();
+};
+
+u8 Unk_005225e0_s::Get() {
+    return value;
+}
+
 u8 PC_WINDOW_OPTIONS::GetUnknown455() {
     return unknown_455;
+}
+
+struct Unk_00522620_s {
+    u8 unk_00[0x458];
+    i32 value; // 0x458
+    i32 Get();
+};
+
+i32 Unk_00522620_s::Get() {
+    return value;
 }
 
 i32 Unk_00522630_s::Get() {
@@ -308,6 +328,16 @@ struct Unk_00522650_s {
     i32 Get();
 };
 
+struct Unk_00522640_s {
+    u8 unk_00[0x464];
+    i32 value; // 0x464
+    i32 Get();
+};
+
+i32 Unk_00522640_s::Get() {
+    return value;
+}
+
 i32 Unk_00522650_s::Get() {
     return value;
 }
@@ -323,6 +353,26 @@ struct Unk_00522680_s {
     u8 value; // 0x471
     u8 Get();
 };
+
+struct Unk_00522660_s {
+    u8 unk_00[0x46d];
+    u8 value; // 0x46d
+    u8 Get();
+};
+
+u8 Unk_00522660_s::Get() {
+    return value;
+}
+
+struct Unk_00522670_s {
+    u8 unk_00[0x46f];
+    u8 value; // 0x46f
+    u8 Get();
+};
+
+u8 Unk_00522670_s::Get() {
+    return value;
+}
 
 u8 Unk_00522680_s::Get() {
     return value;
@@ -373,6 +423,16 @@ struct Unk_lb1x0052a120_s {
     i32 value; // 0x48c
     i32 Get();
 };
+
+struct Unk_005226a0_s {
+    u8 unk_00[0x474];
+    u8 value; // 0x474
+    u8 Get();
+};
+
+u8 Unk_005226a0_s::Get() {
+    return value;
+}
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/pc_options.cpp
@@ -478,6 +538,56 @@ struct Unk_00522770_s {
     u8 value; // 0x471
     void Set(u8 v);
 };
+
+struct Unk_00522720_s {
+    u8 unk_00[0x458];
+    i32 value; // 0x458
+    void Set(i32 v);
+};
+
+void Unk_00522720_s::Set(i32 v) {
+    value = v;
+}
+
+struct Unk_00522730_s {
+    u8 unk_00[0x464];
+    i32 value; // 0x464
+    void Set(i32 v);
+};
+
+void Unk_00522730_s::Set(i32 v) {
+    value = v;
+}
+
+struct Unk_00522740_s {
+    u8 unk_00[0x46c];
+    u8 value; // 0x46c
+    void Set(u8 v);
+};
+
+void Unk_00522740_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_00522750_s {
+    u8 unk_00[0x46d];
+    u8 value; // 0x46d
+    void Set(u8 v);
+};
+
+void Unk_00522750_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_00522760_s {
+    u8 unk_00[0x46f];
+    u8 value; // 0x46f
+    void Set(u8 v);
+};
+
+void Unk_00522760_s::Set(u8 v) {
+    value = v;
+}
 
 void Unk_00522770_s::Set(u8 v) {
     value = v;
@@ -1810,10 +1920,26 @@ struct Unk_lb1x0052e4d0_s {
     Unk_lb1x0052e4d0_s(f32 x_, f32 y_, f32 z_, f32 w_);
 };
 
+struct Unk_00526570_s {
+    Unk_00526570_s *Get();
+};
+
+Unk_00526570_s *Unk_00526570_s::Get() {
+    return this;
+}
+
 extern "C" void PCNativeErrorHook(char *unused) {
 }
 
 extern "C" void NuFileClose(int file);
+
+struct Unk_005265e0_s {
+    Unk_005265e0_s *Get();
+};
+
+Unk_005265e0_s *Unk_005265e0_s::Get() {
+    return this;
+}
 
 void CNuConsole::CloseOutputUnk005265f0() {
     if (active) {

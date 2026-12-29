@@ -104,6 +104,86 @@ struct PlayerView005f2af0 {
 extern i32 g_unk_936664[];
 extern i32 g_unk_936688[];
 
+struct Unk_005f2970_s {
+    Unk_005f2970_s *Get();
+};
+
+Unk_005f2970_s *Unk_005f2970_s::Get() {
+    return this;
+}
+
+struct Unk_005f2980_s {
+    Unk_005f2980_s *Get();
+};
+
+Unk_005f2980_s *Unk_005f2980_s::Get() {
+    return this;
+}
+
+struct Unk_005f2a20_s {
+    u8 unk_00[0xc0];
+    i32 value; // 0xc0
+    i32 Get();
+};
+
+i32 Unk_005f2a20_s::Get() {
+    return value;
+}
+
+struct Unk_005f2a30_s {
+    u8 unk_00[0x44];
+    i32 value; // 0x44
+    void Set(i32 v);
+};
+
+void Unk_005f2a30_s::Set(i32 v) {
+    value = v;
+}
+
+struct Unk_005f2a40_s {
+    u8 unk_00[0x70];
+    i32 value; // 0x70
+    i32 Get();
+};
+
+i32 Unk_005f2a40_s::Get() {
+    return value;
+}
+
+struct Unk_005f2a50_s {
+    Unk_005f2a50_s *Get();
+};
+
+Unk_005f2a50_s *Unk_005f2a50_s::Get() {
+    return this;
+}
+
+extern i32 g_unk00936514;
+
+i32 Unk_005f2a80(void) {
+    return g_unk00936514;
+}
+
+extern i32 g_unk00accd1c;
+
+void Unk_005f2a90(i32 value) {
+    g_unk00accd1c = value;
+}
+
+i32 Unk_005f2aa0(void) {
+    return g_unk00accd1c;
+}
+
+extern i32 g_unk00936598;
+
+void Unk_005f2ab0(i32 value) {
+    g_unk00936598 = value;
+}
+
+i32 Unk_005f2ac0(void) {
+    return g_unk00936598;
+}
+
 void Unk_005f2ad0(i32 i, i32 v) {
     g_unk_936688[i] = 0;
     g_unk_936664[i] = v;

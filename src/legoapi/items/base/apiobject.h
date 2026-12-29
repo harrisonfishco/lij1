@@ -821,7 +821,7 @@ extern "C" {
 }
 #endif
 
-typedef struct apicharacterdata_s {               // size 0x4c
+typedef struct apicharacterdata_s {               // size 0x48
     i32 field0_0x0;                               // 0x00
     u32 model_flags;                              // 0x04
     char *dir;                                    // 0x08
@@ -840,7 +840,6 @@ typedef struct apicharacterdata_s {               // size 0x4c
     /* the HUD icon of the character */
     i16 icon_model;           // 0x42
     u32 ai_path_capabilities; // 0x44
-    u32 field22_0x48;         // 0x48
 } APICHARACTERDATA;
 
 typedef struct apicharsys_s {                 // size 0x38

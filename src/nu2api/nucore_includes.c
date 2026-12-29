@@ -9,8 +9,15 @@ i32 NuOnlineAchievementAchieved(i32 achievement, NUONLINEACHIEVEMENTCALLBACK cal
     return NuOnlineAchievementAchievedPS(achievement, callback);
 }
 
+void Unk_006ad510(void) {
+}
+
 i32 NuOnlineAchievementAchievedEx(i32 player, i32 achievement, NUONLINEACHIEVEMENTCALLBACK callback) {
     return NuOnlineAchievementAchievedExPS(player, achievement, callback);
+}
+
+i32 Unk_006ad530(void) {
+    return 0;
 }
 
 i32 NuOnlineHasPlayerDownloaded(u32 argument) {

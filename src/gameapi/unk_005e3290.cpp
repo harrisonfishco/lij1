@@ -1160,6 +1160,9 @@ extern "C" i16 NewPlatPickupInst(numtx_s *mtx, i32 sfx);
 
 extern "C" void DeletePlatinst(i32 handle);
 
+void Unk_005e4e60(void) {
+}
+
 // from lb1 gameapi/unk_005e4f40.cpp
 static void Whipper_RestartSfx(WHIPPER *whipper) {
     if (whipper->sfx != -1) {

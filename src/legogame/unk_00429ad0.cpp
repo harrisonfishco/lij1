@@ -227,6 +227,15 @@ struct ADAPTIVEDIFFICULTY {
 
 extern ADAPTIVEDIFFICULTY adaptivedifficulty;
 
+struct Unk_0042c6b0_s {
+    i32 value; // 0x0
+    i32 Get();
+};
+
+i32 Unk_0042c6b0_s::Get() {
+    return value;
+}
+
 void AdaptiveDifficultyReset(void) {
     memset(&adaptivedifficulty, 0, sizeof(adaptivedifficulty));
     adaptivedifficulty.level = 0;

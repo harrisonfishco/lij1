@@ -127,6 +127,9 @@ extern f32 nusound_fade_start;
 
 struct WORLDINFO_s;
 
+void Unk_0042dbf0(void) {
+}
+
 i32 Unk_0042dc00(void) {
     if ((i32)((Unk42d2e0World *)WORLD)->area == g_unk009c3c04) {
         nusound_fade_start = 400.0f;
@@ -210,6 +213,10 @@ i32 MatrixReflection_CanOverride(void) {
     return 1;
 }
 
+i32 Unk_0042e240(void) {
+    return 1;
+}
+
 i32 Unk_0042e250(void) {
     return 0;
 }
@@ -260,6 +267,28 @@ void FUN_0042e3f0(i16 *ids) {
     if (HubMissionActive1 != 0 && g_unk009c2120[1] <= 2) {
         ids[count] = HubFreePlayModel[1];
     }
+}
+
+void Unk_0042e6d0(void) {
+}
+
+void Unk_0042e6e0(void) {
+}
+
+extern i32 g_unk0090a280;
+
+i32 Unk_0042ebb0(void) {
+    return g_unk0090a280;
+}
+
+i32 Unk_0042ebc0(void) {
+    return 0;
+}
+
+extern i32 g_unk0090a284;
+
+i32 Unk_0042ebd0(void) {
+    return g_unk0090a284;
 }
 
 i32 Game_IgnoreInput(void) {

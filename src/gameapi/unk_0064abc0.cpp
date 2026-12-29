@@ -95,6 +95,16 @@ VuVec_64ada0 VuVec_64ada0::operator^(const VuVec_64ada0 &v) const {
     return r;
 }
 
+struct Unk_0064adf0_s {
+    u8 unk_00[0x44];
+    i32 value; // 0x44
+    i32 Get();
+};
+
+i32 Unk_0064adf0_s::Get() {
+    return value;
+}
+
 static i32 Customise_FindLetter(char character) {
     i32 letter;
     for (letter = 0; letter < 38; ++letter) {

@@ -264,6 +264,26 @@ void StartupDats_SelectSecond(void) {
     }
 }
 
+struct Unk_0051e9a0_s {
+    u8 unk_00[0x414];
+    i32 value; // 0x414
+    i32 Get();
+};
+
+i32 Unk_0051e9a0_s::Get() {
+    return value;
+}
+
+struct Unk_0051e9b0_s {
+    u8 unk_00[0x418];
+    i32 value; // 0x418
+    i32 Get();
+};
+
+i32 Unk_0051e9b0_s::Get() {
+    return value;
+}
+
 i32 PC_WINDOW_OPTIONS::GetWindowX() {
     return window_x;
 }

@@ -4,6 +4,16 @@
 #include "lb1/legogame/game_types.h"
 #include "lb1/legogame/windowoptions_unk.h"
 
+struct Unk_004b1eb0_s {
+    u8 unk_00[0x43c];
+    i32 value; // 0x43c
+    void Set(i32 v);
+};
+
+void Unk_004b1eb0_s::Set(i32 v) {
+    value = v;
+}
+
 // from saga-pc nu2api/pc_options.cpp
 void PC_WINDOW_OPTIONS::SetMusicVolume(i32 value) {
     musicvolume = value;

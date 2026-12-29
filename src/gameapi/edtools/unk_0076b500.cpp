@@ -77,6 +77,16 @@ struct Unk_0076b590_s {
     u8 *Get(i32 i);
 };
 
+struct Unk_0076b580_s {
+    u8 unk_00[0x30];
+    i32 value; // 0x30
+    i32 *Get();
+};
+
+i32 *Unk_0076b580_s::Get() {
+    return &value;
+}
+
 u8 *Unk_0076b590_s::Get(i32 i) {
     return entries[i];
 }

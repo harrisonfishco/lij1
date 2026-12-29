@@ -39,6 +39,9 @@ void NuEdgeAAFilterGen::destroyTextureResources() {
 
 extern u8 g_unk009737b0[];
 
+void Unk_006d9a00(void) {
+}
+
 static i32 FUN_006d9a10(i32 n, const i16 *p) {
     i32 hash = n;
     if (n <= 0 || p == 0) {

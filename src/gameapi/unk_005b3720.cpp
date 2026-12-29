@@ -108,6 +108,9 @@ extern "C" WORLDINFO *WorldInfo_CurrentlyActive(void) {
     return WORLD;
 }
 
+void Unk_005b3740(void) {
+}
+
 i32 WorldInfo_OtherLevel(WORLDINFO *world) {
     WORLDINFO *other = &WorldInfo[0];
     if (world == &WorldInfo[0]) {

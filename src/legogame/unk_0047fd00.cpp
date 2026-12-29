@@ -591,6 +591,9 @@ enum { GIZBOMBGEN_FLAG_ACTIVE = 1 };
 
 enum { GIZBOMBGEN_FLAG_VISIBLE = 2 };
 
+void Unk_0047fdc0(void) {
+}
+
 // from saga-pc legogame/gizbombgen.cpp
 extern "C" i32 GizBombGens_Load(void *world_ptr, void *system_ptr) {
     const u8 version = (u8)(EdFileReadChar());

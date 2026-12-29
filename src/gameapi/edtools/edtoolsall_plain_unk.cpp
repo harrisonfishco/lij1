@@ -9,6 +9,12 @@ extern "C" void SetUnk00a23770(void *value) {
     edbits_base_scene = value;
 }
 
+extern i32 g_unk00a23774;
+
+void Unk_00557880(i32 value) {
+    g_unk00a23774 = value;
+}
+
 extern "C" void SetUnk00a23778(void *value) {
     unk_00a23778 = value;
 }
@@ -42,7 +48,21 @@ i32 NuGScnNumSpecials(struct nugscn_s *scene);
 
 extern "C" void NuGScnGetSpecial(SpecialBuf *out, struct nugscn_s *scene, i32 idx);
 
+i32 Unk_005578a0(void) {
+    return -1;
+}
+
+extern i32 g_unk00932070;
+
+void Unk_005578b0(i32 value) {
+    g_unk00932070 = value;
+}
+
 void fun_0065b5e0(void) {
+}
+
+i32 Unk_005578d0(void) {
+    return 0;
 }
 
 i32 edbitsFindSpecialByName(char *name, struct nugscn_s *scene) {

@@ -1924,6 +1924,26 @@ struct Unk_lb1x006fef90_s {
 
 extern i32 g_unk029f3aec;
 
+struct Unk_006d6830_s {
+    u8 unk_00[0x48];
+    i32 value; // 0x48
+    i32 Get();
+};
+
+i32 Unk_006d6830_s::Get() {
+    return value;
+}
+
+struct Unk_006d6840_s {
+    u8 unk_00[0x44];
+    i32 value; // 0x44
+    i32 Get();
+};
+
+i32 Unk_006d6840_s::Get() {
+    return value;
+}
+
 i32 Unk_006d6870(void) {
     return g_unk029f3aec;
 }
@@ -2056,6 +2076,16 @@ struct Unk897c70Filter : NuPostFilterGen {
     virtual void destroyResources();
     virtual void reset();
 };
+
+struct Unk_006d6940_s {
+    u8 unk_00[0x4];
+    u8 value; // 0x4
+    void Set(u8 v);
+};
+
+void Unk_006d6940_s::Set(u8 v) {
+    value = v;
+}
 
 Unk897c70Filter::Unk897c70Filter() {
 }

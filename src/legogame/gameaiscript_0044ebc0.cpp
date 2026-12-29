@@ -339,6 +339,170 @@ extern "C" i32 Action_SetBoss(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *pa
     return 1;
 }
 
+// from saga-pc src/legogame/gameaiscript.cpp
+extern "C" i32 Action_SetSide(AISYS *sys, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 param_4, i32 param_5,
+                              f32 param_6) {
+    char *value;
+    GAMEOBJECT *object;
+    i32 side;
+    f32 range_squared;
+    i32 type_ids[10];
+    i32 type_count;
+    i32 local_type;
+    i32 global_type;
+    u32 old_side;
+    AICREATURE *creature;
+    f32 distance_squared;
+    GAMEOBJECT *candidate;
+    i32 type_matches;
+    NUVEC offset;
+    i32 index;
+    i32 type_index;
+
+    range_squared = 0.0f;
+    distance_squared = 0.0f;
+    side = AISIDE_NEUTRAL;
+    type_count = 0;
+    object = NULL;
+    if (param_5 != 0) {
+        if (packet != NULL && packet->owner != NULL && (packet->owner->flags_1fc & APIOBJECT_FLAG_IN_USE) != 0 &&
+            packet->owner->objptr != NULL) {
+            object = packet->owner->objptr;
+        }
+
+        for (index = 0; index < param_4; ++index) {
+            if (NuStrICmp(params[index], "neutral") == 0) {
+                side = AISIDE_NEUTRAL;
+            } else if (NuStrICmp(params[index], "goodie") == 0 || NuStrICmp(params[index], "goody") == 0) {
+                side = AISIDE_GOODIE;
+            } else if (NuStrICmp(params[index], "baddie") == 0 || NuStrICmp(params[index], "baddy") == 0) {
+                side = AISIDE_BADDIE;
+            } else if (NuStrICmp(params[index], "goodiebaddie") == 0 || NuStrICmp(params[index], "goodybaddy") == 0) {
+                side = AISIDE_GOODIE_BADDIE;
+            } else if (NuStrICmp(params[index], "default") == 0) {
+                side = AISIDE_DEFAULT;
+            } else if ((value = NuStrIStr(params[index], "type")) != NULL) {
+                if (LevelCharacterTypeIDFn != NULL && LevelCharacterGlobalIDFn != NULL) {
+                    local_type = LevelCharacterTypeIDFn(value + 5);
+                    if (local_type != 0xff) {
+                        global_type = LevelCharacterGlobalIDFn(local_type);
+                        if (global_type != -1 && type_count < 10) {
+                            type_ids[type_count++] = global_type;
+                        }
+                    }
+                }
+            } else if ((value = NuStrIStr(params[index], "character=")) != NULL) {
+                object = GetNamedGameObject(sys, value + 10);
+            } else if ((value = NuStrIStr(params[index], "range=")) != NULL) {
+                range_squared = AIParamToFloat(processor, value + 6);
+                range_squared *= range_squared;
+            }
+        }
+
+        if (type_count <= 0 && !(range_squared > 0.0f)) {
+            if (object != NULL) {
+                old_side = object->flags_1f8 & (APIOBJECT_SIDE_BADDIE | APIOBJECT_SIDE_NEUTRAL | APIOBJECT_SIDE_GOODIE_BADDIE);
+                object->flags_1f8 &= 0xfffefffau;
+                switch (side) {
+                    case AISIDE_NEUTRAL:
+                        object->flags_1f8 |= APIOBJECT_SIDE_NEUTRAL;
+                        break;
+                    case AISIDE_BADDIE:
+                        object->flags_1f8 |= APIOBJECT_SIDE_BADDIE;
+                        break;
+                    case AISIDE_GOODIE_BADDIE:
+                        object->flags_1f8 |= APIOBJECT_SIDE_GOODIE_BADDIE;
+                        break;
+                    case AISIDE_DEFAULT:
+                        if (object->creature && object->ai_packet.creature_index != AIPACKET_NO_CREATURE) {
+                            creature = sys->creatures + object->ai_packet.creature_index;
+                            if ((apicharsys->char_data[creature->type].model_flags & 0x200) != 0) {
+                                object->flags_1f8 |= APIOBJECT_SIDE_NEUTRAL;
+                            } else if ((apicharsys->char_data[creature->type].model_flags & 4) != 0) {
+                                object->flags_1f8 |= APIOBJECT_SIDE_BADDIE;
+                            }
+                        }
+                        break;
+                }
+
+                object->ai_packet.capabilities &= ~(LEGO_AIPATHCNX_FORBADDIES | LEGO_AIPATHCNX_FORGOODIES);
+                if ((object->flags_1f8 & APIOBJECT_SIDE_BADDIE) != 0) {
+                    object->ai_packet.capabilities |= LEGO_AIPATHCNX_FORBADDIES;
+                } else if ((object->flags_1f8 & APIOBJECT_SIDE_NEUTRAL) == 0) {
+                    object->ai_packet.capabilities |= LEGO_AIPATHCNX_FORGOODIES;
+                }
+
+                if ((old_side & object->flags_1f8) == 0) {
+                    object->ai_packet.opponent = NULL;
+                    object->ai_packet.flags &= ~AIPACKET_OPPONENT_IS_A_THREAT;
+                    object->alert_target = NULL;
+                    object->alert_timer = 0.0f;
+                }
+            }
+        } else {
+            for (index = 0; index < HIGHGAMEOBJECT; ++index) {
+                candidate = &Obj[index];
+                type_matches = 0;
+                if ((candidate->flags_1fc_word & APIOBJECT_FLAG_IN_USE) == 0 ||
+                    (candidate->flags_1fc_word & APIOBJECT_FLAG_CHARACTER) == 0 || !candidate->creature) {
+                    continue;
+                }
+
+                for (type_index = 0; type_index < type_count; ++type_index) {
+                    if (candidate->id == type_ids[type_index]) {
+                        type_matches = 1;
+                    }
+                }
+                if (range_squared > 0.0f && object != NULL) {
+                    NuVecSub(&offset, &object->position, &candidate->position);
+                    distance_squared = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
+                }
+                if ((type_matches == 1 && (distance_squared < range_squared || range_squared == 0.0f)) ||
+                    (type_count == 0 && distance_squared < range_squared)) {
+                    old_side = candidate->flags_1f8 & (APIOBJECT_SIDE_BADDIE | APIOBJECT_SIDE_NEUTRAL | APIOBJECT_SIDE_GOODIE_BADDIE);
+                    candidate->flags_1f8 &= 0xfffefffau;
+                    switch (side) {
+                        case AISIDE_NEUTRAL:
+                            candidate->flags_1f8 |= APIOBJECT_SIDE_NEUTRAL;
+                            break;
+                        case AISIDE_BADDIE:
+                            candidate->flags_1f8 |= APIOBJECT_SIDE_BADDIE;
+                            break;
+                        case AISIDE_GOODIE_BADDIE:
+                            candidate->flags_1f8 |= APIOBJECT_SIDE_GOODIE_BADDIE;
+                            break;
+                        case AISIDE_DEFAULT:
+                            if (candidate->creature && candidate->ai_packet.creature_index != AIPACKET_NO_CREATURE) {
+                                creature = sys->creatures + candidate->ai_packet.creature_index;
+                                if ((apicharsys->char_data[creature->type].model_flags & 0x200) != 0) {
+                                    candidate->flags_1f8 |= APIOBJECT_SIDE_NEUTRAL;
+                                } else if ((apicharsys->char_data[creature->type].model_flags & 4) != 0) {
+                                    candidate->flags_1f8 |= APIOBJECT_SIDE_BADDIE;
+                                }
+                            }
+                            break;
+                    }
+
+                    candidate->ai_packet.capabilities &= ~(LEGO_AIPATHCNX_FORBADDIES | LEGO_AIPATHCNX_FORGOODIES);
+                    if ((candidate->flags_1f8 & APIOBJECT_SIDE_BADDIE) != 0) {
+                        candidate->ai_packet.capabilities |= LEGO_AIPATHCNX_FORBADDIES;
+                    } else if ((candidate->flags_1f8 & APIOBJECT_SIDE_NEUTRAL) == 0) {
+                        candidate->ai_packet.capabilities |= LEGO_AIPATHCNX_FORGOODIES;
+                    }
+
+                    if ((old_side & candidate->flags_1f8) == 0) {
+                        candidate->ai_packet.opponent = NULL;
+                        candidate->ai_packet.flags &= ~AIPACKET_OPPONENT_IS_A_THREAT;
+                        candidate->alert_target = NULL;
+                        candidate->alert_timer = 0.0f;
+                    }
+                }
+            }
+        }
+    }
+    return 1;
+}
+
 // from lb1 batman/aiactions_unk.cpp
 extern "C" i32 Action_SetStateArea(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **params, i32 param_count, i32 first_time,
                                    f32 dt) {

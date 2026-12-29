@@ -93,7 +93,7 @@ struct AISCRIPTPROCESS {                 // size 0xc8
 #define AIGOTO_IGNORE_PATH 0x8             /* ignore_path */
 #define AIGOTO_MUST_REACH_DESTINATION 0x10 /* must_reach_destination: jump when the path is blocked */
 /* AttackOpponent, EngageOpponent and ShootAtOpponent. */
-#define AIENGAGE_OFFSCREEN 0x80         /* offscreen: also fire while not drawn */
+#define AIENGAGE_OFFSCREEN 0x1          /* offscreen: also fire while not drawn */
 #define AIENGAGE_KEEP_RANGE 0x2         /* minrange=, or held back by the one-at-once rule: keep the goal range */
 #define AIENGAGE_NO_FIRE_IN_MINICUT 0x4 /* no_fire_in_minicut */
 #define AIENGAGE_CIRCLE 0x8             /* circle: circle the opponent inside the goal range */

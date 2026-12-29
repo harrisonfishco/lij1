@@ -117,6 +117,15 @@ void CollectCharactersOff_Draw(STATUS_STAGE_s *stage, STATUSPACKET_s *packet, i3
     Collection_Draw(collection, 0.0f, StatusCollectionY, collection->scale, NULL, alpha, 0);
 }
 
+void Unk_0047b140(void) {
+}
+
+void Unk_0047c150(void) {
+}
+
+void Unk_0047c6d0(void) {
+}
+
 void ChallangeCash_Draw(STATUS_STAGE_s *stage, STATUSPACKET_s *packet, i32 current) {
     NUVEC position = {0.0f, StatusAllMiniKitsY, 1.0f};
     if (current == 0) {

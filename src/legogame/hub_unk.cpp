@@ -1781,6 +1781,28 @@ struct LEVELDATA;
 
 extern "C" void ReleaseTakeOver(GameObject_s *object, i32 a);
 
+extern i32 g_unk009c26cc;
+
+i32 Unk_00497590(void) {
+    return g_unk009c26cc;
+}
+
+extern i32 g_unk00936690;
+
+void Unk_004978e0(i32 value) {
+    g_unk00936690 = value;
+}
+
+i32 Unk_004a4910(void) {
+    return 0;
+}
+
+void Unk_004a4920(void) {
+}
+
+void Unk_004a5150(void) {
+}
+
 // from saga-pc legogame/legoapi_tag.cpp
 void ReleaseAllTakeOvers(void) {
     i32 index;

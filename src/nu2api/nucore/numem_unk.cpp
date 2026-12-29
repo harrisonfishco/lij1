@@ -105,5 +105,8 @@ void NuMemDestroyDiscardable(NUMEMDISCARDABLE *buffer) {
     NuFree(buffer, ".\\numem_gen.cpp", 0x8a);
 }
 
+void Unk_006b90e0(void) {
+}
+
 void Unk_006b90f0(i32 unused) {
 }

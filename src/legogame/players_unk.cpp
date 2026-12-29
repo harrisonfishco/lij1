@@ -632,6 +632,10 @@ typedef struct MISSIONDATA_s MISSIONDATA;
 
 #define UGO_GAME(object) ((GameObject_s *)(object))
 
+i32 Unk_005ac850(void) {
+    return 0;
+}
+
 i32 Unk_005acc90(void) {
     return 0;
 }

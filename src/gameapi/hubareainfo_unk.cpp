@@ -89,6 +89,9 @@ i32 Hub_GetSelectAreaCamPos(nuvec_s *start, nuvec_s *next) {
     return 1;
 }
 
+void Unk_005faad0(void) {
+}
+
 extern "C" void CutSceneConfigMissing(void) {
 }
 

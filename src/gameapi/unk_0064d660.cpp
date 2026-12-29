@@ -110,6 +110,20 @@ void FadeSystem_PlayWipeSfx() {
     GameAudio_PlaySfx(0x40, 0, 0, 0);
 }
 
+struct Unk_0064d270_s {
+    u8 unk_00[0x34];
+    i32 value; // 0x34
+    i32 Get();
+};
+
+i32 Unk_0064d270_s::Get() {
+    return value;
+}
+
+void Unk_0064d280(i32 value) {
+    FRAMES_TO_WAIT = value;
+}
+
 void DrawStillScreenWithAlpha(i32 clear, f32 alpha) {
     FDMTL_s *mtl = (FDMTL_s *)GetPauseRndrMtl();
     mtl->alpha = alpha;

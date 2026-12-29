@@ -500,7 +500,19 @@ void Unk6bf310Obj::FUN_006bf310(i32, i32) {
     }
 }
 
+void __stdcall Unk_006bf780(i32 a, i32 b) {
+}
+
+void Unk_006bf790(void) {
+}
+
 void __stdcall Unk_006bf7a0(int, int) {
+}
+
+void __stdcall Unk_006bf7c0(i32 a, i32 b) {
+}
+
+void Unk_006bf7d0(void) {
 }
 
 void __stdcall Unk_006bf7e0(int, int) {

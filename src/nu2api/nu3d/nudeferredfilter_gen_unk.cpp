@@ -72,6 +72,9 @@ void NuDeferredFilterGen::initResources() {
     resetAll();
 }
 
+void Unk_006df920(void) {
+}
+
 void NuDeferredFilterGen::destroyTextureResources() {
     for (i32 i = 0; i < 2; i++) {
         if (tex28[i] != 0) {

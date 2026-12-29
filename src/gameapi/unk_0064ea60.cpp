@@ -62,6 +62,16 @@ struct Unk0064f750Vec4 {
     Unk0064f750Vec4 &operator/=(f32 s);
 };
 
+struct Unk_0064ed20_s {
+    u8 unk_00[0x4ac];
+    u8 value; // 0x4ac
+    u8 Get();
+};
+
+u8 Unk_0064ed20_s::Get() {
+    return value;
+}
+
 Unk0064f750Vec4 &Unk0064f750Vec4::operator/=(f32 s) {
     return *this *= 1.0f / s;
 }

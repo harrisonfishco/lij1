@@ -159,6 +159,12 @@ extern "C" i32 editor_active;
 
 void DebrisDraw(i32 unused, i32 pass);
 
+void Unk_004af4a0(void) {
+}
+
+void Unk_004af4b0(void) {
+}
+
 // from lb1 legogame/unk_004af510.cpp
 static void DrawSortedDebris(i32 paused) {
     UpdateDebrisRenderStackPriority();

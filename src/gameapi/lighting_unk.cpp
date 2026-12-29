@@ -89,6 +89,26 @@ void LightVec4::NormaliseXYZ() {
     w = 1.0f;
 }
 
+struct Unk_00612b50_s {
+    u8 unk_00[0x460];
+    u8 value; // 0x460
+    u8 Get();
+};
+
+u8 Unk_00612b50_s::Get() {
+    return value;
+}
+
+struct Unk_00612b60_s {
+    u8 unk_00[0x6];
+    u8 value; // 0x6
+    void Set(u8 v);
+};
+
+void Unk_00612b60_s::Set(u8 v) {
+    value = v;
+}
+
 void Light612b70::SetLookAt(NUVEC *eye, NUVEC *target, NUVEC *up) {
     light_direction4.SetXYZW(target->x - eye->x, target->y - eye->y, target->z - eye->z, 0.0f);
     NormaliseLightVec4(light_direction4, light_direction4);

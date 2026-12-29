@@ -366,6 +366,10 @@ f32 GetVehicleAreaRememberSpeed(void) {
     return speed;
 }
 
+i32 Unk_004ba1a0(void) {
+    return 0;
+}
+
 void AveragePlayerCurrentSpeedMul(void) {
     i32 count = 0;
     avg_currentspeed_mul = 0.0f;
@@ -418,6 +422,18 @@ struct EntryList004baf10 {
     char pad0[2];
     i16 count;
 };
+
+i32 Unk_004ba480(void) {
+    return 0;
+}
+
+i32 Unk_004ba490(void) {
+    return 0;
+}
+
+i32 Unk_004ba4a0(void) {
+    return 0;
+}
 
 void Rail_ClearRailSpecials(EntryList004baf10 *list, i32 index) {
     if (list && index > 0 && index < list->count) {

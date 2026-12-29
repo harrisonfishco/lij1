@@ -3,6 +3,7 @@
 #include "gameapi/ai/aisys/gameaiscript.h"
 #include "gameapi/part.h"
 #include "legoapi/actions/character/legoapi_tag.h"
+#include "legoapi/actions/combat/hits.h"
 #include "legoapi/ai/core/aisysall.h"
 #include "legoapi/ai/game/starwars_gameai.h"
 #include "legoapi/characters/motion.h"
@@ -378,6 +379,68 @@ extern "C" i32 Action_CanAttack(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *
         }
         if (obj != 0) {
             obj->can_attack = on;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_TakeDamage(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **params, i32 param_count, i32 first_time,
+                                 f32 dt) {
+    GAMEOBJECT *obj = NULL;
+    GAMEOBJECT *hitter = NULL;
+    AIAREA *area = NULL;
+    i32 damage = 1;
+    i32 set = 0;
+    if (first_time) {
+        if (packet != NULL && packet->owner != NULL && packet->owner->objptr != NULL) {
+            obj = packet->owner->objptr;
+        }
+        if (param_count > 0) {
+            for (i32 i = 0; i < param_count; i++) {
+                char *value;
+                if ((value = NuStrIStr(params[i], "character=")) != NULL) {
+                    obj = GetNamedGameObjectInl(sys, value + 10);
+                } else if ((value = NuStrIStr(params[i], "hitter=")) != NULL) {
+                    hitter = GetNamedGameObjectInl(sys, value + 7);
+                } else if ((value = NuStrIStr(params[i], "damage=")) != NULL) {
+                    damage = (i32)AIParamToFloat(process, value + 7);
+                } else if ((value = NuStrIStr(params[i], "PlayersInTriggerArea=")) != NULL) {
+                    area = AISysFindArea(WORLD->ai_sys, value + 21);
+                } else if (NuStrIStr(params[i], "opponent") != NULL) {
+                    if (packet != NULL && packet->opponent != NULL && packet->opponent->owner != NULL) {
+                        obj = packet->opponent->owner;
+                        if (packet->owner != NULL && packet->owner->objptr != NULL) {
+                            hitter = packet->owner->objptr;
+                        }
+                    }
+                } else if ((value = NuStrIStr(params[i], "set=")) != NULL) {
+                    set = (i32)AIParamToFloat(process, value + 4);
+                    if (set < 0 || set > 16) {
+                        set = 0;
+                    }
+                }
+            }
+        }
+        if (set != 0) {
+            GAMEOBJECT *o = Obj;
+            for (i32 i = 0; i < HIGHGAMEOBJECT; i++, o++) {
+                if ((o->flags_1fc_word & 1) && o->ai_packet.creature_set == set) {
+                    ObjHitObj(hitter, o, damage, 0, 0, 1);
+                }
+            }
+        } else if (area != NULL) {
+            for (i32 i = 0; i < PLAYERCOUNT; i++) {
+                GAMEOBJECT *p = Player[i];
+                if (p != NULL && (p->flags_1fc_word & 1) && (p->flags_1fc_word & 0x1000) && p->dead == 0 && (p->flags_1fc_word & 0x80) &&
+                    (p->ai_area_bits & ((u64)1 << (area - area->system->areas))) != 0) {
+                    ObjHitObj(hitter, p, damage, 0, 0, 1);
+                    NewRumble(p->player.pad->bound_pad, 0.5f, 0);
+                    NewBuzz(p->player.pad->bound_pad, 0.1f, 0);
+                }
+            }
+        } else if (obj != NULL) {
+            ObjHitObj(hitter, obj, damage, 0, 0, 1);
         }
     }
     return 1;

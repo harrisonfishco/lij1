@@ -182,6 +182,9 @@ struct Unklb1x0066da00Obj {
     u8 flags1310; // 0x1310
 };
 
+void Unk_00644340(void) {
+}
+
 i32 Teleport_ActivateRev(GIZMO *gizmo, i32 activate, i32 flags) {
     if (gizmo == NULL) {
         return 0;

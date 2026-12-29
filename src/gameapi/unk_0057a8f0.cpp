@@ -247,6 +247,9 @@ extern "C" i32 NewRayCast(NUVEC *position, NUVEC *movement, f32 radius, i32 scan
 extern "C" void NewRayCastGetImpactNormal(NUVEC *normal);
 extern NUVEC PartImpactNormalPrivate;
 
+void Unk_00579ae0(void) {
+}
+
 i32 PartRayCast(NUVEC *position, NUVEC *movement, f32 radius, i32 flags) {
     i32 hit = NewRayCast(position, movement, radius, flags);
     NewRayCastGetImpactNormal(&PartImpactNormalPrivate);

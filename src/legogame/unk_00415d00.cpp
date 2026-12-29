@@ -15,6 +15,16 @@ struct nuvec_s;
 
 #define U418_RAW(T, p, off) (*(T *)((u8 *)(p) + (off)))
 
+struct Unk_00415e10_s {
+    u8 unk_00[0x4];
+    f32 value; // 0x4
+    f32 Get();
+};
+
+f32 Unk_00415e10_s::Get() {
+    return value;
+}
+
 void ViewCamSetActive(void *cam, i32 flag) {
     if (player == 0) {
         return;

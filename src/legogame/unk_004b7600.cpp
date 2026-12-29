@@ -52,6 +52,9 @@ i32 DynamicMaterialManager::IsDynamicMaterial(numtl_s *mtl) {
     return 0;
 }
 
+void Unk_004b7900(void) {
+}
+
 static f32 NuSinApprox(i32 angle) {
     f32 x;
     f64 x2;

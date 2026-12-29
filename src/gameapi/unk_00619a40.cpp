@@ -320,6 +320,12 @@ extern char *g_unk00a90270;
 
 extern "C" struct GAMEMESSAGE_s *AddGameMsg(ADDGAMEMSG_s *message);
 
+extern i32 g_unk00ad1c98;
+
+i32 Unk_0061c540(void) {
+    return g_unk00ad1c98 != 0;
+}
+
 void *AddPulseGameMsg(void *position, f32 intensity) {
     ADDGAMEMSG msg;
     msg = AddGameMsg_Default;

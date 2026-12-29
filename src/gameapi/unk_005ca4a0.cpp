@@ -729,6 +729,9 @@ struct Unklb1x_5e2_2c0;
 
 typedef i32 (*Unk5e2220Cb)(Unk5e2220Entry *, Unklb1x_5e2_2c0 *, i32, u8, u8);
 
+void Unk_005cc3b0(void) {
+}
+
 static f32 NuSinApprox(i32 angle) {
     f32 x;
     f64 x2;
@@ -798,6 +801,13 @@ typedef struct bolt_s {          // size 0x138
     NUVEC hit_normal;            // 0x120
     NUVEC dogfight_hit_position; // 0x12c
 } BOLT;
+
+i32 Unk_005cc750(i32 a, i32 b) {
+    return b;
+}
+
+void Unk_005cc760(void) {
+}
 
 // from lb1 gameapi/bolts_unk.cpp
 static void Bolt_GeneratePointsPrivate(BOLT *bolt, NUVEC *points) {

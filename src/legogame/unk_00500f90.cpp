@@ -144,6 +144,10 @@ extern "C" i32 GizTurrets_Hit(void *world, GIZTURRET_s *turret, nuvec_s *hit_pos
 
 i32 GizObstacles_Hit(void *world, GIZOBSTACLE_s *obstacle, nuvec_s *hit_position, i32 player, i32 damage);
 
+i32 Unk_00501120(void) {
+    return 3;
+}
+
 // from saga-pc legogame/torpedo.cpp
 static void TorpedoHitDispatch(void *target, nuvec_s *position, i32 player, u8 target_type) {
     if (target == NULL) {

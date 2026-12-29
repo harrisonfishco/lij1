@@ -88,6 +88,9 @@ struct MessageDataPool {
     ~MessageDataPool();
 };
 
+void Unk_005fa3c0(void) {
+}
+
 MessageDataPool::MessageDataPool() {
 }
 

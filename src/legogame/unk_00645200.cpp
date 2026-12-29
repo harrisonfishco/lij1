@@ -200,6 +200,64 @@ f32 NuVec::LengthSquared() const {
     return x * x + y * y + z * z;
 }
 
+struct Unk_00645370_s {
+    u8 unk_00[0x2c];
+    i32 value; // 0x2c
+    i32 Get();
+};
+
+i32 Unk_00645370_s::Get() {
+    return value;
+}
+
+struct Unk_00645380_s {
+    u8 unk_00[0x20];
+    i32 value; // 0x20
+    i32 Get();
+};
+
+i32 Unk_00645380_s::Get() {
+    return value != 0;
+}
+
+struct Unk_00645390_s {
+    Unk_00645390_s *Get();
+};
+
+Unk_00645390_s *Unk_00645390_s::Get() {
+    return this;
+}
+
+struct Unk_006453a0_s {
+    u8 unk_00[0x20];
+    i32 value; // 0x20
+    i32 Get();
+};
+
+i32 Unk_006453a0_s::Get() {
+    return value;
+}
+
+struct Unk_006453b0_s {
+    u8 unk_00[0x24];
+    f32 value; // 0x24
+    f32 Get();
+};
+
+f32 Unk_006453b0_s::Get() {
+    return value;
+}
+
+struct Unk_006453c0_s {
+    u8 unk_00[0x34];
+    i32 value; // 0x34
+    i32 Get();
+};
+
+i32 Unk_006453c0_s::Get() {
+    return value;
+}
+
 i32 *Unk_006453d0_s::Get() {
     return &value;
 }

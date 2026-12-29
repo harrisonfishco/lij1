@@ -1276,6 +1276,15 @@ extern "C" char *TextInputActionLabel(i32 device, i32 action, i32, i32);
 
 extern "C" i32 NuPadGetPort(i32 player);
 
+void Unk_0069be10(void) {
+}
+
+void Unk_0069be20(void) {
+}
+
+void Unk_0069be30(void) {
+}
+
 extern "C" char *TextButtonString(i32 action, const char *player0, const char *player1) {
     char first[32] = "";
     char second[32] = "";
@@ -2428,6 +2437,9 @@ void MenuDrawQuit(MENU *menu) {
 }
 
 void FUN_0069fd60(char *unused) {
+}
+
+void Unk_0069fd70(void) {
 }
 
 void FUN_0069fd80(void) {

@@ -103,6 +103,9 @@ extern char g_unk009c8bac[];
 
 extern char g_unk009c8bbc;
 
+void Unk_0050cb00(void) {
+}
+
 // from lb1 legogame/unk_0050d740.cpp
 static i32 PickNextDiscoTile(i32 value, i32 exclude) {
     i32 list[16];
@@ -121,6 +124,91 @@ static i32 PickNextDiscoTile(i32 value, i32 exclude) {
 
 i32 Unk_InlineUser_0050d740(i32 value, i32 exclude) {
     return PickNextDiscoTile(value, exclude);
+}
+
+struct Unk_0050e490_s {
+    u8 unk_00[0x475];
+    u8 value; // 0x475
+    u8 Get();
+};
+
+u8 Unk_0050e490_s::Get() {
+    return value;
+}
+
+void Unk_0050e950(void) {
+}
+
+void Unk_005109e0(void) {
+}
+
+void Unk_00511dc0(void) {
+}
+
+void Unk_00515460(void) {
+}
+
+void Unk_00515470(void) {
+}
+
+struct Unk_00515570_s {
+    u8 unk_00[0x408];
+    u8 value; // 0x408
+    u8 Get();
+};
+
+u8 Unk_00515570_s::Get() {
+    return value;
+}
+
+struct Unk_00515580_s {
+    u8 unk_00[0x30];
+    i32 value; // 0x30
+    i32 Get();
+};
+
+i32 Unk_00515580_s::Get() {
+    return value;
+}
+
+struct Unk_00515590_s {
+    u8 unk_00[0x4e0a];
+    u8 value; // 0x4e0a
+    void Set(u8 v);
+};
+
+void Unk_00515590_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_005155c0_s {
+    u8 unk_00[0x657c];
+    i32 value; // 0x657c
+    void Set(i32 v);
+};
+
+void Unk_005155c0_s::Set(i32 v) {
+    value = v;
+}
+
+struct Unk_005155d0_s {
+    u8 unk_00[0x657c];
+    i32 value; // 0x657c
+    i32 Get();
+};
+
+i32 Unk_005155d0_s::Get() {
+    return value;
+}
+
+struct Unk_005156e0_s {
+    u8 unk_00[0x66d0];
+    i32 value; // 0x66d0
+    void Set();
+};
+
+void Unk_005156e0_s::Set() {
+    value = 0;
 }
 
 void PC_INPUT_RUNTIME::SetMouseAxisModes(u8 x_mode, u8 y_mode, u8 wheel_mode) {
@@ -286,6 +374,16 @@ void PC_INPUT_RUNTIME::FormatConfigText(char *destination, PC_INPUT_CONFIG *conf
     NuStrCat(destination, text);
 }
 
+struct Unk_00516780_s {
+    u8 unk_00[0x6578];
+    i32 value; // 0x6578
+    void Set(i32 v);
+};
+
+void Unk_00516780_s::Set(i32 v) {
+    value = v;
+}
+
 i32 PC_INPUT_RUNTIME::fun_006d4790(i32) {
     return 0;
 }
@@ -384,6 +482,46 @@ extern "C" void PcInput_SetStringUCGfxRemapFn(void (*callback)(i32, char *)) {
 
 extern "C" {
     i8 PcInputActionOrder[20] = {0};
+}
+
+struct Unk_00517b80_s {
+    u8 unk_00[0x6358];
+    i32 value; // 0x6358
+    void Set(i32 v);
+};
+
+void Unk_00517b80_s::Set(i32 v) {
+    value = v;
+}
+
+struct Unk_00518040_s {
+    u8 unk_00[0x66d0];
+    i32 value; // 0x66d0
+    i32 Get();
+};
+
+i32 Unk_00518040_s::Get() {
+    return value;
+}
+
+struct Unk_00518050_s {
+    u8 unk_00[0x66d4];
+    i32 value; // 0x66d4
+    i32 Get();
+};
+
+i32 Unk_00518050_s::Get() {
+    return value;
+}
+
+struct Unk_00518060_s {
+    u8 unk_00[0x66d8];
+    i32 value; // 0x66d8
+    i32 Get();
+};
+
+i32 Unk_00518060_s::Get() {
+    return value;
 }
 
 extern "C" void PcInputSetActionOrder(const i8 *order) {

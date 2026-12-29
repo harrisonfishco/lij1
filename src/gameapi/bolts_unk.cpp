@@ -493,8 +493,34 @@ void NETMESSAGE::ReadS16(i16 &value) {
     }
 }
 
+struct Unk_005cdda0_s {
+    Unk_005cdda0_s *Get();
+};
+
+Unk_005cdda0_s *Unk_005cdda0_s::Get() {
+    return this;
+}
+
+struct Unk_005cddb0_s {
+    u8 unk_00[0x12d0];
+    i32 value; // 0x12d0
+    i32 *Get();
+};
+
+i32 *Unk_005cddb0_s::Get() {
+    return &value;
+}
+
 i32 NETMESSAGE_DATA::IsReferenced() const {
     return references > 0;
+}
+
+struct Unk_005cddd0_s {
+    Unk_005cddd0_s *Get();
+};
+
+Unk_005cddd0_s *Unk_005cddd0_s::Get() {
+    return this;
 }
 
 NETMESSAGE_DATA::~NETMESSAGE_DATA() {

@@ -113,6 +113,16 @@ struct PC_DEVICE_BACKEND {
 
 // name is a pairing hint (saga-pc-guess): verify
 
+struct Unk_006960d0_s {
+    u8 unk_00[0x434];
+    i32 value; // 0x434
+    i32 Get();
+};
+
+i32 Unk_006960d0_s::Get() {
+    return value;
+}
+
 int MenuFlagsView::Check() {
     return b && a;
 }
@@ -122,6 +132,26 @@ struct Unk_00696160_s {
     i32 value; // 0x434
     void Set(i32 v);
 };
+
+struct Unk_00696140_s {
+    u8 unk_00[0x476];
+    u8 value; // 0x476
+    u8 Get();
+};
+
+u8 Unk_00696140_s::Get() {
+    return value;
+}
+
+struct Unk_00696150_s {
+    u8 unk_00[0x477];
+    u8 value; // 0x477
+    u8 Get();
+};
+
+u8 Unk_00696150_s::Get() {
+    return value;
+}
 
 void Unk_00696160_s::Set(i32 v) {
     value = v;
@@ -133,7 +163,27 @@ struct Unk_00696180_s {
     void Set(u8 v);
 };
 
+struct Unk_00696170_s {
+    u8 unk_00[0x472];
+    u8 value; // 0x472
+    void Set(u8 v);
+};
+
+void Unk_00696170_s::Set(u8 v) {
+    value = v;
+}
+
 void Unk_00696180_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_00696190_s {
+    u8 unk_00[0x47c];
+    i32 value; // 0x47c
+    void Set(i32 v);
+};
+
+void Unk_00696190_s::Set(i32 v) {
     value = v;
 }
 

@@ -359,6 +359,38 @@ struct Unk5d1cf0Item {
 
 extern f32 g_playeritem_935188;
 
+void Unk_005d1a70(void) {
+}
+
+struct Unk_005d1c00_s {
+    i32 value; // 0x0
+    void Set(i32 v);
+};
+
+void Unk_005d1c00_s::Set(i32 v) {
+    value = v;
+}
+
+struct Unk_005d1c10_s {
+    u8 unk_00[0x4];
+    u8 value; // 0x4
+    void Set(u8 v);
+};
+
+void Unk_005d1c10_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_005d1c20_s {
+    u8 unk_00[0x5];
+    u8 value; // 0x5
+    void Set(u8 v);
+};
+
+void Unk_005d1c20_s::Set(u8 v) {
+    value = v;
+}
+
 // from lb1 gameapi/playeritems_unk.cpp
 static i32 Unk_005d1cb0(Unk5d1cf0Item *item) {
     if (g_playeritem_935188 > 0.0f && (item->type->flags & 1) != 0 && (item->f25 & 1) == 0 && item->f24 == 0) {

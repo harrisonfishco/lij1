@@ -420,6 +420,26 @@ struct Unk_lb1x00692e50_s {
 
 extern f32 g_unk0093c0a0;
 
+struct Unk_0066a440_s {
+    u8 unk_00[0x166668];
+    i32 value; // 0x166668
+    void Set(i32 v);
+};
+
+void Unk_0066a440_s::Set(i32 v) {
+    value = v;
+}
+
+struct Unk_0066a450_s {
+    u8 unk_00[0x166668];
+    i32 value; // 0x166668
+    i32 Get();
+};
+
+i32 Unk_0066a450_s::Get() {
+    return value;
+}
+
 void Unk_0066a4c0(f32 value) {
     g_unk0093c0a0 = value;
 }

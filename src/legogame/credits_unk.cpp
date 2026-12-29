@@ -67,6 +67,26 @@ extern i32 g_unk009c3d08;
 
 extern i16 g_unk00aadf90[];
 
+struct Unk_004a7e20_s {
+    u8 unk_00[0x8];
+    f32 value; // 0x8
+    void Set(f32 v);
+};
+
+void Unk_004a7e20_s::Set(f32 v) {
+    value = v;
+}
+
+struct Unk_004a7e30_s {
+    u8 unk_00[0x30];
+    i32 value; // 0x30
+    i32 Get();
+};
+
+i32 Unk_004a7e30_s::Get() {
+    return value;
+}
+
 // from lb1 legogame/credits_unk.cpp
 static i32 Unk_AddCreditEntry(i32 id, u8 flag) {
     i32 count;

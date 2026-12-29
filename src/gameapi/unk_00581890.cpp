@@ -23,6 +23,9 @@ extern nuvec_s g_unk029f2638;
 extern nuvec_s g_unk029f2644;
 extern nuvec_s g_unk029f2650;
 
+void Unk_0057edf0(void) {
+}
+
 static void FUN_0057eec0(nuvec_s *q0, nuvec_s *q1, nuvec_s *q2, nuvec_s *q3, nuvec_s *q4, nuvec_s *q5) {
     g_unk029f25cc = *q0;
     g_unk029f25d8 = *q2;

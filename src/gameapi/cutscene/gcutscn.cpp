@@ -87,6 +87,10 @@ static ListNodeView *g_listB_ad8484 = 0;
 extern struct cut_locator_function_entry_s *CutSceneLocatorFunctions;
 extern numtx_s g_unk00ad8540;
 
+void Unk_006a0080(void) {
+    g_listA_ad8420 = 0;
+}
+
 void Unk_006a0090(i32 v) {
     g_listA_ad8420 = 0;
     g_listB_ad8484 = 0;
