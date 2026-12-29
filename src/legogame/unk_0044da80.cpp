@@ -491,28 +491,9 @@ struct GIZFORCE_s {
 
 extern "C" i32 radios_playing;
 
-f32 Condition_CanHearRadio(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
-    if (radios_playing != 0) {
-        return 1.0f;
-    }
-    return 0.0f;
-}
-
 extern "C" void *CharIDFromName(char *name);
 
 extern u8 g_unk009a5692;
-
-// from saga-pc legogame/gameaiscript.cpp
-extern "C" f32 Condition_MusicOn(void *system, void *process, void *packet, char *name, void *argument) {
-    if (g_unk009a5692 != 0) {
-        return 1.0f;
-    }
-    return 0.0f;
-}
-
-void *Condition_CharacterLoadedInit(AISYS_s *sys, char *argument, AISCRIPT_s *script) {
-    return argument != NULL ? CharIDFromName(argument) : NULL;
-}
 
 AREADATA *Area_FindByName(char *name, i32 *indexDest);
 
@@ -572,6 +553,111 @@ typedef struct CHARACTER_MODEL_LAYERS { // size 0x54
 
 CHARACTER_MODEL_LAYERS *APICharacterLoaded(i32);
 
+struct AREA_SAVE_s { // size 0x10
+    u8 pad0[3];
+    u8 area_complete; // 0x03
+    u8 pad4[0x10 - 4];
+};
+
+struct GAMESAVE_s {
+    u8 pad0[0x782c];
+    AREA_SAVE_s area_save[72]; // 0x782c
+};
+
+extern "C" GAMESAVE_s Game;
+
+struct GameObjectAIView_s {
+    u8 pad0[0x374];
+    Unk_AIPacketObj *opponent; // 0x374
+    f32 opponent_metric;       // 0x378
+    u8 pad37c[0x480 - 0x37c];
+    u32 flags480; // 0x480
+};
+
+extern i16 id_bat;
+
+extern i16 id_snake;
+
+void *GizmoBlowup_FindType(char *name, WORLDINFO_s *world);
+
+i32 RideObject_FindByObj(GameObject_s *object);
+
+extern i32 g_unk00933c7c;
+
+i32 SuperCarry_Carrying(GameObject_s *object);
+
+void *SuperCarry_CarryingType(void *object, void *type);
+
+struct ANIMPACKET_s;
+
+extern "C" f32 *AnimPlaying(ANIMPACKET_s *packet, i32 animation, i32 target, i32 source);
+
+extern u8 g_unk009c475d;
+
+i32 FUN_004b7670(GameObject_s *object);
+
+i16 PlayerItemType_FindIXFromName(char *name);
+
+void *PlayerItemType_Get005d2350(i32 index);
+
+struct AIPATHNODE_s {
+    u8 pad0[0x10];
+    u8 index; // 0x10
+    u8 pad11[0x5c - 0x11];
+};
+
+struct AIPATHSET_s {
+    u8 pad0[0x7c];
+    AIPATHNODE_s *nodes; // 0x7c
+    u8 pad80[4];
+    i8 **reachable; // 0x84, [from][to] != -1 when a route exists
+};
+
+struct AIPATHFIND_s {
+    u8 pad0[8];
+    AIPATHSET_s *set; // 0x08
+};
+
+// AISYS_s is opaque here; only the path finder is evidenced.
+struct AISysPathFind_s {
+    u8 pad0[0x21c];
+    AIPATHFIND_s *pathfind; // 0x21c
+};
+
+AIPATHNODE_s *AIPathFindNode(AISYS_s *sys, AIPATHSET_s *set, char *name);
+
+#include "lb1/legogame/leveldata_unk.h"
+
+nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *special);
+
+i32 GizForce_Complete(GIZFORCE_s *force);
+
+f32 Condition_CanHearRadio(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
+    if (radios_playing != 0) {
+        return 1.0f;
+    }
+    return 0.0f;
+}
+
+f32 Condition_BeingTowed(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
+    if (packet != NULL && (packet->pd0->obj->flags1414 & 0x400) != 0) {
+        return 1.0f;
+    }
+    return 0.0f;
+}
+
+// from saga-pc legogame/gameaiscript.cpp
+extern "C" f32 Condition_MusicOn(void *system, void *process, void *packet, char *name, void *argument) {
+    if (g_unk009a5692 != 0) {
+        return 1.0f;
+    }
+    return 0.0f;
+}
+
+void *Condition_CharacterLoadedInit(AISYS_s *sys, char *argument, AISCRIPT_s *script) {
+    return argument != NULL ? CharIDFromName(argument) : NULL;
+}
+
 extern "C" f32 Condition_CharacterLoaded(AISYS *system, AISCRIPTPROCESS *process, AIPACKET *packet, char *name, void *argument) {
     if (argument != NULL && APICharacterLoaded((i32)argument) != NULL) {
         return 1.0f;
@@ -581,6 +667,25 @@ extern "C" f32 Condition_CharacterLoaded(AISYS *system, AISCRIPTPROCESS *process
 
 void *Condition_AreaCompleteInit(AISYS_s *sys, char *name, AISCRIPT_s *script) {
     return name != NULL ? Area_FindByName(name, NULL) : NULL;
+}
+
+f32 Condition_AreaComplete(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *argument) {
+    AREADATA_s *area = (AREADATA_s *)argument;
+    if (area != NULL && Game.area_save[area->index].area_complete == 1) {
+        return 1.0f;
+    }
+    return 0.0f;
+}
+
+f32 Condition_ShouldAttackOpponent(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
+    if (packet != NULL && packet->pd0 != NULL && packet->pd0->obj != NULL) {
+        GameObjectAIView_s *object = (GameObjectAIView_s *)packet->pd0->obj;
+        if (object->opponent != NULL && object->opponent->obj != NULL && (object->flags480 & 0x800) != 0 &&
+            object->opponent_metric < 1.0f && (object->opponent->obj->type15b0 == id_bat || object->opponent->obj->type15b0 == id_snake)) {
+            return 1.0f;
+        }
+    }
+    return 0.0f;
 }
 
 f32 Condition_InSwamp(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
@@ -612,8 +717,6 @@ f32 Condition_NetworkGameOnGoing(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPAC
     return 0;
 }
 
-void *GizmoBlowup_FindType(char *name, WORLDINFO_s *world);
-
 void *Condition_EitherPlayerSuperCarryingInit(AISYS_s *sys, char *name, AISCRIPT_s *script) {
     char *type;
     if (name != NULL && (type = NuStrIStr(name, "type=")) != NULL) {
@@ -622,7 +725,34 @@ void *Condition_EitherPlayerSuperCarryingInit(AISYS_s *sys, char *name, AISCRIPT
     return NULL;
 }
 
-i32 RideObject_FindByObj(GameObject_s *object);
+f32 Condition_EitherPlayerSuperCarrying(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
+    for (i32 i = 0; i < 2; i++) {
+        if (Player[i] != NULL && (Player[i]->flags1fc & 0x80) &&
+            (data != NULL ? (i32)SuperCarry_CarryingType(Player[i], data) : SuperCarry_Carrying(Player[i])) != 0 && g_unk00933c7c != -1 &&
+            Player[i]->b9d9 != g_unk00933c7c) {
+            return 1.0f;
+        }
+    }
+    return 0.0f;
+}
+
+f32 Condition_IsContextAnimationFinished(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
+    if (packet != NULL && packet->pd0 != NULL && packet->pd0->obj != NULL && packet->pd0->obj->f98c <= 0.0f) {
+        return 1.0f;
+    }
+    return 0.0f;
+}
+
+f32 Condition_ContextAnimationFrame(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
+    if (packet != NULL && packet->pd0 != NULL && packet->pd0->obj != NULL) {
+        GameObject_s *object = packet->pd0->obj;
+        f32 *frame = AnimPlaying((ANIMPACKET_s *)((char *)object + 8), object->s9d0, 1, 0);
+        if (frame != NULL) {
+            return *frame;
+        }
+    }
+    return 0.0f;
+}
 
 f32 Condition_OnRideObject(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
     if (packet != NULL && packet->pd0 != NULL && packet->pd0->obj != NULL && RideObject_FindByObj(packet->pd0->obj) != 0) {
@@ -640,15 +770,16 @@ f32 Condition_AnyPartyOnRideObject(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIP
     return 0.0f;
 }
 
-extern u8 g_unk009c475d;
-
 f32 Condition_NumberOfActiveSwords(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
     return g_unk009c475d;
 }
 
-i16 PlayerItemType_FindIXFromName(char *name);
-
-void *PlayerItemType_Get005d2350(i32 index);
+f32 Condition_MonkeyHasBanana(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
+    if (packet != NULL && packet->pd0 != NULL && packet->pd0->obj != NULL && FUN_004b7670(packet->pd0->obj) != 0) {
+        return 1.0f;
+    }
+    return 0.0f;
+}
 
 void *Condition_IsCarryingPlayerItemInit(AISYS_s *sys, char *name, AISCRIPT_s *script) {
     if (name != NULL) {
@@ -660,31 +791,33 @@ void *Condition_IsCarryingPlayerItemInit(AISYS_s *sys, char *name, AISCRIPT_s *s
     return NULL;
 }
 
-struct AIPATHNODE_s {
-    u8 pad0[0x10];
-    u8 index; // 0x10
-    u8 pad11[0x5c - 0x11];
-};
+f32 Condition_IsCarryingPlayerItem(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
+    if (packet != NULL && packet->pd0 != NULL && packet->pd0->obj != NULL) {
+        GameObject_s *obj = packet->pd0->obj;
+        NULISTLNK *node = NuLinkedListGetHead((NULISTHDR *)((char *)obj + 0xb00));
+        while (node != NULL) {
+            if (data == NULL || data == ((void **)node)[2]) {
+                return 1.0f;
+            }
+            node = NuLinkedListGetNext((NULISTHDR *)((char *)obj + 0xb00), node);
+        }
+    }
+    return 0.0f;
+}
 
-struct AIPATHSET_s {
-    u8 pad0[0x7c];
-    AIPATHNODE_s *nodes; // 0x7c
-    u8 pad80[4];
-    i8 **reachable; // 0x84, [from][to] != -1 when a route exists
-};
+f32 Condition_IAmWoozy(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
+    if (packet != NULL && packet->pd0 != NULL && packet->pd0->obj != NULL && (packet->pd0->obj->flags1418 & 0x8000) != 0) {
+        return 1.0f;
+    }
+    return 0.0f;
+}
 
-struct AIPATHFIND_s {
-    u8 pad0[8];
-    AIPATHSET_s *set; // 0x08
-};
-
-// AISYS_s is opaque here; only the path finder is evidenced.
-struct AISysPathFind_s {
-    u8 pad0[0x21c];
-    AIPATHFIND_s *pathfind; // 0x21c
-};
-
-AIPATHNODE_s *AIPathFindNode(AISYS_s *sys, AIPATHSET_s *set, char *name);
+f32 Condition_ImAGirl(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char *str, void *data) {
+    if (packet != NULL && packet->pd0 != NULL && packet->pd0->obj != NULL) {
+        return (f32)((packet->pd0->obj->flags1414 >> 12) & 1);
+    }
+    return 0.0f;
+}
 
 void *Condition_CanGetToNodeInit(AISYS_s *sys, char *name, AISCRIPT_s *script) {
     AIPATHNODE_s *node;
@@ -725,9 +858,3 @@ f32 Condition_PlayerCanGetToNode(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPAC
     return 0.0f;
 #undef PLAYER_PACKET
 }
-
-#include "lb1/legogame/leveldata_unk.h"
-
-nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *special);
-
-i32 GizForce_Complete(GIZFORCE_s *force);

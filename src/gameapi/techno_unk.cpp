@@ -176,7 +176,7 @@ struct Unk59be40Obj {
 extern i32 g_unklb1x009604e0;
 extern i32 g_unklb1x009604e4;
 extern i32 g_unklb1x009604e8;
-extern i32 HIGHGAMEOBJECT;
+extern "C" i32 HIGHGAMEOBJECT;
 extern char *g_unklb1x00ab364c;
 
 char *FindGameObjectByOwner(i32 a, char *skip, i32 c) {
