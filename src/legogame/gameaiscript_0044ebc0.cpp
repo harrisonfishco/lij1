@@ -4,6 +4,7 @@
 #include "gameapi/part.h"
 #include "legoapi/actions/character/legoapi_tag.h"
 #include "legoapi/ai/core/aisysall.h"
+#include "legoapi/ai/game/creature.h"
 #include "legoapi/ai/game/starwars_gameai.h"
 #include "legoapi/characters/motion.h"
 #include "legoapi/characters/motion/contexts.h"
@@ -122,6 +123,167 @@ extern "C" i32 Action_ClearTakeOverTarget(AISYS *sys, AISCRIPTPROCESS *processor
     return 1;
 }
 
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_Activate(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    i32 set = 0;
+    GAMEOBJECT *obj = NULL;
+    if (flags == 0) {
+        return 1;
+    }
+    if (packet != NULL && packet->owner != NULL && packet->owner->objptr != NULL) {
+        obj = packet->owner->objptr;
+    }
+    for (i32 i = 0; i < argc; i++) {
+        char *value = NuStrIStr(args[i], "character=");
+        if (value != NULL) {
+            obj = GetNamedGameObjectInl(sys, value + 10);
+        } else if ((value = NuStrIStr(args[i], "set=")) != NULL) {
+            set = (i32)AIParamToFloat(process, value + 4);
+            if (set < 0 || set > 16) {
+                set = 0;
+            }
+        }
+    }
+    if (set != 0) {
+        GAMEOBJECT *o = Obj;
+        for (i32 i = 0; i < HIGHGAMEOBJECT; i++, o++) {
+            if ((o->flags_1fc_word & 1) && o->ai_packet.script_processor.creature_set == set) {
+                if (o->ai_packet.creature_index == 0xff) {
+                    o->flags_1fc_word |= APIOBJECT_FLAG_CHARACTER;
+                    if (SetPlayerControlFn != NULL) {
+                        SetPlayerControlFn(o);
+                    } else {
+                        AIScriptSetBaseScriptStateByName(&o->ai_packet.script_processor, "Base");
+                    }
+                } else {
+                    ResetAICreature(o, sys);
+                }
+                aicreature_sets_alive[set - 1]++;
+            }
+        }
+        return 1;
+    }
+    if (obj != NULL) {
+        if (obj->ai_packet.creature_index == 0xff) {
+            obj->flags_1fc_word |= APIOBJECT_FLAG_CHARACTER;
+            if (SetPlayerControlFn != NULL) {
+                SetPlayerControlFn(obj);
+            } else {
+                AIScriptSetBaseScriptStateByName(&obj->ai_packet.script_processor, "Base");
+            }
+        } else {
+            ResetAICreature(obj, sys);
+        }
+        if (obj->ai_packet.script_processor.creature_set != 0 && obj->ai_packet.script_processor.creature_set <= 16) {
+            aicreature_sets_alive[obj->ai_packet.script_processor.creature_set - 1]++;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_DeActivate(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    GAMEOBJECT *obj = 0;
+    i32 set = 0;
+    if (flags == 0) {
+        return 1;
+    }
+    if (packet != 0 && packet->owner != 0 && packet->owner->objptr != 0) {
+        obj = packet->owner->objptr;
+    }
+    for (i32 i = 0; i < argc; i++) {
+        char *s = NuStrIStr(args[i], "character=");
+        if (s != 0) {
+            obj = GetNamedGameObjectInl(sys, s + 10);
+        } else if ((s = NuStrIStr(args[i], "set=")) != 0) {
+            set = (i32)AIParamToFloat(process, s + 4);
+            if (set < 0 || set > 16) {
+                set = 0;
+            }
+        }
+    }
+    if (set != 0) {
+        GAMEOBJECT *o = Obj;
+        for (i32 i = 0; i < HIGHGAMEOBJECT; i++, o++) {
+            if ((o->flags_1fc_word & 1) != 0 && (o->flags_1fc_word & 0x1000) != 0 && o->ai_packet.script_processor.creature_set == set) {
+                DeactivateGameObject(o);
+            }
+        }
+    } else if (obj != 0) {
+        DeactivateGameObject(obj);
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CanDefend(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->portal_flags |= APIOBJECT_CAN_DEFEND;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "false") == 0) {
+                object->portal_flags &= ~APIOBJECT_CAN_DEFEND;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_DontAimAt(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->flags_ef4 |= APIOBJECT_DONT_AIM_AT;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "false") == 0) {
+                object->flags_ef4 &= ~APIOBJECT_DONT_AIM_AT;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_ImmuneToKillTerrain(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                          f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->portal_flags |= APIOBJECT_IMMUNE_TO_KILL_TERRAIN;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "false") == 0) {
+                object->portal_flags &= ~APIOBJECT_IMMUNE_TO_KILL_TERRAIN;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_ImmuneToBolts(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->portal_flags |= APIOBJECT_IMMUNE_TO_BOLTS;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "false") == 0) {
+                object->portal_flags &= ~APIOBJECT_IMMUNE_TO_BOLTS;
+            }
+        }
+    }
+    return 1;
+}
+
 extern "C" i32 Action_Respawnable(AISYS *sys, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 param_4, i32 param_5,
                                   f32 param_6) {
     i32 index;
@@ -137,6 +299,321 @@ extern "C" i32 Action_Respawnable(AISYS *sys, AISCRIPTPROCESS *processor, AIPACK
                 object->portal_flags |= APIOBJECT_RESPAWN_AT_ORIGIN;
             } else if (NuStrICmp(params[index], (char *)AIScriptFalse) == 0) {
                 object->portal_flags &= ~APIOBJECT_RESPAWNABLE;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CanUseWeapon(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->portal_flags |= APIOBJECT_CAN_USE_WEAPON;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "false") == 0) {
+                object->portal_flags &= ~APIOBJECT_CAN_USE_WEAPON;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_SetBoss(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->portal_flags |= APIOBJECT_BOSS;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "false") == 0) {
+                object->portal_flags &= ~APIOBJECT_BOSS;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_SetStateArea(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **params, i32 param_count, i32 first_time,
+                                   f32 dt) {
+    f32 range_sq = 0.0f;
+    char *state_name = NULL;
+    i32 types[10];
+    i32 type_count = 0;
+    NUVEC origin;
+    GAMEOBJECT *src;
+    if (!first_time) {
+        return 1;
+    }
+    {
+        for (i32 index = 0; index < param_count; index++) {
+            char *value = NuStrIStr(params[index], "range=");
+            if (value != NULL) {
+                range_sq = AIParamToFloat(process, value + 6);
+                range_sq *= range_sq;
+            } else if ((value = NuStrIStr(params[index], "type")) != NULL) {
+                if (LevelCharacterTypeIDFn != NULL && LevelCharacterGlobalIDFn != NULL) {
+                    i32 local_type = LevelCharacterTypeIDFn(value + 5);
+                    if (local_type != 0xff) {
+                        i32 global_type = LevelCharacterGlobalIDFn(local_type);
+                        if (global_type != -1 && type_count < 10) {
+                            types[type_count++] = global_type;
+                        }
+                    }
+                }
+            } else if ((value = NuStrIStr(params[index], "State=")) != NULL) {
+                state_name = value + 6;
+            }
+        }
+        if (state_name == NULL || (type_count <= 0 && !(range_sq > 0.0f))) {
+            process->next_state = AIStateFind(state_name, process->script);
+            return 1;
+        }
+        if (packet != NULL && packet->owner != NULL && packet->owner->objptr != NULL) {
+            src = packet->owner->objptr;
+            origin = src->collision_position;
+        }
+        for (i32 i = 0; i < HIGHGAMEOBJECT; i++) {
+            GAMEOBJECT *obj = &Obj[i];
+            if (!(obj->flags_1fc_word & 1) || !(obj->flags_1fc_word & 0x1000) || !(obj->flags_1f8 & 0x400)) {
+                continue;
+            }
+            NUVEC diff;
+            NuVecSub(&diff, &origin, &obj->position);
+            f32 dist = NuVecMagSqr(&diff);
+            if (type_count != 0) {
+                i32 match = 0;
+                for (i32 j = 0; j < type_count; j++) {
+                    if (obj->id == types[j]) {
+                        match = 1;
+                    }
+                }
+                if (match && (range_sq == 0.0f || dist < range_sq)) {
+                    obj->ai->next_state = AIStateFind(state_name, obj->ai->script);
+                }
+            } else if (range_sq > dist) {
+                obj->ai->next_state = AIStateFind(state_name, obj->ai->script);
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_UpdateSockPos(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->portal_flags |= APIOBJECT_UPDATE_SOCK_POS;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "false") == 0) {
+                object->portal_flags &= ~APIOBJECT_UPDATE_SOCK_POS;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_Kill(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    GAMEOBJECT *obj = NULL;
+    GAMEOBJECT *excluded = NULL;
+    GAMEOBJECT *takeover = NULL;
+    i32 respawn = 0;
+    i32 respawn_at_origin = 0;
+    i32 all_ai = 0;
+    i32 explosion = 0;
+    i32 debris = 0;
+    i32 parts_on = 0;
+    i32 creature_set = 0;
+    i32 check_if_dead = 0;
+    AIAREA *area = NULL;
+    if (flags != 0) {
+        if (packet != NULL && packet->owner != NULL && packet->owner->objptr != NULL) {
+            obj = packet->owner->objptr;
+        }
+        for (i32 i = 0; i < argc; i++) {
+            char *value = NuStrIStr(args[i], "character");
+            if (value != NULL) {
+                obj = GetNamedGameObjectInl(sys, value + 10);
+            } else if (NuStrIStr(args[i], "opponent") != NULL) {
+                if (packet->opponent != NULL) {
+                    obj = packet->opponent->owner;
+                }
+            } else if (NuStrIStr(args[i], "lastTakeOverObject") != NULL) {
+                if (obj != NULL) {
+                    takeover = obj->player.takeover_owner;
+                }
+            } else if (NuStrICmp(args[i], "respawn") == 0) {
+                respawn = 1;
+            } else if (NuStrICmp(args[i], "respawn_at_origin") == 0) {
+                respawn = 1;
+                respawn_at_origin = 1;
+            } else if ((value = NuStrIStr(args[i], "all_ai_except")) != NULL) {
+                excluded = GetNamedGameObject(sys, value + 14);
+                all_ai = 1;
+            } else if (NuStrICmp(args[i], "all_ai") == 0) {
+                all_ai = 1;
+            } else if (NuStrICmp(args[i], "check_if_dead") == 0) {
+                check_if_dead = 1;
+            } else if (NuStrICmp(args[i], "debris") == 0) {
+                debris = 1;
+            } else if (NuStrICmp(args[i], "parts_on") == 0) {
+                parts_on = 1;
+            } else if (NuStrICmp(args[i], "explosion") == 0) {
+                explosion = GizmoBlowupTypeGetIndexFromName(WORLD, value + 10);
+            } else if ((value = NuStrIStr(args[i], "set=")) != NULL) {
+                creature_set = (i32)AIParamToFloat(process, value + 4);
+                if (creature_set < 0 || creature_set > 16) {
+                    creature_set = 0;
+                }
+            } else if ((value = NuStrIStr(args[i], "area=")) != NULL) {
+                area = AISysFindArea(WORLD->ai_sys, value + 5);
+            }
+        }
+        if (all_ai) {
+            GAMEOBJECT *candidate = Obj;
+            for (i32 i = 0; i < HIGHGAMEOBJECT; i++, candidate++) {
+                if ((candidate->flags_1fc_word & 1) && (candidate->flags_1fc_word & 0x1000) && (candidate->flags_1f8 & 0x400) &&
+                    candidate != excluded && (!check_if_dead || (candidate->dead == 0 && candidate->invulnerable_timer <= 0.0f))) {
+                    candidate->respawnable = respawn;
+                    candidate->respawn_at_origin = respawn_at_origin;
+                    if (parts_on) {
+                        KillParts(candidate, -1, -1, 1, 0.0f, 0, NULL, 0.0f);
+                    }
+                    if (debris) {
+                        KillGameObject(candidate, 2, 0);
+                    } else {
+                        KillGameObject(candidate, 4, 0);
+                    }
+                }
+            }
+        } else if (takeover != NULL) {
+            if (takeover->player.takeover_source != NULL) {
+                takeover->player.takeover_source->player.takeover_owner = NULL;
+                ReleaseTakeOver(takeover, 0);
+            }
+            if (parts_on) {
+                KillParts(takeover, -1, -1, 1, 0.0f, 0, NULL, 0.0f);
+            }
+            if (explosion) {
+                GizmoBlowUpTypeBlowUp(WORLD, explosion, &takeover->collision_position);
+            }
+            KillGameObject(takeover, 5, 0);
+        } else if (creature_set != 0) {
+            GAMEOBJECT *candidate = Obj;
+            for (i32 i = 0; i < HIGHGAMEOBJECT; i++, candidate++) {
+                if ((candidate->flags_1fc_word & 1) && (candidate->flags_1fc_word & 0x1000) &&
+                    ((AISCRIPTPROCESS *)&candidate->ai_packet)->creature_set == creature_set &&
+                    (!check_if_dead || (candidate->dead == 0 && candidate->invulnerable_timer <= 0.0f))) {
+                    candidate->respawnable = respawn;
+                    candidate->respawn_at_origin = respawn_at_origin;
+                    if (parts_on) {
+                        KillParts(candidate, -1, -1, 1, 0.0f, 0, NULL, 0.0f);
+                    }
+                    if (debris) {
+                        KillGameObject(candidate, 2, 0);
+                    } else {
+                        KillGameObject(candidate, 4, 0);
+                    }
+                }
+            }
+        } else if (area != NULL) {
+            GAMEOBJECT *candidate = Obj;
+            for (i32 i = 0; i < HIGHGAMEOBJECT; i++, candidate++) {
+                if (candidate != NULL && (candidate->flags_1fc_word & 1) && (candidate->flags_1fc_word & 0x1000) &&
+                    (candidate->ai_area_bits & ((u64)1 << (area - area->system->areas))) &&
+                    (!check_if_dead || (candidate->dead == 0 && candidate->invulnerable_timer <= 0.0f))) {
+                    candidate->respawnable = respawn;
+                    candidate->respawn_at_origin = respawn_at_origin;
+                    if (parts_on) {
+                        KillParts(candidate, -1, -1, 1, 0.0f, 0, NULL, 0.0f);
+                    }
+                    if (!debris) {
+                        KillGameObject(candidate, 4, 0);
+                    } else {
+                        KillGameObject(candidate, 2, 0);
+                    }
+                }
+            }
+        } else if (obj != NULL && (!check_if_dead || (obj->dead == 0 && obj->invulnerable_timer <= 0.0f))) {
+            obj->respawnable = respawn;
+            obj->respawn_at_origin = respawn_at_origin;
+            if (parts_on) {
+                KillParts(obj, -1, -1, 1, 0.0f, 0, NULL, 0.0f);
+            }
+            if (!debris) {
+                KillGameObject(obj, 4, 0);
+            } else {
+                KillGameObject(obj, 2, 0);
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_Explode(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet != NULL && packet->owner != NULL) {
+        Detonate(&packet->owner->position, 0, 0.75f);
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_SetScriptState(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    i32 set = 0;
+    char *state_name = 0;
+    APIOBJECT *target = 0;
+    AISTATE *state;
+    char *s;
+    i32 i;
+    if (flags) {
+        if (packet && packet->owner) {
+            target = (APIOBJECT *)packet->owner;
+        }
+        for (i = 0; i < argc; i++) {
+            if ((s = NuStrIStr(args[i], "character="))) {
+                if (GetNamedGameObjectCallback) {
+                    target = GetNamedGameObjectCallback(sys, s + 10);
+                }
+            } else if ((s = NuStrIStr(args[i], "set="))) {
+                set = (i32)AIParamToFloat(process, s + 4);
+                if (set < 0 || set > 16) {
+                    set = 0;
+                }
+            } else if ((s = NuStrIStr(args[i], "state="))) {
+                state_name = s + 6;
+            }
+        }
+        if (state_name != 0) {
+            if (set != 0) {
+                GAMEOBJECT *object = Obj;
+                for (i = 0; i < HIGHGAMEOBJECT; i++, object++) {
+                    APIOBJECT *obj = (APIOBJECT *)object;
+                    if ((object->flags_1fc_word & 1) && (object->flags_1fc_word & 0x1000) &&
+                        object->ai_packet.script_processor.creature_set == set) {
+                        state = AIStateFind(state_name, obj->ai->base_script);
+                        if (state != 0) {
+                            obj->ai->active_ref_count = 0;
+                            AIScriptProcessorInit(sys, obj->ai, &obj->ai->script_processor, 0, 0, 0, 0, obj->ai->base_script, state);
+                        }
+                    }
+                }
+            } else if (target && target->ai && target->ai->base_script) {
+                state = AIStateFind(state_name, target->ai->base_script);
+                if (state != 0) {
+                    target->ai->active_ref_count = 0;
+                    AIScriptProcessorInit(sys, target->ai, &target->ai->script_processor, 0, 0, 0, 0, target->ai->base_script, state);
+                }
             }
         }
     }
@@ -225,6 +702,77 @@ extern "C" i32 Action_SetLastSafePathPos(AISYS *system, AISCRIPTPROCESS *process
         if (object != NULL) {
             object->respawn_position = object->position;
             object->last_safe_position = object->position;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_SetDontMove(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    GAMEOBJECT *obj = 0;
+    i32 on = 1;
+    if (flags != 0) {
+        if (packet != 0 && packet->owner != 0 && packet->owner->objptr != 0) {
+            obj = packet->owner->objptr;
+        }
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            } else if (NuStrICmp("FALSE", args[i]) == 0) {
+                on = 0;
+            }
+        }
+        if (obj != 0) {
+            obj->dont_move = on;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_DontTargetOthersOpponent(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                               f32 time) {
+    i32 on = 1;
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *obj = packet->owner->objptr;
+    if (flags != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            } else if (NuStrICmp("FALSE", args[i]) == 0) {
+                on = 0;
+            }
+        }
+        if (obj != 0) {
+            obj->dont_target_others_opponent = on;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_DontSetStoppedFlag(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                         f32 time) {
+    GAMEOBJECT *obj = 0;
+    i32 on = 1;
+    if (flags != 0) {
+        if (packet != 0 && packet->owner != 0 && packet->owner->objptr != 0) {
+            obj = packet->owner->objptr;
+        }
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            } else if (NuStrICmp("FALSE", args[0]) == 0) {
+                on = 0;
+            }
+        }
+        if (obj != 0) {
+            obj->dont_set_stopped = on;
         }
     }
     return 1;

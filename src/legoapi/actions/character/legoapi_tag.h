@@ -22,7 +22,6 @@ extern "C" {
     extern const char TakeOverState_MapRunAway[11];
     i32 TagCharacter(GAMEOBJECT *, GAMEOBJECT *, i32);
     void ReleaseTakeOver(GAMEOBJECT *, i32);
-    void TakeOverGameObject(struct gameobject_s *rider, struct gameobject_s *vehicle, i32 blend_camera, i32 immediate);
     void Tag_SetMode(i32 mode);
     i32 TagCode(GAMEOBJECT *source, GAMEOBJECT *destination, i32 takeover, i32 blend_camera, i32 unused);
     void GetTakeOverPos(GAMEOBJECT *, NUVEC *);
@@ -31,4 +30,7 @@ extern "C" {
     void ReleaseAllTakeOvers(void);
 #ifdef __cplusplus
 }
+#endif
+#ifdef __cplusplus
+void TakeOverGameObject(struct gameobject_s *rider, struct gameobject_s *vehicle, i32 blend_camera, i32 immediate);
 #endif

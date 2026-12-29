@@ -56,7 +56,6 @@ struct AISCRIPTPROCESS {                 // size 0xc8
     f32 action_data_5;                // 0x74
     NUVEC action_pos;                 // 0x78
     AIPATHINFO path_info;             // 0x84
-    u8 unknown_009c[0x4];             // 0x009c
     f32 action_timer;                 // 0xa0
     struct AIAREA *trigger_area;      // 0xa4
     struct AILOCATOR *locator;        // 0xa8
@@ -117,8 +116,8 @@ struct AICONDITIONMACRO { // size 0x14
 };
 
 typedef struct AISCRIPTPARAM { // size 0x8
-    char *name;                // 0x0
-    f32 default_value;         // 0x4
+    f32 default_value;         // 0x0
+    char *name;                // 0x4
 } AISCRIPTPARAM;
 
 struct AIACTION {                   // size 0x14

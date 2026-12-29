@@ -28,3 +28,7 @@ extern "C" {
 #ifdef __cplusplus
 }
 #endif
+
+#ifdef __cplusplus
+void GizObstacle_StopLooping(GIZOBSTACLE *obstacle, i32 looping);
+#endif

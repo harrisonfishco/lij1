@@ -132,6 +132,36 @@ i32 Action_AlertCreatures(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *p
     return 1;
 }
 
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_SetLastAttacker(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    GAMEOBJECT *attacker = NULL;
+    GAMEOBJECT *victim = NULL;
+    i32 i = 0;
+    if (flags != 0) {
+        if (packet != NULL && packet->owner != NULL && packet->owner->objptr != NULL) {
+            victim = packet->owner->objptr;
+        }
+        for (; i < argc; i++) {
+            char *value = NuStrIStr(args[i], "victim=");
+            if (value != NULL) {
+                victim = GetNamedGameObjectInl(sys, value + 7);
+            } else if (NuStrICmp(args[i], "attacker=opponent") == 0) {
+                if (packet != NULL && packet->opponent != NULL) {
+                    attacker = packet->opponent->owner;
+                }
+            } else if ((value = NuStrIStr(args[i], "attacker=")) != NULL) {
+                attacker = GetNamedGameObjectInl(sys, value + 9);
+            } else if (NuStrICmp(args[i], "attacker=player") == 0) {
+                attacker = sys->player_1->owner;
+            }
+        }
+        if (victim != NULL && attacker != NULL) {
+            victim->last_attacker = attacker;
+        }
+    }
+    return 1;
+}
+
 extern "C" i32 Action_LinkTurretToController(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 param_count,
                                              i32 first_time, f32 elapsed) {
     i32 index;
@@ -162,6 +192,60 @@ extern "C" i32 Action_LinkTurretToController(AISYS *system, AISCRIPTPROCESS *pro
     }
     if (turret != NULL) {
         turret->controller = controller;
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_TakeOver(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    i32 release = 0;
+    GAMEOBJECT *obj = NULL;
+    GAMEOBJECT *target = NULL;
+    if (flags == 0) {
+        return 1;
+    }
+    if (packet != NULL && packet->owner != NULL && packet->owner->objptr != NULL) {
+        obj = packet->owner->objptr;
+        target = obj->takeover_target;
+    }
+    for (i32 i = 0; i < argc; i++) {
+        char *value = NuStrIStr(args[i], "character=");
+        if (value != NULL) {
+            obj = GetNamedGameObjectInl(sys, value + 10);
+        } else if ((value = NuStrIStr(args[i], "player=")) != NULL) {
+            i32 n = (i32)AIParamToFloat(process, value + 7) - 1;
+            if ((u32)n <= 1) {
+                obj = Player[n];
+            }
+        } else if ((value = NuStrIStr(args[i], "target=")) != NULL) {
+            target = GetNamedGameObjectInl(sys, value + 7);
+        } else if (NuStrIStr(args[i], "last") != NULL) {
+            target = obj->player.takeover_owner;
+        } else if (NuStrIStr(args[i], "Opponent") != NULL) {
+            if (packet->opponent != NULL) {
+                target = packet->opponent->owner;
+            }
+        } else if (NuStrIStr(args[i], "release") != NULL) {
+            release = 1;
+        }
+    }
+    if (obj != NULL) {
+        if (target != NULL && !release) {
+            if ((target->character_data->model_flags & 0x40000000) &&
+                (target->player.character_context == 0x17 || target->player.character_context == 0x3e)) {
+                return 0;
+            }
+            if (target->player.takeover_source == NULL && (target->character_data->game_character->flags_090 & 0x40) &&
+                !(obj->character_data->model_flags & 0x10)) {
+                if (!(target->flags_1fc_word & 0x1000)) {
+                    return 0;
+                }
+                TakeOverGameObject(obj, target, 1, 0);
+                return 1;
+            }
+        } else if (release) {
+            ReleaseTakeOver(obj, 0);
+        }
     }
     return 1;
 }
@@ -266,8 +350,66 @@ extern "C" i32 Action_AddGameMsgCount(AISYS *unused0, AISCRIPTPROCESS *processor
     return 1;
 }
 
-extern "C" i32 Action_AwkwardShapeOverride(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 count,
-                                           i32 first_time, f32 elapsed) {
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CanBeCarried(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    GAMEOBJECT *obj = NULL;
+    i32 enabled = 1;
+    if (flags != 0) {
+        if (packet != NULL && packet->owner != NULL) {
+            obj = packet->owner->objptr;
+        }
+        if (argc != 0) {
+            for (i32 i = 0; i < argc; i++) {
+                if (NuStrICmp(args[i], "FALSE") == 0) {
+                    enabled = 0;
+                } else {
+                    char *value = NuStrIStr(args[i], "character=");
+                    if (value != NULL) {
+                        obj = GetNamedGameObjectInl(sys, value + 10);
+                    }
+                }
+            }
+        }
+        if (obj != NULL) {
+            if (obj->player.character_context == 0x3c || obj->player.takeover_source != NULL) {
+                Player_ClearContext(obj, 1);
+            }
+            obj->can_be_carried = enabled;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CanBeTargettedByCable(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                            f32 time) {
+    GAMEOBJECT *obj = NULL;
+    i32 enabled = 1;
+    if (flags != 0) {
+        if (packet != NULL && packet->owner != NULL) {
+            obj = packet->owner->objptr;
+        }
+        if (argc != 0) {
+            for (i32 i = 0; i < argc; i++) {
+                if (NuStrICmp(args[i], "FALSE") == 0) {
+                    enabled = 0;
+                } else {
+                    char *value = NuStrIStr(args[i], "character=");
+                    if (value != NULL) {
+                        obj = GetNamedGameObjectInl(sys, value + 10);
+                    }
+                }
+            }
+        }
+        if (obj != NULL) {
+            obj->can_be_targetted_by_cable = enabled;
+        }
+    }
+    return 1;
+}
+
+extern "C" i32 Action_IgnoreLastSafePathPos(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 count,
+                                            i32 first_time, f32 elapsed) {
     GAMEOBJECT *object = NULL;
     APIOBJECT *named;
     i32 enabled = 1;
@@ -299,6 +441,93 @@ extern "C" i32 Action_AwkwardShapeOverride(AISYS *system, AISCRIPTPROCESS *proce
                 Player_ClearContext(object, 1);
             }
             object->flags_ef4 = (object->flags_ef4 & ~0x1000000) | ((enabled & 1) << 24);
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_AwkwardShapeOverride(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                           f32 time) {
+    GAMEOBJECT *obj = 0;
+    i32 on = 1;
+    if (flags != 0) {
+        if (packet != 0 && packet->owner != 0) {
+            obj = packet->owner->objptr;
+        }
+        if (argc != 0) {
+            for (i32 i = 0; i < argc; i++) {
+                if (NuStrICmp(args[i], "FALSE") == 0) {
+                    on = 0;
+                } else {
+                    char *s = NuStrIStr(args[i], "character=");
+                    if (s != 0) {
+                        obj = GetNamedGameObjectInl(sys, s + 10);
+                    }
+                }
+            }
+        }
+        if (obj != 0) {
+            if (obj->player.character_context == 0x3c || obj->player.takeover_source != 0) {
+                Player_ClearContext(obj, 1);
+            }
+            obj->awkward_shape_override = on;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_IgnoreSlideTerrain(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                         f32 time) {
+    GAMEOBJECT *obj = 0;
+    i32 on = 1;
+    if (flags != 0) {
+        if (packet != 0 && packet->owner != 0) {
+            obj = packet->owner->objptr;
+        }
+        if (argc != 0) {
+            for (i32 i = 0; i < argc; i++) {
+                if (NuStrICmp(args[i], "FALSE") == 0) {
+                    on = 0;
+                } else {
+                    char *s = NuStrIStr(args[i], "character=");
+                    if (s != 0) {
+                        obj = GetNamedGameObjectInl(sys, s + 10);
+                    }
+                }
+            }
+        }
+        if (obj != 0) {
+            obj->ignore_slide_terrain = on;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_SplineFollowTerrain(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                          f32 time) {
+    GAMEOBJECT *obj = 0;
+    i32 on = 1;
+    if (flags != 0) {
+        if (packet != 0 && packet->owner != 0) {
+            obj = packet->owner->objptr;
+        }
+        if (argc != 0) {
+            for (i32 i = 0; i < argc; i++) {
+                if (NuStrICmp(args[i], "FALSE") == 0) {
+                    on = 0;
+                } else {
+                    char *s = NuStrIStr(args[i], "character=");
+                    if (s != 0) {
+                        obj = GetNamedGameObjectInl(sys, s + 10);
+                    }
+                }
+            }
+        }
+        if (obj != 0) {
+            obj->spline_follow_terrain = on;
         }
     }
     return 1;

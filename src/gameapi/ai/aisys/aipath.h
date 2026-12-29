@@ -4,7 +4,7 @@
 
 #include "nu2api/numath/nuvec.h"
 
-typedef struct AIPATHINFO {       // size 0x18
+typedef struct AIPATHINFO {       // size 0x1c
     struct AIPATH *path;          // 0x00
     struct AIPATHCNX *connection; // 0x04
     u8 direction;                 // 0x08
@@ -29,8 +29,9 @@ typedef struct AIPATHINFO {       // size 0x18
         u16 flags_word;
     }; // 0x0e
 
-    f32 distance; // 0x10
-    f32 width;    // 0x14
+    f32 distance;   // 0x10
+    f32 width;      // 0x14
+    u32 unknown_18; // 0x18
 } AIPATHINFO;
 
 /* Not converted: these asserts balance VC8 symbol ids for fragile functions (docs/codebase/layout-comments.md). */
@@ -42,7 +43,7 @@ enum { AIPATHINFO_FLAG_ON_PATH = 1 };
 #define AIPATHINFO_FLAG_ROUTE_CHECKED 0x4
 #define AIPATHINFO_FLAG_NARROW_PATH 0x8
 
-typedef struct AILOCATOR { // size 0x3c
+typedef struct AILOCATOR { // size 0x44
     char name[0x10];       // 0x00
     NUVEC position;        // 0x10
 
@@ -56,5 +57,7 @@ typedef struct AILOCATOR { // size 0x3c
     union { // size 0x4
         i32 rotation_offset;
         u32 locator_flags;
-    }; // 0x38
+    }; // 0x3c
+
+    u8 unknown_40[4]; // 0x40
 } AILOCATOR;

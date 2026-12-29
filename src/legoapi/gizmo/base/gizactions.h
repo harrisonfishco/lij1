@@ -24,7 +24,6 @@ extern "C" {
 #endif
     extern const f32 PlayerBuildItNegativeLimit;
     void SetActionInfo(struct API_ACTION_INFO *, struct API_EXTRA_ACTION *);
-    i32 ActionFromName(const char *);
     extern const char NuMusicDebugClassInvalid[8];
     extern const char NuMusicDebugClassQuiet[6];
     extern const char NuMusicDebugClassAction[7];
@@ -39,6 +38,9 @@ extern "C" {
     extern const char NuMusicDebugClassNone[11];
 #ifdef __cplusplus
 }
+#endif
+#ifdef __cplusplus
+i32 ActionFromName(const char *);
 #endif
 
 #ifdef __cplusplus

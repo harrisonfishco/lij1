@@ -4,6 +4,7 @@
 
 #include "gameapi/ai/aisys/aipath.h"
 #include "gameapi/ai/aisys/aisys.h"
+#include "legoapi/items/base/apiobject.h"
 #include "nu2api/numath/nuvec.h"
 
 struct AIPACKET;
@@ -181,5 +182,16 @@ extern "C" {
     extern u32 LEGO_AIPATHCNX_NO_DESTINATION_CHECK;
     extern u32 LEGO_AIPATHCNX_REQUIRESPERMISSION;
 #ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
+/* Most actions have this inlined; a few call GetNamedGameObject instead. */
+static inline struct gameobject_s *GetNamedGameObjectInl(AISYS *sys, char *name) {
+    APIOBJECT *object;
+    if (GetNamedGameObjectCallback != NULL && (object = GetNamedGameObjectCallback(sys, name)) != NULL) {
+        return object->owner;
+    }
+    return NULL;
 }
 #endif

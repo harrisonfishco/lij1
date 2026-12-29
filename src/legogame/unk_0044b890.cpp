@@ -567,7 +567,8 @@ struct GIZFORCE_s {
 
 #define GIZBUILDIT_BUILD_BUILT 2
 
-void *AIPathFindLocatorSet(AISYS_s *sys, char *name);
+struct AILOCATORSET_s;
+AILOCATORSET_s *AIPathFindLocatorSet(AISYS_s *sys, char *name);
 
 // from saga-pc legogame/gameaiscript.cpp
 extern "C" i32 FreePlay;

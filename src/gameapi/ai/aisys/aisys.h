@@ -68,7 +68,7 @@ typedef struct AIPATHROUTE AIPATHROUTE;
 #define INDY_AIPATHCNX_FORGOODIES 0x100
 #define INDY_AIPATHCNX_FORBADDIES 0x200
 
-typedef struct AIPATHCNX {           // size 0x2c
+typedef struct AIPATHCNX {           // size 0x28
     u32 traversal_flags[2];          // 0x00
     u32 original_traversal_flags[2]; // 0x08
     u8 node_indices[2];              // 0x10
@@ -79,7 +79,7 @@ typedef struct AIPATHCNX {           // size 0x2c
     f32 distance;                    // 0x18
     f32 horizontal_distance;         // 0x1c
     f32 max_horizontal_distance;     // 0x20
-    u8 unknown_0024[0x8];            // 0x0024
+    u8 unknown_0024[0x4];            // 0x0024
 } AIPATHCNX;
 
 struct AIPATHROUTE {     // size 0x28
@@ -121,9 +121,8 @@ typedef struct AIAREA { // size 0x40
 
 typedef struct AIROW {          // size 0x38
     AIPATHINFO path_info;       // 0x00
-    NUVEC position;             // 0x18
-    i32 rotation;               // 0x24
-    u8 unknown_0028[0x4];       // 0x0028
+    NUVEC position;             // 0x1c
+    i32 rotation;               // 0x28
     AIPATHCNX *next_connection; // 0x2c
     u8 next_direction;          // 0x30
     u8 is_alive;                // 0x31
@@ -146,7 +145,6 @@ typedef struct AICREATURE {   // size 0xa8
     NUVEC position;           // 0x20
     i32 y_rotation;           // 0x2c
     AIPATHINFO path_info;     // 0x30
-    u8 unknown_0048[0x4];     // 0x0048
     i32 flags;                // 0x4c
     i16 type;                 // 0x50
     u8 unknown_0052[0x2];     // 0x0052
@@ -491,7 +489,6 @@ extern "C" {
     void AISysGetPathPos(AISYS *, NUVEC *, AIPATHINFO *, AIPATH *, i32);
     i32 AISysSetLevelPath(AISYS *, char *);
     AILOCATOR *AIPathFindLocator(AISYS *, char *);
-    AILOCATORSET *AIPathFindLocatorSet(AISYS *, char *);
     AIAREA *AISysFindArea(AISYS *, char *);
     AIPATH *AISysFindPath(AISYS *, char *);
     AIPATHNODE *AIPathFindNode(AISYS *, AIPATH *, char *);
@@ -501,19 +498,23 @@ extern "C" {
     extern GAMEOBJECT_LOOKUP_CALLBACK GetNamedGameObjectCallback;
     void AISysCharacterSetPath(struct AIPACKET *, AIPATH *);
     void AISysFindRoute(struct AIPACKET *);
-    void AISysCharacterSetPathCnx(struct AIPACKET *, NUVEC *, AIPATHCNX *, i32);
     void LEGO_AISysCreatureInteraction2D(AISYS *, i32, struct APIOBJECT **, i32 *, f32);
     void AISysCreatureAntinodeInteraction(AISYS *, i32, struct APIOBJECT **, i32 *);
     void AIScriptLoadAll(char *, VARIPTR *, VARIPTR *, AISYS *);
 #ifdef __cplusplus
 }
 #endif
+#ifdef __cplusplus
+void AISysCharacterSetPathCnx(struct AIPACKET *, NUVEC *, AIPATHCNX *, i32);
+#endif
+#ifdef __cplusplus
+AILOCATORSET *AIPathFindLocatorSet(AISYS *, char *);
+#endif
 typedef i32 AIFINDALTERNATIVESPECIALOBJECT(AISYS *system, struct nuhspecial_s *special);
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-    struct AISCRIPT *AIScriptFind(AISYS *, const char *, i32, i32, i32);
     struct AISTATE *AIStateFind(const char *, struct AISCRIPT *);
     void AIScriptSetState(struct AISCRIPTPROCESS *, struct AISTATE *);
     void AIScriptProcessorInit(AISYS *, struct AIPACKET *, struct AISCRIPTPROCESS *, AICREATURE *, char *, char *, i32, struct AISCRIPT *,
@@ -524,6 +525,9 @@ extern "C" {
     void AIScriptOpenPakFileParse(struct AISCRIPT **, void *, char *, char *, VARIPTR *, VARIPTR *);
 #ifdef __cplusplus
 }
+#endif
+#ifdef __cplusplus
+struct AISCRIPT *AIScriptFind(AISYS *, char *, i32, i32, i32);
 #endif
 
 #ifdef __cplusplus

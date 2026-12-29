@@ -62,7 +62,6 @@ extern "C" {
     void Doors_Configure(WORLDINFO *, char *);
     void Particles_Load(WORLDINFO *, char **, i32, i32);
     void *LoadGizFlow(void *, void *, char *, VARIPTR *, VARIPTR *);
-    void GizmoSysAddGizmos(void *, GIZFLOW *, void *);
     void LoadLights(struct WORLDINFO_s *, char *);
 
     i32 InitSpecialSfx(void *);
@@ -90,4 +89,7 @@ extern "C" {
     void Faders_Reset(WORLDINFO *world);
 #ifdef __cplusplus
 }
+#endif
+#ifdef __cplusplus
+void GizmoSysAddGizmos(void *, GIZFLOW *, void *);
 #endif

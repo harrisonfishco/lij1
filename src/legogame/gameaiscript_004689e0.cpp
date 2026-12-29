@@ -105,6 +105,51 @@ struct AISYS_s;
 
 struct AISYS_s;
 
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_IgnoreTriggerSet(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    GAMEOBJECT *obj = 0;
+    u32 mask = 0;
+    if (flags == 0) {
+        return 1;
+    }
+    if (packet != 0 && packet->owner != 0) {
+        obj = packet->owner->objptr;
+    }
+    for (i32 i = 0; i < argc; i++) {
+        char *s = NuStrIStr(args[i], "character=");
+        if (s != 0) {
+            obj = GetNamedGameObjectInl(sys, s + 10);
+        } else if ((s = NuStrIStr(args[i], "set=")) != 0) {
+            i32 set = (i32)AIParamToFloat(process, s + 4);
+            if ((u32)(set - 1) <= 30) {
+                mask |= 1 << (set - 1);
+            }
+        }
+    }
+    if (obj != 0) {
+        obj->ignored_trigger_sets |= mask;
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CanCollideWithObjects(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                            f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->flags_ef4 &= ~0x80000;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "TRUE") == 0) {
+                object->flags_ef4 |= 0x80000;
+            }
+        }
+    }
+    return 1;
+}
+
 extern "C" i32 Action_AddTorpedoPacket(AISYS *unused0, AISCRIPTPROCESS *unused1, AIPACKET *packet, char **params, i32 param_count,
                                        i32 first_time, f32 unused6) {
     GAMEOBJECT *object = NULL;
@@ -142,6 +187,24 @@ extern "C" i32 Action_AddTorpedoPacket(AISYS *unused0, AISCRIPTPROCESS *unused1,
                 object->player.torpedo->pickup_positions[index] = object->collision_position;
                 object->player.torpedo->pickup_timer = 0.8f;
                 object->player.torpedo->pickup_state = 0;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_SetShootOpponents(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                        f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->portal_flags |= APIOBJECT_SHOOT_OPPONENTS;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "false") == 0) {
+                object->portal_flags &= ~APIOBJECT_SHOOT_OPPONENTS;
             }
         }
     }

@@ -160,3 +160,98 @@ extern "C" i32 Action_LetGoOfBalloon(AISYS *system, AISCRIPTPROCESS *processor, 
     }
     return 1;
 }
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_DrawBossHitPoints(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                        f32 time) {
+    GAMEOBJECT *obj = 0;
+    if (flags != 0) {
+        if (packet != 0 && packet->owner != 0 && packet->owner->objptr != 0) {
+            obj = packet->owner->objptr;
+        }
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character=");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            } else if (NuStrICmp(args[i], "reset") == 0) {
+                obj = 0;
+            }
+        }
+        DrawBossHitPoints(obj);
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CompleteLevel(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    char *cutscene = 0;
+    LEVELDATA *level = 0;
+    LEVELDATA *freeplay_level = 0;
+    if (flags != 0) {
+        for (i32 index = 0; index < argc; ++index) {
+            char *value = NuStrIStr(args[index], "cutscene=");
+            if (value != 0) {
+                cutscene = value + NuStrLen("cutscene=");
+            } else if ((value = NuStrIStr(args[index], "newlevel=")) != 0) {
+                value += NuStrLen("newlevel=");
+                level = Level_FindByName(value, 0);
+            } else if ((value = NuStrIStr(args[index], "freeplay_level=")) != 0) {
+                value += NuStrLen("freeplay_level=");
+                freeplay_level = Level_FindByName(value, 0);
+            }
+        }
+        if (FreePlay == 0 && cutscene != 0 &&
+            ((void *(*)(void *, void *, char *, i32))NewCutScene)(0, WORLD->cutscene_sys, cutscene, 0) != 0) {
+            return 1;
+        }
+        if (FreePlay != 0) {
+            if (freeplay_level != 0) {
+                GoToNewLevel(freeplay_level->index);
+                return 1;
+            }
+            if (level != 0 && (level->flags & 0xe0) != 0) {
+                level = Area_FindStatusLevel(WORLD->area, 0);
+            }
+        }
+        if (level != 0) {
+            GoToNewLevel(level->index);
+        } else {
+            CompleteLevel(WORLD);
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_GoToNewLevel(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    LEVELDATA *level = 0;
+    LEVELDATA *freeplay_level = 0;
+    char *cutscene = 0;
+    if (flags != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "freeplay_level=");
+            if (s != 0) {
+                if (FreePlay != 0) {
+                    s += NuStrLen("freeplay_level=");
+                    freeplay_level = Level_FindByName(s, 0);
+                }
+            } else if ((s = NuStrIStr(args[i], "level=")) != 0) {
+                s += NuStrLen("level=");
+                level = Level_FindByName(s, 0);
+            } else if ((s = NuStrIStr(args[i], "cutscene=")) != 0) {
+                cutscene = s + NuStrLen("cutscene=");
+            }
+        }
+    }
+    if (FreePlay == 0 && cutscene != 0 && ((void *(*)(void *, void *, char *, i32))NewCutScene)(0, WORLD->cutscene_sys, cutscene, 0) != 0) {
+        return 1;
+    }
+    if (freeplay_level != 0) {
+        GoToNewLevel(freeplay_level->index);
+        return 1;
+    }
+    if (level != 0) {
+        GoToNewLevel(level->index);
+    }
+    return 1;
+}

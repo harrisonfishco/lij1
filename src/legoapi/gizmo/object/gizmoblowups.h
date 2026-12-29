@@ -289,7 +289,6 @@ extern "C" {
     void GizmoSortBlowups(struct WORLDINFO_s *);
     i32 GizmoBlowupGetTypeFromNameTableId(struct WORLDINFO_s *, i32);
     GIZMOBLOWUPTYPE *GizmoBlowup_FindType(char *, struct WORLDINFO_s *);
-    void GizmoBlowUpTypeBlowUp(struct WORLDINFO_s *, i32, NUVEC *);
     i32 InitGizmoBlowupTypes(struct WORLDINFO_s *);
     i32 InitGizmoBlowups(struct WORLDINFO_s *);
     i32 InitGizmoBlowupsMtxBuffer(struct WORLDINFO_s *);
@@ -302,4 +301,7 @@ extern "C" {
     u32 GizmoBlowups_TotalScore(struct WORLDINFO_s *world);
 #ifdef __cplusplus
 }
+
+i32 GizmoBlowupTypeGetIndexFromName(struct WORLDINFO_s *world, char *name);
+void GizmoBlowUpTypeBlowUp(struct WORLDINFO_s *world, i32 type_index, NUVEC *position);
 #endif

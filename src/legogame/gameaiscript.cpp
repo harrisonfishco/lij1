@@ -153,19 +153,54 @@ static u32 ParseAIPathCnxFlag(char *name) {
     return 0;
 }
 
-extern "C" i32 Action_AlwaysBackFlip(AISYS *sys, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 param_4, i32 param_5,
-                                     f32 param_6) {
+extern "C" i32 Action_CanHitForceObjects(AISYS *sys, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 param_4, i32 param_5,
+                                         f32 param_6) {
     i32 index;
     GAMEOBJECT *object;
     if (packet == NULL || packet->owner == NULL || packet->owner->objptr == NULL) {
         return 1;
     }
     object = packet->owner->objptr;
-    object->portal_flags |= APIOBJECT_ALWAYS_BACK_FLIP;
+    object->portal_flags |= APIOBJECT_CAN_HIT_FORCE_OBJECTS;
     if (param_4 != 0) {
         for (index = 0; index < param_4; ++index) {
             if (NuStrICmp(params[index], "FALSE") == 0) {
+                object->portal_flags &= ~APIOBJECT_CAN_HIT_FORCE_OBJECTS;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_AlwaysBackFlip(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    object->portal_flags |= APIOBJECT_ALWAYS_BACK_FLIP;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
                 object->portal_flags &= ~APIOBJECT_ALWAYS_BACK_FLIP;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_PlayerSpeederHack(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                        f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    object->flags_ef8_word |= APIOBJECT_PLAYER_SPEEDER_HACK;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags_ef8_word &= ~APIOBJECT_PLAYER_SPEEDER_HACK;
             }
         }
     }
@@ -214,6 +249,31 @@ i32 Action_SetAnimSpeedMul(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *
     return 1;
 }
 
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CatchUpForbidden(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    GAMEOBJECT *obj = 0;
+    i32 on = 1;
+    if (flags != 0) {
+        if (packet != 0 && packet->owner != 0 && packet->owner->objptr != 0) {
+            obj = packet->owner->objptr;
+        }
+        if (argc != 0) {
+            for (i32 i = 0; i < argc; i++) {
+                char *s = NuStrIStr(args[i], "character=");
+                if (s != 0) {
+                    obj = GetNamedGameObjectInl(sys, s + 10);
+                } else if (NuStrICmp(args[i], "FALSE") == 0) {
+                    on = 0;
+                }
+            }
+        }
+        if (obj != 0) {
+            obj->catch_up_forbidden = on;
+        }
+    }
+    return 1;
+}
+
 i32 Action_SetTaggable(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 count, i32 first_time, f32 delta) {
     GAMEOBJECT *object;
     GAMEOBJECT *target = NULL;
@@ -252,6 +312,77 @@ i32 Action_SetTaggable(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *pack
     return 1;
 }
 
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CannotDropIn(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    GAMEOBJECT *obj = 0;
+    i32 on = 1;
+    if (flags != 0) {
+        if (packet != 0 && packet->owner != 0 && packet->owner->objptr != 0) {
+            obj = packet->owner->objptr;
+        }
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character=");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            } else if ((s = NuStrIStr(args[i], "tag_to=")) != 0) {
+                GetNamedGameObjectInl(sys, s + 7);
+            } else if (NuStrICmp(args[i], "FALSE") == 0) {
+                on = 0;
+            }
+        }
+        if (obj != 0) {
+            obj->cannot_drop_in = on;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_NotWithParty(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    GAMEOBJECT *obj = 0;
+    i32 on = 1;
+    if (flags != 0) {
+        if (packet != 0 && packet->owner != 0 && packet->owner->objptr != 0) {
+            obj = packet->owner->objptr;
+        }
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character=");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            } else if (NuStrICmp(args[i], "FALSE") == 0) {
+                on = 0;
+            }
+        }
+        if (obj != 0) {
+            obj->not_with_party = on;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CanAttack(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    GAMEOBJECT *obj = 0;
+    i32 on = 1;
+    if (flags != 0) {
+        if (packet != 0 && packet->owner != 0 && packet->owner->objptr != 0) {
+            obj = packet->owner->objptr;
+        }
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character=");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            } else if (NuStrICmp(args[i], "FALSE") == 0) {
+                on = 0;
+            }
+        }
+        if (obj != 0) {
+            obj->can_attack = on;
+        }
+    }
+    return 1;
+}
+
 i32 Action_TagCharacter(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 count, i32 first_time, f32 delta) {
     GAMEOBJECT *object;
     GAMEOBJECT *target = NULL;
@@ -283,6 +414,80 @@ i32 Action_TagCharacter(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *pac
         SetPlayer();
     }
     return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_UseForce(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **params, i32 count, i32 first, f32 dt) {
+    GAMEOBJECT *object;
+    i32 triggered_by_hit = 0;
+    i32 candidate_count = 0;
+    GIZFORCE *force;
+
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    object = packet->owner->objptr;
+
+    if (first != 0) {
+        process->action_data_3 = 0;
+        {
+            GIZFORCE *candidates[16];
+            for (i32 i = 0; i < count; i++) {
+                if (NuStrICmp(params[i], "throwable") == 0) {
+                    process->action_data_1 = 1;
+                } else if (NuStrICmp(params[i], "inrange") == 0) {
+                    process->action_data_2 = 1;
+                } else if (NuStrICmp(params[i], "triggered_by_hit") == 0) {
+                    triggered_by_hit = 1;
+                } else {
+                    char *name = NuStrIStr(params[i], "name");
+                    if (name != 0) {
+                        name += 5;
+                    } else {
+                        name = params[i];
+                    }
+                    if (name != 0 && candidate_count < 16) {
+                        GIZMO *gizmo = GizmoFindByName(WORLD->gizmo_sys, force_gizmotype_id, name);
+                        if (gizmo != 0 && gizmo->object != 0) {
+                            force = (GIZFORCE *)gizmo->object;
+                            candidates[candidate_count] = force;
+                            if ((force->runtime_flags & 2) && !(force->runtime_flags & 0x10000)) {
+                                candidate_count++;
+                            }
+                        }
+                    }
+                }
+            }
+            if (candidate_count != 0) {
+                process->action_data_3 = candidates[qrand() / (0xffff / candidate_count + 1)];
+            }
+        }
+    }
+
+    force = (GIZFORCE *)process->action_data_3;
+    if (force == 0) {
+        return 1;
+    }
+    if (force->runtime_flags & 1) {
+        if (triggered_by_hit != 0) {
+            force->runtime_flags |= 0x8000;
+        } else {
+            packet->movement_look_target = &force->position;
+            object->player.pad->runtime_flags |= GAMEPAD_AI_USE_FORCE;
+            object->gizforce_target = force;
+            if (process->action_data_1 != 0) {
+                if (packet->nearest_opponent == 0) {
+                    object->player.pad->runtime_flags &= ~GAMEPAD_AI_USE_FORCE;
+                    object->gizforce_target = 0;
+                }
+                return 1;
+            }
+            if (GizForce_Complete(force) != 0) {
+                return 1;
+            }
+        }
+    }
+    return 0;
 }
 
 extern "C" i32 Action_TriggerBlowUp(AISYS *sys, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 param_4, i32 param_5,

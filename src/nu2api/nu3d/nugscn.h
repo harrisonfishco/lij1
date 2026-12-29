@@ -138,3 +138,7 @@ extern "C" {
 #ifdef __cplusplus
 }
 #endif
+
+#ifdef __cplusplus
+int NuSpecialFindSubstr(NUGSCN *scene, struct nuhspecial_s *dest, char *pattern, int capacity, int flags);
+#endif

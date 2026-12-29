@@ -250,6 +250,38 @@ extern "C" i32 Action_SetDefaultMovementRange(AISYS *system, AISCRIPTPROCESS *pr
     return 1;
 }
 
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_SetGravityHeight(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    f32 minimum = 1000000000.0f;
+    f32 maximum = 1000000000.0f;
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *obj = packet->owner->objptr;
+    if (flags != 0) {
+        obj->flags_ef0 &= ~2;
+        obj->hover_height_override = 1000000000.0f;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "reset") == 0) {
+                continue;
+            }
+            char *s = NuStrIStr(args[i], "min=");
+            if (s != 0) {
+                minimum = AIParamToFloat(process, s + 4);
+            } else if ((s = NuStrIStr(args[i], "max=")) != 0) {
+                maximum = AIParamToFloat(process, s + 4);
+            } else {
+                obj->hover_height_override = AIParamToFloat(process, args[i]);
+            }
+        }
+        if (minimum != 1000000000.0 && maximum != 1000000000.0) {
+            f32 r = NuRandFloat();
+            obj->hover_height_override = (1.0f - r) * minimum + maximum * r;
+        }
+    }
+    return 1;
+}
+
 i32 Action_SetScaleOverride(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 num_params, i32 first_time,
                             f32 elapsed) {
     GAMEOBJECT *object;
@@ -314,6 +346,93 @@ i32 Action_SetScaleOverride(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET 
     return 1;
 }
 
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_ApplyGravity(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->flags_ef0 &= ~APIOBJECT_NO_GRAVITY;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags_ef0 |= APIOBJECT_NO_GRAVITY;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_ConveyorOverride(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->flags_ef8_word |= APIOBJECT_CONVEYOR_OVERRIDE;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags_ef8_word &= ~APIOBJECT_CONVEYOR_OVERRIDE;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_IgnoreShoveSystem(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                        f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->flags_ef0 |= APIOBJECT_IGNORE_SHOVE_SYSTEM;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags_ef0 &= ~APIOBJECT_IGNORE_SHOVE_SYSTEM;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CannotBeForcedBack(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
+                                         f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->flags_ef0 |= APIOBJECT_CANNOT_BE_FORCED_BACK;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags_ef0 &= ~APIOBJECT_CANNOT_BE_FORCED_BACK;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CanTurn(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->flags_ef0 |= APIOBJECT_CAN_TURN;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags_ef0 &= ~APIOBJECT_CAN_TURN;
+            }
+        }
+    }
+    return 1;
+}
+
 extern "C" i32 Action_NoIdleSpeed(AISYS *sys, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 param_4, i32 param_5,
                                   f32 param_6) {
     i32 index;
@@ -340,6 +459,23 @@ extern "C" i32 Action_NoIdleSpeed(AISYS *sys, AISCRIPTPROCESS *processor, AIPACK
         }
         if (object != NULL) {
             ((AI_ACTION_FLAGS_EF4 *)&object->flags_ef4)->bits.no_idle_speed = enabled;
+        }
+    }
+    return 1;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_CannotBeSeen(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0 || packet->owner->objptr == 0) {
+        return 1;
+    }
+    GAMEOBJECT *object = packet->owner->objptr;
+    if (flags != 0) {
+        object->flags_ef0 |= APIOBJECT_CANNOT_BE_SEEN;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags_ef0 &= ~APIOBJECT_CANNOT_BE_SEEN;
+            }
         }
     }
     return 1;

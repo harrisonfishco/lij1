@@ -149,3 +149,151 @@ i32 Action_ResetContext(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *pa
 }
 
 i32 Action_PlaySfx(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time);
+
+i32 Action_PrefersPlayers(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    GameObject_s *object = packet->pd0->obj;
+    object->flags1410 |= 0x1;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags1410 &= ~0x1;
+            }
+        }
+    }
+    return 1;
+}
+
+i32 Action_SetBoltsDontGetDeflectedBack(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags,
+                                        f32 time) {
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    GameObject_s *object = packet->pd0->obj;
+    object->flags1410 |= 0x20;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags1410 &= ~0x20;
+            }
+        }
+    }
+    return 1;
+}
+
+i32 Action_CanShootObstructions(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    GameObject_s *object = packet->pd0->obj;
+    object->flags140c |= 0x40000000;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags140c &= ~0x40000000;
+            }
+        }
+    }
+    return 1;
+}
+
+i32 Action_UseBigJumpToJump(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    GameObject_s *object = packet->pd0->obj;
+    object->flags1414 |= 0x40000000;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags1414 &= ~0x40000000;
+            }
+        }
+    }
+    return 1;
+}
+
+i32 Action_IgnoreTurnAroundSpline(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags,
+                                  f32 time) {
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    GameObject_s *object = packet->pd0->obj;
+    object->flags1414 |= 0x80000000;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags1414 &= ~0x80000000;
+            }
+        }
+    }
+    return 1;
+}
+
+i32 Action_CanMoveWhenDeactivated(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags,
+                                  f32 time) {
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    GameObject_s *object = packet->pd0->obj;
+    object->flags1418 |= 0x1;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags1418 &= ~0x1;
+            }
+        }
+    }
+    return 1;
+}
+
+i32 Action_ProcessScriptWhenDeactivated(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags,
+                                        f32 time) {
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    GameObject_s *object = packet->pd0->obj;
+    object->flags1418 |= 0x2;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags1418 &= ~0x2;
+            }
+        }
+    }
+    return 1;
+}
+
+i32 Action_DontAttack(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    GameObject_s *object = packet->pd0->obj;
+    object->flags1418 |= 0x4;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags1418 &= ~0x4;
+            }
+        }
+    }
+    return 1;
+}
+
+i32 Action_CanPullLevers(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    GameObject_s *object = packet->pd0->obj;
+    object->flags1410 |= 0x2000000;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "FALSE") == 0) {
+                object->flags1410 &= ~0x2000000;
+            }
+        }
+    }
+    return 1;
+}

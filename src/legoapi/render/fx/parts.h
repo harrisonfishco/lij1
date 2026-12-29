@@ -22,7 +22,7 @@ extern "C" {
     void CollectHitPoint(GAMEOBJECT *, NUVEC *, i32);
     void CollectPowerUp(GAMEOBJECT *, NUVEC *, u16, i32);
     void PowerUp_Particles(WORLDINFO *, NUVEC *);
-    void KillParts(GAMEOBJECT *, i32, i32, i32, f32, i32, u16 *);
+    void KillParts(GAMEOBJECT *, i32, i32, i32, f32, i32, u16 *, f32);
     void SetKillPartMom(NUVEC *);
     void PartImpact_Brick(PART *);
     void MakePartVector(NUVEC *velocity, NUVEC *direction, f32 scale);
