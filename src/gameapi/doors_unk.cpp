@@ -172,14 +172,14 @@ void D_level_freeplay(NUFPAR *parser) {
     }
 }
 
-extern i32 (*g_unk00ad7848)(char *name);
+extern "C" u8 (*LevelCharacterTypeIDFn)(char *name);
 
 void D_vehicle(NUFPAR *parser) {
     if (NuFParGetWord(parser) != 0) {
         if (NuStrICmp(parser->word_buf, "all") == 0) {
             D_door->takeover_character_mask = 0xffff;
         } else {
-            i32 type = (u8)g_unk00ad7848(parser->word_buf);
+            i32 type = LevelCharacterTypeIDFn(parser->word_buf);
             if (type < 64) {
                 D_door->takeover_character_mask |= (u64)1 << type;
             }

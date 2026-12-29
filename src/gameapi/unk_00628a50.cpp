@@ -134,7 +134,7 @@ extern "C" {
     void PushAway(nuvec_s *pos, f32 radius, nuvec_s *b, nuvec_s *c, GameObject_s *d, GameObject_s *e, f32 f, u32 g);
 }
 
-i32 NuSpecialFind(nugscn_s *scene, nuhspecial_s *out, char *name, i32 flags);
+extern "C" i32 NuSpecialFind(nugscn_s *scene, nuhspecial_s *out, char *name, i32 flags);
 APICHARACTERMODEL *APICharacterLoaded(i32 character_id);
 i32 AddFiniteShotPART(i32 effect, nuvec_s *position, i32 count);
 EXPLOSION *AddExplosion(nuvec_s *position, f32 radius, f32 strength, GameObject_s *object, i32 effect, i32 flags);
