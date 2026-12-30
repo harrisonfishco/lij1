@@ -59,38 +59,38 @@ typedef struct WORLDINFO_s { // size 0x5330
     LEVELDATA *current_level;      // 0x12c
     AREADATA *area;                // 0x130
     LEVELPROGRESS *level_progress; // 0x134
-    unsigned char pad138[0x140 - 0x138];
+    u8 pad138[0x140 - 0x138];
     struct WorldScene_s *current_gscn; // 0x140
     void *unk144;
     void *unk148;
-    unsigned char pad14c[0x164 - 0x14c];
+    u8 pad14c[0x164 - 0x14c];
     unsigned char scene_progress[0x2800]; // 0x164
     void *terrain;                        // 0x2964
-    unsigned char pad49a0[0x2978 - 0x2968];
+    u8 pad2968[0x2978 - 0x2968];
     void *icons_scene; // 0x2978
-    unsigned char pad297c[0x29d0 - 0x297c];
-    APIOBJECTSYS_s *object_sys; // 0x29d0
-    u8 room_visibility_flag;    // 0x29d4
-    u8 rooms_visible[0x100];    // 0x29d5
-    unsigned char pad2ad5[3];
-    u8 *rooms_visible_ptr; // 0x2ad8
-    i32 page_pp;           // 0x2adc
-    i32 page_part;         // 0x2ae0
-    i32 page_anim;         // 0x2ae4
-    i32 page_grass;        // 0x2ae8
+    u8 pad297c[0x29a0 - 0x297c];
+    APIOBJECTSYS_s *object_sys; // 0x29a0
+    u8 room_visibility_flag;    // 0x29a4
+    u8 rooms_visible[0x100];    // 0x29a5
+    u8 pad2aa5[0x2aa8 - 0x2aa5];
+    u8 *rooms_visible_ptr; // 0x2aa8
+    i32 page_pp;           // 0x2aac
+    i32 page_part;         // 0x2ab0
+    i32 page_anim;         // 0x2ab4
+    i32 page_grass;        // 0x2ab8
     u32 pad3334;
-    struct cutsys_s *cutscene_sys; // 0x2af0
-    u32 rtl_set;                   // 0x2af4
+    struct cutsys_s *cutscene_sys; // 0x2ac0
+    u32 rtl_set;                   // 0x2ac4
     unsigned char p9c45e4[0x47a8 - 0x2af8];
-    struct DOOR_s *doors; // 0x47a8
-    i32 door_count;       // 0x47ac
-    unsigned char pad47b0[0x51bc - 0x47b0];
-    PORTALDOOR *portal_doors; // 0x51bc
-    i32 portal_door_count;    // 0x51c0
-    unsigned char pad51c4[0x5304 - 0x51c4];
-    i32 belt_active; // 0x5304
-    u32 ripple_mtls; // 0x5308
-    unsigned char pad530c[0x5330 - 0x530c];
+    struct DOOR_s *doors; // 0x4778
+    i32 door_count;       // 0x477c
+    u8 pad4780[0x518c - 0x4780];
+    PORTALDOOR *portal_doors; // 0x518c
+    i32 portal_door_count;    // 0x5190
+    u8 pad5194[0x52d4 - 0x5194];
+    i32 belt_active; // 0x52d4
+    u32 ripple_mtls; // 0x52d8
+    u8 pad52dc[0x5330 - 0x52dc];
 } WORLDINFO;
 
 // Only the room table is evidenced (WorldInfo_UpdateRoomVisibility).
@@ -103,6 +103,7 @@ struct WorldScene_s {
 extern "C" WORLDINFO WorldInfo[]; // 0xa660 bytes in all
 
 #include "lb1/nu2api/numath/nuvec_api.h"
+#include "lb1/nu2api/nu3d/nuspecial.h"
 
 struct DOOR_s {
     unsigned char pad0[0xd4];
@@ -119,6 +120,24 @@ void LoadTerrainFile(WORLDINFO *world) {
         world->giz_buffer = (world->giz_buffer + 3) & ~3;
         world->terrain = TerrainInitEx(world->level_idx, &world->giz_buffer, world->giz_buffer_end, 0, world->config_file,
                                        world->current_gscn, 0, level->max_ter_groups, level->max_ter_groups, level->max_ter_platforms);
+    }
+}
+
+extern i32 Grass_Available;
+extern "C" i32 NuFileExists(char *name);
+i32 edgraLoadPage(char *path, nugscn_s *scene, void *terrain, variptr_u *buffer, void **buffer_end);
+
+// from lb1 gameapi/terrain_unk.cpp
+void LoadGrassFile(WORLDINFO *world) {
+    char path[256];
+
+    world->page_grass = -1;
+    if (Grass_Available) {
+        sprintf(path, "%s.gra", world->config_file);
+        if (NuFileExists(path)) {
+            world->page_grass = edgraLoadPage(path, (nugscn_s *)world->current_gscn, world->terrain, (variptr_u *)&world->giz_buffer,
+                                              &world->giz_buffer_end);
+        }
     }
 }
 

@@ -12,6 +12,7 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include "lb1/nu2api/numath/numtx_api.h"
 #include <stddef.h>
+#include "lb1/gameapi/anim_unk.h"
 
 typedef struct WHIPPER_s {
     char name[0x10];  // 0x00
@@ -238,6 +239,9 @@ void Whippers_Draw(WORLDINFO_s *world, void *unused0, f32 unused1) {
     }
 }
 
+extern i32 g_unk00933cb0;
+
+// from lb1 gameapi/unk_00605640.cpp
 void Whippers_EarlyUpdate(void *world_ptr, void *unused, f32 dt) {
     WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
     WHIPPER *whipper = world->whippers;
@@ -250,11 +254,10 @@ void Whippers_EarlyUpdate(void *world_ptr, void *unused, f32 dt) {
             continue;
         }
         whipper->in_use = 0;
-        if (g_unklb1x00960534 != -1) {
+        if (g_unk00933cb0 != -1) {
             for (i32 j = 0; j < 8; j++) {
                 GameObject_s *obj = Player[j];
-                if (obj != NULL && obj->b9db == g_unklb1x00960534 && (obj->b9e1 == 7 || obj->b9e1 == 8) &&
-                    (WHIPPER *)obj->techno == whipper) {
+                if (obj != NULL && obj->b9db == g_unk00933cb0 && (obj->b9e1 == 7 || obj->b9e1 == 8) && (WHIPPER *)obj->techno == whipper) {
                     whipper->in_use = 1;
                     break;
                 }
@@ -268,15 +271,16 @@ void Whippers_LateUpdate(void *world, void *unused, f32 dt);
 void Whippers_Draw(void *world, void *unused, f32 dt);
 
 struct WhipperAttached {
-    char pad0[0x34];
+    u8 pad0[0x34 - 0x0];
 
     struct WhipperAttachedInfo {
         char pad0[0x18];
         i32 type;
-    } *info; // 0x34
+    } *info;
 
-    char pad38[0xc4 - 0x38];
-    u8 bc4;
+    u8 pad38[0xc0 - 0x38];
+    u8 bc0;
+    u8 padc1[0xc4 - 0xc1];
 };
 
 i32 Whippers_GetMaxGizmos(void *world_ptr) {
@@ -396,7 +400,7 @@ ADDGIZMOTYPE *Whippers_RegisterGizmo(i32 type_id) {
 }
 
 struct Byte9e1View {
-    char pad0[0x9e1];
+    u8 pad0[0x9ca - 0x0];
     char v;
 };
 struct GIZOBSTACLE;
@@ -412,7 +416,7 @@ struct WhipperObstacleData {
 };
 
 struct WhipperView {
-    char pad0[0x9bc];
+    u8 pad0[0x9a8 - 0x0];
     WhipperObstacleData *data;
 };
 
@@ -439,7 +443,7 @@ struct PickView005e5c60 {
 };
 
 struct HitObjView {
-    char pad0[0x140c];
+    u8 pad0[0x1370 - 0x0];
     u32 flags140c;
 };
 
@@ -638,6 +642,11 @@ void FUN_005e64e0(CamPosView *p, nuvec_s *out_) {
     ((u32 *)out)[2] = ((u32 *)&p->f5c)[2];
 }
 
+// from lb1 gameapi/unk_00605640.cpp
+bool IsByte9e1NotEight(Byte9e1View *p) {
+    return p->v != 8;
+}
+
 struct Unk005e6620Inner {
     char pad0[0x1c];
     i32 v[3];
@@ -759,14 +768,15 @@ i32 FUN_005e6690(WhipTargetObj *obj) {
 // write it here
 
 struct WhipObjView {
-    char pad0[0x9a8];
+    u8 pad0[0x994 - 0x0];
     i32 f9a8;
-    char pad1[0x9bc - 0x9ac];
+    u8 pad998[0x9a8 - 0x998];
     i32 f9bc;
-    char pad2[0x9db - 0x9c0];
+    u8 pad9ac[0x9c5 - 0x9ac];
     i8 f9db;
-    char pad3[0x9e1 - 0x9dc];
+    u8 pad9c6[0x9ca - 0x9c6];
     u8 f9e1;
+    u8 pad9cb[0x9cd - 0x9cb];
 };
 
 struct Unklb1x00606ea0Inner {
@@ -792,6 +802,77 @@ i32 FUN_005e6890(void) {
     return g_unk00acc3bc != 0 && (g_unk00acc3c4 == NULL || g_unk00acc3c4(g_unk00acc3bc, g_unk00acc3c0) != 0);
 }
 
+struct Unk005e8200Obj {
+    u8 gap0[0x50 - 0x0];
+    CHARACTERMODEL_s *model;
+
+    struct {
+        char pad[0x24];
+        char *p24;
+    } *f54;
+
+    u8 gap58[0x5a - 0x58];
+    u16 angle;
+    f32 x;
+    f32 y;
+    f32 z;
+    u8 gap68[0x958 - 0x68];
+    f32 f958;
+    u8 gap95c[0x960 - 0x95c];
+    f32 f960;
+    u8 gap964[0x9ba - 0x964];
+    i16 anim;
+    u8 pad9bc[0x9ca - 0x9bc];
+    u8 mode;
+    u8 pad9cb[0x9cc - 0x9cb];
+    u8 f9cc;
+    u8 pad9cd[0x13a4 - 0x9cd];
+    f32 vx;
+    f32 vy;
+    f32 vz;
+};
+
+i32 AnimSpeedXZ(CHARACTERMODEL_s *model, i32 animation, f32 *x, f32 *z);
+void FUN_005e64e0(GameObject_s *p, nuvec_s *out_);
+
+// from lb1 gameapi/unk_00605640.cpp
+i32 FUN_005e8200(Unk005e8200Obj *o) {
+    nuvec_s v;
+    f32 out[3];
+    u8 m = o->mode;
+    if (m == 7) {
+        if (o->f9cc & 8) {
+            AnimSpeedXZ(o->model, o->anim, &v.x, &v.z);
+            v.y = o->vy;
+            NuVecRotateY((nuvec_s *)&o->vx, &v, o->angle);
+            return 0;
+        }
+        o->vx = (o->f958 - o->x) * 6.0;
+        o->vz = (o->f960 - o->z) * 6.0;
+        return 0;
+    }
+    if (m == 8) {
+        FUN_005e64e0((GameObject_s *)o, (nuvec_s *)out);
+        o->vx = (out[0] - o->x) * 20.0;
+        o->vy = (out[1] - o->y) * 20.0;
+        o->vz = (out[2] - o->z) * 20.0;
+        return 1;
+    }
+    if (m == 2) {
+        if (AnimSpeedXZ(o->model, o->anim, &v.x, &v.z) == 0) {
+            v.x = 0.0f;
+            v.z = *(f32 *)(*(char **)((char *)o->f54 + 0x24) + 0x58);
+        }
+        NuVecRotateY(&v, &v, o->angle);
+        o->vx = v.x;
+        o->vz = v.z;
+        return 0;
+    }
+    o->vx = 0.0f;
+    o->vz = 0.0f;
+    return 0;
+}
+
 // from lb1 gameapi/unk_005f8a40.cpp
 void Unk_005e8370(void) {
 }
@@ -801,18 +882,16 @@ typedef struct AREADATA_s {
     char file[0x20];
     i16 levels[0xe];
     u32 flags;
-    f32 object_scale;
     u8 index;
     u8 level_count;
-    u8 pad86[0x8c - 0x86];
+    u8 pad82[0x88 - 0x82];
     u16 challenge_trial_time;
     u8 episode_index;
     u8 area_index;
-    u8 pad90[0x92 - 0x90];
+    u8 pad8c[0x8e - 0x8c];
     i16 minikit_id;
-    u8 pad94[0x98 - 0x94];
     i32 true_hero_targets[2];
-    u8 pada0[0xac - 0xa0];
+    u8 pad98[0xa4 - 0x98];
 } AREADATA;
 
 extern "C" i32 AREACOUNT;
@@ -834,21 +913,22 @@ struct WhipDrawInner {
 };
 
 struct WhipDrawObj {
-    char pad0[0x246];
+    u8 pad0[0x246 - 0x0];
     u16 f246; // 0x246
-    char pad248[0x988 - 0x248];
+    u8 pad248[0x97c - 0x248];
     f32 f988;
     f32 f98c;
-    char pad990[0x998 - 0x990];
+    u8 pad984[0x988 - 0x984];
     f32 f998;
-    char pad99c[0x9bc - 0x99c];
-    WhipDrawInner *inner; // 0x9bc
-    char pad9c0[0x9ca - 0x9c0];
-    u16 f9ca; // 0x9ca
-    char pad9cc[0x9d9 - 0x9cc];
-    u8 mode; // 0x9d9
-    char pad9da[0x9e4 - 0x9da];
-    u8 flags; // 0x9e4
+    u8 pad98c[0x9a8 - 0x98c];
+    WhipDrawInner *inner; // 0x9a8
+    u8 pad9ac[0x9b6 - 0x9ac];
+    u16 f9ca; // 0x9b6
+    u8 pad9b8[0x9c3 - 0x9b8];
+    u8 mode; // 0x9c3
+    u8 pad9c4[0x9cc - 0x9c4];
+    u8 flags; // 0x9cc
+    u8 pad9cd[0x9d0 - 0x9cd];
 };
 struct CHARACTERMODEL_s;
 

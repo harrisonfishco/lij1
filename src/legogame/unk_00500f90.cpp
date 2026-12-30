@@ -2,6 +2,9 @@
 #include "lb1/legogame/worldinfo_unk.h"
 
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc legoapi/items/base/apiobject.h
 typedef struct TORPEDOPACKET { // size 0x88
@@ -48,8 +51,6 @@ extern "C" TORPEDOPACKET *GetTorpedoPacket(void) {
     return NULL;
 }
 
-#include <string.h>
-
 // from saga-pc legogame/torpedo.cpp
 extern "C" void FreeTorpedoPacket(TORPEDOPACKET **packet) {
     i32 index;
@@ -88,33 +89,34 @@ void DropTorpedoPickups(TORPEDOPACKET *packet, i32 count) {
 struct nuvec_s;
 
 struct TorpObj {
-    char pad0[0x50];
+    u8 pad0[0x50 - 0x0];
     char *f50; // 0x50
     char *f54; // 0x54
-    char pad58[0x5c - 0x58];
+    u8 pad58[0x5c - 0x58];
     NUVEC position; // 0x5c
-    char pad68[0x80 - 0x68];
+    u8 pad68[0x80 - 0x68];
     NUVEC collision_position; // 0x80
-    char pad8c[0x1dc - 0x8c];
+    u8 pad8c[0x1dc - 0x8c];
     f32 radius; // 0x1dc
-    char pad1e0[0x1fc - 0x1e0];
+    u8 pad1e0[0x1fc - 0x1e0];
     u32 flags1fc; // 0x1fc
-    char pad200[0x246 - 0x200];
+    u8 pad200[0x246 - 0x200];
     u16 angle; // 0x246
-    char pad248[0x24c - 0x248];
+    u8 pad248[0x24c - 0x248];
     i8 player_index; // 0x24c
-    char pad24d[0x257 - 0x24d];
+    u8 pad24d[0x257 - 0x24d];
     u8 dead; // 0x257
-    char pad258[0x114c - 0x258];
-    TORPEDOPACKET *packet; // 0x114c
-    char pad1150[0x1306 - 0x1150];
-    i16 lean; // 0x1306
-    char pad1308[0x130c - 0x1308];
-    u8 f130c; // 0x130c
-    char pad130d[0x1323 - 0x130d];
-    u8 f1323; // 0x1323
-    char pad1324[0x15b0 - 0x1324];
-    u16 model; // 0x15b0
+    u8 pad258[0x1134 - 0x258];
+    TORPEDOPACKET *packet; // 0x1134
+    u8 pad1138[0x1282 - 0x1138];
+    i16 lean; // 0x1282
+    u8 pad1284[0x1288 - 0x1284];
+    u8 f1288; // 0x1288
+    u8 pad1289[0x129f - 0x1289];
+    u8 f129f; // 0x129f
+    u8 pad12a0[0x152c - 0x12a0];
+    u16 model; // 0x152c
+    u8 pad152e[0x1530 - 0x152e];
 };
 
 // The twin's object is the parameter itself (a local copy changes operand

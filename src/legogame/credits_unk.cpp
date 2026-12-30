@@ -8,6 +8,9 @@
 #include "lb1/legogame/leveldata_unk.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include "lb1/nu2api/nucore/numem.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern f32 LevTime;
 

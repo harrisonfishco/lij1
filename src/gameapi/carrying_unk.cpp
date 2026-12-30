@@ -4,6 +4,9 @@
 #include "lb1/gameapi/gameobject_unk.h"
 #include "lb1/gameapi/timer_unk.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk61c4e0Tech {
     char pad0[0xa0];
@@ -206,6 +209,8 @@ void MiniKit_InitPieces(MINIKIT *minikit, i32 count, variptr_u *buf, variptr_u *
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include "lb1/gameapi/sfx_unk.h"
+#include "lb1/nu2api/nucore/numem.h"
+#include "lb1/nu2api/nucore/nustring.h"
 
 extern "C" void NuRndrEndReflectionRender(void);
 
@@ -240,6 +245,77 @@ void CharMiniKit_Draw(i32 id, NUMTX *matrix, i32 reflection_axis, f32 reflection
             NuRndrStartReflectionRender(0);
             NuSpecialDrawAt(&kit->pieces[i].special, &reflected);
             NuRndrEndReflectionRender();
+        }
+    }
+}
+
+struct MiniKitList0061e430 {
+    i16 id; // 0x00
+    u8 pad2[0x1c - 2];
+};
+
+struct MiniKitCollection0061e430 {
+    MiniKitList0061e430 *list; // 0x00
+    u8 pad4[2];
+    u16 count; // 0x06
+};
+
+extern i32 g_unk00ad1cac;
+extern variptr_u characterbuffer_ptr;
+
+struct GameCharData00647430 {
+    u8 pad0[0xf8 - 0x0];
+    u32 flags;
+    u8 padfc[0x1cc - 0xfc];
+};
+struct GAMECHARACTERDATA_s;
+extern "C" GAMECHARACTERDATA_s *GCDataList;
+struct APICHARACTERMODEL *APICharacterLoaded(i32 character_id);
+extern variptr_u characterbuffer_end;
+
+// from lb1 gameapi/carrying_unk.cpp
+void CharacterMiniKits_Load(MiniKitCollection0061e430 *collection, char *world, variptr_u *buf, variptr_u *buf_end) {
+    i32 i;
+    i32 id;
+    u32 table_size;
+    char path[256];
+    if ((*(MINIKIT ***)&Char_MiniKit) == NULL) {
+        return;
+    }
+    g_unk00ad1cac = (*(i32 *)&characterbuffer_ptr);
+    for (i = 0; i < CHARCOUNT; ++i) {
+        (*(MINIKIT ***)&Char_MiniKit)[i] = NULL;
+    }
+    buf->addr = (buf->addr + 3) & ~3;
+    *(MINIKIT ***)(world + 0x2998) = (MINIKIT **)buf->addr;
+    table_size = CHARCOUNT * sizeof(MINIKIT *);
+    memset(*(MINIKIT ***)(world + 0x2998), 0, table_size);
+    buf->addr += table_size;
+    for (i = 0; i < collection->count; ++i) {
+        id = collection->list[i].id;
+        if ((((GameCharData00647430 *)GCDataList)[id].flags & 0x1000) != 0 || APICharacterLoaded(id) == NULL) {
+            continue;
+        }
+        (*(MINIKIT ***)(world + 0x2998))[id] = (MINIKIT *)buf->addr;
+        buf->addr += 0x18;
+        NuStrCpy(path, "chars\\minikits\\");
+        NuStrCat(path, ((MiniKitCharData_s *)CDataList)[id].file);
+        NuStrCat(path, "\\");
+        NuStrCat(path, ((MiniKitCharData_s *)CDataList)[id].file);
+        NuStrCat(path, ".gsc");
+        buf->addr = (buf->addr + 3) & ~3;
+        if (i >= 18) {
+            (*(MINIKIT ***)(world + 0x2998))[id]->gscn = NuGScnRead((variptr_u *)(i32 *)&characterbuffer_ptr, characterbuffer_end, path);
+        } else {
+            (*(MINIKIT ***)(world + 0x2998))[id]->gscn = NuGScnRead(buf, *buf_end, path);
+        }
+        (*(MINIKIT ***)(world + 0x2998))[id]->id = (i16)id;
+        if ((*(MINIKIT ***)(world + 0x2998))[id]->gscn != 0) {
+            MiniKit_InitPieces((*(MINIKIT ***)(world + 0x2998))[id], 10, buf, buf_end);
+            (*(MINIKIT ***)&Char_MiniKit)[id] = (*(MINIKIT ***)(world + 0x2998))[id];
+        } else {
+            (*(MINIKIT ***)(world + 0x2998))[id] = NULL;
+            buf->addr -= 0x18;
         }
     }
 }
@@ -363,12 +439,6 @@ void DrawMiniKitCount(f32 time, f32 scale, i32 amount, i32 total) {
     Text3D(text, x, y + g_unk00938a98, 1.0f, factor, factor, factor, 0, 255, 0, 127);
 }
 
-struct GameCharData00647430 {
-    u8 pad0[0x144];
-    u32 flags; // 0x144
-    u8 pad148[0x240 - 0x148];
-};
-
 struct MiniKitListlb1x00647430 {
     i16 id; // 0x00
     u8 pad2[0x1c - 2];
@@ -381,9 +451,9 @@ struct MiniKitCollectionlb1x00647430 {
 };
 
 struct AreaData006477f0 {
-    char pad0[0x7c];
+    u8 pad0[0x7c - 0x0];
     u32 flags;
-    char pad1[0xbc - 0x80];
+    u8 pad80[0xac - 0x80];
 };
 
 struct Unklb1x_647_660Obj {

@@ -1874,6 +1874,46 @@ void FloorTarget_Init(char *name, f32 period, char *name2, f32 period2, f32 cycl
     FloorTarget.timer = 0.0f;
 }
 
+// from lb1 gameapi/utilities_unk.cpp
+void FloorTarget_Draw(WORLDINFO_s *world, nuvec_s *position, u16 x_rotation, u16 z_rotation, f32 alpha, f32 scale, i32 object0,
+                      i32 object1) {
+    if (position->y == 2000000.0f || scale <= 0.0f) {
+        return;
+    }
+    i32 objects[2];
+    numtx_s matrix;
+    objects[0] = object0;
+    objects[1] = object1;
+    f32 pulse = NuSinApprox((i32)(FloorTarget.timer / FloorTarget.cycle * 65536.0f)) * 0.2f + 0.8f;
+    pulse *= alpha;
+    for (i32 i = 0; i < 2; i++) {
+        nuhspecial_s *special;
+        if (objects[i] != -1) {
+            if (world->level_objects[objects[i]].active == 0) {
+                continue;
+            }
+            special = &world->level_objects[objects[i]].special;
+        } else {
+            special = (nuhspecial_s *)&FloorTarget.obj[i].special;
+            if (NuSpecialExistsFn(special) == 0) {
+                continue;
+            }
+        }
+        NuMtxSetRotationY(&matrix, FloorTarget.obj[i].angle);
+        if (z_rotation != 0) {
+            NuMtxRotateZ(&matrix, z_rotation);
+        }
+        if (x_rotation != 0) {
+            NuMtxRotateX(&matrix, x_rotation);
+        }
+        if (scale != 1.0f) {
+            NuMtxPreScaleU(&matrix, scale);
+        }
+        NuMtxTranslate(&matrix, position);
+        NuSpecialDrawAtAlpha(special, &matrix, pulse);
+    }
+}
+
 f32 FindReflectionNoPlatforms(nuvec_s *position) {
     NewTerrPlatformsOff();
     f32 height = NewShadowEx(position, 0.0f, g_unklb1x009ca98c, g_unklb1x009ca98c, -1);

@@ -147,15 +147,13 @@ struct FogSet_unk {
     u8 depth_of_field_fstop; // 0x18
     u8 b19;                  // 0x19
     u8 pad1a[0x2c - 0x1a];
-    f32 density; // 0x2c
-    u8 pad30[0x40 - 0x30];
-    f32 f40;
-    f32 f44;
+    f32 f2c;
+    f32 f30;
 };
 
 struct FogWorld_unk {
-    u8 pad0[0x2af4];
-    char *rtl_set; // 0x2af4
+    u8 pad0[0x2ac4 - 0x0];
+    char *rtl_set; // 0x2ac4
 };
 
 struct FogCutStop_unk {

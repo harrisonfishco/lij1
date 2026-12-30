@@ -136,13 +136,6 @@ typedef struct TERRAIN_GROUP {
     f32 radius; // 0x34
 } TERRAIN_GROUP;
 
-typedef struct numtx_s {
-    f32 m00, m01, m02, m03;
-    f32 m10, m11, m12, m13;
-    f32 m20, m21, m22, m23;
-    f32 m30, m31, m32, m33;
-} NUMTX;
-
 typedef struct TERRAIN_PLATFORM {
     NUMTX previous_matrix;
     NUMTX *scene_object; // 0x40
@@ -184,13 +177,6 @@ typedef struct TERRAIN_AXIS_FREEDOM_SHAPE {
     f32 angle; // 0x0c
     f32 radius;
 } TERRAIN_AXIS_FREEDOM_SHAPE;
-
-typedef struct nuvec4_s {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 w;
-} NUVEC4;
 
 typedef struct TERRAIN_SKIN_BLEND {
     NUMTX end_matrix;            // 0x00

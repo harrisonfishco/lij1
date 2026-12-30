@@ -17,7 +17,7 @@ static void OccluderVecSub(NUVEC &difference, const NUVEC &a, const NUVEC &b) {
 }
 
 // saga-pc's VuVec
-struct __declspec(align(16)) NUVEC4 {
+struct __declspec(align(16)) VuVec_6ffd60 {
     union {
         struct {
             f32 x, y, z;
@@ -28,12 +28,12 @@ struct __declspec(align(16)) NUVEC4 {
 
     f32 w;
 
-    NUVEC4() {
+    VuVec_6ffd60() {
     }
 
-    NUVEC4(f32 x, f32 y, f32 z, f32 w);
-    f32 Dot(const NUVEC4 &o) const;
-    void Cross(const NUVEC4 &a, const NUVEC4 &b);
+    VuVec_6ffd60(f32 x, f32 y, f32 z, f32 w);
+    f32 Dot(const VuVec_6ffd60 &o) const;
+    void Cross(const VuVec_6ffd60 &a, const VuVec_6ffd60 &b);
 
     void SetXYZW(f32 new_x, f32 new_y, f32 new_z, f32 new_w) {
         x = new_x;
@@ -42,27 +42,27 @@ struct __declspec(align(16)) NUVEC4 {
         w = new_w;
     }
 
-    NUVEC4 &Set(const NUVEC4 &v) {
+    VuVec_6ffd60 &Set(const VuVec_6ffd60 &v) {
         SetXYZW(v.x, v.y, v.z, v.w);
         return *this;
     }
 
-    NUVEC4 operator-(const NUVEC4 &o) const {
-        NUVEC4 difference;
+    VuVec_6ffd60 operator-(const VuVec_6ffd60 &o) const {
+        VuVec_6ffd60 difference;
         OccluderVecSub(difference.xyz, xyz, o.xyz);
         return difference;
     }
 
-    NUVEC4 operator+(const NUVEC4 &o) const {
-        NUVEC4 result;
+    VuVec_6ffd60 operator+(const VuVec_6ffd60 &o) const {
+        VuVec_6ffd60 result;
         result.x = x + o.x;
         result.y = y + o.y;
         result.z = z + o.z;
         return result;
     }
 
-    NUVEC4 operator-() const {
-        NUVEC4 result;
+    VuVec_6ffd60 operator-() const {
+        VuVec_6ffd60 result;
         result.x = -x;
         result.y = -y;
         result.z = -z;
@@ -70,11 +70,9 @@ struct __declspec(align(16)) NUVEC4 {
         return result;
     }
 };
-struct nuvec4_s;
+struct VuVec_6ffd60;
 struct nuvec_s;
 struct numtx_s;
-
-extern "C" void NuVec4MtxTransform(nuvec4_s *out, const nuvec_s *v, const numtx_s *m);
 
 struct NuPostFilterGen {
     NuPostFilterGen() : enabled(false) {
@@ -175,19 +173,19 @@ struct OccluderSet { // size 0xa0
     void Clear();
 };
 
-struct PC_OCCLUDER_RECORD { // size 0xa0
-    NUVEC4 vertices[4];     // 0x00
-    NUVEC4 transformed[4];  // 0x40
-    f32 min_x;              // 0x80
-    f32 max_x;              // 0x84
-    f32 min_y;              // 0x88
-    f32 max_y;              // 0x8c
-    f32 min_depth;          // 0x90
-    f32 depth;              // 0x94
-    u8 unknown_98[8];       // 0x98
+struct PC_OCCLUDER_RECORD {      // size 0xa0
+    VuVec_6ffd60 vertices[4];    // 0x00
+    VuVec_6ffd60 transformed[4]; // 0x40
+    f32 min_x;                   // 0x80
+    f32 max_x;                   // 0x84
+    f32 min_y;                   // 0x88
+    f32 max_y;                   // 0x8c
+    f32 min_depth;               // 0x90
+    f32 depth;                   // 0x94
+    u8 unknown_98[8];            // 0x98
 };
 
-static inline void OccluderVertexSet(NUVEC4 *v, f32 x, f32 y, f32 z, f32 w) {
+static inline void OccluderVertexSet(VuVec_6ffd60 *v, f32 x, f32 y, f32 z, f32 w) {
     v->x = x;
     v->y = y;
     v->z = z;
@@ -327,8 +325,8 @@ extern unsigned char g_dynamicLightUsed[20];
 extern DynLight g_dynamicLights[];
 
 // Leaves w unwritten, and the copy below takes that word too.
-static inline NUVEC4 operator*(f32 scale, const NUVEC4 &v) {
-    NUVEC4 result;
+static inline VuVec_6ffd60 operator*(f32 scale, const VuVec_6ffd60 &v) {
+    VuVec_6ffd60 result;
     result.x = v.x * scale;
     result.y = v.y * scale;
     result.z = v.z * scale;
@@ -561,7 +559,7 @@ static f32 Nu3dIncludesFabs(f32 f) {
     return rv;
 }
 
-static inline void OccluderCross(NUVEC *dst, const NUVEC4 &a, const NUVEC4 &b) {
+static inline void OccluderCross(NUVEC *dst, const VuVec_6ffd60 &a, const VuVec_6ffd60 &b) {
     NuVecCross(dst, (const NUVEC *)&a, (const NUVEC *)&b);
 }
 
@@ -578,7 +576,8 @@ void OccluderSet::PrepareForQueries(const NUMTX *query, const NUMTX *projection)
         record.depth = -1000000.0f;
         bool valid = true;
         for (u32 vertex = 0; vertex != 4; ++vertex) {
-            NuVec4MtxTransform((nuvec4_s *)&record.transformed[vertex], (NUVEC *)&record.vertices[vertex], &projection_matrix);
+            NuVec4MtxTransform((NUVEC4 *)((VuVec_6ffd60 *)&record.transformed[vertex]), (NUVEC *)&record.vertices[vertex],
+                               &projection_matrix);
             if (!(record.transformed[vertex].w > 0.0f)) {
                 valid = false;
                 break;
@@ -614,19 +613,19 @@ void OccluderSet::PrepareForQueries(const NUMTX *query, const NUMTX *projection)
     queries_prepared = true;
 }
 
-static f32 OccluderDot(const NUVEC4 &a, const NUVEC4 &b) {
+static f32 OccluderDot(const VuVec_6ffd60 &a, const VuVec_6ffd60 &b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-inline NUVEC4::NUVEC4(f32 x, f32 y, f32 z, f32 w) {
+inline VuVec_6ffd60::VuVec_6ffd60(f32 x, f32 y, f32 z, f32 w) {
     OccluderVertexSet(this, x, y, z, w);
 }
 
-inline f32 NUVEC4::Dot(const NUVEC4 &o) const {
+inline f32 VuVec_6ffd60::Dot(const VuVec_6ffd60 &o) const {
     return OccluderDot(*this, o);
 }
 
-inline void NUVEC4::Cross(const NUVEC4 &a, const NUVEC4 &b) {
+inline void VuVec_6ffd60::Cross(const VuVec_6ffd60 &a, const VuVec_6ffd60 &b) {
     OccluderCross(&xyz, a, b);
 }
 
@@ -671,10 +670,10 @@ void OcclusionManager::AddOccluder(const NUVEC *a, const NUVEC *b, const NUVEC *
         return;
     }
     if (occluder_dot_threshold > 0.0f || occluder_screen_threshold > 0.0f) {
-        __declspec(align(16)) NUVEC4 projected[4];
-        NuVec4MtxTransform((nuvec4_s *)&projected[0], a, &g_unk00978450);
-        NuVec4MtxTransform((nuvec4_s *)&projected[1], b, &g_unk00978450);
-        NuVec4MtxTransform((nuvec4_s *)&projected[2], c, &g_unk00978450);
+        __declspec(align(16)) VuVec_6ffd60 projected[4];
+        NuVec4MtxTransform((NUVEC4 *)((VuVec_6ffd60 *)&projected[0]), a, &g_unk00978450);
+        NuVec4MtxTransform((NUVEC4 *)((VuVec_6ffd60 *)&projected[1]), b, &g_unk00978450);
+        NuVec4MtxTransform((NUVEC4 *)((VuVec_6ffd60 *)&projected[2]), c, &g_unk00978450);
         if (occluder_dot_threshold > 0.0f) {
             __declspec(align(16)) NUVEC normal;
             OccluderCross(&normal, projected[1] - projected[0], projected[2] - projected[0]);
@@ -683,7 +682,7 @@ void OcclusionManager::AddOccluder(const NUVEC *a, const NUVEC *b, const NUVEC *
                 return;
             }
         }
-        NuVec4MtxTransform((nuvec4_s *)&projected[3], d, &g_unk00978450);
+        NuVec4MtxTransform((NUVEC4 *)((VuVec_6ffd60 *)&projected[3]), d, &g_unk00978450);
         f32 min_x = 1000000.0f;
         f32 min_y = 1000000.0f;
         f32 max_x = -1000000.0f;
@@ -1057,8 +1056,6 @@ struct NuAngVecUnk {
     i32 x, y, z;
 };
 
-extern "C" void NuMtxSetRotateXYZ(numtx_s *m, NuAngVecUnk *a);
-
 static __forceinline i32 Unk_006ffd60_Ang(f32 turns) {
     return (i32)(turns * 10430.378f);
 }
@@ -1133,7 +1130,7 @@ void FUN_006ffd60(Unk_006db8f0_buf *buf, NUMTX *out, f32 dt) {
             ang.z = Unk_006ffd60_Ang(item->angle.z / 6.2831855f);
 
             NUMTX rot;
-            NuMtxSetRotateXYZ(&rot, &ang);
+            NuMtxSetRotateXYZ(&rot, (NUANGVEC *)&ang);
             NuMtxMulVU0(&rot, bind, &rot);
             NuMtxMulVU0(mtx, &rot, parent);
         }
@@ -1211,7 +1208,7 @@ struct Vec4Copy006fe830 {
     f32 x, y, z, w;
 };
 
-// Copied float by float, unlike NUVEC4.
+// Copied float by float, unlike VuVec_6ffd60.
 struct __declspec(align(16)) ShadowVec4 {
     union {
         struct {

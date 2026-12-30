@@ -2,6 +2,9 @@
 #include "nu2api/nucore/nuvuvectype.h"
 #include "nu2api/numath/nuvec.h"
 #include "nu2api/numath/nufloat.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 static __declspec(noinline) void VuVecSetOrigin(VuVec &v) {
     v.x = 0.0f;

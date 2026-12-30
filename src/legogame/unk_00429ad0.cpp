@@ -5,6 +5,11 @@
 
 #include "lb1/nu2api/nu3d/nucamera.h"
 #include "lb1/nu2api/numath/nuvec_api.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct AISYS_s;
 
 struct Unk0042Area {
@@ -13,15 +18,15 @@ struct Unk0042Area {
 };
 
 struct Unk0042World {
-    char pad0[0x12c];
+    u8 pad0[0x12c - 0x0];
     void *level;       // 0x12c
     Unk0042Area *area; // 0x130
-    char pad134[4];
+    u8 pad134[0x138 - 0x134];
     void *debris; // 0x138
-    char pad13c[0x2af4 - 0x13c];
-    void *rtl_set; // 0x2af4
-    char p9c45e4[0x2bf8 - 0x2af8];
-    AISYS_s *ai_sys; // 0x2bf8
+    u8 pad13c[0x2ac4 - 0x13c];
+    void *rtl_set; // 0x2ac4
+    u8 pad2ac8[0x2bc4 - 0x2ac8];
+    AISYS_s *ai_sys; // 0x2bc4
 };
 struct WORLDINFO_s;
 extern WORLDINFO_s *WORLD;
@@ -226,6 +231,17 @@ extern "C" void DropInOutCode(Unk42de40 *o) {
     }
 }
 
+i32 CurrentAnim(ANIMPACKET_s *packet);
+
+// from lb1 legogame/unk_0042dc90.cpp
+void FUN_00429f20(GameObject_s *o) {
+    o->b9db = 0x24;
+    i32 anim = CurrentAnim((ANIMPACKET_s *)o->anim_packet);
+    o->f98c = 0.0f;
+    o->f998 = 0.5f;
+    o->s9d0 = (u16)anim;
+}
+
 struct Unk42f3a0Tab {
     char pad0[0x14];
     i32 v[1];
@@ -393,50 +409,50 @@ i32 Unk_0042c6b0_s::Get() {
 }
 
 struct Unk00acad34 {
-    u8 pad0[0x84];
-    i16 id_weirdo1; // 0x84
-    i16 id_weirdo2; // 0x86
+    u8 pad0[0x78 - 0x0];
+    i16 id_weirdo1; // 0x78
+    i16 id_weirdo2; // 0x7a
 };
 
-struct CustomiserRecord00acaec0 { // size 0x60
+struct CustomiserRecord00acaec0 {
     i32 unknown_00[9];
-    i32 active;      // 0x24
-    f32 f28;         // 0x28
-    f32 f2c;         // 0x2c
+    i32 active; // 0x24
+    f32 f28;    // 0x28
+    u8 pad2c[0x30 - 0x2c];
     f32 position[3]; // 0x30
     i32 unknown_3c[5];
     i32 angle; // 0x50
     i32 unknown_54[3];
 };
 
-struct Cust006130b0Obj {   // size 0x278
-    u8 *saved;             // 0x00
-    Unk00acad34 *chars;    // 0x04
-    i32 unknown_08[8];     // 0x08
-    f32 f28;               // 0x28
-    i32 f2c[2];            // 0x2c
-    i32 f34;               // 0x34
-    f32 f38[2];            // 0x38
-    i32 f40[2];            // 0x40
-    i32 f48;               // 0x48
-    u8 pad4c[0x7c - 0x4c]; // Unk672490View's selections
-    i32 f7c;               // 0x7c
-    u8 pad80[0xc8 - 0x80];
-    i32 fc8[2];                          // 0xc8
-    f32 mtx[32];                         // 0xd0, two matrices
-    f32 f150[2][4];                      // 0x150
-    i32 rot[6];                          // 0x170, two sets of angles
-    f32 f188[2];                         // 0x188
-    CustomiserRecord00acaec0 records[2]; // 0x190
-    void *material;                      // 0x250
-    u32 buffer_start;                    // 0x254
-    u32 buffer;                          // 0x258
-    u32 buffer_end;                      // 0x25c
-    u32 load_state;                      // 0x260
-    u8 pad264[0x270 - 0x264];
-    f32 f270; // 0x270
-    i32 f274; // 0x274
-
+struct Cust006130b0Obj {
+    u8 *saved;          // 0x00
+    Unk00acad34 *chars; // 0x04
+    i32 unknown_08[8];  // 0x08
+    f32 f28;            // 0x28
+    i32 f2c[2];         // 0x2c
+    u8 pad34[0x40 - 0x34];
+    i32 f40;    // 0x40
+    f32 f44[2]; // 0x44
+    i32 f4c[2]; // 0x4c
+    i32 f54;    // 0x54
+    u8 pad58[0x88 - 0x58];
+    i32 f88; // 0x88
+    u8 pad8c[0xd4 - 0x8c];
+    i32 fd4[2];                          // 0xd4
+    f32 mtx[32];                         // 0xdc, two matrices
+    f32 f15c[2][4];                      // 0x15c
+    i32 rot[6];                          // 0x17c, two sets of angles
+    f32 f194[2];                         // 0x194
+    CustomiserRecord00acaec0 records[2]; // 0x19c
+    void *material;                      // 0x25c
+    u32 buffer_start;                    // 0x260
+    u32 buffer;                          // 0x264
+    u32 buffer_end;                      // 0x268
+    u32 load_state;                      // 0x26c
+    u8 pad270[0x27c - 0x270];
+    f32 f27c; // 0x27c
+    i32 f280; // 0x280
     Cust006130b0Obj();
 };
 

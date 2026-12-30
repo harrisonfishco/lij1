@@ -7,6 +7,9 @@
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include "lb1/gameapi/gameapi_types.h"
 #include "lb1/gameapi/gameobject_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // 23 bytes, m in ecx, v in eax.
 static void NuMtxSetDiagInline(f32 *m, f32 *v) {
@@ -86,8 +89,6 @@ struct __declspec(align(16)) VuVec_64ada0 {
     f32 x, y, z, w;
     VuVec_64ada0 operator^(const VuVec_64ada0 &v) const;
 };
-
-extern "C" void NuVecCross(struct nuvec_s *out, struct nuvec_s *a, struct nuvec_s *b);
 
 // The cross product (Mac: VuVec::operator^).
 VuVec_64ada0 VuVec_64ada0::operator^(const VuVec_64ada0 &v) const {
@@ -303,6 +304,27 @@ i32 Clslb1x00672d90::Available(Entry64b080 *e) {
     }
 ok:
     return 1;
+}
+
+struct Unk6723b0View {
+    char pad0[0x74];
+    i32 v[15];
+    i32 Sum();
+    i32 FindNth(i32 n);
+};
+
+// from lb1 gameapi/unk_00671b30.cpp
+i32 Unk6723b0View::FindNth(i32 n) {
+    i32 count = 0;
+    for (i32 i = 0; i < 15; i++) {
+        if (v[i] != 0) {
+            if (count == n) {
+                return i;
+            }
+            count++;
+        }
+    }
+    return 15;
 }
 
 struct Unk6723e0View {

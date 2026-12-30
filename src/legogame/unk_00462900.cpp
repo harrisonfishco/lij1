@@ -9,6 +9,7 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stdlib.h>
 #include <string.h>
+#include "lb1/nu2api/numath/nutrig_unk.h"
 extern "C" i32 (*AIActionParseSpeedFn)(char *str, u8 *out);
 
 extern "C" void AIMoveInstruction(AIPACKET_s *packet, nuvec_s *destination, f32 stopping_distance, AIPATHINFO *path_info, i32 mode,
@@ -176,6 +177,57 @@ i32 Action_MoveForward(AISYS_s *sys, AISCRIPTPROCESS_s *processor, AIPACKET_s *p
             NuVecRotateY(&destination, &destination, (i32) * (f32 *)((u8 *)processor + 0x70));
             NuVecAdd(&destination, &destination, (nuvec_s *)((u8 *)object + 0x5c));
             AIMoveInstruction(packet, &destination, 0.0f, (AIPATHINFO *)((u8 *)packet + 0x158), 1, 0.01f);
+        }
+    }
+    return 0;
+}
+
+struct Unk00ad1080 {
+    u8 active;
+    u8 busy;
+    u8 pad2[2];
+    f32 f4;
+    GameObject_s *p[2];
+    void *blowup;
+    nuvec_s position;
+};
+struct Unk00ad1080 *SuperCarry_FindCoopCarryByObj(struct GameObject_s *obj);
+extern f32 g_unk0090d6b4;
+extern "C" i32 RotDiff(u16 current, u16 target);
+extern void SuperCarry_Start(GameObject_s *obj, void *blowup, i32 immediate);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 FUN_00463400(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet) {
+    if (packet == NULL || packet->pd0 == NULL || packet->pd0->obj == NULL) {
+        return 0;
+    }
+    u8 *obj = (u8 *)packet->pd0->obj;
+    u8 *other = (u8 *)Obj;
+    if (obj == other) {
+        other += 0x15b0;
+    }
+    Unk00ad1080 *carry = SuperCarry_FindCoopCarryByObj((GameObject_s *)other);
+    if (carry == NULL) {
+        return 0;
+    }
+    if (carry->busy != 0) {
+        if (*(f32 *)(*(u8 **)(other + 0x1114) + 0x28) != 0.0f) {
+            u16 angle = *(u16 *)(other + 0x246) + 0x8000;
+            *(f32 *)(obj + 0x13a4) = NuSinApprox(angle) * *(f32 *)(*(u8 **)(*(u8 **)(obj + 0x54) + 0x24) + 0x58) * 0.5;
+            *(f32 *)(obj + 0x13ac) = NuCosApprox(angle) * *(f32 *)(*(u8 **)(*(u8 **)(obj + 0x54) + 0x24) + 0x58) * 0.5;
+        }
+    } else {
+        nuvec_s delta;
+        NuVecSub(&delta, (nuvec_s *)(obj + 0x80), &carry->position);
+        f32 distance = NuVecMagSqr(&delta);
+        if (distance < g_unk0090d6b4) {
+            if ((u16)RotDiff(*(u16 *)(obj + 0x58), *(u16 *)(other + 0x58) + 0x8000) > 0x2d8) {
+                *(u16 *)(obj + 0x5a) = *(u16 *)(other + 0x58) + 0x8000;
+            } else {
+                SuperCarry_Start((GameObject_s *)obj, carry->blowup, 0);
+            }
+        } else {
+            AIMoveInstruction(packet, &carry->position, 0.0f, NULL, 7, packet->movement_param);
         }
     }
     return 0;

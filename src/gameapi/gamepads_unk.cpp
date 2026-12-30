@@ -1,6 +1,9 @@
 // gameapi/gamepads_unk.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/gameapi/timer_unk.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 extern "C" VARIPTR superbuffer_end;
 extern "C" VARIPTR permbuffer_end;
 extern "C" VARIPTR permbuffer_base;
@@ -114,7 +117,9 @@ typedef struct GameObject_s {
 struct GAMEAUDIO {
     i32 (*override_footstep_fn)(GameObject_s *, i32);
     i32 (*check_reverb_fn)(void);
+    u8 pad8[0x254 - 0x8];
     i16 sfx_ids[201];
+    u8 pad3e6[0x3e8 - 0x3e6];
 };
 
 typedef struct APIOBJECT_s {
@@ -166,25 +171,25 @@ struct LEVELSFXENTRY_s {
 #include "lb1/legogame/leveldata_unk.h"
 
 typedef struct WORLDINFO_s {
-    u8 pad0[0x12c];
+    u8 pad0[0x12c - 0x0];
     LEVELDATA_s *current_level; // 0x12c
-    u8 pad130[0x29cc - 0x130];
-    struct SOCKSYS_s *sock_sys; // 0x29cc
-    u8 pad29d0[0x4824 - 0x29d0];
-    LEVELSFXENTRY_s level_sfx[64]; // 0x4824
-    i32 level_sfx_count;           // 0x4c24
-    u8 pad4c28[0x51ec - 0x4c28];
-    struct TECHNO_s *technos; // 0x51ec
-    i32 ntechnos;             // 0x51f0
+    u8 pad130[0x299c - 0x130];
+    struct SOCKSYS_s *sock_sys; // 0x299c
+    u8 pad29a0[0x47f0 - 0x29a0];
+    LEVELSFXENTRY_s level_sfx[64]; // 0x47f0
+    i32 level_sfx_count;           // 0x4bf0
+    u8 pad4bf4[0x517c - 0x4bf4];
+    struct TECHNO_s *technos; // 0x517c
+    i32 ntechnos;             // 0x5180
 } WORLDINFO;
 
 struct Unk59f6d0Char {
-    u8 pad0[0x14c];
-    u8 f14c;
-    u8 pad14d[0x1a8 - 0x14d];
-    i16 f1a8;
-    u8 pad1aa[0x1c2 - 0x1aa];
-    i16 f1c2;
+    u8 pad0[0xfc - 0x0];
+    u8 f0fc;
+    u8 padfd[0x156 - 0xfd];
+    i16 f156;
+    u8 pad158[0x170 - 0x158];
+    i16 f170;
 };
 
 struct Unklb1x_59f_6d0Obj {
@@ -329,11 +334,11 @@ struct FSObj {
 };
 
 typedef struct TECHNO_s {
-    u8 pad0[0x83];
+    u8 pad0[0x83 - 0x0];
     u8 target_mode; // 0x83
     u8 pad84[0xb8 - 0x84];
     GameObject_s *controlled_object; // 0xb8
-    u8 padbc[0xcc - 0xbc];
+    u8 padbc[0xc4 - 0xbc];
 } TECHNO;
 
 typedef struct SOCK_s {
@@ -410,19 +415,19 @@ struct nugscn_s;
 
 // Views of TECHNO_s and the world as used by Technos_FindTgt.
 struct TechnoTarget_s {
-    u8 pad0[0x83];
-    u8 target_mode; // 0x83
-    u8 pad84[0x8c - 0x84];
-    char target_name[0x20]; // 0x8c
-    u8 special[0xc];        // 0xac
-    void *controlled;       // 0xb8
+    u8 pad0[0x7f - 0x0];
+    u8 target_mode; // 0x7f
+    u8 pad80[0x88 - 0x80];
+    char target_name[0x20]; // 0x88
+    u8 special[0xc];        // 0xa8
+    void *controlled;       // 0xb4
 };
 
 struct TechnoWorld_s {
-    u8 pad0[0x140];
+    u8 pad0[0x140 - 0x0];
     nugscn_s *scene; // 0x140
-    u8 pad144[0x2b0c - 0x144];
-    GIZMOSYS_s *gizmo_sys; // 0x2b0c
-    u8 pad2b10[0x2bf8 - 0x2b10];
-    AISYS_s *ai_sys; // 0x2bf8
+    u8 pad144[0x2ad8 - 0x144];
+    GIZMOSYS_s *gizmo_sys; // 0x2ad8
+    u8 pad2adc[0x2bc4 - 0x2adc];
+    AISYS_s *ai_sys; // 0x2bc4
 };

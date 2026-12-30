@@ -12,6 +12,10 @@
 #include "lb1/nu2api/nucore/nustring.h"
 #include "lb1/gameapi/gamepads_unk.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/nufile/nufpar.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct PLAYERITEMTYPE_s;
 
 // Types are 0x118 bytes each.
@@ -709,6 +713,139 @@ i16 PlayerItemType_FindIXFromName(char *name) {
     return -1;
 }
 
+struct Unk5ee210Loc {
+    i16 id;
+    u16 mask;
+    f32 off0, off1, off2;
+    i32 rot0, rot1, rot2;
+    f32 scale;
+    u8 flags;
+    u8 pad21, pad22, pad23;
+};
+
+#define Unk5ee210Init(l)                                                                                                                   \
+    do {                                                                                                                                   \
+        memset((l), 0, sizeof(*(l)));                                                                                                      \
+        (l)->scale = 1.0f;                                                                                                                 \
+        (l)->id = -1;                                                                                                                      \
+    } while (0)
+extern "C" i32 NuFParGetLine(NUFPAR *parser);
+extern "C" i32 NuFParGetWord(NUFPAR *parser);
+i16 DefinedLocators_FindIX(char *name);
+extern "C" f32 NuFParGetFloat(NUFPAR *parser);
+extern "C" i32 NuFParGetInt(NUFPAR *parser);
+void Unk_005d1a70(...);
+
+// from lb1 gameapi/playeritems_unk.cpp
+i16 PlayerItemTypeSys_ParseLocator(NUFPAR *par, PLAYERITEMTYPE_s *type, i32 mode) {
+    Unk5ee210Loc local;
+    Unk5ee210Loc *loc = &local;
+    Unk5ee210Init(loc);
+    if (NuFParGetLine(par) != 0) {
+        do {
+            if (NuFParGetWord(par) == 0) {
+                continue;
+            }
+            if (NuStrICmp(par->word_buf, "}") == 0) {
+                break;
+            }
+            if (NuStrICmp(par->word_buf, "locator") == 0) {
+                if (NuFParGetWord(par) == 0) {
+                    continue;
+                }
+                i32 ix = DefinedLocators_FindIX(par->word_buf);
+                if (ix < 0) {
+                    continue;
+                }
+                switch (mode) {
+                    case 0:
+                        loc = (Unk5ee210Loc *)((u8 *)type + 0x50);
+                        if (loc->id == ix) {
+                            goto set;
+                        }
+                        break;
+                    case 1: {
+                        Unk5ee210Loc *a = (Unk5ee210Loc *)((u8 *)type + 0x74);
+                        Unk5ee210Loc *b = (Unk5ee210Loc *)((u8 *)type + 0x98);
+                        loc = 0;
+                        for (i32 j = 0; j < 2; j++) {
+                            Unk5ee210Loc *s = (Unk5ee210Loc *)((u8 *)type + 0x74) + j;
+                            if (s->id == ix) {
+                                loc = s;
+                            }
+                        }
+                        if (loc != 0) {
+                            goto set;
+                        }
+                        i8 *cnt = (i8 *)type + 0xf1;
+                        if (*cnt >= 2) {
+                            goto set;
+                        }
+                        loc = (Unk5ee210Loc *)((u8 *)type + 0x74 + *cnt * 0x24);
+                        (*cnt)++;
+                        break;
+                    }
+                    default:
+                        goto set;
+                }
+                Unk5ee210Init(loc);
+            set:
+                loc->id = ix;
+            } else if (NuStrICmp(par->word_buf, "maya_offset") == 0) {
+                for (i32 i = 0; i < 3; i++) {
+                    f32 f = NuFParGetFloat(par) * 0.1f;
+                    (&loc->off0)[i] = f;
+                    if (f != 0.0f) {
+                        loc->flags |= 1;
+                    }
+                }
+                loc->off2 = -loc->off2;
+            } else if (NuStrICmp(par->word_buf, "offset") == 0) {
+                for (i32 i = 0; i < 3; i++) {
+                    f32 f = NuFParGetFloat(par);
+                    (&loc->off0)[i] = f;
+                    if (f != 0.0f) {
+                        loc->flags |= 1;
+                    }
+                }
+            } else if (NuStrICmp(par->word_buf, "maya_rot") == 0) {
+                for (i32 i = 0; i < 3; i++) {
+                    (&loc->rot0)[i] = (i32)(NuFParGetInt(par) * 182.04444885253906);
+                    if ((&loc->rot0)[i] != 0) {
+                        loc->flags |= 2;
+                    }
+                }
+                loc->rot0 = -loc->rot0;
+                loc->rot1 = -loc->rot1;
+            } else if (NuStrICmp(par->word_buf, "rot") == 0) {
+                for (i32 i = 0; i < 3; i++) {
+                    (&loc->rot0)[i] = (i32)(NuFParGetInt(par) * 182.04444885253906);
+                    if ((&loc->rot0)[i] != 0) {
+                        loc->flags |= 2;
+                    }
+                }
+            } else if (NuStrICmp(par->word_buf, "scale") == 0) {
+                loc->scale = NuFParGetFloat(par);
+            } else if (NuStrICmp(par->word_buf, "also_occupies") == 0) {
+                if (NuFParGetWord(par) != 0) {
+                    i32 ix = DefinedLocators_FindIX(par->word_buf);
+                    if (ix < 0) {
+                        Unk_005d1a70(par->word_buf);
+                    } else if (ix > 0x10) {
+                        Unk_005d1a70(par->word_buf);
+                    } else {
+                        loc->mask |= (u16)(1 << ix);
+                    }
+                }
+            }
+        } while (NuFParGetLine(par) != 0);
+        if (loc->id != -1) {
+            loc->mask |= (u16)(1 << loc->id);
+        }
+    }
+    return loc->id;
+}
+
 struct Unklb1x_5ed_f00Type {
     char pad0[0x20];
     char name[0x10];
@@ -736,11 +873,10 @@ struct ItemTypeDef {
     f32 hold_time;                 // 0x38
     f32 respawn_time;              // 0x3c
     f32 lifetime;                  // 0x40
-    nuvec_s special_offset;        // 0x44
-    nuvec_s shoot_offset;          // 0x50
-    Unklb1x_5ee_210Loc hold;       // 0x5c
-    Unklb1x_5ee_210Loc putaway[2]; // 0x80
-    i16 level_object;              // 0xc8
+    nuvec_s shoot_offset;          // 0x44
+    Unklb1x_5ee_210Loc hold;       // 0x50
+    Unklb1x_5ee_210Loc putaway[2]; // 0x74
+    i16 level_object;              // 0xbc
     i16 throw_action;
     i16 bash_action;
     i16 idle_action;
@@ -754,7 +890,7 @@ struct ItemTypeDef {
     i16 walk_action;
     i16 tiptoe_action;
     i16 jump_action;
-    i16 land_action; // 0xe4
+    i16 land_action; // 0xd8
     i16 sfx_pickup;
     i16 sfx_putdown;
     i16 sfx_shoot;
@@ -762,18 +898,19 @@ struct ItemTypeDef {
     i16 sfx_update;
     i16 sfx_putaway;
     i16 sfx_takeout;
-    i16 sfx_bash;     // 0xf4
-    u16 plug_mask;    // 0xf6
-    i16 terrain_id;   // 0xf8
-    u8 max_ammo;      // 0xfa
-    u8 bolt_id;       // 0xfb
-    u8 rating;        // 0xfc
-    i8 putaway_count; // 0xfd
-    u8 index;         // 0xfe
-    u8 padff;
-    nuhspecial_s special; // 0x100
-    i16 gdeb_kill[3];     // 0x10c
-    i16 pdeb_kill[3];     // 0x112
+    i16 sfx_bash;     // 0xe8
+    u16 plug_mask;    // 0xea
+    i16 terrain_id;   // 0xec
+    u8 max_ammo;      // 0xee
+    u8 bolt_id;       // 0xef
+    u8 rating;        // 0xf0
+    i8 putaway_count; // 0xf1
+    u8 index;         // 0xf2
+    u8 padf3[0xf4 - 0xf3];
+    nuhspecial_s special; // 0xf4
+    i16 gdeb_kill[3];     // 0x100
+    i16 pdeb_kill[3];     // 0x106
+    u8 pad10c[0x110 - 0x10c];
 };
 
 struct ItemTypeDefs {
@@ -790,11 +927,11 @@ void PlayerItemTypeSys_LoadGlobal(char *file, nugscn_s *scene, variptr_u *buffer
     PlayerItemTypeSys = PlayerItemTypeSys_Load(file, scene, buffer, buffer_end);
 }
 
-__declspec(noinline) PLAYERITEMTYPE_s *PlayerItemType_Get005d2350(i32 ix);
+PLAYERITEMTYPE_s *PlayerItemType_Get005d2350(i32 ix);
 extern "C" void AddLevelSfxFromId(i32 sfx_id, i32 *sfx_ids, i32 *sfx_count, i32 max_sfx);
 extern i32 g_unk00935f14;
 
-static __forceinline PLAYERITEMTYPE_s *Unk_FindFromIxInline(i32 ix) {
+static PLAYERITEMTYPE_s *Unk_FindFromIxInline(i32 ix) {
     if (ix < 0) {
         return 0;
     }
@@ -1022,7 +1159,9 @@ struct Unklb1x_5f0_f60Node {
 };
 
 struct Unk5f0f60Cnt {
-    char pad0[0xfd];
+    u8 gap0[0xf1 - 0x0];
+    signed char b_f1;
+    u8 padf2[0xfd - 0xf2];
     signed char b_fd;
 };
 
@@ -1207,6 +1346,47 @@ void FUN_005d4940(Unk5d4940Obj *o) {
     o->vel.z = PlayerItems_Fdiv(o->pos.z - o->prev.z, FRAMETIME);
 }
 
+struct Unk5f0f60Item {
+    char pad0[8];
+    Unk5f0f60Cnt *p8;
+};
+
+struct Unk5f0f60Ptr {
+    char pad0[2];
+    u16 f2;
+};
+
+struct Unk5f0f60Node {
+    NULISTLNK link;
+    char pad8[0x14 - 8];
+    Unk5f0f60Ptr *p14;
+    char pad18[0x26 - 0x18];
+    u8 b26;
+};
+
+NULISTLNK *NuLinkedListGetHead(NULISTHDR *list);
+extern "C" NULISTLNK *NuLinkedListGetNext(NULISTHDR *list, NULISTLNK *node);
+
+// from lb1 gameapi/playeritems_unk.cpp
+i32 FUN_005d4ff0(u8 *obj, Unk5f0f60Item *item) {
+    if (obj != 0 && item != 0) {
+        for (i32 i = 0; i < item->p8->b_f1; i++) {
+            NULISTHDR *list = (NULISTHDR *)(obj + 0xb00);
+            Unk5f0f60Node *n;
+            for (n = (Unk5f0f60Node *)NuLinkedListGetHead(list); n != 0; n = (Unk5f0f60Node *)NuLinkedListGetNext(list, &n->link)) {
+                if (item != (Unk5f0f60Item *)n && (n->b26 == 0 || n->b26 == 1) && n->p14 != 0 &&
+                    (n->p14->f2 & *(u16 *)((u8 *)item->p8 + i * 0x24 + 0x76)) != 0) {
+                    break;
+                }
+            }
+            if (n == 0) {
+                return i;
+            }
+        }
+    }
+    return -1;
+}
+
 struct Unk5f1000Obj {
     u8 pad0[0xb00 - 0x0];
     NULISTHDR list;
@@ -1260,8 +1440,9 @@ unsigned __int64 PlayerItems_GetAllCarriedItemFlags(GameObject_s *object) {
 struct PLAYERITEMTYPE_s {
     u32 pad0[0x30 / 4];
     u64 flags; // 0x30
-    u32 pad38[(0xf8 - 0x38) / 4];
-    i16 wf8; // 0xf8
+    u8 pad38[0xec - 0x38];
+    i16 wec; // 0xec
+    u8 padee[0x100 - 0xee];
 };
 
 NULISTLNK *NuLinkedListGetHead(NULISTHDR *list);
@@ -1561,12 +1742,16 @@ struct Unklb1x_5f1_810View {
     u16 field;
 };
 
+NULISTLNK *NuLinkedListGetHead(NULISTHDR *list);
+extern "C" NULISTLNK *NuLinkedListGetNext(NULISTHDR *list, NULISTLNK *node);
+
+// from lb1 gameapi/playeritems_unk.cpp
 void FUN_005d5270(u8 *obj) {
-    NULISTHDR *list = (NULISTHDR *)(obj + 0xb18);
-    *(u64 *)(obj + 0xb40) = 0;
+    NULISTHDR *list = (NULISTHDR *)(obj + 0xb00);
+    *(u64 *)(obj + 0xb28) = 0;
     for (u8 *node = (u8 *)NuLinkedListGetHead(list); node != 0; node = (u8 *)NuLinkedListGetNext(list, (NULISTLNK *)node)) {
         if (node[0x26] == 2) {
-            *(u64 *)(obj + 0xb40) |= *(u64 *)(*(u8 **)(node + 8) + 0x30);
+            *(u64 *)(obj + 0xb28) |= *(u64 *)(*(u8 **)(node + 8) + 0x30);
         }
     }
 }
@@ -1904,6 +2089,19 @@ V5d56b0 *FUN_005d56b0(V5d56b0 *ref, f32 range, f32 extra, V5d56b0 *only) {
     return result;
 }
 
+struct Unk5f1810View {
+    u8 gap0[0xb38 - 0x0];
+    u16 field;
+};
+
+// from lb1 gameapi/playeritems_unk.cpp
+u16 GetUnk5f1810(Unk5f1810View *p) {
+    if (p != 0) {
+        return p->field;
+    }
+    return 0;
+}
+
 struct Unk5f1830View {
     u8 pad0[0xb3a - 0x0];
     u16 field;
@@ -1914,6 +2112,211 @@ u16 FUN_005d58c0(Unk5f1830View *p) {
     if (p != 0) {
         return p->field;
     }
+    return 0;
+}
+
+struct Unk5f1850Best {
+    u8 *found;
+    u8 kind;
+};
+
+NULISTLNK *NuLinkedListGetHead(NULISTHDR *list);
+extern "C" NULISTLNK *NuLinkedListGetNext(NULISTHDR *list, NULISTLNK *node);
+extern "C" nuvec_s v001;
+struct Unk66e8b0Ent *Plug_FindNearest(struct Unk66e8b0List *list, nuvec_s *pos, f32 *out_dist, i32 filter, u32 mask,
+                                      struct Unk66e8b0Ent *only);
+extern "C" i32 RotDiff(u16 current, u16 target);
+extern i32 g_unk00acc978;
+
+struct Unk0063a2f0Slot {
+    char pad0[8];
+    u64 flags;
+};
+
+extern "C" CHARCONTEXTINFO_s *CInfo;
+extern i32 g_unk00933c3c;
+extern i32 g_unk00933ca0;
+extern i32 g_unk00933c40;
+extern i32 (*g_unk00acc0c4)(void *, void *);
+extern "C" i32 blowup_gizmotype_id;
+extern i32 g_unk00ac9390;
+extern i32 (*g_unk00acc0c8)(void *, void *);
+extern "C" i32 NewRayCastScaleYMask(nuvec_s *origin, nuvec_s *dir, f32 a, f32 b, i32 c, u32 mask);
+extern "C" i32 TerrainPlatId(void);
+
+// from lb1 gameapi/playeritems_unk.cpp
+i32 FUN_005d58e0(u8 *obj, i32 mask) {
+    nuvec_s delta;
+    nuvec_s origin;
+    nuvec_s dir;
+    nuvec_s diff2;
+    nuvec_s diff;
+    nuvec_s target;
+    u8 *giz;
+    f32 best;
+    i32 hasA = 0;
+    i32 hasB = 0;
+    f32 dist;
+    i32 plat;
+    i32 type;
+    u8 *p;
+    i32 i;
+    NULISTHDR *list = (NULISTHDR *)(obj + 0xb00);
+    Unk5f1850Best hit;
+    memset(&hit, 0, sizeof(hit));
+    NULISTLNK *n = NuLinkedListGetHead(list);
+    if (n == 0) {
+        goto fail;
+    }
+    for (; n != 0; n = NuLinkedListGetNext(list, n)) {
+        u8 *it = *(u8 **)((u8 *)n + 8);
+        if (*(u64 *)(it + 0x30) & (i64)mask) {
+            if (*(u64 *)(it + 0x30) & 0x100) {
+                hasA = 1;
+            } else {
+                hasB = 1;
+            }
+        }
+    }
+    if (hasA == 0 && hasB == 0) {
+        goto fail;
+    }
+    NuVecRotateY(&dir, &v001, *(u16 *)(obj + 0x5a));
+    best = 16.0f;
+    u32 plug = *(u16 *)(obj + 0xb3a);
+    if ((u16)plug != 0) {
+        p = (u8 *)Plug_FindNearest((struct Unk66e8b0List *)(*(void **)((u8 *)WORLD + 0x5280)), (nuvec_s *)(obj + 0x80), &dist, 1, plug, 0);
+        if (p != 0 && !(p[0x24] & 2) && dist < 16.0f && dist > 0.74f * 0.74f) {
+            dist = NuVecDistSqr((nuvec_s *)(p + 0x10), (nuvec_s *)(obj + 0x80), &diff);
+            if (diff.x * dir.x + diff.z * dir.z > 0.0) {
+                NuVecSub(&diff2, (nuvec_s *)(p + 0x10), (nuvec_s *)(obj + 0x80));
+                if ((u16)abs(RotDiff(*(u16 *)(obj + 0x5a), NuAtan2D(diff2.x, diff2.z))) < 0x1555) {
+                    best = dist;
+                    hit.kind = 3;
+                    hit.found = p;
+                }
+            }
+        }
+    }
+    p = (u8 *)Obj;
+    if (g_unk00acc978 == 0 && (hasA != 0 || hasB != 0)) {
+        for (i = 0; i < HIGHGAMEOBJECT; i++, p += 0x15b0) {
+            i32 c;
+            if (p[0x1394] & 1) {
+                continue;
+            }
+            if (!(*(u32 *)(p + 0x1fc) & 1) || !(*(u32 *)(p + 0x1fc) & 0x1000)) {
+                continue;
+            }
+            if (p[0x257] != 0) {
+                continue;
+            }
+            c = (i8)p[0x9c5];
+            if (((Unk0063a2f0Slot *)CInfo)[c].flags & 0x8000) {
+                continue;
+            }
+            if (p[0x254] == 0 || p == obj || c == g_unk00933c3c || c == g_unk00933ca0 || c == g_unk00933c40) {
+                continue;
+            }
+            if (*(u32 *)(obj + 0x1f8) & 0x10004) {
+                continue;
+            }
+            if (!((*(u32 *)(p + 0x1f8) ^ *(u32 *)(obj + 0x1f8)) & 0x10001) && hasA == 0) {
+                continue;
+            }
+            if (g_unk00acc0c4 != 0 && g_unk00acc0c4(obj, p) != 0) {
+                continue;
+            }
+            dist = NuVecDistSqr((nuvec_s *)(p + 0x80), (nuvec_s *)(obj + 0x80), &diff);
+            if (dist < best && dist > 0.74f * 0.74f && diff.x * dir.x + diff.z * dir.z > 0.0) {
+                NuVecSub(&diff2, (nuvec_s *)(p + 0x80), (nuvec_s *)(obj + 0x80));
+                if ((u16)abs(RotDiff(*(u16 *)(obj + 0x5a), NuAtan2D(diff2.x, diff2.z))) < 0x1555) {
+                    best = dist;
+                    hit.kind = 1;
+                    hit.found = p;
+                }
+            }
+        }
+    }
+    giz = *(u8 **)((u8 *)WORLD + 0x2ad8);
+    giz = *(u8 **)giz + blowup_gizmotype_id * 0x14;
+    if (giz != 0 && hasA == 0) {
+        u8 **e = *(u8 ***)(giz + 0xc);
+        for (i = 0; i < *(i32 *)(giz + 4); i++, e += 2) {
+            p = *e;
+            u32 fl = *(u32 *)(p + 0xa0);
+            if ((fl & 1) || !(fl & 0x4000) || !(fl & 0x800000) || (fl & 0x20000000) || !(fl & 0x8000)) {
+                continue;
+            }
+            if (g_unk00ac9390 == 0 && *(u16 *)(p + 0xa8) != 0) {
+                continue;
+            }
+            if (g_unk00acc0c8 != 0 && g_unk00acc0c8(obj, p) != 0) {
+                continue;
+            }
+            if ((p[0xa4] & 0x42) && !(PlayerItems_GetAllCarriedItemFlags((GameObject_s *)obj) & 0x800000)) {
+                continue;
+            }
+            if (!(*(u32 *)(*(u8 **)(p + 0xb0) + 0x7c) & 0x8080) || hasB == 0) {
+                continue;
+            }
+            dist = NuVecDistSqr((nuvec_s *)(p + 0x58), (nuvec_s *)(obj + 0x80), &diff);
+            if (dist < best && dist > 0.74f * 0.74f && diff.x * dir.x + diff.z * dir.z > 0.0) {
+                NuVecSub(&diff2, (nuvec_s *)(p + 0x58), (nuvec_s *)(obj + 0x80));
+                if ((u16)abs(RotDiff(*(u16 *)(obj + 0x5a), NuAtan2D(diff2.x, diff2.z))) < 0x1555) {
+                    best = dist;
+                    hit.kind = 2;
+                    hit.found = p;
+                }
+            }
+        }
+    }
+    type = -1;
+    i32 direct = 0;
+    if (hit.kind == 3) {
+        target = *(nuvec_s *)(hit.found + 0x10);
+        type = 3;
+        plat = -1;
+        if (hit.found[0x24] & 1) {
+            direct = 1;
+        }
+    } else if (hit.kind == 1) {
+        target.x = *(f32 *)(hit.found + 0x80);
+        target.y = (*(f32 *)(hit.found + 0x194) + *(f32 *)(hit.found + 0x84)) * 0.5;
+        target.z = *(f32 *)(hit.found + 0x88);
+        type = 1;
+        plat = -1;
+        if (*(u32 *)(hit.found + 0x1378) & 0x800000) {
+            direct = 1;
+        }
+    } else if (hit.kind == 2) {
+        target = *(nuvec_s *)(hit.found + 0x58);
+        type = 2;
+        plat = *(i16 *)(hit.found + 0x10e);
+        if (hit.found[0x120] & 1) {
+            direct = 1;
+        }
+    }
+    if (type == -1) {
+        goto fail;
+    }
+    if (!direct) {
+        origin.x = *(f32 *)(obj + 0x80);
+        origin.y = (*(f32 *)(obj + 0x194) + *(f32 *)(obj + 0x84)) * 0.5;
+        origin.z = *(f32 *)(obj + 0x88);
+        NuVecSub(&delta, &target, &origin);
+        if (NewRayCastScaleYMask(&origin, &delta, 0.0f, 1.0f, 0, 0x1f) != 0 && (plat == -1 || TerrainPlatId() != plat)) {
+            goto fail;
+        }
+    }
+    if (type != -1) {
+        *(u8 **)(obj + 0xb0c) = hit.found;
+        obj[0xb10] = (u8)type;
+        return 1;
+    }
+fail:
+    *(u8 **)(obj + 0xb0c) = 0;
+    obj[0xb10] = 0;
     return 0;
 }
 
@@ -1928,11 +2331,6 @@ struct Unklb1x0063a2f0Slot {
 };
 
 extern "C" i32 NewRayCastScaleYMask(nuvec_s *origin, nuvec_s *dir, f32 a, f32 b, i32 c, u32 mask);
-
-struct Unk5f1850Best {
-    u8 *found;
-    u8 kind;
-};
 
 struct Unk5d5fb0View {
     char pad0[0xa0];
@@ -2777,6 +3175,32 @@ void FUN_005d7480(u8 *obj, u8 *p, u8 v) {
     }
 }
 
+extern "C" void NuLinkedListRemove(NULISTHDR *list, NULISTLNK *node);
+extern "C" void NuLinkedListAppend(NULISTHDR *list, NULISTLNK *node);
+void FUN_005d5460(GameObject_s *obj);
+
+// from lb1 gameapi/playeritems_unk.cpp
+void PlayerItems_RemoveItem(GameObject_s *obj, PLAYERITEM_s *item, i32 drop) {
+    if (obj != 0 && item != 0 && (item->flags & 1) != 0) {
+        PLAYERITEMTYPE_s *type = item->type;
+        if ((type->flags & 0x8000) != 0 && type->wec != -1 && *(i16 *)((u8 *)obj + 0xb3c) != -1) {
+            DeletePlatinst(*(i16 *)((u8 *)obj + 0xb3c));
+            *(i16 *)((u8 *)obj + 0xb3c) = -1;
+            *((u8 *)obj + 0xb3f) = 0;
+        }
+        if (*(PLAYERITEM_s **)((u8 *)obj + 0xb08) == item) {
+            *(PLAYERITEM_s **)((u8 *)obj + 0xb08) = 0;
+        }
+        if (drop != 0) {
+            PlayerItem_ReleaseBlowup((u32 *)&item->pos, drop);
+        }
+        NuLinkedListRemove((NULISTHDR *)((u8 *)obj + 0xb00), &item->link);
+        memset(item, 0, sizeof(*item));
+        NuLinkedListAppend((NULISTHDR *)((u8 *)obj + 0xaf8), &item->link);
+        FUN_005d5460((GameObject_s *)obj);
+    }
+}
+
 void PlayerItems_RemoveItem(GameObject_s *obj, PLAYERITEM_s *item, i32 drop);
 
 struct Unklb1x_5f3_520Res {
@@ -2983,7 +3407,7 @@ void PlayerItems_Consume(struct JObj *object, u8 amount) {
     }
 }
 
-__declspec(noinline) PLAYERITEMTYPE_s *PlayerItemType_Get005d2350(i32 ix);
+PLAYERITEMTYPE_s *PlayerItemType_Get005d2350(i32 ix);
 
 struct Unk5f52c0Inner {
     u8 pad0[0x16e - 0x0];
@@ -3090,9 +3514,14 @@ int PlayerItems_DropItem(GameObject_s *obj, PLAYERITEM_s *item, int drop, nuvec_
     return (i32)FUN_lb1x005f2d70(0, &m, &u, type, &id, mode, 0, 0, f);
 }
 
+NULISTLNK *NuLinkedListGetHead(NULISTHDR *list);
+extern "C" NULISTLNK *NuLinkedListGetNext(NULISTHDR *list, NULISTLNK *node);
+extern f32 g_unk009351ac;
+
+// from lb1 gameapi/playeritems_unk.cpp
 void PlayerItems_DropItems(GameObject_s *obj, unsigned __int64 need, unsigned __int64 exclude, i32 all, i32 drop) {
     if (obj != 0 && need != 0) {
-        NULISTHDR *list = (NULISTHDR *)((u8 *)obj + 0xb18);
+        NULISTHDR *list = (NULISTHDR *)((u8 *)obj + 0xb00);
         PLAYERITEM_s *node;
         PLAYERITEM_s *next;
         for (node = (PLAYERITEM_s *)NuLinkedListGetHead(list); node != 0; node = next) {
@@ -3103,9 +3532,9 @@ void PlayerItems_DropItems(GameObject_s *obj, unsigned __int64 need, unsigned __
                     if (*((u8 *)obj + 0x24c) == 0xff && (f & 1) != 0) {
                         nuvec_s v;
                         u16 ang = qrand();
-                        v.x = NuSinApprox(ang) * g_unklb1x0096216c + *(f32 *)((u8 *)obj + 0x68);
-                        v.z = NuSinApprox(ang + 0x4000) * g_unklb1x0096216c + *(f32 *)((u8 *)obj + 0x70);
-                        v.y = g_unklb1x0096216c;
+                        v.x = NuSinApprox(ang) * g_unk009351ac + *(f32 *)((u8 *)obj + 0x68);
+                        v.z = NuCosApprox(ang) * g_unk009351ac + *(f32 *)((u8 *)obj + 0x70);
+                        v.y = g_unk009351ac;
                         PlayerItems_DropItem(obj, node, drop, &v);
                     } else {
                         PlayerItems_DropItem(obj, node, drop, 0);
@@ -3536,12 +3965,12 @@ struct Unklb1x_5f4_550Obj {
 };
 
 struct Unk5f4730Anim {
-    char pad0[0xce];
-    i16 sce;
-    char padd0[2];
+    u8 pad0[0xc2 - 0x0];
+    i16 sc2;
+    u8 padc4[0xc6 - 0xc4];
+    i16 sc6;
+    u8 padc8[0xd2 - 0xc8];
     i16 sd2;
-    char padd4[0xde - 0xd4];
-    i16 sde;
 };
 
 struct Unklb1x_5f4_730Inner {
@@ -3829,23 +4258,24 @@ void FUN_005d96c0(GameObject_s *obj) {
 }
 
 struct PIItemType {
-    char pad0[0x30];
+    u8 pad0[0x30 - 0x0];
     u64 flags; // 0x30
     f32 f38;   // 0x38
-    char pad3c[4];
+    u8 pad3c[0x40 - 0x3c];
     f32 f40; // 0x40
-    char pad44[0x5c - 0x44];
-    Unklb1x_5f4_e00Seek held_seek; // 0x5c
-    char pad7c[0x9c - 0x7c];
-    f32 holstered_scale; // 0x9c
-    char pada0[0xca - 0xa0];
-    u16 throw_anim; // 0xca
-    u16 swing_anim; // 0xcc
-    char padce[0xf4 - 0xce];
-    u16 hit_sfx; // 0xf4
-    char padf6[0xfd - 0xf6];
-    u8 bfd;   // 0xfd
-    u8 index; // 0xfe
+    u8 pad44[0x50 - 0x44];
+    Unklb1x_5f4_e00Seek held_seek; // 0x50
+    u8 pad70[0x90 - 0x70];
+    f32 holstered_scale; // 0x90
+    u8 pad94[0xbe - 0x94];
+    u16 throw_anim; // 0xbe
+    u16 swing_anim; // 0xc0
+    u8 padc2[0xe8 - 0xc2];
+    u16 hit_sfx; // 0xe8
+    u8 padea[0xf1 - 0xea];
+    u8 bf1;   // 0xf1
+    u8 index; // 0xf2
+    u8 padf3[0x100 - 0xf3];
 };
 
 struct PIItemId {
@@ -3895,16 +4325,16 @@ struct PIPart {
 };
 
 struct PIPlug {
-    char pad0[0x10];
+    u8 pad0[0x10 - 0x0];
     nuvec_s pos; // 0x10
-    char pad1c[0x22 - 0x1c];
+    u8 pad1c[0x22 - 0x1c];
     u16 plug_flags; // 0x22
-    char pad24[0x2c - 0x24];
+    u8 pad24[0x2c - 0x24];
     i16 plugged; // 0x2c
-    char pad2e[0x40 - 0x2e];
+    u8 pad2e[0x40 - 0x2e];
     f32 radius; // 0x40
-    char pad44[0x8b - 0x44];
-    u8 b8b; // 0x8b
+    u8 pad44[0x87 - 0x44];
+    u8 b87; // 0x87
 };
 
 struct PITargets {
@@ -3926,62 +4356,63 @@ struct PIModel {
 };
 
 struct PIObj {
-    char pad0[8];
+    u8 pad0[0x8 - 0x0];
     char anim_packet[0x50 - 8]; // 0x08
     PIModel *model;             // 0x50
     Unk5f4e00Cfg *config;       // 0x54
-    char pad58[2];
+    u8 pad58[0x5a - 0x58];
     u16 angle;   // 0x5a
     nuvec_s pos; // 0x5c
-    char pad68[0x80 - 0x68];
+    u8 pad68[0x80 - 0x68];
     nuvec_s collision_position; // 0x80
-    char pad8c[0x17c - 0x8c];
+    u8 pad8c[0x17c - 0x8c];
     f32 f17c; // 0x17c
-    char pad180[0x188 - 0x180];
+    u8 pad180[0x188 - 0x180];
     f32 f188; // 0x188
-    char pad18c[0x1fc - 0x18c];
+    u8 pad18c[0x1fc - 0x18c];
     u8 flags; // 0x1fc
-    char pad1fd[0x24d - 0x1fd];
+    u8 pad1fd[0x24d - 0x1fd];
     u8 ground_flags; // 0x24d
-    char pad24e[0x98c - 0x24e];
-    f32 timer; // 0x98c
-    char pad990[0x9a8 - 0x990];
-    PITargets targets; // 0x9a8
-    PIPlug *plug;      // 0x9b8
-    void *item;        // 0x9bc, item, blowup or part
-    char pad9c0[0x9d0 - 0x9c0];
-    i16 anim; // 0x9d0
-    char pad9d2[0x9d9 - 0x9d2];
-    u8 stage; // 0x9d9
-    char pad9da;
-    i8 context; // 0x9db
-    char pad9dc[0x9e1 - 0x9dc];
-    i8 b9e1; // 0x9e1
-    char pad9e2[2];
-    u32 f9e4; // 0x9e4
-    char pad9e8[0xb18 - 0x9e8];
-    NULISTHDR items;  // 0xb18
-    PIItem *current;  // 0xb20
-    void *aim_target; // 0xb24
-    u8 aim_type;      // 0xb28
-    char padb29[0xb38 - 0xb29];
-    u64 item_flags; // 0xb38
-    char padb40[0xb48 - 0xb40];
-    u64 thrown; // 0xb48
-    char padb50[0xb64 - 0xb50];
-    void *queued; // 0xb64
-    char padb68[0xb82 - 0xb68];
-    u8 queued_type; // 0xb82
-    char padb83;
-    f32 fb84; // 0xb84
-    char padb88[0x112c - 0xb88];
-    PIPad *pad; // 0x112c
-    char pad1130[0x1418 - 0x1130];
-    u32 f1418; // 0x1418
-    char pad141c[0x1420 - 0x141c];
-    u8 b1420; // 0x1420
-    char pad1421[0x15b0 - 0x1421];
-    i16 character; // 0x15b0
+    u8 pad24e[0x980 - 0x24e];
+    f32 timer; // 0x980
+    u8 pad984[0x994 - 0x984];
+    PITargets targets; // 0x994
+    PIPlug *plug;      // 0x9a4
+    void *item;        // 0x9a8, item, blowup or part
+    u8 pad9ac[0x9ba - 0x9ac];
+    i16 anim; // 0x9ba
+    u8 pad9bc[0x9c3 - 0x9bc];
+    u8 stage; // 0x9c3
+    u8 pad9c4[0x9c5 - 0x9c4];
+    i8 context; // 0x9c5
+    u8 pad9c6[0x9ca - 0x9c6];
+    i8 b9ca; // 0x9ca
+    u8 pad9cb[0x9cc - 0x9cb];
+    u32 f9cc; // 0x9cc
+    u8 pad9d0[0xb00 - 0x9d0];
+    NULISTHDR items;  // 0xb00
+    PIItem *current;  // 0xb08
+    void *aim_target; // 0xb0c
+    u8 aim_type;      // 0xb10
+    u8 padb11[0xb20 - 0xb11];
+    u64 item_flags; // 0xb20
+    u8 padb28[0xb30 - 0xb28];
+    u64 thrown; // 0xb30
+    u8 padb38[0xb4c - 0xb38];
+    void *queued; // 0xb4c
+    u8 padb50[0xb6a - 0xb50];
+    u8 queued_type; // 0xb6a
+    u8 padb6b[0xb6c - 0xb6b];
+    f32 fb84; // 0xb6c
+    u8 padb70[0x1114 - 0xb70];
+    PIPad *pad; // 0x1114
+    u8 pad1118[0x137c - 0x1118];
+    u32 f137c; // 0x137c
+    u8 pad1380[0x1384 - 0x1380];
+    u8 b1384; // 0x1384
+    u8 pad1385[0x150c - 0x1385];
+    i16 character; // 0x150c
+    u8 pad150e[0x1514 - 0x150e];
 };
 
 #define PIOBJ(object) ((PIObj *)(object))
@@ -4007,7 +4438,7 @@ struct Pklb1x_635_180Set {
 };
 
 struct Pk635180Area {
-    char pad0[0x5220];
+    u8 pad0[0x51b0 - 0x0];
     Pklb1x_635_180Set *set;
 };
 
@@ -4138,9 +4569,9 @@ struct PlatSys3c {
 };
 
 struct PlatWorld {
-    char pad0[0x2b0c];
+    u8 pad0[0x2ad8 - 0x0];
     void *gizmo_sys;
-    char pad2b10[0x51c8 - 0x2b10];
+    u8 pad2adc[0x5158 - 0x2adc];
     PlatSys3c *sys;
 };
 
@@ -4178,11 +4609,11 @@ struct MiniKitSys {
 };
 
 struct MiniKitWorld {
-    char pad0[0x104];
+    u8 pad0[0x104 - 0x0];
     u32 buf;
-    char pad108[0x140 - 0x108];
+    u8 pad108[0x140 - 0x108];
     void *scn140;
-    char pad144[0x51c8 - 0x144];
+    u8 pad144[0x5158 - 0x144];
     MiniKitSys *minikits;
 };
 
@@ -4219,8 +4650,8 @@ struct SC_PICKUP {
 struct nuvec_s;
 
 struct Unk636930Counter {
-    u8 pad0[0x51b];
-    u8 processed_flags; // 0x51b
+    u8 pad0[0x20f - 0x0];
+    u8 processed_flags; // 0x20f
 };
 
 struct Unklb1x_636_930Type {
@@ -4283,7 +4714,7 @@ struct Unklb1x_639_1b0Obj {
 };
 
 struct Unk0063a2f0Def {
-    char pad0[0x13c];
+    u8 pad0[0xf0 - 0x0];
     u32 flags;
 };
 
@@ -4409,14 +4840,15 @@ struct Unklb1x_63a_750Model {
 };
 
 struct Unk63a750CharData {
-    u8 pad0[0xb0];
-    f32 movement_speed; // 0xb0
-    u8 padb4[0x13c - 0xb4];
+    u8 pad0[0x58 - 0x0];
+    f32 movement_speed; // 0x58
+    u8 pad5c[0xe4 - 0x5c];
     u32 flags13c;
-    u8 pad140[0x148 - 0x140];
+    u8 pade8[0xfc - 0xe8];
     u32 flags148;
-    u8 pad14c[0x1b4 - 0x14c];
+    u8 pad100[0x162 - 0x100];
     u16 sfx;
+    u8 pad164[0x166 - 0x164];
 };
 
 struct Unk63a750Def {

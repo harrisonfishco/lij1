@@ -39,7 +39,7 @@ typedef struct DOOR_s {
 } DOOR_s;
 
 typedef struct WORLDINFO_s {
-    u8 pad0[0x104];
+    u8 pad0[0x104 - 0x0];
     VARIPTR buf104; // 0x104
     u8 pad108[0x120 - 0x108];
     i32 level_idx; // 0x120
@@ -49,16 +49,16 @@ typedef struct WORLDINFO_s {
     struct AREADATA_s *area;           // 0x130
     u8 pad134[0x140 - 0x134];
     struct nugscn_s *scn140; // 0x140
-    u8 pad144[0x2af0 - 0x144];
-    void *cutscene_sys; // 0x2af0
-    u8 plb1x_ad2_af4[0x2b0c - 0x2af4];
-    struct GIZMOSYS_s *gizmo_sys; // 0x2b0c
-    u8 pad2b10[0x2bf8 - 0x2b10];
-    struct AISYS_s *aisys; // 0x2bf8
-    u8 pad2bfc[0x47a8 - 0x2bfc];
-    DOOR_s *doors;      // 0x47a8
-    i32 door_count;     // 0x47ac
-    DOOR_s *start_door; // 0x47b0
+    u8 pad144[0x2ac0 - 0x144];
+    void *cutscene_sys; // 0x2ac0
+    u8 pad2ac4[0x2ad8 - 0x2ac4];
+    struct GIZMOSYS_s *gizmo_sys; // 0x2ad8
+    u8 pad2adc[0x2bc4 - 0x2adc];
+    struct AISYS_s *aisys; // 0x2bc4
+    u8 pad2bc8[0x4774 - 0x2bc8];
+    DOOR_s *doors;      // 0x4774
+    i32 door_count;     // 0x4778
+    DOOR_s *start_door; // 0x477c
 } WORLDINFO_s;
 
 #define DOOR_FLAG_USE_AS_START 0x8
@@ -168,29 +168,31 @@ typedef i32 (*DoorCheckCallback)(WORLDINFO_s *world, DOOR_s *door, GameObject_s 
 struct nugspline_s;
 
 struct MINICAM_ADDSUBTITLE_s {
-    i16 id;     // 0x00
-    u8 b2;      // 0x02
-    u8 b3;      // 0x03
-    u8 b4;      // 0x04
-    u8 b5;      // 0x05
-    u8 b6;      // 0x06
-    u8 flags;   // 0x07, 1/2: start/end times are relative
-    f32 start;  // 0x08
-    f32 end;    // 0x0c
-    f32 f10[6]; // 0x10
+    i16 id; // 0x00
+    u8 b2;  // 0x02
+    u8 b3;  // 0x03
+    u8 pad4[0xc - 0x4];
+    u8 b4;      // 0x0c
+    u8 b5;      // 0x0d
+    u8 b6;      // 0x0e
+    u8 flags;   // 0x0f, 1/2: start/end times are relative
+    f32 start;  // 0x10
+    f32 end;    // 0x14
+    f32 f18[6]; // 0x18
 };
 
 struct MINICAM_SUBTITLE_s {
     i16 id; // 0x00
     u8 b2;  // 0x02
     u8 b3;  // 0x03
-    u8 b4;  // 0x04
-    u8 b5;  // 0x05
-    u8 b6;  // 0x06
-    u8 pad7;
-    f32 start;  // 0x08
-    f32 end;    // 0x0c
-    f32 f10[6]; // 0x10
+    u8 pad4[0xc - 0x4];
+    u8 b4; // 0x0c
+    u8 b5; // 0x0d
+    u8 b6; // 0x0e
+    u8 padf[0x10 - 0xf];
+    f32 start;  // 0x10
+    f32 end;    // 0x14
+    f32 f18[6]; // 0x18
 };
 
 // One block: writing a subtitle may alias the count and the clock.

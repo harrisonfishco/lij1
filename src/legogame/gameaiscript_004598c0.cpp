@@ -160,3 +160,48 @@ void GuidedMissile_Move(PART *part, f32 time) {
         }
     }
 }
+
+struct GameObject_s {
+    u8 pad0[0x5c - 0x0];
+    nuvec_s position; // 0x5c
+    u8 pad68[0x15b0 - 0x68];
+};
+
+// PART view for GuidedMissile_Move (LB1 PART_s is 0x250 bytes; offsets from
+// the disassembly).
+struct Unk0045ef10Part {
+    nuvec_s mtx_rows[3]; // 0x00, transform rows
+    nuvec_s pad_rows;    // 0x24..0x30
+    nuvec_s position;    // 0x30
+    u8 pad3c[0x80 - 0x3c];
+    nuvec_s velocity; // 0x80
+    u8 pad8c[0xd8 - 0x8c];
+    GameObject_s *recipient; // 0xd8
+    u8 padd8[0xe8 - 0xdc];
+    f32 gravity; // 0xe8
+    u8 padec[0xfc - 0xec];
+    f32 scale_time; // 0xfc
+    u8 pad100[0x10c - 0x100];
+    u32 flags; // 0x10c
+    u8 pad110[0x134 - 0x110];
+    i32 spin_rate; // 0x134
+    u8 pad138[0x13c - 0x138];
+    u16 rot_x; // 0x13c
+    u16 rot_y; // 0x13e
+    u16 rot_z; // 0x140
+    u8 pad142[0x148 - 0x142];
+    u32 active; // 0x148
+};
+
+struct APIDEBRISSYS_s {
+    u8 pad0[0xc - 0x0];
+};
+
+// from lb1 legogame/aiactions_unk.cpp
+void GuidedMissile_Kill(Unk0045ef10Part *part, i32 reason) {
+    AddGameDebris((APIDEBRISSYS *)(*(APIDEBRISSYS_s **)((u8 *)WORLD + 0x138)), 0x80, &part->position);
+    AddGameDebris((APIDEBRISSYS *)(*(APIDEBRISSYS_s **)((u8 *)WORLD + 0x138)), 0x21, &part->position);
+    GameCam_Judder(GameCam, 0.2f, 0, NULL);
+    Game_KillPart((PART *)part, reason);
+    NewRumbleAllPlayers(0.7f, 0.1f, 0, 0);
+}

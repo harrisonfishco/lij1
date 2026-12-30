@@ -2,6 +2,9 @@
 #include "lb1/nu2api/nucore/nustring.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct CHARACTERDATA_s {
     u32 pad0;
@@ -26,17 +29,16 @@ typedef struct GCDATA_s {
     u32 pad0;
     CHARLAYER *layers;  // 0x04
     char *layer_lookup; // 0x08
-    u8 pad0c[0x14 - 0xc];
+    u8 padc[0x14 - 0xc];
     u32 icon_special[3]; // 0x14, nuhspecial_s of the icon scene
-    u8 pad20[0x13c - 0x20];
-    u32 flags13c;  // 0x13c
-    u32 abilities; // 0x140
-    u32 flags144;  // 0x144, 0x400: has a character scene
-    u8 pad148[0x22b - 0x148];
-    i8 movement_type; // 0x22b
-    u8 pad22c[0x23c - 0x22c];
-    u8 layer_count; // 0x23c
-    u8 pad23d[0x240 - 0x23d];
+    u8 pad20[0xf0 - 0x20];
+    u32 flags13c;  // 0xf0
+    u32 abilities; // 0xf4
+    u32 flags144;  // 0xf8, 0x400: has a character scene
+    u8 padfc[0x1a0 - 0xfc];
+    i8 movement_type; // 0x1a0
+    u8 pad1a1[0x1cb - 0x1a1];
+    u8 layer_count; // 0x1cb
 } GCDATA;
 
 extern "C" i32 CHARCOUNT;
@@ -88,13 +90,13 @@ typedef struct CUTSCENESYS_s {
 } CUTSCENESYS;
 
 typedef struct CSWORLD_s {
-    u8 pad0[0x104];
+    u8 pad0[0x104 - 0x0];
     VARIPTR giz_buffer;     // 0x104
     VARIPTR giz_buffer_end; // 0x108
-    u8 pad10c[0x29c4 - 0x10c];
-    CHARSCENE *character_scenes; // 0x29c4
-    u8 pad29c8[0x2af0 - 0x29c8];
-    CUTSCENESYS *cutscene_sys; // 0x2af0
+    u8 pad10c[0x2994 - 0x10c];
+    CHARSCENE *character_scenes; // 0x2994
+    u8 pad2998[0x2ac0 - 0x2998];
+    CUTSCENESYS *cutscene_sys; // 0x2ac0
 } CSWORLD;
 
 struct CharSysView {
@@ -116,8 +118,8 @@ typedef struct GSCNIconView_s {
 } GSCNIconView;
 
 struct IconDrawWorld {
-    u8 pad0[0x2b04];
-    u8 *specials; // 0x2b04, 0x10 per special
+    u8 pad0[0x2ad0 - 0x0];
+    u8 *specials; // 0x2ad0, 0x10 per special
 };
 
 struct IconDrawName {
@@ -193,7 +195,7 @@ struct HOSEMTL_s {
 };
 
 struct CharPlayerView {
-    char pad0[0x84];
+    u8 pad0[0x78 - 0x0];
     i16 a;
     i16 b;
 };

@@ -132,6 +132,30 @@ f32 FUN_00443360(i32 id) {
     return ((CharSysNameView *)apicharsys)->chars[id].range->view_range;
 }
 
+// from lb1 legogame/gameai_unk.cpp
+f32 FUN_00443390(i32 id) {
+    if (id == -1) {
+        return 0.0f;
+    }
+    return ((CharSysNameView *)apicharsys)->chars[id].range->hear_distance;
+}
+
+// from lb1 legogame/gameai_unk.cpp
+f32 FUN_004433c0(i32 id) {
+    if (id == -1) {
+        return 0.0f;
+    }
+    return ((CharSysNameView *)apicharsys)->chars[id].range->max_view_height;
+}
+
+// from lb1 legogame/gameai_unk.cpp
+f32 FUN_004433f0(i32 id) {
+    if (id == -1) {
+        return 0.0f;
+    }
+    return ((CharSysNameView *)apicharsys)->chars[id].range->min_view_height;
+}
+
 APIOBJECT *GetNamedAPIObject(void *system_pointer, char *name) {
     AISYS *system;
     GAMEOBJECT *object;
@@ -240,6 +264,31 @@ void FUN_00443710(char *obj, i32 version) {
             *(void **)(obj + 0x1694) = AISysBufferAlloc(&cursor, (VARIPTR *)(obj + 4), 4);
         }
     }
+}
+
+struct GameObject_s {
+    u8 pad0[0x15b0 - 0x0];
+};
+
+extern "C++" i32 StartBigJump(GameObject_s *, nuvec_s *, i32, f32, f32, i32, i32);
+void ResetPlayerMoves(GameObject_s *object_);
+
+// from lb1 legogame/gameai_unk.cpp
+i32 AIBigJumpToDestination(char *ai, nuvec_s *destination) {
+    if (destination != NULL && ai != NULL && *(char **)ai != NULL && *(u8 *)(ai + 0x257) == 0 && *(u8 *)(*(char **)ai + 0x9c5) != 0x2b) {
+        if (*(u32 *)(*(char **)ai + 0x1140) != 0) {
+            SnapCreaturePos((GAMEOBJECT *)(*(GameObject_s **)ai), destination, 0, NULL, 0);
+        } else if (!(*(u32 *)(*(char **)(ai + 0x54) + 4) & 0x200000)) {
+            StartBigJump(*(GameObject_s **)ai, destination, 0, 0.5f, 1.0f, 0, 0);
+        } else {
+            *(nuvec_s *)(ai + 0x8c) = *destination;
+            *(nuvec_s *)(ai + 0x5c) = *destination;
+            *(nuvec_s *)(ai + 0x68) = v000;
+            ResetPlayerMoves((GameObject_s *)(*(void **)ai));
+            *(f32 *)(ai + 0x1d8) = 0.0f;
+        }
+    }
+    return 1;
 }
 
 extern "C" i32 GameFindAlternativeSpecialObject(AISYS *system, nuhspecial_s *special) {

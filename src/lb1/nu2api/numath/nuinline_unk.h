@@ -2,6 +2,7 @@
 
 #include "lb1/nu2api/nucore/common.h"
 #include "lb1/nu2api/numath/nufloat.h"
+#include "nu2api/numath/numtx.h"
 
 static f32 NuFabs(f32 f) {
     u32 bits = *(u32 *)&f & 0x7fffffff;
@@ -166,20 +167,6 @@ static void NuPrimPopCoordSystemInline(void) {
     NuPrimCSPos--;
     NuPrimSetCoordinateSystem(NuPrimCoordSystemStack[NuPrimCSPos]);
 }
-
-struct nuvec_s;
-struct numtx_s;
-#ifdef __cplusplus
-extern "C" {
-#endif
-    f32 NuVecNorm(struct nuvec_s *out, struct nuvec_s *v);
-    void NuVecCross(struct nuvec_s *v, const struct nuvec_s *v0, const struct nuvec_s *v1);
-    void NuVecMax(struct nuvec_s *v, struct nuvec_s *v0, struct nuvec_s *v1);
-    void NuVecMin(struct nuvec_s *v, struct nuvec_s *v0, struct nuvec_s *v1);
-    void NuVecMtxTransform(struct nuvec_s *out, struct nuvec_s *v, struct numtx_s *m);
-#ifdef __cplusplus
-}
-#endif
 
 // 18 bytes, out in esi, v in eax: normalise xyz, w = 1; name unproven.
 static void NuVec4NormInline(f32 *out, f32 *v) {

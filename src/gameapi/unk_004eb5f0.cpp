@@ -17,10 +17,13 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct SECURITYDOORTYPE_s {
     char *name;
-    u8 pad4[0x8c - 4];
+    u8 pad4[0x18 - 0x4];
 } SECURITYDOORTYPE;
 
 static SECURITYDOORTYPE *SecurityDoorTypes = 0;

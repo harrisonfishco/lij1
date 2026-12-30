@@ -3,6 +3,9 @@
 // copies (the functions after them are not matched yet).
 
 #include "lb1/nu2api/nucore/numem.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc nu2api/nu3d/ShaderObjectKey.h
 struct PC_SHADER_KEY_VERTEX {

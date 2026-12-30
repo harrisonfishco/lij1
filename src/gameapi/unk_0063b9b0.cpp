@@ -384,14 +384,14 @@ struct BoltHitPad {
 };
 
 struct BoltHitOwner {
-    u8 pad0[0x1fc];
+    u8 pad0[0x1fc - 0x0];
     u8 flags1fc; // 0x1fc
     u8 pad1fd[0x24c - 0x1fd];
     i8 player_index; // 0x24c
-    u8 pad24d[0x112c - 0x24d];
-    BoltHitPad *pad; // 0x112c
-    u8 pad1130[0x1158 - 0x1130];
-    i32 f1158; // 0x1158
+    u8 pad24d[0x1114 - 0x24d];
+    BoltHitPad *pad; // 0x1114
+    u8 pad1118[0x1140 - 0x1118];
+    i32 f1140; // 0x1140
 };
 
 struct BoltHitBolt {
@@ -527,14 +527,14 @@ GIZMO *GizTurrets_GetBestBoltTarget(TurretTargetSet *set, f32 *output_distance, 
 }
 
 struct BoltHitObject {
-    u8 pad0[0x80];
+    u8 pad0[0x80 - 0x0];
     nuvec_s collision_position; // 0x80
-    u8 pad8c[0x112c - 0x8c];
-    BoltHitPad *pad; // 0x112c
+    u8 pad8c[0x1114 - 0x8c];
+    BoltHitPad *pad; // 0x1114
 };
 
 struct GizTurretBoltSys {
-    u8 pad0[0xc];
+    u8 pad0[0x8 - 0x0];
     void (*stop_targeting)(void *object, nuvec_s *points, i32 a); // 0x0c
 };
 

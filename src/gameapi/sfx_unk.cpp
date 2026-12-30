@@ -5,16 +5,16 @@
 #include <string.h>
 
 typedef struct WORLDINFO_s {
-    unsigned char pad0[0x80];
+    u8 pad0[0x80 - 0x0];
     char config_file[0x84]; // 0x80
     variptr_u buf104;       // 0x104
     variptr_u bufEnd108;    // 0x108
-    unsigned char pad10c[0x140 - 0x10c];
+    u8 pad10c[0x140 - 0x10c];
     struct nugscn_s *scn140; // 0x140
-    unsigned char pad144[0x2af4 - 0x144];
-    void *rtl_set; // 0x2af4
+    u8 pad144[0x2ac4 - 0x144];
+    void *rtl_set; // 0x2ac4
     unsigned char p9c45e4[0x52fc - 0x2af8];
-    struct PUZZLE_s *puzzle; // 0x52fc
+    struct PUZZLE_s *puzzle; // 0x52cc
 } WORLDINFO;
 
 #include "lb1/nu2api/numath/nuinline_unk.h"
@@ -1242,26 +1242,28 @@ extern "C" void PlaySfx(char *name, struct nuvec_s *position) {
 }
 
 typedef struct CHARPIVOT_s {
-    i16 action;       // 0x00
-    i16 locator;      // 0x02
-    f32 start_frame;  // 0x04
-    f32 end_frame;    // 0x08
-    i16 character_id; // 0x0c
+    i16 action; // 0x00
+    u8 pad2[0x6 - 0x2];
+    i16 locator;      // 0x06
+    f32 start_frame;  // 0x08
+    f32 end_frame;    // 0x0c
+    i16 character_id; // 0x10
     u16 pad;
 } CHARPIVOT;
 
 struct Unk6757a0Ctx {
-    char pad0[0xa8];
-    f32 fa8;
-    char padac[4];
-    f32 fb0;
-    char padb4[0x13c - 0xb4];
+    u8 pad0[0x50 - 0x0];
+    f32 f50;
+    u8 pad54[0x58 - 0x54];
+    f32 f58;
+    u8 pad5c[0xf0 - 0x5c];
     u32 flags;
-    char pad140[0x20c - 0x140];
+    u8 padf4[0x1a8 - 0xf4];
     signed char loc0;
     signed char loc1;
-    char pad20e[0x230 - 0x20e];
+    u8 pad1aa[0x1c4 - 0x1aa];
     u8 state;
+    u8 pad1c5[0x1c8 - 0x1c5];
 };
 
 struct Unk6757a0Data {

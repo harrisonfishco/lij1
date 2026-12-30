@@ -31,14 +31,13 @@ struct HiresTexture {
 };
 
 class HiresTextureManager {
+    HiresTexture *textures[0x10]; // 0x00
+    u8 pad40[0xe0 - 0x40];
+
   public:
     i32 IsLoaded(char *name, WORLDINFO_s *world);
     i32 GetTexture_Internal(char *name, WORLDINFO_s *world);
     static void DumpLevel(WORLDINFO_s *world);
-
-    static HiresTextureManager m_oSingleton;
-
-    HiresTexture *textures[0x10]; // 0x00
 };
 
 i32 DynamicMaterialManager::IsDynamicMaterial(numtl_s *mtl) {

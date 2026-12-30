@@ -8,17 +8,17 @@ struct WORLDINFO_s;
 #include "lb1/legogame/leveldata_unk.h"
 
 typedef struct AREADATA_s {
-    unsigned char pad0[0x7c];
+    u8 pad0[0x7c - 0x0];
     u32 flags; // 0x7c
-    unsigned char pad80[0x8e - 0x80];
-    i8 episode_index; // 0x8e
-    unsigned char pad8f[0xbc - 0x8f];
+    u8 pad80[0x8a - 0x80];
+    i8 episode_index; // 0x8a
+    u8 pad8b[0xac - 0x8b];
 } AREADATA;
 
 typedef struct LEVELPROGRESS_s {
     unsigned char scene_progress[0x2800];
     u32 flags; // 0x2800
-    unsigned char pad2804[0x2e90 - 0x2804];
+    u8 pad2804[0x2e40 - 0x2804];
 } LEVELPROGRESS;
 
 struct CutSceneRecord_unk {
@@ -59,38 +59,38 @@ typedef struct WORLDINFO_s { // size 0x5330
     LEVELDATA *current_level;      // 0x12c
     AREADATA *area;                // 0x130
     LEVELPROGRESS *level_progress; // 0x134
-    unsigned char pad138[0x140 - 0x138];
+    u8 pad138[0x140 - 0x138];
     struct WorldScene_s *current_gscn; // 0x140
     void *unk144;
     void *unk148;
-    unsigned char pad14c[0x164 - 0x14c];
+    u8 pad14c[0x164 - 0x14c];
     unsigned char scene_progress[0x2800]; // 0x164
     void *terrain;                        // 0x2964
-    unsigned char pad49a0[0x2978 - 0x2968];
+    u8 pad2968[0x2978 - 0x2968];
     void *icons_scene; // 0x2978
-    unsigned char pad297c[0x29d0 - 0x297c];
-    APIOBJECTSYS_s *object_sys; // 0x29d0
-    u8 room_visibility_flag;    // 0x29d4
-    u8 rooms_visible[0x100];    // 0x29d5
-    unsigned char pad2ad5[3];
-    u8 *rooms_visible_ptr; // 0x2ad8
-    i32 page_pp;           // 0x2adc
-    i32 page_part;         // 0x2ae0
-    i32 page_anim;         // 0x2ae4
-    i32 page_grass;        // 0x2ae8
+    u8 pad297c[0x29a0 - 0x297c];
+    APIOBJECTSYS_s *object_sys; // 0x29a0
+    u8 room_visibility_flag;    // 0x29a4
+    u8 rooms_visible[0x100];    // 0x29a5
+    u8 pad2aa5[0x2aa8 - 0x2aa5];
+    u8 *rooms_visible_ptr; // 0x2aa8
+    i32 page_pp;           // 0x2aac
+    i32 page_part;         // 0x2ab0
+    i32 page_anim;         // 0x2ab4
+    i32 page_grass;        // 0x2ab8
     u32 pad3334;
-    struct cutsys_s *cutscene_sys; // 0x2af0
-    u32 rtl_set;                   // 0x2af4
+    struct cutsys_s *cutscene_sys; // 0x2ac0
+    u32 rtl_set;                   // 0x2ac4
     unsigned char p9c45e4[0x47a8 - 0x2af8];
-    struct DOOR_s *doors; // 0x47a8
-    i32 door_count;       // 0x47ac
-    unsigned char pad47b0[0x51bc - 0x47b0];
-    PORTALDOOR *portal_doors; // 0x51bc
-    i32 portal_door_count;    // 0x51c0
-    unsigned char pad51c4[0x5304 - 0x51c4];
-    i32 belt_active; // 0x5304
-    u32 ripple_mtls; // 0x5308
-    unsigned char pad530c[0x5330 - 0x530c];
+    struct DOOR_s *doors; // 0x4778
+    i32 door_count;       // 0x477c
+    u8 pad4780[0x518c - 0x4780];
+    PORTALDOOR *portal_doors; // 0x518c
+    i32 portal_door_count;    // 0x5190
+    u8 pad5194[0x52d4 - 0x5194];
+    i32 belt_active; // 0x52d4
+    u32 ripple_mtls; // 0x52d8
+    u8 pad52dc[0x5330 - 0x52dc];
 } WORLDINFO;
 
 // Only the room table is evidenced (WorldInfo_UpdateRoomVisibility).
@@ -107,6 +107,15 @@ WORLDINFO *WORLD = &WorldInfo[0];
 extern "C" WORLDINFO *WorldInfo_CurrentlyActive(void) {
     return WORLD;
 }
+
+extern "C" WORLDINFO *LWORLD;
+
+// from lb1 gameapi/terrain_unk.cpp
+WORLDINFO *WorldInfo_CurrentlyLoading(void) {
+    return LWORLD;
+}
+
+extern "C" WORLDINFO *LWORLD;
 
 extern "C" WORLDINFO *LWORLD;
 

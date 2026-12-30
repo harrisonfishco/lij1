@@ -8,16 +8,6 @@
 #include <stddef.h>
 #include <string.h>
 
-struct __declspec(align(16)) NUVEC4 {
-    f32 x, y, z, w;
-
-    NUVEC4() {
-    }
-
-    f32 Length() const;
-    NUVEC4 operator-(const NUVEC4 &o) const;
-};
-
 inline NUVEC4 operator*(f32 s, const NUVEC4 &v) {
     NUVEC4 r;
     r.x = v.x * s;

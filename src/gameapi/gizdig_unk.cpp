@@ -7,6 +7,9 @@
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include "lb1/gameapi/gameanim_unk.h"
 #include "lb1/gameapi/gizmo_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void *memset(void *dst, int value, unsigned int size);
 
@@ -431,7 +434,7 @@ void GizDigs_Reset(void *unused, FUN_00481690_hdr *hdr, u32 *bits) {
 }
 
 struct Unk0063b970Ctx {
-    char pad0[0x47c0];
+    u8 pad0[0x478c - 0x0];
     struct Unklb1x0063b970Sys *sys;
 };
 
@@ -598,7 +601,7 @@ struct Unk0063c2e0A {
 };
 
 struct Unk0063c2e0B {
-    char pad0[0x15b8];
+    u8 pad0[0x1514 - 0x0];
     u16 id;
 };
 
@@ -1017,7 +1020,6 @@ struct Unklb1x0063d1f0Target {
     i32 index;           // 0x0c
 };
 struct AREADATA_s;
-extern "C" void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
 
 extern "C" void NuVecRotateY(nuvec_s *v, nuvec_s *v0, i32 a);
 

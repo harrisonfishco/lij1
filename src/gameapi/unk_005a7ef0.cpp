@@ -12,6 +12,9 @@
 #include <string.h>
 #include "lb1/nu2api/numath/nuvec_api.h"
 #include "lb1/nu2api/nucore/nustring.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 i32 GameAnimSet_Stop(GAMEANIMSET_s *parts);
 
@@ -44,6 +47,51 @@ typedef struct GIZOBSTACLESYS_s {
     void *pool; // 0x10
 } GIZOBSTACLESYS;
 
+extern "C" void AddLevelSfxFromId(i32 sfx_id, i32 *sfx_ids, i32 *sfx_count, i32 max_sfx);
+
+// from lb1 gameapi/unk_005b6c50.cpp
+void GizObstacles_AddLevelSfx(void *world, void *sys_ptr, i32 *sfx_ids, i32 *sfx_count, i32 max_sfx) {
+    GIZOBSTACLESYS *sys = (GIZOBSTACLESYS *)sys_ptr;
+    if (sys == NULL) {
+        return;
+    }
+    GIZOBSTACLE *obstacle = sys->obstacles;
+    for (i32 i = 0; i < sys->count; i++, obstacle++) {
+        if (obstacle->sfx[0] != -1) {
+            AddLevelSfxFromId(obstacle->sfx[0], sfx_ids, sfx_count, max_sfx);
+        }
+        if (obstacle->sfx[1] != -1) {
+            AddLevelSfxFromId(obstacle->sfx[1], sfx_ids, sfx_count, max_sfx);
+        }
+    }
+}
+
+extern "C" void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
+extern "C" GAMEANIMOBJPOOL_s *GameAnimSet_CreateObjectPool(variptr_u *buf, variptr_u *buf_end, i32 a, i32 count);
+extern "C" GAMEANIMSET_s *GameAnimSet_Create(variptr_u *buf, variptr_u *buf_end, GAMEANIMOBJPOOL_s *pool, GAMEANIMSYS_s *anim_sys);
+
+// from lb1 gameapi/unk_005b6c50.cpp
+void *GizObstacles_ReserveBufferSpace(void *world_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    GIZOBSTACLESYS *sys = (GIZOBSTACLESYS *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sizeof(GIZOBSTACLESYS));
+    sys->max = world->current_level->max_obstacles;
+    sys->obstacles = (GIZOBSTACLE *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * sizeof(GIZOBSTACLE));
+    sys->p4 = (GIZMO **)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * sizeof(GIZMO *));
+    sys->pool = GameAnimSet_CreateObjectPool(&world->buf104, &world->bufEnd108, 4, (u16)world->current_level->max_obstacle_objects);
+    for (i32 i = 0; i < sys->max; i++) {
+        sys->obstacles[i].parts =
+            GameAnimSet_Create(&world->buf104, &world->bufEnd108, (GAMEANIMOBJPOOL_s *)sys->pool, world->game_anim_sys);
+    }
+    world->giz_obstacle_sys = sys;
+    return sys;
+}
+
+extern "C" void AddLevelSfxFromId(i32 sfx_id, i32 *sfx_ids, i32 *sfx_count, i32 max_sfx);
+
+extern "C" void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
+extern "C" GAMEANIMOBJPOOL_s *GameAnimSet_CreateObjectPool(variptr_u *buf, variptr_u *buf_end, i32 a, i32 count);
+extern "C" GAMEANIMSET_s *GameAnimSet_Create(variptr_u *buf, variptr_u *buf_end, GAMEANIMOBJPOOL_s *pool, GAMEANIMSYS_s *anim_sys);
+
 extern "C" i32 GizmoBlowupGetTypeFromNameTableId(WORLDINFO_s *world, i32 id);
 
 extern "C" void AddLevelSfxFromId(i32 sfx_id, i32 *sfx_ids, i32 *sfx_count, i32 max_sfx);
@@ -73,6 +121,41 @@ void GizObstacle_Stop(GIZOBSTACLE *obstacle) {
         GameAnimSet_Stop(obstacle->parts);
     }
 }
+
+i32 GameAnimSet_SetRepeating(GAMEANIMSET_s *set, i32 repeating);
+extern "C" i32 GameAnimSet_Play(GAMEANIMSET_s *set, f32 speed, i32 evaluate_state);
+
+// from lb1 gameapi/unk_005b6c50.cpp
+void GizObstacle_PlayForwards(GIZOBSTACLE *obstacle) {
+    if (obstacle == NULL) {
+        return;
+    }
+    GameAnimSet_SetRepeating(obstacle->parts, obstacle->bc4 == 2 && !obstacle->b20);
+    if (obstacle->control < 0.0f) {
+        GameAnimSet_Play(obstacle->parts, obstacle->control * obstacle->f64, 0);
+    } else {
+        GameAnimSet_Play(obstacle->parts, obstacle->control * obstacle->f60, 0);
+        if (obstacle->bc4 != 4) {
+            obstacle->f54 = obstacle->f50;
+        }
+    }
+}
+
+// from lb1 gameapi/unk_005b6c50.cpp
+extern "C" void GizObstacle_PlayBackwards(GIZOBSTACLE *obstacle) {
+    if (obstacle == NULL) {
+        return;
+    }
+    GameAnimSet_SetRepeating(obstacle->parts, obstacle->bc4 == 2 && !obstacle->b20);
+    if (obstacle->control < 0.0f) {
+        GameAnimSet_Play(obstacle->parts, -obstacle->control * obstacle->f60, 0);
+    } else {
+        GameAnimSet_Play(obstacle->parts, -obstacle->control * obstacle->f64, 0);
+    }
+}
+
+i32 GameAnimSet_SetRepeating(GAMEANIMSET_s *set, i32 repeating);
+extern "C" i32 GameAnimSet_Play(GAMEANIMSET_s *set, f32 speed, i32 evaluate_state);
 
 i32 GameAnimSet_SetRepeating(GAMEANIMSET_s *set, i32 repeating);
 extern "C" i32 GameAnimSet_Play(GAMEANIMSET_s *set, f32 speed, i32 evaluate_state);

@@ -799,4 +799,108 @@ void FUN_0040e910(GameObject_s *o_) {
     }
 }
 
+struct PathNode00411d90 { // 0x5c
+    char pad0[4];
+    nuvec_s position;
+    f32 radius;
+    f32 radius_squared;
+    f32 min_height;
+    char pad1c[0x2a - 0x1c];
+    u8 has_special;
+    u8 runtime_flags;
+    char pad2c[0x40 - 0x2c];
+    char special_handle[0x5c - 0x40];
+};
+
+struct Path00411d90 {
+    char pad0[0x18];
+    u8 updated_node_bits[0x38 - 0x18];
+    u8 inside_node_bits[0x7c - 0x38];
+    PathNode00411d90 *nodes;
+};
+
+struct Connection00411d90 {
+    u32 traversal_flags[4];
+    u8 node_indices[4];
+    char pad14[0x1c - 0x14];
+    f32 horizontal_distance;
+};
+
+struct Packet00411d90 {
+    char pad0[0x104];
+    nuvec_s movement_destination;
+    f32 movement_stopping_distance;
+    char pad114[0x120 - 0x114];
+    f32 mover_height;
+    i16 inside_path_node;
+    char pad126[0x139 - 0x126];
+    u8 path_connection_state;
+    char pad13a[0x158 - 0x13a];
+    Path00411d90 *path;
+    Connection00411d90 *connection;
+    u8 direction;
+    char pad161[0x166 - 0x161];
+    u8 path_flags;
+    char pad167;
+    f32 path_distance;
+    char pad16c[0x1ec - 0x16c];
+    nuvec_s *movement_look_target;
+    u32 flags;
+    char pad1f4[0x1fc - 0x1f4];
+    u32 capabilities;
+};
+
+struct Owner00412f80 {
+    u8 pad0[0x418 - 0x0];
+    char *node;
+    u8 pad41c[0x958 - 0x41c];
+    nuvec_s launch_origin;
+    u8 pad964[0x9c5 - 0x964];
+    u8 context;
+};
+
+struct Object00412f80 {
+    Owner00412f80 *owner;
+    char pad4[0x25e - 4];
+    u16 flags; // 0x25e
+};
+
+#define UAT(p, o, T) (*(T *)((char *)(p) + (o)))
+struct UnkAIResetView;
+extern "C" void SetSpecialMove(UnkAIResetView *o, u32 a, u32 b, u8 c);
+struct TeleportNodeView;
+i32 FUN_00447e80(GameObject_s *object, TeleportNodeView *node, i32 tightrope, i32 (*callback)(GameObject_s *));
+extern "C" u32 GAMEPAD_SPECIAL;
+void GameObjectSetCanUse(GameObject_s *object, void *target, u8 action, u8 b, f32 time);
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_004111c0(Packet00411d90 *packet, Object00412f80 *object) {
+    char *owner = (char *)object->owner;
+    if (UAT(owner, 0x1534, f32) <= 0.0f) {
+        PathNode00411d90 *destination = &packet->path->nodes[packet->connection->node_indices[packet->direction == 0]];
+        if (UAT(owner, 0x9c5, u8) == 0xf) {
+            packet->movement_destination = destination->position;
+            packet->movement_stopping_distance = 0.0f;
+            SetSpecialMove((UnkAIResetView *)owner, (u32)destination, 0, 2);
+            object->flags |= 0x2000;
+            return 1;
+        }
+        if (FUN_00447e80((GameObject_s *)owner, (TeleportNodeView *)destination, 0, 0) != 0) {
+            return 1;
+        }
+        packet->movement_destination = packet->path->nodes[packet->connection->node_indices[packet->direction]].position;
+        packet->movement_stopping_distance = 0.0f;
+        UAT(UAT(owner, 0x1114, char *), 4, u32) |= GAMEPAD_SPECIAL;
+        UAT(UAT(owner, 0x1114, char *), 8, u32) |= GAMEPAD_SPECIAL;
+        GameObjectSetCanUse((GameObject_s *)owner, 0, 3, 1, 0.0f);
+        object->flags |= 0x2000;
+        return 1;
+    } else {
+        packet->movement_destination = UAT(object, 0x5c, nuvec_s);
+        packet->movement_stopping_distance = 0.0f;
+        object->flags |= 0x2000;
+        return 1;
+    }
+}
+
 extern "C" {}

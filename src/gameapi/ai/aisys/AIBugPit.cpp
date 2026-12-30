@@ -17,6 +17,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 static i32 NuVecInBoxInline(f32 *p, f32 *min, f32 *max) {
     if (p[0] > min[0] && p[0] < max[0] && p[1] > min[1] && p[1] < max[1] && p[2] > min[2] && p[2] < max[2]) {
@@ -4591,11 +4594,10 @@ AIPATHNODE_s *AIPathFindNode(AISYS_s *system, AIPATH_s *path, char *name) {
 }
 
 struct AIPATHCNXTYPE_s {
-    u32 connection_flag;   // 0x00
-    void *context;         // 0x04
-    char name[0x40];       // 0x08
-    char short_name[0x20]; // 0x48
-    u32 flags;             // 0x68
+    u32 connection_flag; // 0x00
+    void *context;       // 0x04
+    u8 pad8[0x20 - 0x8];
+    u32 flags; // 0x20
 };
 
 static AIPATHCNXTYPE_s aipathcnxtypes[32];
@@ -6350,8 +6352,6 @@ struct Unk6ac760Ent {
 
 extern "C++" Unk683b10Node *NuLinkedListGetHead(void *list);
 
-extern "C++" f32 NuVecDist(nuvec_s *v0, nuvec_s *v1, nuvec_s *d);
-
 int FUN_00683b10(void *list, Unk6ac760Ent *ent) {
     Unk683b10Node *node = NuLinkedListGetHead(list);
     Unk683b10Mgr *mgr = ent->mgr;
@@ -7659,8 +7659,6 @@ struct Unk686690Obj {
     char pad0[0x234];
     char *arr;
 };
-
-extern "C++" f32 NuVecDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
 
 extern "C++" int NuCameraClipTestSphere(nuvec_s *v, f32 r, numtx_s *m);
 

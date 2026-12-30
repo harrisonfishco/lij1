@@ -42,7 +42,7 @@ extern "C" void AddLevelSfxFromId(i32 sfx_id, i32 *sfx_ids, i32 *sfx_count, i32 
 struct GIZMOSYS_s;
 
 struct WorldView2b0c {
-    u8 pad[0x2b0c];
+    u8 pad0[0x2ad8 - 0x0];
     GIZMOSYS_s *gizmo_sys;
 };
 
@@ -57,16 +57,16 @@ struct PulseDebrisSys {
 };
 
 struct PulseWorld {
-    char pad0[0x104];
+    u8 pad0[0x104 - 0x0];
     u32 giz_buffer_addr; // 0x104
-    char pad108[0x138 - 0x108];
+    u8 pad108[0x138 - 0x108];
     PulseDebrisSys *game_debris_sys; // 0x138
-    char pad13c[0x140 - 0x13c];
+    u8 pad13c[0x140 - 0x13c];
     nugscn_s *current_gscn; // 0x140
-    char pad144[0x2b0c - 0x144];
-    GIZMOSYS_s *gizmo_sys; // 0x2b0c
-    char pad2b10[0x51c4 - 0x2b10];
-    LEVEL_SFX_PULSE *pulses_sys; // 0x51c4
+    u8 pad144[0x2ad8 - 0x144];
+    GIZMOSYS_s *gizmo_sys; // 0x2ad8
+    u8 pad2adc[0x5154 - 0x2adc];
+    LEVEL_SFX_PULSE *pulses_sys; // 0x5154
 };
 
 struct PulsePlayer {

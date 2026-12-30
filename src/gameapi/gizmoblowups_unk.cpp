@@ -100,6 +100,64 @@ f32 GizmoBlowup_SetAutoSetReflectY(GIZMOBLOWUP_s *blowup, nuvec_s *position) {
     return 0.0f;
 }
 
+struct Unk5d9580Buf {
+    u8 pad0[0x128 - 0x0];
+};
+
+struct Unk5d95e0Obj {
+    u8 pad0[0x12c - 0x0];
+
+    struct {
+        char pad[0xf0];
+        u16 f0;
+    } *p12c;
+
+    u8 pad130[0x51b4 - 0x130];
+    i32 n51b4;
+    i32 n51b8;
+    char *p51bc;
+    Unk5d9580Buf *arr51c0;
+    u8 pad51c4[0x51e8 - 0x51c4];
+    i32 n51e8;
+};
+
+struct Unk5d95e0Elem {
+    u8 pad0[0xb0 - 0x0];
+    char *key;
+    u8 padb4[0x128 - 0xb4];
+};
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void Unk5d95e0_SortByKey(Unk5d95e0Obj *obj) {
+    i32 i;
+    i32 k = 0;
+    char *key = obj->p51bc;
+    for (i = 0; i < obj->n51b4; i++) {
+        for (i = 0; i < obj->p12c->f0 + obj->n51e8; i++, key += 0x10c) {
+            for (; k < obj->n51b8; k++) {
+                Unk5d95e0Elem *e = (Unk5d95e0Elem *)obj->arr51c0 + k;
+                if (e->key != key) {
+                    Unk5d95e0Elem *f = e + 1;
+                    Unk5d95e0Elem *end = (Unk5d95e0Elem *)obj->arr51c0 + obj->n51b8;
+                    for (;; f++) {
+                        if (f == end) {
+                            goto done;
+                        }
+                        if (f->key == key) {
+                            break;
+                        }
+                    }
+                    Unk5d9580Buf tmp = *(Unk5d9580Buf *)e;
+                    *(Unk5d9580Buf *)e = *(Unk5d9580Buf *)f;
+                    *(Unk5d9580Buf *)f = tmp;
+                }
+            }
+        done:;
+        }
+        key += 0x10c;
+    }
+}
+
 void BlowupObjEmit_Stop(void *part) {
 }
 

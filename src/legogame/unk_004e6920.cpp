@@ -8,6 +8,9 @@
 
 #include "lb1/nu2api/nu3d/nuhspecial.h"
 #include "lb1/nu2api/nu3d/numtl.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk004e6920 {
     Unk004e6920();

@@ -50,13 +50,6 @@ typedef struct BOLTTYPE_s { // size 0xa8
 
     union { // size 0x14
 
-        struct {                   // size 0x10
-            i32 unknown_28;        // 0x28
-            i32 hit_debris_packed; // 0x2c
-            i32 unknown_30;        // 0x30
-            i32 unknown_34;        // 0x34
-        };
-
         struct {                         // size 0x14
             i16 object_ids[3];           // 0x28
             i16 shoot_debris_id;         // 0x2e
@@ -64,6 +57,13 @@ typedef struct BOLTTYPE_s { // size 0xa8
             i16 moving_debris[2];        // 0x32
             u16 moving_debris_counts[2]; // 0x36
             i16 hit_part_debris;         // 0x3a
+        };
+
+        struct {                   // size 0x10
+            i32 unknown_28;        // 0x28
+            i32 hit_debris_packed; // 0x2c
+            i32 unknown_30;        // 0x30
+            i32 unknown_34;        // 0x34
         };
     }; // 0x28
 

@@ -9,6 +9,9 @@
 #include <stddef.h>
 #include "lb1/gameapi/gameanim_unk.h"
 #include "lb1/nu2api/nucore/numem.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct NUPORTAL_s {
     u8 pad0[0x1a];

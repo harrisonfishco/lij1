@@ -1,6 +1,9 @@
 // nu2api/nu3d/unk_0066d090.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/nu3d/shader_alloc_unk.h"
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc gamelib/util/CRC16.h
 class CRC16 {
@@ -32,7 +35,7 @@ struct NuShaderObject {
     i32 state;
     i32 refs;
     u32 key;
-    char pad[0x5a4];
+    u8 padc[0x5bc - 0xc];
     NuShaderObject();
     ~NuShaderObject();
 

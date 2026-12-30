@@ -202,6 +202,7 @@ static void NuPadRecordEndFrame(void) {
             break;
     }
 }
+
 // --- probably nufile: handle tables by id range -----------------------------
 
 // ids 1..0x3ff: saga's FILEINFO (file_info[id - 1])

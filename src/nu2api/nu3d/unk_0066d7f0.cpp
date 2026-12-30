@@ -293,15 +293,16 @@ struct NuAngVecUnk {
 };
 
 struct NUWIND {
-    u8 pad0[0x4c];
+    u8 pad0[0x4c - 0x0];
     f32 f4c; // 0x4c
-    u8 pad50[4];
+    u8 pad50[0x54 - 0x50];
     f32 f54; // 0x54
-    u8 pad58[4];
+    u8 pad58[0x5c - 0x58];
     f32 f5c; // 0x5c
     f32 f60; // 0x60
-    u8 pad64[4];
+    u8 pad64[0x68 - 0x64];
     f32 f68; // 0x68
+    u8 pad6c[0x6d - 0x6c];
 };
 
 struct PCShaderColour : NUVEC4 {

@@ -18,3 +18,27 @@ void LoadPartFile(WORLDINFO *world) {
             InitPartDebris(&world->giz_buffer, &world->buffer_end, 64, part_debris_count, PDebNameList, world->page_part);
     }
 }
+
+struct Unk005dbb30View {
+    u8 gap0[0x2ab0 - 0x0];
+    i32 page;
+};
+
+// from lb1 gameapi/unk_005f7790.cpp
+void FUN_005dbb30(Unk005dbb30View *a) {
+    if (a->page != -1) {
+        edpartStartPage((char)a->page);
+    }
+}
+
+struct Unk005f7b30View {
+    u8 gap0[0x2ab0 - 0x0];
+    i32 page;
+};
+
+// from lb1 gameapi/unk_005f7790.cpp
+void FUN_005dbb50(Unk005f7b30View *a) {
+    if (a->page != -1) {
+        edpartStopPage((char)a->page);
+    }
+}

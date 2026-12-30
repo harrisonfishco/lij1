@@ -88,11 +88,11 @@ i32 SecurityDoor_FindTypeIX(char *name) {
 }
 
 struct PosRotView {
-    char pad0[0x150];
+    u8 pad0[0x150 - 0x0];
     f32 pos[3];
-    char pad15c[0x16a - 0x15c];
+    u8 pad15c[0x16a - 0x15c];
     i16 rot;
-    char pad16c[0x1c4 - 0x16c];
+    u8 pad16c[0x1b8 - 0x16c];
     u32 special[3];
 };
 

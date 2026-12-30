@@ -1,5 +1,6 @@
 // legogame/worldmap_unk.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/numath/nuinline_unk.h"
+#include "lb1/nu2api/numath/numtx_inline_unk.h"
 struct WORLDINFO_s;
 struct nugscn_s;
 
@@ -239,6 +240,17 @@ VuVec VuVec::DividedBy(f32 s) const {
     r.y = y * inv;
     r.z = z * inv;
     return r;
+}
+
+struct Mtx0064f7c0 {
+    f32 m[16];
+    Mtx0064f7c0 *FUN_0064f7c0(f32 *src);
+};
+
+// from lb1 gameapi/unk_00671b30.cpp
+Mtx0064f7c0 *Mtx0064f7c0::FUN_0064f7c0(f32 *src) {
+    NuMtxCopyInline(m, src);
+    return this;
 }
 
 VuVec &VuVec::operator-=(const VuVec &v) {

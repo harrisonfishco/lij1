@@ -425,6 +425,7 @@ extern "C" unsigned char *NuUTF8CharFromUnicode(unsigned char *dst, unsigned sho
     }
     return dst;
 }
+
 // --- probably nufile: handle tables by id range -----------------------------
 
 // ids 1..0x3ff: saga's FILEINFO (file_info[id - 1])

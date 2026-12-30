@@ -124,7 +124,7 @@ struct EXPLOSION {
 #include "lb1/nu2api/numath/nutrig_unk.h"
 
 struct WORLDINFO_s {
-    u8 pad0[0x80];
+    u8 pad0[0x80 - 0x0];
     char config_file[0x84]; // 0x80
     variptr_u giz_buffer;   // 0x104
     variptr_u giz_end;      // 0x108
@@ -133,9 +133,9 @@ struct WORLDINFO_s {
     u8 pad130[0x13c - 0x130];
     void *part_debris_sys; // 0x13c
     void *current_gscn;    // 0x140
-    u8 pad144[0x2adc - 0x144];
-    i32 page_pp;   // 0x2adc
-    i32 page_part; // 0x2ae0
+    u8 pad144[0x2aac - 0x144];
+    i32 page_pp;   // 0x2aac
+    i32 page_part; // 0x2ab0
 };
 
 struct Unklb1x_5f6_eb0Player {
@@ -352,19 +352,20 @@ void MakePartVector(nuvec_s *out, nuvec_s *normal, f32 scale) {
 }
 
 struct BoltTypeTargetView {
-    u8 pad0[0x58];
-    u64 flags58; // 0x58
-    u8 pad60[4];
-    f32 near_dist;  // 0x64
-    f32 mid_dist;   // 0x68
-    u16 near_angle; // 0x6c
-    u16 mid_angle;  // 0x6e
-    u16 far_angle;  // 0x70
+    u8 pad0[0x60 - 0x0];
+    u64 flags58; // 0x60
+    u8 pad68[0x6c - 0x68];
+    f32 near_dist;  // 0x6c
+    f32 mid_dist;   // 0x70
+    u16 near_angle; // 0x74
+    u16 mid_angle;  // 0x76
+    u16 far_angle;  // 0x78
+    u8 pad7a[0x80 - 0x7a];
 };
 
 struct TargeterView {
-    u8 pad0[0x1150];
-    Part8380 *collision_target; // 0x1150
+    u8 pad0[0x1138 - 0x0];
+    Part8380 *collision_target; // 0x1138
 };
 
 Part8380 *FindPartBySpecial(nuhspecial_s *special) {
@@ -416,12 +417,12 @@ struct KpGameChar {
     void *make_layer_list; // 0x00
     u32 pad04[(0xbc - 4) / 4];
     f32 fbc; // 0xbc
-    u32 pad0c0[(0x144 - 0xc0) / 4];
-    u32 flags144; // 0x144
-    u32 pad148;
-    u32 flags14c; // 0x14c
-    u32 pad150[(0x164 - 0x150) / 4];
-    i32 layer_mask_dead; // 0x164
+    u8 padc0[0xf4 - 0xc0];
+    u32 flags144; // 0xf4
+    u32 pad0f8;
+    u32 flags14c; // 0xfc
+    u32 pad100[(0x164 - 0x150) / 4];
+    i32 layer_mask_dead; // 0x114
 };
 
 struct KpCharData {
@@ -451,23 +452,23 @@ struct KpModel {
 
 struct KpObj {
     u32 pad0[2];
-    u32 packet[(0x50 - 8) / 4]; // 0x08
-    KpModel *model;             // 0x50
-    KpCharData *cd;             // 0x54
+    u32 packet[(0x50 - 8) / 4];
+    KpModel *model; // 0x50
+    KpCharData *cd; // 0x54
     u32 pad58[(0x68 - 0x58) / 4];
-    f32 vx, vy, vz; // 0x68
+    f32 vx, vy, vz; // 0x70
     u32 pad74[(0xb8 - 0x74) / 4];
     KpMtx world; // 0xb8
     u32 pad0f8[(0x530 - 0xf8) / 4];
     u32 light_data[1]; // 0x530
     u32 pad534[(0x9d8 - 0x534) / 4];
     u16 pad9d8;
-    u8 pad9da;
+    u8 pad9da[0x9db - 0x9da];
     i8 b9db; // 0x9db
-    u32 pad9dc[(0x128c - 0x9dc) / 4];
-    f32 rvx, rvy, rvz; // 0x128c
-    u32 pad1298[(0x1584 - 0x1298) / 4];
-    u32 layers1584; // 0x1584
+    u8 pad9dc[0x1258 - 0x9dc];
+    f32 rvx, rvy, rvz; // 0x1260
+    u8 pad1264[0x14e8 - 0x1264];
+    u32 layers1584; // 0x14e8
 };
 
 extern "C" {}
@@ -484,9 +485,9 @@ struct AreaExtraModel {
 };
 
 struct AreaGCDataView {
-    char pad0[0x22b];
-    i8 movement_type; // 0x22b
-    char pad22c[0x240 - 0x22c];
+    u8 pad0[0x1a0 - 0x0];
+    i8 movement_type; // 0x1a0
+    u8 pad1a1[0x1b5 - 0x1a1];
 };
 
 typedef struct AreaModelEntry {
@@ -496,31 +497,29 @@ typedef struct AreaModelEntry {
 } AreaModelEntry;
 
 typedef struct SUPERCOUNTER {
-    u8 data[0x51c];
+    u8 pad0[0x210 - 0x0];
 } SUPERCOUNTER;
 
 struct AreaConfigView {
-    char dir[0x40];           // 0x00
-    char file[0x20];          // 0x40
-    i16 levels[0xe];          // 0x60
-    u32 flags;                // 0x7c
-    f32 object_scale;         // 0x80
-    u8 index;                 // 0x84
-    u8 level_count;           // 0x85
-    u8 pad86;                 // 0x86
-    u8 super_counter_count;   // 0x87
-    void *super_counters;     // 0x88
-    u16 challenge_trial_time; // 0x8c
-    u8 pad8e[2];
-    i16 area_music; // 0x90
-    u8 pad92[0x98 - 0x92];
-    i32 story_coins;    // 0x98
-    i32 freeplay_coins; // 0x9c
-    u8 pada0[3];
-    u8 alternative_count; // 0xa3
-    void *alternatives;   // 0xa4
-    u8 pada8[0xb8 - 0xa8];
-    f32 icon_scale; // 0xb8
+    char dir[0x40];  // 0x00
+    char file[0x20]; // 0x40
+    i16 levels[0xe]; // 0x60
+    u32 flags;       // 0x7c
+    u8 index;        // 0x80
+    u8 level_count;  // 0x81
+    u8 pad82[0x83 - 0x82];
+    u8 super_counter_count;   // 0x83
+    void *super_counters;     // 0x84
+    u16 challenge_trial_time; // 0x88
+    u8 pad8a[0x8c - 0x8a];
+    i16 area_music; // 0x8c
+    u8 pad8e[0x94 - 0x8e];
+    i32 story_coins; // 0x94
+    u8 pad98[0x9b - 0x98];
+    u8 alternative_count; // 0x9b
+    void *alternatives;   // 0x9c
+    u8 pada0[0xa8 - 0xa0];
+    f32 icon_scale; // 0xa8
 };
 
 #define AreaList ((AreaConfigView *)ADataList)

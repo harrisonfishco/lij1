@@ -117,6 +117,38 @@ struct Unklb1x0045ef10Part {
 
 void PartRandomizeSeedsUnk(char *p);
 
+// PART view for GuidedMissile_Move (LB1 PART_s is 0x250 bytes; offsets from
+// the disassembly).
+struct Unk0045ef10Part {
+    nuvec_s mtx_rows[3]; // 0x00, transform rows
+    nuvec_s pad_rows;    // 0x24..0x30
+    nuvec_s position;    // 0x30
+    u8 pad3c[0x80 - 0x3c];
+    nuvec_s velocity; // 0x80
+    u8 pad8c[0xd8 - 0x8c];
+    GameObject_s *recipient; // 0xd8
+    u8 padd8[0xe8 - 0xdc];
+    f32 gravity; // 0xe8
+    u8 padec[0xfc - 0xec];
+    f32 scale_time; // 0xfc
+    u8 pad100[0x10c - 0x100];
+    u32 flags; // 0x10c
+    u8 pad110[0x134 - 0x110];
+    i32 spin_rate; // 0x134
+    u8 pad138[0x13c - 0x138];
+    u16 rot_x; // 0x13c
+    u16 rot_y; // 0x13e
+    u16 rot_z; // 0x140
+    u8 pad142[0x148 - 0x142];
+    u32 active; // 0x148
+};
+
+extern "C" i32 AddGameDebris(APIDEBRISSYS_s *system, i32 type, nuvec_s *position);
+extern "C" void GameCam_Judder(GAMECAMERA_s *camera, f32 amount, i32 axis, nuvec_s *source);
+extern "C" GAMECAMERA_s *GameCam;
+void Game_KillPart(char *obj, i32 mode);
+extern "C" void NewRumbleAllPlayers(float strength, float duration, i32 frames, i32);
+
 void FUN_00459cf0(Unklb1x0045ef10Part *part) {
     part->flags = (part->flags & ~0x4000) | 0x80;
     PartRandomizeSeedsUnk((char *)part);

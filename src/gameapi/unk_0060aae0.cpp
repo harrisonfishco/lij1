@@ -4,6 +4,9 @@
 
 #include "lb1/nu2api/nucore/numem.h"
 #include "lb1/nu2api/nucore/nustring.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct MISSIONDATA_s { // size 0x18 (saga-pc legoapi/world/mission.h)
     i16 find_character;

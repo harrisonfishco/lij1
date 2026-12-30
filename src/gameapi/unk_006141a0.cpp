@@ -122,9 +122,9 @@ struct LgoWorld140 {
 };
 
 struct WorldView140 {
-    char pad0[0x140];
+    u8 pad0[0x140 - 0x0];
     LgoWorld140 *p140;
-    char pad144[0x5380 - 0x144];
+    u8 pad144[0x5304 - 0x144];
     f32 amb[3];
     f32 scale;
 };
@@ -266,11 +266,11 @@ struct ShadowArea_s {
 };
 
 struct ShadowWorld_s {
-    char pad0[0x12c];
+    u8 pad0[0x12c - 0x0];
     ShadowLevel_s *current_level; // 0x12c
     ShadowArea_s *area;           // 0x130
-    char pad134[0x5284 - 0x134];
-    ShadowEditor_s *shadow_editor; // 0x5284
+    u8 pad134[0x5214 - 0x134];
+    ShadowEditor_s *shadow_editor; // 0x5214
 };
 
 #define SHADOW_WORLD ((ShadowWorld_s *)WORLD)

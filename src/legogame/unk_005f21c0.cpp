@@ -1,5 +1,7 @@
 // legogame/unk_005f21c0.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/legogame/leveldata_unk.h"
 
 struct WORLDINFO_s;
 extern "C" WORLDINFO_s *WORLD;
@@ -87,6 +89,28 @@ void FUN_005f22a0(void) {
             }
         }
     }
+}
+
+extern char g_unk00acc990[64];
+extern "C" i32 LEVELCOUNT;
+extern "C" LEVELDATA *LDataList;
+
+// from lb1 legogame/unk_0060d0d0.cpp
+i32 FUN_005f23f0(void) {
+    if (g_unk00acc990[0] == '\0') {
+        return -1;
+    }
+    for (i32 i = 0; i < LEVELCOUNT; i++) {
+        if (NuStrICmp(LDataList[i].name, g_unk00acc990) == 0) {
+            return i;
+        }
+    }
+    for (i32 j = 0; j < LEVELCOUNT; j++) {
+        if (NuStrIStr(LDataList[j].name, g_unk00acc990) != NULL) {
+            return j;
+        }
+    }
+    return -1;
 }
 
 // from lb1 legogame/unk_0060d0d0.cpp

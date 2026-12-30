@@ -39,7 +39,7 @@ typedef struct PUSHBLOCK_s {
     union {
         i8 bytes[4];
         u32 word;
-    } extra_terrain_info; // 0x14
+    } extra_terrain_info;
 
     u32 previous_extra_terrain_info;               // 0x18
     struct PUSHBLOCK_s *supporting_block;          // 0x1c
@@ -63,30 +63,30 @@ typedef struct PUSHBLOCK_s {
     f32 fe0;                 // 0xe0
 
     union {
-        u32 flags; // 0xe4
+        u32 flags;
 
         struct {
-            u32 b0 : 1; // 0xe4 bit 0, pushed this frame
-            u32 b1 : 1; // pushed last frame
+            u32 b0 : 1;
+            u32 b1 : 1;
             u32 b2 : 1;
-            u32 b3 : 1; // falling
+            u32 b3 : 1;
             u32 b4 : 1;
             u32 b5 : 1;
             u32 b6 : 1;
             u32 b7 : 1;
             u32 b8 : 1;
-            u32 b9 : 1;         // snapping
-            u32 b10 : 1;        // back to snap_origin
-            u32 b11 : 1;        // landed
-            u32 anim_count : 3; // 0xe4 bits 12-14
-            u32 snap_index : 3; // 0xe4 bits 15-17
-            u32 visible : 1;    // 0xe4 bit 18
+            u32 b9 : 1;
+            u32 b10 : 1;
+            u32 b11 : 1;
+            u32 anim_count : 3;
+            u32 snap_index : 3;
+            u32 visible : 1;
             u32 b19 : 1;
             u32 b20 : 1;
             u32 b21 : 1;
             u32 b22 : 1;
             u32 b23 : 1;
-            u32 active : 1; // 0xe4 bit 24
+            u32 active : 1;
             u32 b25 : 1;
             u32 b26 : 1;
             u32 b27 : 1;
@@ -97,14 +97,14 @@ typedef struct PUSHBLOCK_s {
         };
     };
 
-    u32 c0 : 1; // 0xe8
+    u32 c0 : 1;
     u32 c1 : 1;
     u32 c2 : 1;
     u32 c3 : 1;
     u8 complete;    // 0xec, bit n = target n reached
     u8 num_parts;   // 0xed
     u8 num_outputs; // 0xee
-    u8 padef[0xf4 - 0xef];
+    u8 padef[0xf0 - 0xef];
 } PUSHBLOCK;
 
 char *GizPush_GetGizmoName(GIZMO *gizmo) {
@@ -184,6 +184,86 @@ void Push_ClearProgress(void *world, void *progress_ptr) {
         memset(progress->pos[0], 0, 0);
         memset(progress->a0, 0, sizeof(progress->a0));
         memset(progress->pos[1], 0, sizeof(progress->pos[1]) * 2);
+    }
+}
+
+// from lb1 legogame/unk_00608b00.cpp
+void Push_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    PUSHBLOCKPROGRESS *progress = (PUSHBLOCKPROGRESS *)progress_ptr;
+    PUSHBLOCK *pb;
+    i32 i;
+    i32 j;
+    Push_ClearProgress(world, progress);
+    if (progress == NULL || world == NULL) {
+        return;
+    }
+    pb = (PUSHBLOCK *)world->push_blocks;
+    if (pb == NULL) {
+        return;
+    }
+    for (i = 0; i < world->push_block_count; i++, pb++) {
+        if (i >= 16) {
+            break;
+        }
+        i32 word = i / 32;
+        u32 bit = 1 << (i & 31);
+        if (!pb->visible) {
+            progress->f10[word] &= ~bit;
+        }
+        if (pb->b25) {
+            progress->f14[word] |= bit;
+        }
+        if (NuSpecialExistsFn(&pb->special)) {
+            progress->pos[0][i] = *(nuvec_s *)&NuSpecialGetInstanceMtx(&pb->special)->m30;
+        } else {
+            progress->pos[0][i] = v000;
+        }
+        for (j = 0; j < pb->num_parts; j++) {
+            nuhspecial_s *sp = &pb->parts[j];
+            if (sp != NULL) {
+                if (NuSpecialExistsFn(sp)) {
+                    progress->pos[j + 1][i] = *(nuvec_s *)&NuSpecialGetInstanceMtx(sp)->m30;
+                } else {
+                    progress->pos[j + 1][i] = v000;
+                }
+            }
+        }
+        progress->a0[i] = pb->complete;
+        progress->f18[word] |= bit;
+    }
+}
+
+struct PushBlockHatSlot {
+    u8 pad0[0x8];
+    nuhspecial_s special; // 0x08
+    u8 pad14[0x16 - 0x14];
+    u16 flags; // 0x16
+};
+
+struct PushBlockHatView {
+    u8 gap0[0x479c - 0x0];
+    PUSHBLOCK *pushblocks;
+    i32 pushblock_count;
+    u8 pad47a4[0x47e8 - 0x47a4];
+    PushBlockHatSlot *slots;
+    i32 slot_count;
+};
+
+// from lb1 legogame/unk_00608b00.cpp
+void PushBlocks_PostLoad(void *world_ptr, void *) {
+    PushBlockHatView *world = (PushBlockHatView *)world_ptr;
+    if (world->pushblocks != 0 && world->slots != 0) {
+        PUSHBLOCK *block = world->pushblocks;
+        for (i32 i = 0; i < world->pushblock_count; i++, block++) {
+            PushBlockHatSlot *slot = world->slots;
+            for (i32 j = 0; j < world->slot_count; j++, slot++) {
+                if (NuSpecialExistsFn(&slot->special) &&
+                    NuStrICmp(NuSpecialGetName(&block->special), NuSpecialGetName(&slot->special)) == 0) {
+                    slot->flags |= 1;
+                }
+            }
+        }
     }
 }
 

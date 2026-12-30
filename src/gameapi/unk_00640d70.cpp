@@ -14,6 +14,9 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 #pragma intrinsic(memcpy)
 
 typedef struct PUZZLE_s {
@@ -282,7 +285,7 @@ PuzzleItemView0094 *FUN_00640e20(PuzzleWorldInfoView *info, nuvec_s *pos, f32 *d
 }
 
 struct PuzzleWorldView {
-    char pad0[0x52fc];
+    u8 pad0[0x5284 - 0x0];
     PuzzleSysView0094 *puzzle;
 };
 
@@ -1263,4 +1266,70 @@ TELEPORT *Teleport_FindNearest(char *world, nuvec_s *pos, f32 *out_dist, nuvec_s
         }
     }
     return found;
+}
+
+#define READSTRING006435a0(s)                                                                                                              \
+    {                                                                                                                                      \
+        i32 len = EdFileReadChar();                                                                                                        \
+        EdFileRead(s, len);                                                                                                                \
+    }
+static i32 g_unk0093a328 = 2;
+
+// from lb1 gameapi/unk_0066c280.cpp
+i32 Teleports_Load(void *world_ptr, void *unused) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    char name[0x40];
+    if (world->teleport_count == 0) {
+        EdFileReadInt();
+        i32 count = EdFileReadInt();
+        TELEPORT *t = world->teleports;
+        world->teleport_count = 0;
+        for (i32 i = 0; i < count; i++) {
+            i32 failed = 0;
+            READSTRING006435a0(t->name);
+            READSTRING006435a0(name);
+            if (!NuSpecialFind(things_scene, &t->special_c0, name, 0)) {
+                failed = 1;
+            }
+            READSTRING006435a0(name);
+            if (!NuSpecialFind(things_scene, &t->special_cc, name, 0)) {
+                failed = 1;
+            }
+            READSTRING006435a0(name);
+            if (!NuSpecialFind(things_scene, &t->special_d8, name, 0)) {
+                failed = 1;
+            }
+            EdFileReadNuVec(&t->v40);
+            EdFileReadNuVec(&t->v64);
+            t->f88 = EdFileReadFloat();
+            t->f8c = EdFileReadFloat();
+            t->f90 = EdFileReadFloat();
+            t->f94 = EdFileReadFloat();
+            t->f98 = EdFileReadFloat();
+            t->f9c = EdFileReadFloat();
+            t->saa = EdFileReadUnsignedShort();
+            t->sac = EdFileReadUnsignedShort();
+            t->sae = EdFileReadUnsignedShort();
+            if (g_unk0093a328 >= 2) {
+                EdFileReadNuVec(&t->v70);
+                EdFileReadNuVec(&t->v7c);
+            } else {
+                t->v70 = t->v40;
+                t->v7c = t->v64;
+            }
+            if (!failed) {
+                world->teleport_count++;
+                t++;
+            }
+        }
+        for (i32 j = 0; j < world->teleport_count; j++) {
+            TELEPORT *p = world->teleports;
+            p->visible = 1;
+            if (p->f90 > 0.0f) {
+                p->sae |= 2;
+            }
+        }
+        return 1;
+    }
+    return 0;
 }

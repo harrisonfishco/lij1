@@ -2,6 +2,9 @@
 
 #include "lb1/nu2api/nucore/numem.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc nu2api/nu3d/ShaderObjectKey.h: the parts the key
 // reads.

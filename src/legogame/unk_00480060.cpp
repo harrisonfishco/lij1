@@ -9,14 +9,12 @@
 typedef struct GIZBOMBGEN_s {
     char name[0x10];    // 0x00
     nuvec_s position;   // 0x10
-    nuvec_s v1c;        // 0x1c, position at the last reset
-    void *anim_set;     // 0x28
-    i32 interval;       // 0x2c
-    GameObject_s *bomb; // 0x30
-    f32 f34;            // 0x34
-    u8 pad38[0x3a - 0x38];
-    u16 active : 1;  // 0x3a
-    u16 visible : 1; // 0x3a bit 1
+    void *anim_set;     // 0x1c
+    i32 interval;       // 0x20
+    GameObject_s *bomb; // 0x24
+    u8 pad28[0x2a - 0x28];
+    u16 active : 1;
+    u16 visible : 1;
 } GIZBOMBGEN;
 
 typedef struct GIZBOMBGENSYS_s {
@@ -65,8 +63,8 @@ void GizBombGens_SetResetFlag(void *world_ptr, void *system_ptr, void *progress_
 struct CABLE_s {
     GameObject_s *source; // 0x00
     GameObject_s *target; // 0x04
-    u8 pad8[0x1d0 - 8];
-    f32 max_length; // 0x1d0
+    u8 pad8[0x1c4 - 0x8];
+    f32 max_length; // 0x1c4
 };
 
 // View of APICHARACTERSYS_s.

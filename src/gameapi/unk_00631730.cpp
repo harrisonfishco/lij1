@@ -7,6 +7,9 @@
 #include "lb1/gameapi/anim_unk.h"
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/nucore/nupad.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // Keeps that copy alive until a real caller keeps the call.
 struct Unk612c60Obj {
@@ -39,11 +42,11 @@ struct ShadowArea_s {
 };
 
 struct ShadowWorld_s {
-    char pad0[0x12c];
+    u8 pad0[0x12c - 0x0];
     ShadowLevel_s *current_level; // 0x12c
     ShadowArea_s *area;           // 0x130
-    char pad134[0x5284 - 0x134];
-    ShadowEditor_s *shadow_editor; // 0x5284
+    u8 pad134[0x5214 - 0x134];
+    ShadowEditor_s *shadow_editor; // 0x5214
 };
 
 #define SHADOW_WORLD ((ShadowWorld_s *)WORLD)

@@ -1592,8 +1592,6 @@ void SetUnk029f3be0(i32 v) {
     g_unk029f3be0 = v;
 }
 
-extern "C" void NuVec4MtxTransformVU0(void *out, void *in, void *m);
-
 struct Unk6ebc90Mtx {
     f32 t[3];
     f32 r[3][3];
@@ -1615,7 +1613,7 @@ void NuRndrCalcRandEllipsePos(f32 *out, void *vu0m, Unk6ebc90Mtx *m) {
     out[1] = m->r[0][1] * v[0] + m->r[1][1] * v[1] + m->r[2][1] * v[2] + m->t[1];
     out[2] = m->r[0][2] * v[0] + m->r[1][2] * v[1] + m->r[2][2] * v[2] + m->t[2];
     out[3] = 1.0f;
-    NuVec4MtxTransformVU0(out, out, vu0m);
+    NuVec4MtxTransformVU0((NUVEC4 *)out, (NUVEC4 *)out, (numtx_s *)vu0m);
 }
 
 void NuRndrCalcRandCylinderPos(f32 *out, void *vu0m, Unk6ebc90Mtx *m) {
@@ -1633,7 +1631,7 @@ void NuRndrCalcRandCylinderPos(f32 *out, void *vu0m, Unk6ebc90Mtx *m) {
     out[1] = m->r[0][1] * v[0] + m->r[1][1] * v[1] + m->r[2][1] * v[2] + m->t[1];
     out[2] = m->r[0][2] * v[0] + m->r[1][2] * v[1] + m->r[2][2] * v[2] + m->t[2];
     out[3] = 1.0f;
-    NuVec4MtxTransformVU0(out, out, vu0m);
+    NuVec4MtxTransformVU0((NUVEC4 *)out, (NUVEC4 *)out, (numtx_s *)vu0m);
 }
 
 struct PC_HG_SHADOW_ELLIPSE { // size 0x30

@@ -2,6 +2,9 @@
 
 #include "lb1/gameapi/ai/aisys_alloc.h"
 #include "lb1/nu2api/nucore/numem.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Objlb1x004099f0 {
     u8 pad0[0x9bc];
@@ -82,10 +85,11 @@ struct Leverlb1x004092e0 {
 };
 
 struct Obstacle004092e0 {
-    u8 pad0[0x1c];
+    u8 pad0[0x1c - 0x0];
     nuvec_s secondary_position; // 0x1c
-    u8 pad28[0xc5 - 0x28];
-    u8 mode; // 0xc5
+    u8 pad28[0xc1 - 0x28];
+    u8 mode; // 0xc1
+    u8 padc2[0xc4 - 0xc2];
 };
 
 struct Spinnerlb1x004092e0 {
@@ -175,11 +179,11 @@ struct Objectlb1x00409a20 { // size 0x1648
 };
 
 struct Obstacle00409a20 {
-    u8 pad0[0x34];
+    u8 pad0[0x34 - 0x0];
     AnimSetlb1x004098e0 *anim_set;         // 0x34
     Objectlb1x00409a20 *triggering_object; // 0x38
-    u8 pad3c[0xc8 - 0x3c];
-    u32 progress_flags; // 0xc8
+    u8 pad3c[0xc4 - 0x3c];
+    u32 progress_flags; // 0xc4
 };
 
 struct Spinnerlb1x00409a20 {
@@ -292,10 +296,10 @@ struct GizFlowlb1x0040a6b0 {
 };
 
 struct World0040a6b0 {
-    u8 pad0[0x2b10];
-    GizFlowlb1x0040a6b0 *giz_flow; // 0x2b10
-    u8 pad2b14[0x2bf8 - 0x2b14];
-    AISYS_s *ai_sys; // 0x2bf8
+    u8 pad0[0x2adc - 0x0];
+    GizFlowlb1x0040a6b0 *giz_flow; // 0x2adc
+    u8 pad2ae0[0x2bc4 - 0x2ae0];
+    AISYS_s *ai_sys; // 0x2bc4
 };
 
 // from lb1 legogame/unk_00408cc0.cpp
@@ -324,6 +328,89 @@ i32 Obj004099f0Check(Obj00409480 *o, i32 v) {
         return 1;
     }
     return 0;
+}
+
+struct Gizmo004092e0 {
+    void *object;
+    u8 pad4[2];
+    u8 type_id; // 0x6
+};
+
+struct PathInfo004092e0 {
+    void *path;
+    void *connection;
+};
+
+struct Locator004092e0 { // size 0x44
+    u8 pad0[0x10];
+    nuvec_s position;           // 0x10
+    i32 angle;                  // 0x1c
+    PathInfo004092e0 path_info; // 0x20
+    u8 pad28[0x44 - 0x28];
+};
+
+struct TriggerSet004092e0 {
+    u32 f0;
+    Gizmo004092e0 *gizmos[8];    // 0x4
+    Locator004092e0 locators[8]; // 0x24
+    u8 pad244[8];
+    u8 trigger_count; // 0x24c
+    u8 pad24d[3];
+    u8 flags; // 0x250
+};
+
+struct FlowBox0040a150 { // size 0x20
+    u8 pad0[3];
+    u8 type;             // 0x3
+    u8 ai_trigger_group; // 0x4
+    u8 pad5[7];
+    FlowBoxData0040a6b0 *data; // 0xc
+    u8 pad10[0x10];
+};
+
+struct GizFlow0040a150 {
+    u8 pad0[4];
+    i32 flowbox_count;          // 0x4
+    FlowBox0040a150 *flowboxes; // 0x8
+};
+
+#define TSCREATE0040A6B0(system, i)                                                                                                        \
+    ((system) != 0 ? (!(*(u16 *)&(system)[i].flags & 1) ? (*(u16 *)&(system)[i].flags |= 1, (system)[i].f0 = 0) : 0, &(system)[i]) : 0)
+i32 FUN_00408d70(AISYS_s *system, TriggerSet004092e0 *set, Gizmo004092e0 *gizmo);
+
+// from lb1 legogame/unk_00409200.cpp
+void FUN_0040a150(char *a, char *objs) {
+    World0040a6b0 *world = (World0040a6b0 *)a;
+    TriggerSet004092e0 *system = (TriggerSet004092e0 *)objs;
+    TriggerSet004092e0 *groups[32] = {0};
+    GizFlow0040a150 *flow;
+    FlowBox0040a150 *box;
+    FlowBoxData0040a6b0 *data;
+    TriggerSet004092e0 *set;
+    i32 index;
+    i32 group_index;
+    i32 gizmo_index;
+    if (world != 0 && world->giz_flow != 0) {
+        flow = (GizFlow0040a150 *)world->giz_flow;
+        box = flow->flowboxes;
+        for (index = 0; index < flow->flowbox_count; ++index, ++box) {
+            if (box->type == 0 && box->ai_trigger_group != 0 && box->ai_trigger_group <= 32) {
+                group_index = box->ai_trigger_group - 1;
+                data = box->data;
+                if (group_index >= 0 && group_index < 32) {
+                    if (groups[group_index] == 0) {
+                        groups[group_index] = TSCREATE0040A6B0(system, group_index);
+                    }
+                    set = groups[group_index];
+                    if (set != 0) {
+                        for (gizmo_index = 0; gizmo_index < data->gizmo_count; ++gizmo_index) {
+                            FUN_00408d70(world->ai_sys, set, (Gizmo004092e0 *)*data->gizmos[gizmo_index]);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 i32 Unk_InlineUser_00408d30(AITriggerSetSys00408cc0 *system, i32 *index, i32 *owner) {

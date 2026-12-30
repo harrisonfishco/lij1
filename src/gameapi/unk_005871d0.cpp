@@ -6,6 +6,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <new>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 #pragma optimize("", off)
 #pragma optimize("", on)

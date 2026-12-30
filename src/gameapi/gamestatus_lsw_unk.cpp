@@ -4,6 +4,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <stddef.h>
 #include <stdio.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct numtx_s;
 struct VUFNT;
@@ -225,49 +228,47 @@ struct StatusPacket64;
 
 struct StatusStage64 {
     void (*draw_callback)(StatusStage64 *stage, StatusPacket64 *packet, i32 current);
-    char pad4[0xc - 4];
+    u8 pad4[0xc - 0x4];
     i32 type;
-    char pad10[0x1c - 0x10];
+    u8 pad10[0x12 - 0x10];
     u8 shown;
-    char pad1d[0x20 - 0x1d];
+    u8 pad13[0x14 - 0x13];
     i32 step;
     f32 step_time;
-    f32 f28;
+    f32 f1c;
 };
 struct RUMBLE_PACKET_RESOURCE;
 
 struct StatusPacket64 {
-    char pad0[0x10];
+    u8 pad0[0x10 - 0x0];
     void (*draw_background_callback)(StatusPacket64 *packet);
-    char pad14[0x20 - 0x14];
+    u8 pad14[0x20 - 0x14];
     void *area;
-    char pad24[0x30 - 0x24];
+    u8 pad24[0x2c - 0x24];
     char rumble0[0x14];
     char rumble1[0x14];
-    char pad58[0x68 - 0x58];
+    u8 pad54[0x64 - 0x54];
     f32 previous_best;
     f32 new_best;
     f32 elapsed;
     f32 stage_delay;
-    char pad78[0xb2 - 0x78];
+    u8 pad74[0xae - 0x74];
     u8 challenge;
     u8 mission;
-    char padb4[0xbc - 0xb4];
+    u8 padb0[0xb8 - 0xb0];
     u32 flags;
-    u8 status_flags; // 0xc0
-    char padc1[0xc2 - 0xc1];
-    u8 minikit_current; // 0xc2
+    u8 status_flags;    // 0xbc
+    u8 minikit_current; // 0xbd
     u8 minikit_max;
-    u8 minikit_count; // 0xc4
-    u8 stage_count;
+    u8 minikit_count; // 0xbf
     i8 current;
-    char padc7[0xc9 - 0xc7];
+    u8 padc1[0xc3 - 0xc1];
     u8 newly_completed;
-    char padca[0xd6 - 0xca];
+    u8 padc4[0xd0 - 0xc4];
     i8 stage_types[0x128 - 0xd6];
     i16 area_id;
     i16 next_area;
-    char pad12c[0x130 - 0x12c];
+    u8 pad126[0x128 - 0x126];
     StatusStage64 *previous2;
     StatusStage64 *previous;
     StatusStage64 *stage;
@@ -301,17 +302,17 @@ void Unk_UpdateAllRumble() {
 
 // The status screen packet, as InitStatusScreen (saga name) fills it.
 struct StatusAreaData64d2c0 {
-    char pad0[0x7c];
+    u8 pad0[0x7c - 0x0];
     u32 flags;
-    char pad80[0x86 - 0x80];
+    u8 pad80[0x82 - 0x80];
     i8 cheat;
-    char pad87[0x8c - 0x87];
+    u8 pad83[0x88 - 0x83];
     u16 trial_time;
     i8 episode_index;
     i8 area_index;
-    char pad90[0x98 - 0x90];
+    u8 pad8c[0x94 - 0x8c];
     u32 true_hero_targets[2];
-    char pada0[0xbc - 0xa0];
+    u8 pad9c[0xac - 0x9c];
 };
 
 struct StatusEpisode64d2c0 {
@@ -452,16 +453,16 @@ void FUN_00623150(void *message);
 void FUN_00623150(void *message);
 
 struct StatusArea64 {
-    char pad0[0x60];
+    u8 pad0[0x60 - 0x0];
     i16 level;
-    char pad62[0x7c - 0x62];
+    u8 pad62[0x7c - 0x62];
     u8 flags;
-    char pad7d[0x84 - 0x7d];
+    u8 pad7d[0x80 - 0x7d];
     u8 index;
-    char pad85[0x8e - 0x85];
+    u8 pad81[0x8a - 0x81];
     u8 episode;
     u8 area_index;
-    char pad90[0xbc - 0x90];
+    u8 pad8c[0xac - 0x8c];
 };
 struct StatusWorld64;
 struct WORLDINFO_s;

@@ -371,6 +371,27 @@ void GizForces_AddLevelSfx(void *, void *data, i32 *sfx_ids, i32 *sfx_count, i32
     }
 }
 
+extern "C" void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
+extern "C" GAMEANIMOBJPOOL_s *GameAnimSet_CreateObjectPool(variptr_u *buf, variptr_u *buf_end, i32 a, i32 count);
+extern "C" GAMEANIMSET_s *GameAnimSet_Create(variptr_u *buf, variptr_u *buf_end, GAMEANIMOBJPOOL_s *pool, GAMEANIMSYS_s *anim_sys);
+
+// from lb1 legogame/gizactions_unk.cpp
+void *GizForces_ReserveBufferSpace(void *world_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    GIZFORCESYS_s *sys = (GIZFORCESYS_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sizeof(GIZFORCESYS_s));
+    sys->max = world->current_level->max_force;
+    sys->forces = (GIZFORCE_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * sizeof(GIZFORCE_s));
+    sys->p8 = (GIZMO_s **)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * 4);
+    sys->p4 = (GIZFORCE_s **)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * 4);
+    sys->pool = GameAnimSet_CreateObjectPool(&world->buf104, &world->bufEnd108, 8, (u16)world->current_level->max_force_objects);
+    for (i32 i = 0; i < sys->max; i++) {
+        sys->forces[i].anim_set =
+            (GAMEANIMSET_s *)GameAnimSet_Create(&world->buf104, &world->bufEnd108, (GAMEANIMOBJPOOL_s *)sys->pool, world->game_anim_sys);
+    }
+    world->giz_force_sys = sys;
+    return sys;
+}
+
 void GizForce_SetVisibility(GIZFORCE_s *force, i32 visible) {
     if (force != NULL) {
         GameAnimSet_SetVisibility(force->anim_set, visible);
@@ -721,16 +742,16 @@ struct GizForceBoltOwner {
 };
 
 struct GizForceBolt {
-    u8 pad0[4];
+    u8 pad0[0x4 - 0x0];
     GizForceBoltOwner *owner; // 0x04
-    u8 pad8[0x88 - 8];
+    u8 pad8[0x88 - 0x8];
     nuvec_s position; // 0x88
     u8 pad94[0xac - 0x94];
     nuvec_s direction; // 0xac
     u8 padb8[0x100 - 0xb8];
     u16 hit_platform; // 0x100
-    u8 pad102;
-    u8 type_id; // 0x103
+    u8 pad102[0x107 - 0x102];
+    u8 type_id; // 0x107
 };
 
 struct GizForceHitSys {
@@ -741,9 +762,8 @@ struct GizForceHitSys {
 };
 
 struct GizForceBoltSys {
-    u8 pad0[0xc];
-    void (*stop_targeting)(GameObject_s *object, nuvec_s *points,
-                           i32 a); // 0x0c
+    u8 pad0[0x8 - 0x0];
+    void (*stop_targeting)(GameObject_s *object, nuvec_s *points, i32 a);
 };
 
 extern GizForceBoltSys *BoltSys;

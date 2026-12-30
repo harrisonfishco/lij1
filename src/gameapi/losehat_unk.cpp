@@ -7,6 +7,9 @@
 #include "lb1/nu2api/nu3d/nuhspecial.h"
 #include "lb1/gameapi/timer_unk.h"
 #include "lb1/gameapi/addpart_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" i32 NuAngSub(i32 a, i32 b);
 

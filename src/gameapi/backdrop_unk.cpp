@@ -5,6 +5,9 @@
 #include "lb1/nu2api/nucore/nustring.h"
 #include "lb1/nu2api/nufile/nufpar.h"
 #include "lb1/nu2api/numath/numtx_api.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct nufpar_s NUFPAR;
 
@@ -13,6 +16,7 @@ extern "C" i32 NuFParGetInt(NUFPAR *parser);
 extern "C" f32 NuFParGetFloat(NUFPAR *parser);
 
 #include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "lb1/gameapi/anim_unk.h"
 
 extern "C" i32 NuFParGetWord(NUFPAR *parser);
 
@@ -60,13 +64,13 @@ struct BDSYS_s {
 };
 
 struct BDWORLD_s {
-    u8 pad0[0x104];
+    u8 pad0[0x104 - 0x0];
     u8 buf104[4];
     u8 bufEnd108[4];
     u8 pad10c[0x140 - 0x10c];
     nugscn_s *current_gscn; // 0x140
-    u8 pad144[0x52f4 - 0x144];
-    BDSYS_s *backdrop_sys; // 0x52f4
+    u8 pad144[0x527c - 0x144];
+    BDSYS_s *backdrop_sys; // 0x527c
 };
 
 extern BDWORLD_s *g_unk0098e924;
@@ -176,6 +180,88 @@ i32 BackdropIsCurrentPlatform(NUFPAR *parser) {
         }
     }
     return n == 0;
+}
+
+extern "C" NUFPAR *NuFParCreateMem(char *name, char *buffer, i32 bufferSize);
+extern "C" void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
+extern BDWORLD_s *g_unk0098e924;
+extern BACKDROP_s *g_unk0098e91c;
+extern "C" i32 NuFParPushCom(NUFPAR *parser, void *commands);
+
+typedef struct nufpcomjmp_s {
+    char *name;
+    void (*fn)(NUFPAR *parser);
+} nufpcomjmp_s;
+
+extern nufpcomjmp_s g_unk00905828[13];
+extern "C" i32 NuFParGetLine(NUFPAR *parser);
+extern "C" i32 NuFParInterpretWord(NUFPAR *parser);
+extern "C" void NuFParDestroy(NUFPAR *parser);
+extern nufpcomjmp_s g_unk00905890[4];
+extern "C" void NuFParPopCom(NUFPAR *parser);
+
+// from lb1 gameapi/backdrop_unk.cpp
+void BackdropSys_Configure(BDWORLD_s *world, char *config) {
+    world->backdrop_sys = 0;
+    if (world->current_gscn == 0) {
+        return;
+    }
+    NUFPAR *parser = NuFParCreateMem("backdrop", config, 0xffff);
+    if (parser == 0) {
+        return;
+    }
+    world->backdrop_sys = (BDSYS_s *)GameBufferAlloc((variptr_u *)world->buf104, (variptr_u *)world->bufEnd108, 0x3170);
+    if (world->backdrop_sys == 0) {
+        return;
+    }
+    g_unk0098e924 = world;
+    g_unk0098e920 = 0;
+    g_unk0098e91c = 0;
+    NuFParPushCom(parser, g_unk00905828);
+    i32 inside = 0;
+    while (NuFParGetLine(parser)) {
+        if (NuFParGetWord(parser)) {
+            if (inside) {
+                if (NuStrICmp(parser->word_buf, "backdrop_end") == 0) {
+                    inside = 0;
+                } else {
+                    NuFParInterpretWord(parser);
+                }
+            } else if (NuStrICmp(parser->word_buf, "backdrop_start") == 0 && BackdropIsCurrentPlatform(parser)) {
+                g_unk0098e91c = &world->backdrop_sys->backdrops[world->backdrop_sys->count];
+                inside = 1;
+                world->backdrop_sys->count++;
+                g_unk0098e91c->pieces[0].special.scene = 0;
+                g_unk0098e91c->velx = -1.0f;
+            }
+        }
+    }
+    NuFParDestroy(parser);
+    parser = NuFParCreateMem("backdrop", config, 0xffff);
+    if (parser == 0) {
+        return;
+    }
+    NuFParPushCom(parser, g_unk00905890);
+    inside = 0;
+    i32 n = 0;
+    while (NuFParGetLine(parser)) {
+        if (NuFParGetWord(parser)) {
+            if (inside) {
+                if (NuStrICmp(parser->word_buf, "backdrop_end") == 0) {
+                    inside = 0;
+                } else {
+                    NuFParInterpretWord(parser);
+                }
+            } else if (NuStrICmp(parser->word_buf, "backdrop_start") == 0) {
+                inside = 1;
+                g_unk0098e91c = &world->backdrop_sys->backdrops[n];
+                n++;
+            }
+        }
+    }
+    NuFParPopCom(parser);
+    NuFParDestroy(parser);
+    g_unk0098e924 = 0;
 }
 struct NULISTLNK;
 struct NULISTHDR;
@@ -579,6 +665,17 @@ static i32 BatarangAppendTarget(BATARANG_NATIVE *batarang, void *selected, i32 t
     batarang->targets[batarang->active].lost = 0;
     ++batarang->active;
     return 2;
+}
+
+extern "C" void ResetAnimPacket(ANIMPACKET_s *packet, i32 animation);
+extern "C" f32 AnimDuration(i32 character_id, i32 animation, f32 start_frame, f32 end_frame, i32 subtract_blend_out);
+
+// from lb1 legogame/unk_0040d270.cpp
+void FUN_0040e110(char *o) {
+    ResetAnimPacket((ANIMPACKET_s *)(o + 8), -1);
+    *(u8 *)(o + 0x9c5) = 0x5e;
+    *(i16 *)(o + 0x9ba) = 0xb3;
+    *(f32 *)(o + 0x980) = AnimDuration(*(i16 *)(o + 0x150c), 0xb3, 0.0f, 0.0f, 1);
 }
 
 i32 Unk_InlineUser_0040d3f0(BATARANG_NATIVE *batarang, void *selected, i32 type) {

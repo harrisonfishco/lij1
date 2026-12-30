@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include "lb1/nu2api/nucore/numem.h"
+#include "lb1/legogame/worldinfo_unk.h"
 
 // TCS layout, from saga-pc legoapi/actions/movement/climbing.h
 typedef struct climb_slot_s {     // size 0x20
@@ -25,8 +26,6 @@ typedef struct climb_system_s {   // size 0x8
 extern "C" void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
 
 extern "C" nuvec_s ShadNorm;
-
-extern "C" void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
 
 extern "C" void NuVecScale(nuvec_s *out, nuvec_s *v, f32 s);
 
@@ -169,6 +168,58 @@ void FUN_005c7500(Unk5e4b30World *w) {
                         ClimbObject_FindNormal((climb_slot_s *)slot);
                     }
                 }
+            }
+        }
+    }
+}
+
+struct AIPATHCNX_s;
+
+struct World005e4c60 {
+    u8 gap0[0x2bc4 - 0x0];
+    i32 f2bc4;
+    u8 pad2bc8[0x4758 - 0x2bc8];
+    CLIMB_SYSTEM *climb;
+};
+struct AIPATH_s;
+
+struct ClimbInfo005c7630 {
+    char pad0[0x10];
+    f32 f10;
+    char pad14[4];
+    f32 f18;
+    i32 f1c;
+    AIPATH_s *f20;
+};
+
+extern "C" nuvec_s v001;
+
+// from lb1 gameapi/unk_005e23d0.cpp
+void AddClimbHelper(WORLDINFO_s *world_, AIPATHCNX_s *connection, struct AILOCATOR_s *locator) {
+    World005e4c60 *world = (World005e4c60 *)world_;
+    ClimbInfo005c7630 *info = (ClimbInfo005c7630 *)locator;
+    if (world != 0 && world->f2bc4 != 0 && world->climb != 0) {
+        if (connection != 0 && info != 0) {
+            CLIMB_SLOT *object = 0;
+            for (i32 i = 0; i < world->climb->count; i++) {
+                if (world->climb->objects[i].connection == (AIPATHCNX *)connection) {
+                    object = &world->climb->objects[i];
+                    break;
+                }
+            }
+            if (object == 0) {
+                if (world->climb->count < world->climb->capacity) {
+                    object = &world->climb->objects[world->climb->count++];
+                }
+            }
+            if (object != 0) {
+                object->flags = (object->flags & ~2) | 1;
+                object->connection = (AIPATHCNX *)connection;
+                object->path = (AIPATH *)info->f20;
+                object->impact_x = info->f10;
+                object->impact_z = info->f18;
+                object->normal = v001;
+                NuVecRotateY(&object->normal, &object->normal, info->f1c + 0x8000);
             }
         }
     }

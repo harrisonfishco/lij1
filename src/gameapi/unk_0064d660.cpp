@@ -4,6 +4,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 
 #include "lb1/gameapi/fade_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // Mac: FadeSystem; starts with the FADEINFO_s handed to every fade.
 struct FadeSystem : FADEINFO_s {
@@ -90,12 +93,15 @@ struct Unk_lb1x00670d10_s {
     i32 Get();
 };
 
+extern i32 g_unk00acce00;
+
+// from lb1 gameapi/unk_006710d0.cpp
 void FadeSystem_PlayWipeSfx() {
     FDAREA_s *area = ((FDWORLD_s *)WORLD)->area;
     if (((FDWORLD_s *)WORLD)->area == 0) {
         return;
     }
-    if ((((FDWORLD_s *)WORLD)->area->flags & 0x1000000) && g_unklb1x00acb070 != 0) {
+    if ((((FDWORLD_s *)WORLD)->area->flags & 0x1000000) && g_unk00acce00 != 0) {
         return;
     }
     if (CUTSTOPGAME != 0) {
@@ -104,10 +110,10 @@ void FadeSystem_PlayWipeSfx() {
     if (((FDWORLD_s *)WORLD)->area->flags & 0xe0) {
         return;
     }
-    if (((FDWORLD_s *)WORLD)->area == TITLES_LDATA) {
+    if (((FDWORLD_s *)WORLD)->area == (FDAREA_s *)TITLES_LDATA) {
         return;
     }
-    GameAudio_PlaySfx(0x40, 0, 0, 0);
+    GameAudio_PlaySfx(0x36, 0, 0, 0);
 }
 
 struct Unk_0064d270_s {

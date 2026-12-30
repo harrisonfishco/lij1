@@ -562,6 +562,27 @@ void DisorientateCode(GAMEOBJECT *object, NUVEC *target, f32 distance) {
     }
 }
 
+struct GameObject_s {
+    u8 pad0[0x42 - 0x0];
+    i16 requested_anim; // 0x42
+    u8 gap44[0x54 - 0x44];
+    struct Unk_GameObject54 *p54;
+    u8 pad58[0x24d - 0x58];
+    i8 b24d;
+    u8 pad24e[0x251 - 0x24e];
+    i8 surface;
+    u8 gap252[0x9c5 - 0x252];
+    char b9db;
+    u8 pad9c6[0x1598 - 0x9c6];
+    i16 s162c; // 0x1598
+    u8 pad159a[0x15b0 - 0x159a];
+};
+
+// from lb1 legogame/move_unk.cpp
+void Animate_DEFAULT(GameObject_s *obj) {
+    obj->requested_anim = obj->s162c;
+}
+
 void PostAnimate_ASTROMECH(GAMEOBJECT *object) {
     i32 count;
     i32 effect;
@@ -671,6 +692,26 @@ extern "C" void PeriscodeCode(GAMEOBJECT *object) {
     } else {
         object->player.use_cooldown = qrand() * 1.5259022e-05f * 10.0f + 20.0f;
     }
+}
+
+struct Unk4cfe00Info {
+    char pad0[0x28];
+    f32 f28;
+    char pad2c[0x5a - 0x2c];
+    u8 b5a;
+};
+
+void FUN_0041b9f0(GameObject_s *obj);
+
+// from lb1 legogame/move_unk.cpp
+void Animate_SpecialHalf(GameObject_s *obj) {
+    Unk4cfe00Info *info;
+    obj->requested_anim = obj->s162c;
+    info = *(Unk4cfe00Info **)((char *)obj + 0x1114);
+    if ((info->b5a & 2) == 0 && info->f28 > 0.0f) {
+        obj->requested_anim = *(u16 *)((char *)obj + 0x159c);
+    }
+    FUN_0041b9f0(obj);
 }
 
 static void ShieldCode(GAMEOBJECT *object) {
@@ -867,6 +908,47 @@ static void DeactivatedCode(GAMEOBJECT *object) {
 
 i32 Unk_004d00e0(void) {
     return 0;
+}
+
+struct Unk_GameObject54_24 {
+    u8 pad0[0x228 - 0x0];
+};
+
+struct Unk_GameObject54 {
+    u8 pad0[0x4 - 0x0];
+    u32 model_flags; // 0x4
+    u8 pad8[0x24 - 0x8];
+    Unk_GameObject54_24 *p24; // 0x24
+    u8 pad28[0x3c - 0x28];
+};
+
+f32 FUN_004b85e0(GameObject_s *obj, f32 *out);
+extern i32 g_unk009c4654;
+
+// from lb1 legogame/move_unk.cpp
+void FUN_004d0ec0(GameObject_s *obj) {
+    Unk_GameObject54 *character = obj->p54;
+    if (character->model_flags == 0x2000) {
+        u8 *data = (u8 *)character->p24;
+        if ((*(u32 *)(data + 0xf8) & 0x80) == 0) {
+            if (*(f32 *)(data + 0x64) > 0.0f) {
+                f32 height = FUN_004b85e0((GameObject_s *)obj, 0);
+                if (height != 0.0f || g_unk009c4654 != 0) {
+                    ApplyGravity((gameobject_s *)obj, 0, height, 10.0f, 0);
+                    return;
+                }
+            }
+            f32 height = obj->b9db == 0x17 ? 0.0f : *(f32 *)((u8 *)obj->p54->p24 + 0x64);
+            ApplyGravity((gameobject_s *)obj, 0, height, 8.0f, 0);
+        }
+    } else if (obj->b24d != 0 || *(f32 *)((char *)obj + 0x11cc) >= *(f32 *)((u8 *)character->p24 + 0x84) || obj->surface == 0x1a) {
+        u8 *data = (u8 *)character->p24;
+        if (data[0x1a0] == 2 && *(u8 *)((char *)obj + 0x1298) == 1) {
+            ApplyGravity((gameobject_s *)obj, 0, *(f32 *)(data + 0x64), 8.0f, 0);
+        } else {
+            ApplyGravity((gameobject_s *)obj, 0, 0.0f, 8.0f, 0);
+        }
+    }
 }
 
 struct GameObject_s;

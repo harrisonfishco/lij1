@@ -272,9 +272,9 @@ struct ClearFlagInner {
 };
 
 struct ClearFlagObj {
-    char pad0[0x9bc];
+    u8 pad0[0x9a8 - 0x0];
     ClearFlagInner *inner;
-    char pad1[0x9db - 0x9c0];
+    u8 pad9ac[0x9c5 - 0x9ac];
     char id;
 };
 
@@ -294,6 +294,18 @@ struct Unklb1x0066da00Obj {
 };
 
 void Unk_00644340(void) {
+}
+
+extern i32 g_unk00933cc0;
+
+// from lb1 gameapi/unk_0066c280.cpp
+void ClearInnerFlag4(GameObject_s *object) {
+    ClearFlagObj *o = (ClearFlagObj *)object;
+    if (g_unk00933cc0 != -1 && o->id == g_unk00933cc0) {
+        if (o->inner && o->inner->bit2) {
+            o->inner->bit2 = 0;
+        }
+    }
 }
 
 i32 Teleport_ActivateRev(GIZMO *gizmo, i32 activate, i32 flags) {

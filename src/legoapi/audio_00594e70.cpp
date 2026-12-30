@@ -42,6 +42,30 @@ extern "C" {
     }
 }
 
+extern GAMEAUDIO *GameAudio;
+
+// from lb1 gameapi/unk_0059f140.cpp
+void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume) {
+    if ((u32)sfx <= 146) {
+        GameAudio_PlaySfxById(GameAudio->sfx_ids[sfx], position, flags, volume);
+    }
+}
+
+// from lb1 gameapi/unk_0059f140.cpp
+void GameAudio_PlaySfxAndSetVolume(i32 sfx, nuvec_s *position, f32 volume) {
+    if ((u32)sfx <= 146) {
+        PlaySfxByIdAndSetVolume(GameAudio->sfx_ids[sfx], position, volume);
+    }
+}
+
+// from lb1 gameapi/unk_0059f140.cpp
+i32 GameAudio_GetSfxId(i32 sfx) {
+    if ((u32)sfx <= 146) {
+        return GameAudio->sfx_ids[sfx];
+    }
+    return -1;
+}
+
 void legoSetMusicVolume(f32 volume) {
     music_man.SetClassVolume(0x23, volume);
 }

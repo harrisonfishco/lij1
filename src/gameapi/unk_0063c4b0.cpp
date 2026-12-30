@@ -1,5 +1,8 @@
 // gameapi/unk_0063c4b0.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/numath/numtx_api.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk663db0Entry {
     void *key;
@@ -11,6 +14,11 @@ extern Unk663db0Entry lbl_00ad2da8[4];
 #include <string.h>
 #include "lb1/nu2api/nufile/nufpar.h"
 #include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/gameapi/gamemsg_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/nu2api/nucore/nustring.h"
 
 void FUN_0063c4b0(void) {
     memset(lbl_00ad2da8, 0, 0xe0);
@@ -104,6 +112,56 @@ void Unk_0063c4d0(Unk63c4d0Ref *key, Unk63c4d0Ref *other, const char *name, cons
         }
     }
 #undef T
+}
+
+struct Unk663ad0Obj {
+    u8 pad0[0x5c - 0x0];
+    nuvec_s pos;
+    u8 pad68[0xa8 - 0x68];
+    f32 fa8;
+    u8 padac[0x17c - 0xac];
+    f32 f17c;
+    u8 pad180[0x188 - 0x180];
+    f32 f188;
+    u8 pad18c[0x1dc - 0x18c];
+    f32 f1dc;
+    u8 pad1e0[0x259 - 0x1e0];
+    u8 b259;
+    u8 pad25a[0x1488 - 0x25a];
+    f32 f1488;
+};
+
+extern char *g_unk00a90270;
+extern ADDGAMEMSG AddGameMsg_Default;
+struct GAMEMESSAGE_s;
+extern "C" struct GAMEMESSAGE_s *AddGameMsg(ADDGAMEMSG_s *message);
+
+// from lb1 gameapi/unk_00663840.cpp
+void FUN_0063c670(Unk663ad0Obj *obj, f32 scale, f32 intensity) {
+    nuvec_s v;
+    f32 s;
+    u16 a;
+    ADDGAMEMSG msg;
+    char buf[128];
+    v = obj->pos;
+    u8 b = obj->b259;
+    v.y = obj->f1488 * obj->fa8 + obj->pos.y + (obj->f188 - obj->f17c);
+    s = obj->f1dc * 0.05f;
+    b &= 7;
+    a = (u16)(b << 13);
+    v.x = NuSinApprox((u16)(i32)(NuFmod(GameTimer.time_elapsed, 1.5f) / 1.5 * 65536.0) + a) * s + v.x;
+    v.y = s * 0.75 * NuSinApprox((u16)(i32)(NuFmod(GameTimer.time_elapsed, 1.174f) / 1.174f * 65536.0) + a) + v.y;
+    v.z = NuSinApprox((u16)(i32)(NuFmod(GameTimer.time_elapsed, 1.259f) / 1.259f * 65536.0) + a) * s + v.z;
+    NuStrCpy(buf, g_unk00a90270);
+    msg = AddGameMsg_Default;
+    msg.scale = scale;
+    msg.text = buf;
+    msg.position = &v;
+    msg.alpha =
+        (u8)(i32)((NuSinApprox((u16)(i32)(NuFmod(GameTimer.time_elapsed_mod_seconds, 0.5f) * 2.0 * 65536.0)) * 24.0 + 104.0) * intensity);
+    msg.flags = 0x1083;
+    msg.b4f = 4;
+    AddGameMsg(&msg);
 }
 
 struct Unklb1x_663_d70Obj {
@@ -494,6 +552,41 @@ extern u8 g_unk00ad3221;
 // from lb1 gameapi/gizflock_unk.cpp
 void SetUnk00ad2590(u8 v) {
     g_unk00ad3221 = v;
+}
+
+struct Unk6665f10Inner {
+    u8 pad0[0x30 - 0x0];
+
+    struct {
+        void *ptr;
+        i32 extra;
+    } ents[1];
+
+    u8 pad38[0x40 - 0x38];
+    u8 count;
+    u8 pad41[0x44 - 0x41];
+};
+
+struct Unk665f10 {
+    u8 pad0[0x47e4 - 0x0];
+    Unk6665f10Inner *inner;
+};
+
+extern void NuGScnRemove(nugscn_s *p);
+
+// from lb1 gameapi/gizflock_unk.cpp
+void FUN_0063d780(Unk665f10 *o) {
+    if (o != 0) {
+        Unk6665f10Inner *in = o->inner;
+        if (in != 0) {
+            for (i32 i = 0; i < in->count; i++) {
+                if (in->ents[i].ptr != 0) {
+                    NuGScnRemove((nugscn_s *)in->ents[i].ptr);
+                    in->ents[i].ptr = 0;
+                }
+            }
+        }
+    }
 }
 
 typedef struct GIZFLOCKEXTRA_s {

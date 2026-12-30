@@ -8,6 +8,9 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 extern "C" f32 CreditsAlpha;
 extern "C" i32 CreditsFlag;
 static f32 Credits_Duration = 120.0f;

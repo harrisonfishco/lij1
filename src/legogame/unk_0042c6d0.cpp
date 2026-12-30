@@ -32,6 +32,25 @@ extern i32 g_unk009b5598;
 struct Unk40f840Obj;
 i32 Unk_0040eb40(Unk40f840Obj *obj);
 
+// from lb1 legogame/unk_00431950.cpp
+i32 FUN_0042d1b0(Unk432290Obj *obj) {
+    if (g_unk009b5598 != 0) {
+        return 1;
+    }
+    if ((obj->chr->data->flags & 0x20000000) != 0 && Unk_0040eb40((Unk40f840Obj *)obj)) {
+        return 0;
+    }
+    return 2;
+}
+
+extern i32 g_unk009b5598;
+struct Unk40f840Obj;
+i32 Unk_0040eb40(Unk40f840Obj *obj);
+
+extern i32 g_unk009b5598;
+struct Unk40f840Obj;
+i32 Unk_0040eb40(Unk40f840Obj *obj);
+
 struct Unk432200Data {
     u8 pad0[0xc - 0x0];
     u32 flags14;
@@ -284,43 +303,43 @@ struct ObjectSyslb1x00435140 {
 };
 
 struct World00435140 {
-    char pad0[0x11c];
+    u8 pad0[0x11c - 0x0];
     i32 resetFlags;
-    char pad120[0x12c - 0x120];
+    u8 pad120[0x12c - 0x120];
     Levellb1x00435140 *level;
     Area00435140 *area;
     Progresslb1x00435140 *progress;
-    char pad138[0x140 - 0x138];
+    u8 pad138[0x140 - 0x138];
     RS_SCN *scene;
-    char pad144[0x2968 - 0x144];
+    u8 pad144[0x2968 - 0x144];
     GAMEANIMSYS_s *gameAnimSys;
-    char pad296c[0x29d0 - 0x296c];
+    u8 pad296c[0x29a0 - 0x296c];
     ObjectSyslb1x00435140 *objectSys;
-    char pad29d4[0x2af0 - 0x29d4];
+    u8 pad29a4[0x2ac0 - 0x29a4];
     cutsys_s *cutSys;
-    char plb1x_ad2_af4[0x2b08 - 0x2af4];
+    u8 pad2ac4[0x2ad4 - 0x2ac4];
     nugspline_s **splines;
     GIZMOSYS_s *gizmoSys;
     GIZFLOW *gizFlow;
-    char pad2b14[0x2bec - 0x2b14];
+    u8 pad2ae0[0x2bb8 - 0x2ae0];
     Unklb1x_639_100Sys *platforms;
-    char pad2bf0[0x2bf8 - 0x2bf0];
+    u8 pad2bbc[0x2bc4 - 0x2bbc];
     AISYS_s *aiSys;
-    char pad2bfc[0x4788 - 0x2bfc];
-    char *p4788;
-    char pad478c[0x51c4 - 0x478c];
+    u8 pad2bc8[0x4754 - 0x2bc8];
+    char *p4754;
+    u8 pad4758[0x5190 - 0x4758];
     level_sfx_pulse_prefix_s *pulses;
-    char pad51c8[0x5234 - 0x51c8];
+    u8 pad5194[0x5200 - 0x5194];
     i32 blowupTargets;
-    char pad5238[0x528c - 0x5238];
+    u8 pad5204[0x521c - 0x5204];
     Listlb1x006323a0 *list528c;
-    char pad5290[0x52f0 - 0x5290];
+    u8 pad5220[0x5274 - 0x5220];
     char *traffic;
     u8 *backdrop;
-    char pad52f8[0x5300 - 0x52f8];
+    u8 pad527c[0x5284 - 0x527c];
     Listlb1x00430f30 *list5300;
     i32 beltActive;
-    char pad5308[0x53b4 - 0x5308];
+    u8 pad528c[0x5338 - 0x528c];
     Listlb1x00656910 *list53b4;
 };
 

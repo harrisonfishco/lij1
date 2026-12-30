@@ -5,6 +5,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <stdio.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct MENUFNINFO_s {
     u32 data[5];

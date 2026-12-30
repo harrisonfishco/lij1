@@ -1,6 +1,8 @@
 // gameapi/unk_0060ce20.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/gameapi/gameapi_types.h"
 #include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 struct Unk006371b0Aux {
     char pad0[0x28];
@@ -136,14 +138,91 @@ i32 Unk_0060cef0(f32 *pos, Unk0060ce80Obj *o) {
     return 0;
 }
 
+struct Unk0060cfb0 {
+    u8 gap0[0x24d - 0x0];
+    u8 flag;
+    u8 gap24e[0x9ba - 0x24e];
+    i16 result;
+    u8 pad9bc[0x1114 - 0x9bc];
+    Unk006371b0Aux *aux;
+    void Update();
+};
+
+extern i16 g_unk00934b54;
+extern i16 g_unk00934b50;
+extern "C" i16 LEGOACT_FALL;
+
+// from lb1 gameapi/unk_00636e70.cpp
+void Unk0060cfb0::Update() {
+    if (flag) {
+        if (aux->value > 0.0f) {
+            result = g_unk00934b54;
+        } else {
+            result = g_unk00934b50;
+        }
+    } else {
+        result = LEGOACT_FALL;
+    }
+}
+
+struct Unk0060d230Model {
+    char pad0[0xc];
+    i32 *tab;
+};
+
+struct Unk0060d230Inner {
+    u8 pad0[0x54 - 0x0];
+    f32 f54;
+};
+
+struct Unk0060d230Mid {
+    char pad0[0x24];
+    Unk0060d230Inner *in24;
+};
+
+struct Unk0060d230Obj {
+    u8 pad0[0x50 - 0x0];
+    Unk0060d230Model *model;
+    Unk0060d230Mid *mid;
+    u8 pad58[0x5a - 0x58];
+    u16 angle;
+    u8 pad5c[0x9ba - 0x5c];
+    u16 anim;
+    u8 pad9bc[0x13a4 - 0x9bc];
+    f32 f13a4;
+    u8 pad13a8[0x13ac - 0x13a8];
+    f32 f13ac;
+};
+
+f32 AnimSpeedZ(CHARACTERMODEL_s *model, i32 animation);
+extern i16 g_unk00934b54;
+
+// from lb1 gameapi/unk_00636e70.cpp
+i32 FUN_0060d230(Unk0060d230Obj *o) {
+    f32 speed;
+    u16 a = o->anim;
+    if ((i16)a != -1 && o->model->tab[(i16)o->anim] != 0) {
+        Unk0060d230Model *m = o->model;
+        speed = AnimSpeedZ((CHARACTERMODEL_s *)m, (i16)o->anim);
+    } else if (o->anim == (u16)g_unk00934b54) {
+        speed = o->mid->in24->f54;
+    } else {
+        speed = 0.0f;
+    }
+    o->f13a4 = NuSinApprox(o->angle) * speed;
+    o->f13ac = NuCosApprox(o->angle) * speed;
+    return 0;
+}
+
 extern i32 g_unk00933cd0;
 extern "C" GameObject_s *player;
 
 struct Unk637200Info {
-    char pad0[0x1b8];
-    i16 sfx; // 0x1b8
-    char pad1ba[0x232 - 0x1ba];
-    u8 mask; // 0x232
+    u8 pad0[0x166 - 0x0];
+    i16 sfx; // 0x166
+    u8 pad168[0x1c6 - 0x168];
+    u8 mask; // 0x1c6
+    u8 pad1c7[0x1c8 - 0x1c7];
 };
 
 struct Unk637200Mid {

@@ -9,6 +9,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct CHARACTERANIM_s {
     char *name;       // 0x00
@@ -417,7 +420,6 @@ void APIObjectVelocities(GameObject_s *object) {
 
 extern f32 MINFORCEAPART;
 extern f32 MAXFORCEAPART;
-#define U64_PAIR(x) (x)
 
 i32 APIObjectCollision(GameObject_s *first, GameObject_s *second) {
     f32 force;
@@ -438,14 +440,13 @@ i32 APIObjectCollision(GameObject_s *first, GameObject_s *second) {
     f32 radius_sum;
     NUVEC second_component;
     NUVEC average;
-    if ((U64_PAIR(first->collide_with) & U64_PAIR(second->collide_mask)) != 0 ||
-        (U64_PAIR(second->collide_with) & U64_PAIR(first->collide_mask)) != 0) {
+    if ((first->collide_with & second->collide_mask) != 0 || (second->collide_with & first->collide_mask) != 0) {
         already_touching = 1;
     } else {
         already_touching = 0;
     }
-    U64_PAIR(first->collide_with) |= U64_PAIR(second->collide_mask);
-    U64_PAIR(second->collide_with) |= U64_PAIR(first->collide_mask);
+    first->collide_with |= second->collide_mask;
+    second->collide_with |= first->collide_mask;
     second_radius = second->scaled_radius;
     radius_sum = first->scaled_radius + second->scaled_radius;
     value = radius_sum;
@@ -625,14 +626,13 @@ i32 FUN_lb1x00597080(APIOBJECT_s *first_api, APIOBJECT_s *second_api) {
     f32 second_speed;
     f32 first_speed;
     f32 second_weight;
-    if ((U64_PAIR(first->collide_with) & U64_PAIR(second->collide_mask)) != 0 ||
-        (U64_PAIR(second->collide_with) & U64_PAIR(first->collide_mask)) != 0) {
+    if ((first->collide_with & second->collide_mask) != 0 || (second->collide_with & first->collide_mask) != 0) {
         already_touching = 1;
     } else {
         already_touching = 0;
     }
-    U64_PAIR(first->collide_with) |= U64_PAIR(second->collide_mask);
-    U64_PAIR(second->collide_with) |= U64_PAIR(first->collide_mask);
+    first->collide_with |= second->collide_mask;
+    second->collide_with |= first->collide_mask;
     value = first->scaled_radius + second->scaled_radius;
     if (value > 0.0f) {
         first_weight = first->scaled_radius / value * 2.0f;

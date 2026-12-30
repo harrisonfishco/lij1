@@ -116,10 +116,9 @@ struct CABLE_s;
 struct CABLE_s {
     GameObject_s *source; // 0x00
     GameObject_s *target; // 0x04
-    u8 pad8[0x14 - 0x8];
-    nuvec_s points[2]; // 0x14
-    u8 pad2c[0x1f7 - 0x2c];
-    u8 point_count; // 0x1f7
+    nuvec_s points[2];    // 0x08
+    u8 pad20[0x1eb - 0x20];
+    u8 point_count; // 0x1eb
 };
 
 struct Unk505b70Entry {
@@ -139,8 +138,8 @@ struct Unk505b70Entry {
     }
 
 #include "lb1/nu2api/nufile/nufpar.h"
-#include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/legogame/leveldata_unk.h"
+#include "lb1/gameapi/menu_unk.h"
 
 struct VuVector {
     f32 x, y, z, w;
@@ -242,6 +241,88 @@ void LevelStreaming_DoorOverride(WORLDINFO_s *world, LEVELDATA_s *level, f32 rad
                     *distance = NuFsqrt(distance_squared);
                 }
             }
+        }
+    }
+}
+
+extern "C" i32 LEVELCOUNT;
+extern "C" LEVELDATA *LDataList;
+
+// from lb1 legogame/unk_0060d0d0.cpp
+i32 FUN_005f1ed0(void) {
+    i32 n = 0;
+    for (i32 i = 0; i < LEVELCOUNT; i++) {
+        if (*(i8 *)((u8 *)&LDataList[i] + 0xab) == -1) {
+            if (*(LEVELDATA **)((u8 *)WORLD + 0x12c) == &LDataList[i]) {
+                return n;
+            }
+            n++;
+        }
+    }
+    return -1;
+}
+
+struct Unk005f1f20Menu {
+    u8 pad00[0x34];
+    i32 index; // 0x34
+    u8 pad38[0x64 - 0x38];
+    i32 i64; // 0x64
+    i32 i68; // 0x68
+};
+
+typedef void (*LoadLevelFn005f1f20)(LEVELDATA *, i32, i32, i32);
+void FUN_005f1d80(LEVELDATA *cur, i32 b, i32 c, i32 d);
+extern "C" void BackupMenu(void);
+
+// from lb1 legogame/unk_0060d0d0.cpp
+void FUN_005f1f20(Unk005f1f20Menu *menu) {
+    if (menu->i64 != 0) {
+        i32 n = 0;
+        for (i32 i = 0; i < LEVELCOUNT; i++) {
+            if (*(i8 *)((u8 *)&LDataList[i] + 0xab) == -1) {
+                if (n == menu->index) {
+                    ((LoadLevelFn005f1f20)FUN_005f1d80)(&LDataList[i], -1, -1, 1);
+                    return;
+                }
+                n++;
+            }
+        }
+    } else if (menu->i68 != 0) {
+        BackupMenu();
+    }
+}
+
+struct Unk005f1f90Menu {
+    u8 pad0[0xa];
+    i16 s0a; // 0x0a
+    u8 padc[2];
+    i16 s0e; // 0x0e
+    u8 pad10[2];
+    i16 s12; // 0x12
+    u8 pad14[0x90 - 0x14];
+    f32 f90; // 0x90
+    f32 draw_x;
+    f32 f98; // 0x98
+    u8 pad9c[0xa4 - 0x9c];
+    f32 fa4; // 0xa4
+};
+
+extern f32 g_unk00936110;
+extern "C" f32 MENUDY;
+extern "C" f32 dme_sy;
+void GameDrawMenuEntry(struct menu_s *menu_, char *text);
+
+// from lb1 legogame/unk_0060d0d0.cpp
+void FUN_005f1f90(Unk005f1f90Menu *menu) {
+    char buf[0x100];
+    menu->f90 = g_unk00936110;
+    menu->fa4 = (f32)(menu->s12 - menu->s0e) * MENUDY * menu->f90 * 0.5;
+    menu->f98 = (f32)(-menu->s0a) * MENUDY * menu->f90;
+    for (i32 i = 0; i < LEVELCOUNT; i++) {
+        if (*(i8 *)((u8 *)&LDataList[i] + 0xab) == -1) {
+            dme_sy = menu->f90;
+            NuStrCpy(buf, LDataList[i].name);
+            GameDrawMenuEntry((struct menu_s *)menu, buf);
         }
     }
 }

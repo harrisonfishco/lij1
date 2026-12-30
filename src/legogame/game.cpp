@@ -234,6 +234,16 @@ f32 Unk_0042e360(void) {
     return 1.0f;
 }
 
+struct AIPACKET_s {
+    AISCRIPTPROCESS process; // 0x0
+    u8 padcc[0x200 - 0xcc];
+};
+
+// from lb1 legogame/aiactions_unk.cpp
+f32 Condition_Debug(AISYS_s *sys, AISCRIPTPROCESS *process, AIPACKET_s *packet, char *str, void *data) {
+    return 0.0f;
+}
+
 i32 Tag_NoHiddenIcon(GAMEOBJECT *object) {
     if (WorldInfo_CurrentlyActive()->current_level == DEATHSTARESCAPEB_LDATA && GameCam->sock_position.sock_index == 5) {
         return 1;
@@ -267,6 +277,11 @@ void FUN_0042e3f0(i16 *ids) {
     if (HubMissionActive1 != 0 && g_unk009c2120[1] <= 2) {
         ids[count] = HubFreePlayModel[1];
     }
+}
+
+// from lb1 legogame/unk_00431950.cpp
+void FUN_0042e680(i32 a, void *position) {
+    GameAudio_PlaySfx(0x3c, (nuvec_s *)position, 0, 0);
 }
 
 // from lb1 legogame/unk_00431950.cpp

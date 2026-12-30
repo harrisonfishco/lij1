@@ -141,16 +141,16 @@ struct DeferredItemList {
 };
 
 struct DeferredFilterView {
-    char pad0[8];
+    u8 pad0[0x8 - 0x0];
     i32 program; // 0x08
-    char pad1[8];
+    u8 padc[0x14 - 0xc];
     UnkRenderTexFilter *filter14; // 0x14
-    char pad2[4];
+    u8 pad18[0x1c - 0x18];
     char b1c; // 0x1c
-    char pad3[0x1f];
+    u8 pad1d[0x34 - 0x1d];
+    f32 f34; // 0x34
+    f32 f38; // 0x38
     f32 f3c; // 0x3c
-    f32 f40; // 0x40
-    f32 f44; // 0x44
 };
 
 static __declspec(noinline) u32 Unk_006e0550(u32 value, u32 align) {

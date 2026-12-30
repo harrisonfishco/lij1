@@ -5,6 +5,9 @@
 
 #include "lb1/gameapi/timer_unk.h"
 #include "lb1/gameapi/sfx_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 i32 Arcade;
 static f32 Arcade_NeedTwoPlayers_Scale = 1.0f;
 TIMER GameTimer;

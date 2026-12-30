@@ -39,12 +39,12 @@ typedef struct SPINNER_s {
     u16 s80;     // 0x80
     u16 s82;     // 0x82
     u32 flags84; // 0x84
-    u8 pad88;
+    u8 pad88[0x89 - 0x88];
     u8 b89;  // 0x89
     u8 b8a;  // 0x8a
     u8 type; // 0x8b, arm count
     u16 s8c; // 0x8c
-    u8 pad8e[2];
+    u8 pad8e[0x90 - 0x8e];
     f32 f90; // 0x90
     f32 f94; // 0x94, arm length
     f32 f98; // 0x98, arm height
@@ -52,36 +52,34 @@ typedef struct SPINNER_s {
     f32 fa0; // 0xa0
     u8 pada4[0xa8 - 0xa4];
     u8 num_outputs; // 0xa8
-    u8 pada9;
+    u8 pada9[0xaa - 0xa9];
 
     union {
         struct {
-            u16 add_gizmo : 1; // 0xaa
-            u16 paused : 1;    // 0xaa bit 1
-            u16 baa_2 : 1;     // 0xaa bit 2
-            u16 baa_3 : 2;     // 0xaa bits 3-4
-            u16 baa_5 : 1;     // 0xaa bit 5
-            u16 baa_6 : 1;     // 0xaa bit 6
-            u16 baa_7 : 1;     // 0xaa bit 7
-            u16 baa_8 : 1;     // 0xaa bit 8
-            u16 baa_9 : 1;     // 0xaa bit 9
+            u16 add_gizmo : 1;
+            u16 paused : 1;
+            u16 baa_2 : 1;
+            u16 baa_3 : 2;
+            u16 baa_5 : 1;
+            u16 baa_6 : 1;
+            u16 baa_7 : 1;
+            u16 baa_8 : 1;
+            u16 baa_9 : 1;
         };
 
-        i16 flagsaa;  // 0xaa
-        u16 uflagsaa; // 0xaa
+        i16 flagsaa;
+        u16 uflagsaa;
     };
 
     i16 platform_id; // 0xac
-    u8 padae[2];
+    u8 padae[0xb0 - 0xae];
     SPINNERARM arms[8];               // 0xb0
     f32 f2d0;                         // 0x2d0
     f32 f2d4;                         // 0x2d4
     f32 f2d8;                         // 0x2d8, spring-back speed
-    i32 i2dc;                         // 0x2dc, frame the animation is driven to
-    f32 output_frames[8];             // 0x2e0
-    f32 f300;                         // 0x300
-    struct SpinnerAntiNode *antinode; // 0x304
-    nuhspecial_s special308;          // 0x308
+    f32 output_frames[8];             // 0x2dc
+    struct SpinnerAntiNode *antinode; // 0x2fc
+    nuhspecial_s special308;          // 0x300
 } SPINNER;
 
 extern char Spinner_OutputNameBuf[];
@@ -377,6 +375,51 @@ extern "C" i32 GizSpinner_GetTargetPoints(SPINNER_s *obj_, nuvec_s *out_, nuvec_
     return i;
 }
 
+typedef struct SPINNERSAVE_s {
+    f32 anim_pos;  // 0x00
+    u16 s7e;       // 0x04
+    u8 stored : 1; // 0x06
+    u8 b6_1 : 1;
+    u8 b6_2 : 1;
+    u8 b6_3 : 5;
+    u8 pad7;
+} SPINNERSAVE;
+
+f32 GameAnimSet_GetAnimPos(GAMEANIMOBJ *object);
+
+// from lb1 gameapi/unk_005b2ce0.cpp
+// differs: the 0x7e copy loads with `mov ax`, orig `movzx eax`; the two later
+// argument loads pick another register.
+void GizSpinner_StoreProgressData(void *world_ptr, void *unused, void *progress_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    SPINNERSAVE *progress = (SPINNERSAVE *)progress_ptr;
+    SPINNER *spinner;
+    i32 index;
+    if (progress == NULL) {
+        return;
+    }
+    if (world->spinners == NULL) {
+        return;
+    }
+    for (index = 0; index < world->current_level->max_spinners; ++index) {
+        if (world->spinners[index].flagsaa & 1) {
+            spinner = &world->spinners[index];
+            progress[index].stored = 1;
+            progress[index].s7e = spinner->s7e;
+            progress[index].b6_2 = (spinner->flagsaa & 2) == 0;
+            progress[index].b6_1 = (spinner->flagsaa & 4) == 0;
+            if (GameAnimSet_IsAnimationReset((struct GAMEANIMSET_s *)spinner->parts)) {
+                progress[index].anim_pos = 0.0f;
+            }
+            if (((struct GAMEANIMSET_s *)spinner->parts)->state == 2) {
+                progress[index].anim_pos = 1.0f;
+            } else if (spinner->parts != NULL) {
+                progress[index].anim_pos = GameAnimSet_GetAnimPos(spinner->anim_obj);
+            }
+        }
+    }
+}
+
 // The bolt-type fields the spinners' bolt hit and auto-aim read.
 struct BoltTypeKw_s {
     u8 pad0[0x58];
@@ -392,16 +435,16 @@ struct BoltTypeKw_s {
 struct BOLT_s {
     BoltTypeKw_s *type;
     GameObject_s *owner; // 0x04
-    u8 pad8[0x88 - 8];
+    u8 pad8[0x88 - 0x8];
     nuvec_s position; // 0x88
     u8 pad94[0xa0 - 0x94];
     nuvec_s velocity; // 0xa0
     u8 padac[0x100 - 0xac];
     u16 platform_id; // 0x100
-    u8 pad102[0x106 - 0x102];
-    i8 b106; // 0x106
-    u8 pad107[0x120 - 0x107];
-    nuvec_s normal; // 0x120
+    u8 pad102[0x10a - 0x102];
+    i8 b10a; // 0x10a
+    u8 pad10b[0x124 - 0x10b];
+    nuvec_s normal; // 0x124
 };
 struct nuvec_s;
 struct BOLT_s;

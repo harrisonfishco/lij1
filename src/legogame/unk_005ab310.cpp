@@ -18,7 +18,7 @@
 #include <string.h>
 
 typedef struct LEVER_s {
-    u8 pad0[0x40];
+    u8 pad0[0x40 - 0x0];
     nuvec_s v40;     // 0x40
     nuvec_s v4c;     // 0x4c
     char name[0x10]; // 0x58
@@ -38,13 +38,13 @@ typedef struct LEVER_s {
     union {
         struct {
             u16 b0 : 1;
-            u16 being_pulled : 1; // 0x94 bit 1
-            u16 goodie : 1;       // 0x94 bit 2
-            u16 baddie : 1;       // 0x94 bit 3
-            u16 visible : 1;      // 0x94 bit 4
+            u16 being_pulled : 1;
+            u16 goodie : 1;
+            u16 baddie : 1;
+            u16 visible : 1;
             u16 b5 : 1;
             u16 b6 : 1;
-            u16 active : 1; // 0x94 bit 7
+            u16 active : 1;
             u16 b8 : 1;
             u16 b9 : 1;
             u16 b10 : 1;
@@ -53,12 +53,11 @@ typedef struct LEVER_s {
             u16 b13 : 1;
         };
 
-        u16 state; // 0x94
+        u16 state;
     };
 
-    i16 s96;          // 0x96
-    char colour_code; // 0x98
-    u8 pad99[0xa0 - 0x99];
+    char colour_code; // 0x96
+    u8 pad97[0xa0 - 0x97];
     nuhspecial_s special; // 0xa0
     f32 fac;              // 0xac
 } LEVER;

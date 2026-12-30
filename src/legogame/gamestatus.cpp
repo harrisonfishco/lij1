@@ -134,6 +134,35 @@ void CollectCharactersOff_Draw(STATUS_STAGE_s *stage, STATUSPACKET_s *packet, i3
     Collection_Draw(collection, 0.0f, StatusCollectionY, collection->scale, NULL, alpha, 0);
 }
 
+struct Unk47c410Kind {
+    u8 pad0[0xc];
+    i32 type;
+};
+
+struct StatusPacket64 {
+    u8 pad0[0x14 - 0x0];
+    u8 *area;
+    u8 pad18[0x1c - 0x18];
+    u32 *score;
+    u8 pad20[0x84 - 0x20];
+    u32 remaining[2];
+    u32 collected[2];
+    u8 pad94[0xae - 0x94];
+    u8 challenge;
+    u8 mission;
+    u8 padb0[0xb8 - 0xb0];
+    u32 flags;
+    u8 padbc[0xbd - 0xbc];
+    u8 count_c1;
+    u8 padbe[0x134 - 0xbe];
+    Unk47c410Kind *kind;
+};
+
+// from lb1 legogame/unk_004782f0.cpp
+void Unk_0047ade0(void *stage, STATUSPACKET_s *packet) {
+    NextStatusStage((STATUSPACKET_s *)((struct StatusPacket64 *)packet));
+}
+
 void Unk_0047b140(void) {
 }
 

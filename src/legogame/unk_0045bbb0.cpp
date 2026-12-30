@@ -9,6 +9,7 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stdlib.h>
 #include <string.h>
+#include "lb1/gameapi/gizmo_unk.h"
 
 struct AISYS_s {
     u8 pad0[0x224];
@@ -158,6 +159,97 @@ static u32 ParseAIPathCnxFlag(char *name) {
         return LEGO_AIPATHCNX_NO_DESTINATION_CHECK;
     }
     return 0;
+}
+
+extern "C" struct AIPATH_s *AISysFindPath(AISYS_s *sys, char *name);
+extern i32 grapple_gizmotype_id;
+extern i32 ledge_gizmotype_id;
+struct AIPATHCNXOBS_s;
+extern "C" AIPATHCNXOBS_s *AIPAthFindPathCnx(AISYS_s *sys, struct AIPATH_s *path, char *from, char *to, i32 *dir);
+
+struct AIPATHCNXHELPER_s {
+    u8 pad0[0x10];
+    f32 jump_off_dy; // 0x10
+};
+struct AIPATHCNXHELPER_s *FUN_005c5850(struct Unk5e2220Table *t, i32 id, u8 b, i32 c, u8 d);
+void AddClimbHelper(WORLDINFO_s *world_, AIPATHCNX_s *connection, struct AILOCATOR_s *locator);
+void AddLedgeHelper(WORLDINFO_s *world_, struct Unk5e1f10Link *link, i32 id, i32 a, i32 b, i32 mode);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_CnxHelper(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **params, i32 param_count, i32 first_time, f32 dt) {
+    f32 jump_off_dy = 0.0f;
+    char *to = NULL;
+    i32 both = 0;
+    char *from = NULL;
+    struct AIPATH_s *path = NULL;
+    void *grapple = NULL;
+    void *ledge1 = NULL;
+    void *ledge2 = NULL;
+    AILOCATOR_s *climb = NULL;
+    i32 ledge_dir = -1;
+    if (!first_time) {
+        return 1;
+    }
+    for (i32 i = 0; i < param_count; i++) {
+        char *value;
+        if ((value = NuStrIStr(params[i], "pathname=")) != NULL) {
+            path = AISysFindPath(sys, value + 9);
+        } else if (NuStrIStr(params[i], "bothways") != NULL) {
+            both = 1;
+        } else if ((value = NuStrIStr(params[i], "from=")) != NULL) {
+            from = value + NuStrLen("from=");
+        } else if ((value = NuStrIStr(params[i], "to=")) != NULL) {
+            to = value + NuStrLen("to=");
+        } else if ((value = NuStrIStr(params[i], "jump_off_dy=")) != NULL) {
+            value += NuStrLen("jump_off_dy=");
+            jump_off_dy = AIParamToFloat(process, value);
+        } else if ((value = NuStrIStr(params[i], "grapple=")) != NULL) {
+            value += NuStrLen("grapple=");
+            GIZMO_s *gizmo = GizmoFindByName(WORLD->gizmoSys2b0c, grapple_gizmotype_id, value);
+            if (gizmo != NULL) {
+                grapple = gizmo->object;
+            }
+        } else if ((value = NuStrIStr(params[i], "ledge1")) != NULL) {
+            value += NuStrLen("ledge1") + 1;
+            GIZMO_s *gizmo = GizmoFindByName(WORLD->gizmoSys2b0c, ledge_gizmotype_id, value);
+            if (gizmo != NULL) {
+                ledge1 = gizmo->object;
+            }
+        } else if ((value = NuStrIStr(params[i], "ledge2")) != NULL) {
+            value += NuStrLen("ledge2") + 1;
+            GIZMO_s *gizmo = GizmoFindByName(WORLD->gizmoSys2b0c, ledge_gizmotype_id, value);
+            if (gizmo != NULL) {
+                ledge2 = gizmo->object;
+            }
+        } else if ((value = NuStrIStr(params[i], "ledge_dir")) != NULL) {
+            value += NuStrLen("ledge_dir") + 1;
+            ledge_dir = (i32)AIParamToFloat(process, value);
+        } else if ((value = NuStrIStr(params[i], "climb_locator=")) != NULL) {
+            value += NuStrLen("climb_locator=");
+            climb = AIPathFindLocator(sys, value);
+        }
+    }
+    if (from != NULL && to != NULL) {
+        void *cnx = AIPAthFindPathCnx(sys, path, from, to, &first_time);
+        if (cnx != NULL) {
+            if (both) {
+                first_time = 0xff;
+            }
+            if (grapple != NULL) {
+                AIPATHCNXHELPER_s *helper =
+                    FUN_005c5850((struct Unk5e2220Table *)WORLD->ai_path_cnx_helper_sys, (i32)cnx, first_time, (i32)grapple, 1);
+                if (helper != NULL) {
+                    helper->jump_off_dy = jump_off_dy;
+                }
+            } else if (climb != NULL) {
+                AddClimbHelper(WORLD, (AIPATHCNX_s *)cnx, climb);
+            } else if (ledge1 != NULL || ledge2 != NULL) {
+                first_time = 0xff;
+                AddLedgeHelper(WORLD, (struct Unk5e1f10Link *)cnx, first_time, (i32)ledge1, (i32)ledge2, ledge_dir);
+            }
+        }
+    }
+    return 1;
 }
 
 u32 Unk_InlineUser_0045bbb0(char *name) {

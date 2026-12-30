@@ -2,8 +2,8 @@
 
 #include <windows.h>
 #include <objbase.h>
+#include <d3d9types.h>
 
-typedef DWORD D3DCOLOR;
 typedef struct _D3DXMACRO D3DXMACRO;
 typedef struct _D3DXIMAGE_INFO D3DXIMAGE_INFO;
 #ifdef __cplusplus
@@ -148,10 +148,10 @@ struct ID3DXBaseEffect {
     virtual HRESULT STDMETHODCALLTYPE GetFloat(const char *, FLOAT *) = 0;                                         // 0x7c
     virtual HRESULT STDMETHODCALLTYPE SetFloatArray(const char *, const FLOAT *, UINT) = 0;                        // 0x80
     virtual HRESULT STDMETHODCALLTYPE GetFloatArray(const char *, FLOAT *, UINT) = 0;                              // 0x84
-    virtual HRESULT STDMETHODCALLTYPE SetVector(const char *, const struct NUVEC4 *) = 0;                          // 0x88
-    virtual HRESULT STDMETHODCALLTYPE GetVector(const char *, struct NUVEC4 *) = 0;                                // 0x8c
-    virtual HRESULT STDMETHODCALLTYPE SetVectorArray(const char *, const struct NUVEC4 *, UINT) = 0;               // 0x90
-    virtual HRESULT STDMETHODCALLTYPE GetVectorArray(const char *, struct NUVEC4 *, UINT) = 0;                     // 0x94
+    virtual HRESULT STDMETHODCALLTYPE SetVector(const char *, const struct nuvec4_s *) = 0;                        // 0x88
+    virtual HRESULT STDMETHODCALLTYPE GetVector(const char *, struct nuvec4_s *) = 0;                              // 0x8c
+    virtual HRESULT STDMETHODCALLTYPE SetVectorArray(const char *, const struct nuvec4_s *, UINT) = 0;             // 0x90
+    virtual HRESULT STDMETHODCALLTYPE GetVectorArray(const char *, struct nuvec4_s *, UINT) = 0;                   // 0x94
     virtual HRESULT STDMETHODCALLTYPE SetMatrix(const char *, const D3DXMATRIX *) = 0;                             // 0x98
     virtual HRESULT STDMETHODCALLTYPE GetMatrix(const char *, D3DXMATRIX *) = 0;                                   // 0x9c
     virtual HRESULT STDMETHODCALLTYPE SetMatrixArray(const char *, const D3DXMATRIX *, UINT) = 0;                  // 0xa0
@@ -217,17 +217,6 @@ typedef struct _XINPUT_VIBRATION {
     WORD wRightMotorSpeed; // NOLINT(readability-identifier-naming)
 } XINPUT_VIBRATION;
 typedef struct _XINPUT_CAPABILITIES XINPUT_CAPABILITIES;
-
-// The enum tags and widths are fixed; add named values as source needs them.
-typedef enum _D3DFORMAT { D3DFMT_UNKNOWN = 0, D3DFMT_FORCE_DWORD = 0x7fffffff } D3DFORMAT;
-
-typedef enum _D3DPOOL {
-    D3DPOOL_DEFAULT = 0,
-    D3DPOOL_MANAGED = 1,
-    D3DPOOL_SYSTEMMEM = 2,
-    D3DPOOL_SCRATCH = 3,
-    D3DPOOL_FORCE_DWORD = 0x7fffffff
-} D3DPOOL;
 
 typedef enum _D3DXIMAGE_FILEFORMAT { D3DXIFF_BMP = 0, D3DXIFF_FORCE_DWORD = 0x7fffffff } D3DXIMAGE_FILEFORMAT;
 

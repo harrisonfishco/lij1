@@ -104,6 +104,8 @@ extern "C" void *CutStopInfo;
 struct LEVELDATA_s;
 
 #include "lb1/legogame/leveldata_unk.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/nu2api/nu3d/nuhgobj_unk.h"
 
 struct CS_WORLDINFO_s {
     u8 pad0[0x140];
@@ -192,17 +194,17 @@ struct CutLevelChar {
 };
 
 struct CutLevelChars {
-    u8 pad0[0xa3];
-    u8 count;           // 0xa3
-    CutLevelChar *list; // 0xa4
+    u8 pad0[0x9b - 0x0];
+    u8 count;           // 0x9b
+    CutLevelChar *list; // 0x9c
 };
 
 struct CutWorld2 {
-    u8 pad0[0x130];
+    u8 pad0[0x130 - 0x0];
     CutLevelChars *level_chars; // 0x130
-    u8 pad134[0x5398 - 0x134];
-    CutCharEntry *chars; // 0x5398
-    i32 char_count;      // 0x539c
+    u8 pad134[0x531c - 0x134];
+    CutCharEntry *chars; // 0x531c
+    i32 char_count;      // 0x5320
 };
 
 extern CutCharList *apicharsys;
@@ -555,6 +557,108 @@ void CutScenePlayer_SetObjects(CUTINFO *owner) {
                 animation->time = time;
             }
         }
+    }
+}
+
+struct CutLCWorld {
+    u8 gap0[0x104 - 0x0];
+    u32 buffptr;
+    void *buffend;
+    u8 gap10c[0x531c - 0x10c];
+    void *entries;
+    i32 entry_count;
+};
+
+struct CutLCListEntry {
+    i16 id;
+    i16 pad;
+};
+
+struct CutLCEntry { // size 0x6c
+    i16 id;         // 0x00
+    u8 flags;       // 0x02
+    u8 pad3;
+    void *obj; // 0x04
+    u32 z8, zc, z10;
+    void *poi[20]; // 0x14
+    u32 size;      // 0x64
+    u32 z68;
+};
+
+extern "C" NUFPAR *NuFParCreateMem(char *name, char *buffer, i32 size);
+extern "C" i32 NuFParGetLine(NUFPAR *parser);
+extern "C" i32 NuFParGetWord(NUFPAR *parser);
+extern "C" i32 CharIDFromName(char *name);
+struct APICHARACTERMODEL *APICharacterLoaded(i32 character_id);
+i32 InModelList(APICHARACTERMODELLIST_s *list, i32 id, i32 *out_index);
+extern "C" i32 InStory(void);
+NUHGOBJ_EVAL *NuGHGRead(char *path, variptr_u *buf_, variptr_u end);
+NUHGOBJ_POI *NuHGobjGetPOI(NUHGOBJ_EVAL *object, u8 index);
+extern "C" void NuFParDestroy(NUFPAR *parser);
+extern "C" void PCByteCopy(void *destination, const void *source, u32 count);
+
+// from lb1 gameapi/cutscene_unk.cpp
+void CutScenes_LoadLevelCharacters(WORLDINFO_s *w, char *buffer, i32 *abort) {
+    CutLCWorld *world = (CutLCWorld *)w;
+    CutLCListEntry list[17];
+    CutLCEntry entries[16];
+    char path[0x80];
+    i32 id = 0;
+    NUFPAR *fp;
+    i32 count;
+    CutLCEntry *entry;
+    world->entries = NULL;
+    world->entry_count = 0;
+    fp = NuFParCreateMem("cutscenechars", buffer, 0xffff);
+    if (fp == NULL) {
+        return;
+    }
+    count = 0;
+    list[0].id = -1;
+    entry = entries;
+    while (NuFParGetLine(fp) != 0) {
+        if (abort != NULL && *abort != 0) {
+            break;
+        }
+        if (NuFParGetWord(fp) != 0 && NuStrICmp(fp->word_buf, "cutscene_character") == 0 && NuFParGetWord(fp) != 0) {
+            id = CharIDFromName(fp->word_buf);
+            if (id != -1 && APICharacterLoaded(id) == 0 && InModelList((APICHARACTERMODELLIST_s *)list, id, NULL) == 0 &&
+                (InStory() != 0 || (NuFParGetWord(fp) != 0 && NuStrICmp(fp->word_buf, "always_load") == 0))) {
+                u32 start;
+                NuStrCpy(path, "chars\\");
+                NuStrCat(path, ((CutCharData *)CDataList)[id].dir);
+                NuStrCat(path, "\\");
+                NuStrCat(path, ((CutCharData *)CDataList)[id].name);
+                NuStrCat(path, ".ghg");
+                start = world->buffptr;
+                world->buffptr = (start + 3) & ~3U;
+                entry->obj = ((void *(*)(char *, u32 *, void *))NuGHGRead)(path, &world->buffptr, world->buffend);
+                if (entry->obj != NULL) {
+                    entry->flags &= 0xfe;
+                    entry->id = (i16)id;
+                    entry->z8 = 0;
+                    entry->zc = 0;
+                    entry->z10 = 0;
+                    entry->size = world->buffptr - start;
+                    entry->z68 = 0;
+                    for (i32 i = 0; i < 20; i++) {
+                        entry->poi[i] = NuHGobjGetPOI((NUHGOBJ_EVAL *)entry->obj, (u8)i);
+                    }
+                    list[count].id = (i16)id;
+                    count++;
+                    entry++;
+                    list[count].id = -1;
+                }
+            }
+        }
+    }
+    NuFParDestroy(fp);
+    world->buffptr = (world->buffptr + 3) & ~3U;
+    world->entries = (void *)world->buffptr;
+    if ((world->entry_count = count) > 0) {
+        u32 size = count * sizeof(CutLCEntry);
+        PCByteCopy(world->entries, entries, size);
+        world->buffptr += size;
     }
 }
 

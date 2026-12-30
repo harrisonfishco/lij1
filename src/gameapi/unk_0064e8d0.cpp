@@ -4,16 +4,16 @@
 #include <string.h>
 
 typedef struct WORLDINFO_s {
-    unsigned char pad0[0x80];
+    u8 pad0[0x80 - 0x0];
     char config_file[0x84]; // 0x80
     variptr_u buf104;       // 0x104
     variptr_u bufEnd108;    // 0x108
-    unsigned char pad10c[0x140 - 0x10c];
+    u8 pad10c[0x140 - 0x10c];
     struct nugscn_s *scn140; // 0x140
-    unsigned char pad144[0x2af4 - 0x144];
-    void *rtl_set; // 0x2af4
+    u8 pad144[0x2ac4 - 0x144];
+    void *rtl_set; // 0x2ac4
     unsigned char p9c45e4[0x52fc - 0x2af8];
-    struct PUZZLE_s *puzzle; // 0x52fc
+    struct PUZZLE_s *puzzle; // 0x52cc
 } WORLDINFO;
 
 extern "C" i32 NuFileExists(char *name);

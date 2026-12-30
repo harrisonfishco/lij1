@@ -2,6 +2,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct CHARACTERDATA_s {
     u32 pad0;
@@ -26,17 +29,16 @@ typedef struct GCDATA_s {
     u32 pad0;
     CHARLAYER *layers;  // 0x04
     char *layer_lookup; // 0x08
-    u8 pad0c[0x14 - 0xc];
+    u8 padc[0x14 - 0xc];
     u32 icon_special[3]; // 0x14, nuhspecial_s of the icon scene
-    u8 pad20[0x13c - 0x20];
-    u32 flags13c;  // 0x13c
-    u32 abilities; // 0x140
-    u32 flags144;  // 0x144, 0x400: has a character scene
-    u8 pad148[0x22b - 0x148];
-    i8 movement_type; // 0x22b
-    u8 pad22c[0x23c - 0x22c];
-    u8 layer_count; // 0x23c
-    u8 pad23d[0x240 - 0x23d];
+    u8 pad20[0xf0 - 0x20];
+    u32 flags13c;  // 0xf0
+    u32 abilities; // 0xf4
+    u32 flags144;  // 0xf8, 0x400: has a character scene
+    u8 padfc[0x1a0 - 0xfc];
+    i8 movement_type; // 0x1a0
+    u8 pad1a1[0x1cb - 0x1a1];
+    u8 layer_count; // 0x1cb
 } GCDATA;
 
 typedef struct ANIMREDIRECT_s {
@@ -54,6 +56,8 @@ typedef struct nugscn_s NUGSCN;
 
 #include "lb1/nu2api/nu3d/nuhspecial.h"
 #include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
 
 typedef struct CHARSCENE_s {
     NUGSCN *scene;      // 0x00
@@ -66,13 +70,13 @@ typedef struct CUTSCENESYS_s {
 } CUTSCENESYS;
 
 typedef struct CSWORLD_s {
-    u8 pad0[0x104];
+    u8 pad0[0x104 - 0x0];
     VARIPTR giz_buffer;     // 0x104
     VARIPTR giz_buffer_end; // 0x108
-    u8 pad10c[0x29c4 - 0x10c];
-    CHARSCENE *character_scenes; // 0x29c4
-    u8 pad29c8[0x2af0 - 0x29c8];
-    CUTSCENESYS *cutscene_sys; // 0x2af0
+    u8 pad10c[0x2994 - 0x10c];
+    CHARSCENE *character_scenes; // 0x2994
+    u8 pad2998[0x2ac0 - 0x2998];
+    CUTSCENESYS *cutscene_sys; // 0x2ac0
 } CSWORLD;
 
 struct CharSysView {
@@ -94,8 +98,8 @@ typedef struct GSCNIconView_s {
 } GSCNIconView;
 
 struct IconDrawWorld {
-    u8 pad0[0x2b04];
-    u8 *specials; // 0x2b04, 0x10 per special
+    u8 pad0[0x2ad0 - 0x0];
+    u8 *specials; // 0x2ad0, 0x10 per special
 };
 
 struct IconDrawName {
@@ -192,6 +196,157 @@ void initHose() {
     g_hoseMtlTextured = (HOSEMTL_s *)NuMtlCreate(1);
 }
 
+struct APICHARSYS_s;
+extern "C" APICHARSYS_s *apicharsys;
+extern "C" i32 Collection_Got(i32 id);
+struct GAMECHARACTERDATA_s;
+extern "C" GAMECHARACTERDATA_s *GCDataList;
+
+struct CharPlayerView {
+    u8 pad0[0x78 - 0x0];
+    i16 a;
+    i16 b;
+};
+struct Unk00acad34;
+
+struct CustomiserRecord00acaec0 {
+    i32 unknown_00[9];
+    i32 active;
+    f32 f2c;
+    u8 pad2c[0x30 - 0x2c];
+    f32 position[3];
+    i32 unknown_3c[5];
+    i32 angle;
+    i32 unknown_54[3];
+};
+
+struct Cust006130b0Obj {
+    u8 *saved;
+    Unk00acad34 *chars;
+    i32 unknown_08[8];
+    f32 f28;
+    i32 f2c[2];
+    u8 pad34[0x40 - 0x34];
+    i32 f34;
+    f32 f38[2];
+    i32 f4c[2];
+    i32 f54;
+    u8 pad58[0x88 - 0x58];
+    i32 f88;
+    u8 pad8c[0xd4 - 0x8c];
+    i32 fd4[2];
+    f32 mtx[32];
+    f32 f150[2][4];
+    i32 rot[6];
+    f32 f194[2];
+    CustomiserRecord00acaec0 records[2];
+    void *material;
+    u32 buffer_start;
+    u32 buffer;
+    u32 buffer_end;
+    u32 load_state;
+    u8 pad270[0x27c - 0x270];
+    f32 f27c;
+    i32 f280;
+    Cust006130b0Obj();
+};
+
+extern "C" Cust006130b0Obj g_obj0093665c;
+
+// from lb1 gameapi/characters_unk.cpp
+char *FUN_006016e0(u32 mask) {
+    i32 i;
+    for (i = 0; i < ((CharSysView *)apicharsys)->count; i++) {
+        i32 id = *(i16 *)(((CharSysView *)apicharsys)->chars + i * 0x6c);
+        if (Collection_Got(id) && (((GCDATA *)GCDataList)[id].abilities & mask) == mask) {
+            CharPlayerView *p = (CharPlayerView *)g_obj0093665c.chars;
+            if (p == NULL || (id != p->a && id != p->b)) {
+                return ((CharSysView *)apicharsys)->chars + i * 0x6c;
+            }
+        }
+    }
+    return NULL;
+}
+
+extern "C" CHARACTERDATA *CDataList;
+i32 InModelList(APICHARACTERMODELLIST_s *list, i32 id, i32 *out_index);
+char *FUN_006016e0(u32 mask);
+extern "C" Cust006130b0Obj g_obj0093665c;
+extern "C" void Move_DEFAULT(struct GameObject_s *object);
+
+// from lb1 gameapi/characters_unk.cpp
+i32 FUN_00601770(u32 mask, u8 *list, i32 flag) {
+    i16 ids[500];
+    i32 n = 0;
+    CHARACTERDATA *c = CDataList;
+    GCDATA *g = (GCDATA *)GCDataList;
+    for (i32 i = 0; i < CHARCOUNT; i++, c++, g++) {
+        if (list != NULL && InModelList((APICHARACTERMODELLIST_s *)list, i, NULL) != 0) {
+            continue;
+        }
+        if (flag != 0 && FUN_006016e0(mask) != NULL) {
+            continue;
+        }
+        if ((CharPlayerView *)g_obj0093665c.chars != NULL &&
+            (i == ((CharPlayerView *)g_obj0093665c.chars)->a || i == ((CharPlayerView *)g_obj0093665c.chars)->b)) {
+            continue;
+        }
+        if ((void *)c->move_fn == (void *)Move_DEFAULT) {
+            continue;
+        }
+        if ((g->abilities & mask) != mask) {
+            continue;
+        }
+        if (Collection_Got(i) == 0) {
+            continue;
+        }
+        if (n < 500) {
+            ids[n++] = (i16)i;
+        }
+    }
+    if (n > 0) {
+        if (n > 1) {
+            return ids[qrand() / (0xffff / n + 1)];
+        }
+        return ids[0];
+    }
+    return -1;
+}
+
+extern "C" Cust006130b0Obj g_obj0093665c;
+
+// from lb1 gameapi/characters_unk.cpp
+i32 FUN_006018e0(u32 mask, i32 want) {
+    i16 ids[500];
+    i32 n = 0;
+    CHARACTERDATA *c = CDataList;
+    GCDATA *g = (GCDATA *)GCDataList;
+    for (i32 i = 0; i < CHARCOUNT; i++, c++, g++) {
+        CharPlayerView *value4;
+        value4 = (CharPlayerView *)g_obj0093665c.chars;
+        if (value4 != NULL && (i == value4->a || i == value4->b)) {
+            continue;
+        }
+        if ((void *)c->move_fn == (void *)Move_DEFAULT) {
+            continue;
+        }
+        if ((g->abilities & mask) == mask && Collection_Got(i) != 0 && n < 500) {
+            ids[n++] = (i16)i;
+        }
+    }
+    if (n > 0) {
+        if (n > 1) {
+            for (i32 i = 0; i < CHARCOUNT; i++) {
+                if (want == ids[i]) {
+                    return ids[i];
+                }
+            }
+        }
+        return ids[0];
+    }
+    return -1;
+}
+
 // from lb1 gameapi/characters_unk.cpp
 void Unk_00601a20(void) {
 }
@@ -224,9 +379,3 @@ char *GCData_FindName(char *name) {
     }
     return 0;
 }
-
-struct CharPlayerView {
-    char pad0[0x84];
-    i16 a;
-    i16 b;
-};

@@ -890,8 +890,6 @@ extern "C" void NuMtxToQuat(NUMTX *m, NUQUAT *out);
 
 extern "C" void NuQuatToMtx(NUQUAT *quat, NUMTX *out);
 
-extern "C" void NuVecMtxTransform(NUVEC *out, NUVEC *v, NUMTX *m);
-
 static void NuQuatMulAligned(f32 *out, const f32 *parent, const f32 *rotation) {
     __m128 q = _mm_load_ps(rotation);
     __m128 p = _mm_load_ps(parent);
@@ -1307,8 +1305,6 @@ struct Unk0072d640Ang {
     i32 x, y, z;
 };
 
-extern "C" void NuMtxSetRotateXYZ(numtx_s *m, Unk0072d640Ang *a);
-
 void FUN_00703650(Unk0072d640Anim *anim, i32 node, f32 frame, numtx_s *matrix) {
     Unk0072d640Ang angles;
     u32 flags = anim->node_flags[node];
@@ -1318,7 +1314,7 @@ void FUN_00703650(Unk0072d640Anim *anim, i32 node, f32 frame, numtx_s *matrix) {
         angles.x = (i32)(values->rot[0] * 10430.3779296875);
         angles.y = (i32)(values->rot[1] * 10430.3779296875);
         angles.z = (i32)(values->rot[2] * 10430.3779296875);
-        NuMtxSetRotateXYZ(matrix, &angles);
+        NuMtxSetRotateXYZ(matrix, (NUANGVEC *)&angles);
     } else {
         NuMtxSetIdentity(matrix);
     }

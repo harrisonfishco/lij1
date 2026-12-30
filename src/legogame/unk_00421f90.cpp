@@ -480,6 +480,8 @@ struct CCState00628a70 {
 extern CCState00628a70 g_unk00ace9b8;
 extern "C" i32 CharVariant_Find(char *name);
 
+extern CCState00628a70 g_unk00ace9b8;
+
 // 0x0041a3c0's body, from lb1.
 static void NuMtxCopyInline(f32 *dst, f32 *src) {
     dst[0] = src[0];
@@ -503,7 +505,8 @@ static void NuMtxCopyInline(f32 *dst, f32 *src) {
 extern variptr_u characterbuffer_end;
 extern VARIPTR characterbuffer_base;
 
-void AISysGetCharacterPathPos(AISYS_s *sys, GameObject_s *obj, AIPACKET_s *ai, i32 a, i32 b);
+extern variptr_u characterbuffer_end;
+extern VARIPTR characterbuffer_base;
 
 struct Unk426f80Obj {
     u8 pad0[0x123c - 0x0];
@@ -587,6 +590,25 @@ enum CheatIndex {
     CHEAT_FREEZINGBATARANGS,
     CHEAT_ARMOURPLATING,
 };
+
+// from lb1 legogame/unk_0041d1c0.cpp
+i32 FUN_00422bb0(Unk426f80Obj *obj) {
+    if (Cheat_IsOn(&g_unk00909964[CHEAT_SUPERSABRES])) {
+        return 1;
+    }
+    if (obj != NULL && obj->powerup_time > 0.0f) {
+        return 1;
+    }
+    return 0;
+}
+
+extern variptr_u characterbuffer_end;
+extern VARIPTR characterbuffer_base;
+
+void AISysGetCharacterPathPos(AISYS_s *sys, GameObject_s *obj, AIPACKET_s *ai, i32 a, i32 b);
+
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk00909964[71];
 
 static void Unk_00422bf0(f32 *dst) {
     NuMtxCopyInline(dst, (f32 *)&vumtx_identity);

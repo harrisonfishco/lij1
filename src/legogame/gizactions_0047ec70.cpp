@@ -260,6 +260,47 @@ extern "C" void GizActions_EnableSock(GIZFLOW *unused0, FLOWBOX *unused1, char *
     }
 }
 
+struct nugscn_s {
+    u8 pad0[0x114 - 0x0];
+};
+
+void Rail_SetRailSpecial(struct EntryList00632630 *list, i32 index, u32 *pos);
+void Rail_SetJump(struct List006326a0 *list, i32 index, i32 on);
+
+// from lb1 legogame/unk_00481b80.cpp
+void GizActions_SetRailSpecial(void *flow, void *box, char **params, i32 count) {
+    char *name = 0;
+    i32 player_id = -1;
+    char *world = (char *)WorldInfo_CurrentlyActive();
+    char jump = 0;
+    nuhspecial_s special;
+    for (i32 i = 0; i < count; i++) {
+        char *s = NuStrIStr(params[i], "playerid");
+        if (s != 0) {
+            s += NuStrLen("playerid") + 1;
+            player_id = NuAToI(s);
+        } else if ((s = NuStrIStr(params[i], "special")) != 0) {
+            i32 len = NuStrLen("special");
+            name = s + len + 1;
+            void *scene = *(void **)(world + 0x140);
+            NuSpecialFind((NUGSCN *)scene, &special, name, 0);
+        } else if (NuStrICmp(params[i], "jump") == 0) {
+            jump = 1;
+        }
+    }
+    if (player_id != -1) {
+        if (name != 0) {
+            if (NuSpecialExistsFn(&special)) {
+                *(f32 *)((char *)NuSpecialGetInstAnim(&special) + 0x4c) = 1.0f;
+                Rail_SetRailSpecial((struct EntryList00632630 *)(*(void **)(world + 0x521c)), player_id, (u32 *)&special);
+            } else {
+                Rail_SetRailSpecial((struct EntryList00632630 *)(*(void **)(world + 0x521c)), player_id, 0);
+            }
+        }
+        Rail_SetJump((struct List006326a0 *)(*(void **)(world + 0x521c)), player_id, jump);
+    }
+}
+
 extern "C" i32 GetSfxId(const char *name);
 
 // from lb1 legogame/unk_00481b80.cpp

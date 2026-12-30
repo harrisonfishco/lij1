@@ -2,6 +2,9 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct TRENCHRUN_s {
     GameObject_s *objects[3];
@@ -531,10 +534,9 @@ struct CABLE_s;
 struct CABLE_s {
     GameObject_s *source; // 0x00
     GameObject_s *target; // 0x04
-    u8 pad8[0x14 - 0x8];
-    nuvec_s points[2]; // 0x14
-    u8 pad2c[0x1f7 - 0x2c];
-    u8 point_count; // 0x1f7
+    nuvec_s points[2];    // 0x08
+    u8 pad20[0x1eb - 0x20];
+    u8 point_count; // 0x1eb
 };
 
 struct Unk505b70Entry {
@@ -576,20 +578,6 @@ void DrawMenuEntryEx(MENU *menu, char *text, i32 alpha);
 
 struct VuVector {
     f32 x, y, z, w;
-};
-
-struct __declspec(align(16)) VuMtx {
-    f32 m[12];
-    f32 t[4]; // 0x30
-
-    void SetTranslation(const VuVector &v);
-    void FUN_lb1x00512c00(const VuVector &v);
-    VuMtx FUN_lb1x00512c90(const VuMtx &b) const;
-    void FUN_lb1x00512c30(i32 *rot);
-    VuMtx &FUN_lb1x00512c50(const VuMtx &b);
-    VuMtx &FUN_lb1x00512c70(const VuMtx &b);
-    void FUN_lb1x005133e0();
-    void FUN_lb1x00516690();
 };
 
 struct Unklb1x00512e70 {

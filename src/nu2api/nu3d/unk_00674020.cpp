@@ -9,6 +9,9 @@
 #include "lb1/nu2api/nu3d/nucamera.h"
 #include "lb1/nu2api/nu3d/shader_alloc_unk.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" float NuRandFloatSeeded(unsigned int *seed);
 extern "C" NUCAMERA CameraMtx;

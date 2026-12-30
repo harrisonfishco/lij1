@@ -1,5 +1,8 @@
 // nu2api/nu3d/unk_005893e0.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/nucore/nuthread.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk_lb1x005934a0_s {
     u8 flag; // 0x0

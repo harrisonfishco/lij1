@@ -170,6 +170,7 @@ static char *NuStrStr(char *haystack, const char *needle) {
     }
     return 0;
 }
+
 // --- probably nufile: handle tables by id range -----------------------------
 
 // ids 1..0x3ff: saga's FILEINFO (file_info[id - 1])
@@ -612,6 +613,16 @@ struct NuFileAddress {
     void *address;
     __int64 position;
 };
+
+extern "C" NuFileAddress *addr_ref;
+extern "C" void NuFree(void *ptr, const char *file, int line);
+#define SOURCE_DIR "d:\\projects"
+extern "C" NuFileAddress *addr_pos;
+extern "C" void *NuMemAllocFn(int size, const char *file, int line);
+extern "C" int ref_count;
+extern "C" int pos_count;
+
+extern int MAX_FILE_ADDRESS;
 
 extern "C" NuFileAddress *addr_ref;
 extern "C" void NuFree(void *ptr, const char *file, int line);

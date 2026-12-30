@@ -9,6 +9,9 @@
 #include "lb1/nu2api/numath/nuvec_api.h"
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct GIZFLOW_s;
 
 struct GIZFLOW_s {
@@ -248,21 +251,7 @@ void AddLevelSfxFromId(i32 sfx_id, i32 *sfx_ids, i32 *sfx_count, i32 max_sfx);
 
 void GizForces_AddLevelSfx(void *, void *data, i32 *sfx_ids, i32 *sfx_count, i32 max_sfx);
 
-void *GizForces_ReserveBufferSpace(void *world_ptr) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    GIZFORCESYS_s *sys = (GIZFORCESYS_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sizeof(GIZFORCESYS_s));
-    sys->max = world->current_level->max_force;
-    sys->forces = (GIZFORCE_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * sizeof(GIZFORCE_s));
-    sys->p8 = (GIZMO_s **)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * 4);
-    sys->p4 = (GIZFORCE_s **)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * 4);
-    sys->pool = GameAnimSet_CreateObjectPool(&world->buf104, &world->bufEnd108, 8, (u16)world->current_level->max_force_objects);
-    for (i32 i = 0; i < sys->max; i++) {
-        sys->forces[i].anim_set =
-            GameAnimSet_Create(&world->buf104, &world->bufEnd108, (GAMEANIMOBJPOOL_s *)sys->pool, world->game_anim_sys);
-    }
-    world->giz_force_sys = sys;
-    return sys;
-}
+void *GizForces_ReserveBufferSpace(void *world_ptr);
 
 void GizForce_SetVisibility(GIZFORCE_s *force, i32 visible);
 
@@ -751,9 +740,8 @@ struct GizForceHitSys {
 };
 
 struct GizForceBoltSys {
-    u8 pad0[0xc];
-    void (*stop_targeting)(GameObject_s *object, nuvec_s *points,
-                           i32 a); // 0x0c
+    u8 pad0[0x8 - 0x0];
+    void (*stop_targeting)(GameObject_s *object, nuvec_s *points, i32 a);
 };
 
 extern GizForceBoltSys *BoltSys;
@@ -1509,6 +1497,61 @@ i32 GizmoSys_SetBestBoltTarget(GIZMOSYS_s *system, WORLDINFO_s *world, char *obj
             *(u32 *)(object + 0x1288) |= 0x800;
             *(void **)(object + 0x1138) = VehicleArea != 0 ? NULL : previous;
             return 1;
+        }
+    }
+    return 0;
+}
+
+// The fields of a bolt that the gizmo hit test reads.
+struct Unk0048acaBolt {
+    u8 pad000[4];
+    char *owner; // 0x04
+    u8 pad008[0xf0 - 8];
+    unsigned __int64 flags; // 0xf0
+    u32 hit_flags;          // 0xf8
+};
+
+typedef i32 (*UnkGizmoBoltHitFn)(void *world, void *data, void *owner, nuvec_s *points, i32 mode, f32 radius, nuvec_s *minimum,
+                                 nuvec_s *maximum, Unk0048acaBolt *bolt, i32 a, u8 *hit_flags);
+
+struct Unk0048acaBoltSys {
+    u8 pad0[0xc - 0x0];
+    void (*debris)(Unk0048acaBolt *bolt, nuvec_s *points, i32 a, void *b, i32 c);
+};
+
+extern "C" void Bolt_End(bolt_s *bolt, i32 run_callback);
+void Bolt_PlayHitSfx(bolt_s *bolt);
+
+// from lb1 legogame/unk_0048a7c0.cpp
+i32 GizmoSys_BoltHit(GIZMOSYS_s *system, void *world, Unk0048acaBolt *bolt, nuvec_s *points, nuvec_s *minimum, nuvec_s *maximum, f32 radius,
+                     u8 *hit_flags) {
+    nuvec_s *hit_points;
+    i32 mode;
+    i32 i;
+    GIZMOTYPE *type;
+    GIZMOSET *set;
+    if (bolt->flags & 0x200) {
+        hit_points = points + 1;
+        mode = 1;
+    } else {
+        hit_points = points;
+        mode = 3;
+    }
+    if (gizmotypes != NULL && system != NULL && (bolt->hit_flags & 0x800) != 0) {
+        type = gizmotypes->types;
+        set = system->sets;
+        for (i = 0; i < gizmotypes->count; ++i, ++set, ++type) {
+            if (type->fns.bolt_hit_fn != NULL &&
+                ((UnkGizmoBoltHitFn)type->fns.bolt_hit_fn)(world, set->data, bolt->owner, hit_points, mode, radius, minimum, maximum, bolt,
+                                                           1, hit_flags) != 0) {
+                ((Unk0048acaBoltSys *)BoltSys)->debris(bolt, points, -1, NULL, 0);
+                if (bolt->owner != NULL) {
+                    NewRumble(**(nupad_s ***)(bolt->owner + 0x1114), 0.6f, 0);
+                }
+                Bolt_End((bolt_s *)bolt, 1);
+                Bolt_PlayHitSfx((bolt_s *)bolt);
+                return 1;
+            }
         }
     }
     return 0;

@@ -1,6 +1,9 @@
 // gameapi/unk_00609630.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/gameapi/timer_unk.h"
 #include "lb1/gameapi/gameobject_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unklb1x0062bf50 {
     unsigned char pad[0xb68];
@@ -894,14 +897,15 @@ void CharShadows_Reset(CHARACTER_SHADOW_PACKET *packet) {
 }
 
 struct Unk0062d160Data {
-    u8 pad0[0x120];
-    f32 shadow_radius; // 0x120
-    u8 pad124[0x13c - 0x124];
-    u32 flags; // 0x13c
-    u8 pad140[0x174 - 0x140];
-    i32 shadow_locators; // 0x174
-    u8 pad178[0x1da - 0x178];
-    u8 blob_shadow_alpha; // 0x1da
+    u8 pad0[0xc8 - 0x0];
+    f32 shadow_radius; // 0xc8
+    u8 padcc[0xe4 - 0xcc];
+    u32 flags; // 0xe4
+    u8 pade8[0x124 - 0xe8];
+    i32 shadow_locators; // 0x124
+    u8 pad128[0x18a - 0x128];
+    u8 blob_shadow_alpha; // 0x18a
+    u8 pad18b[0x18c - 0x18b];
 };
 
 struct Unk0062d160Char {

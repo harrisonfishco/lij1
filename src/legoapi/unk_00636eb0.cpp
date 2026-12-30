@@ -37,6 +37,30 @@ typedef struct antinode_sys_s { // size 0x18
     i32 count;                  // 0x14
 } ANTINODE_SYS;
 
+struct GCData00631be0 {
+    u8 pad0[0xf0 - 0x0];
+    u32 flags13c;
+    u8 padf4[0x100 - 0xf4];
+    u32 flags14c;
+    u8 pad104[0x164 - 0x104];
+    u16 sfx;
+    u8 pad166[0x1cc - 0x166];
+};
+struct GAMECHARACTERDATA_s;
+extern "C" GAMECHARACTERDATA_s *GCDataList;
+i32 GameAudio_GetSfxId(i32 id);
+
+// from lb1 gameapi/unk_00631020.cpp
+i32 GCData_GetSfxId(i32 index) {
+    if ((i16)((GCData00631be0 *)GCDataList)[index].sfx != -1) {
+        return (i16)((GCData00631be0 *)GCDataList)[index].sfx;
+    }
+    if ((((GCData00631be0 *)GCDataList)[index].flags13c & 0x100000) && !(((GCData00631be0 *)GCDataList)[index].flags14c & 0x1)) {
+        return GameAudio_GetSfxId(0x5c);
+    }
+    return 0;
+}
+
 /* The SDK's inline NuFabs (nufloat.h): a masked copy of the float bits. */
 f32 GameantinodeFabs(f32 f) {
     f32 rv;

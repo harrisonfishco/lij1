@@ -14,6 +14,9 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct GIZMOPICKUPPROGRESS_s {
     u32 collected[16]; // 0x00
@@ -40,7 +43,7 @@ struct PickV1 {
 };
 
 struct PickV {
-    char pad0[0x12c];
+    u8 pad0[0x128 - 0x0];
     PickV1 *a;
     PickV2 *b;
 };
@@ -105,16 +108,6 @@ static i32 GizmoPickups_GetMaxGizmos(void *world_ptr) {
         return (u16)world->current_level->max_pickups;
     }
     return 0;
-}
-
-void GizmoPickups_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    for (i32 i = 0; i < world->p5220->count; i++) {
-        Unk_WorldInfo5220Entry *pickup = &world->p5220->list[i];
-        if (pickup->b15 & 2) {
-            AddGizmo(gizmo_sys, type_id, NULL, pickup);
-        }
-    }
 }
 
 char *GizmoPickup_GetGizmoName(GIZMO *gizmo);
@@ -306,6 +299,8 @@ extern "C" void EdFileReadNuVec(nuvec_s *out);
 
 extern "C" i32 GizmoPickups_Load(void *world_ptr, void *unused);
 
+void GizmoPickups_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused);
+
 ADDGIZMOTYPE *GizmoPickups_RegisterGizmo(i32 type_id) {
     static char *name = "GizmoPickup";
     static ADDGIZMOTYPE addtype;
@@ -376,4 +371,24 @@ i32 Unk_FindItemIndex(char *item) {
         } while (i < count);
     }
     return -1;
+}
+
+// from lb1 gameapi/unk_006410f0.cpp
+char *Unk_FindItemByByte19(char key) {
+    ItemTable *t = (ItemTable *)g_itemTable;
+    i32 count = t->count;
+    i32 i = 0;
+    char *p;
+    if (count > 0) {
+        char *items = t->items;
+        p = items + 0x11;
+        do {
+            if (*p == key) {
+                return items + i * 0x44;
+            }
+            i++;
+            p += 0x44;
+        } while (i < count);
+    }
+    return 0;
 }

@@ -110,10 +110,9 @@ struct CABLE_s;
 struct CABLE_s {
     GameObject_s *source; // 0x00
     GameObject_s *target; // 0x04
-    u8 pad8[0x14 - 0x8];
-    nuvec_s points[2]; // 0x14
-    u8 pad2c[0x1f7 - 0x2c];
-    u8 point_count; // 0x1f7
+    nuvec_s points[2];    // 0x08
+    u8 pad20[0x1eb - 0x20];
+    u8 point_count; // 0x1eb
 };
 
 struct Unk505b70Entry {
@@ -268,6 +267,45 @@ extern i32 g_unk_00acc950;
 void Unk_SetPair_005efda0(i32 a, i32 b) {
     (*(i32 *)&g_unk00acc94c) = a;
     g_unk_00acc950 = b;
+}
+
+extern "C" i32 LEVELCOUNT;
+extern "C" LEVELDATA *LDataList;
+
+// from lb1 legogame/unk_0060d0d0.cpp
+LEVELDATA *Level_FindByName(char *name, i32 *idx_out) {
+    for (i32 i = 0; i < LEVELCOUNT; i++) {
+        if (NuStrICmp(LDataList[i].name, name) == 0) {
+            if (idx_out != 0) {
+                *idx_out = i;
+            }
+
+            return &LDataList[i];
+        }
+    }
+
+    if (idx_out != 0) {
+        *idx_out = -1;
+    }
+
+    return 0;
+}
+
+// from lb1 legogame/unk_0060d0d0.cpp
+LEVELDATA *Level_FindByFlags(u32 mask, u32 value, i32 *idx_out) {
+    for (i32 i = 0; i < LEVELCOUNT; i++) {
+        if ((LDataList[i].flags & mask) == value) {
+            if (idx_out != 0) {
+                *idx_out = i;
+            }
+            return &LDataList[i];
+        }
+    }
+
+    if (idx_out != 0) {
+        *idx_out = -1;
+    }
+    return 0;
 }
 
 void LC_BL_mipmapmode(NUFPAR *parser) {

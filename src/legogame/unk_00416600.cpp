@@ -153,7 +153,6 @@ struct Unklb1x_419_9a0World {
 struct nuvec_s;
 
 #include "lb1/nu2api/numath/numtx_api.h"
-#include "lb1/nu2api/numath/nuvec.h"
 
 struct Unklb1x_41a_080Sock { // SOCKPOSITION, size 0x38
     u8 b0;
@@ -168,11 +167,11 @@ struct Unklb1x_41a_080Sock { // SOCKPOSITION, size 0x38
 };
 
 struct GAMECAMERA_s {
-    Unklb1x_41a_080Sock sock_position; // 0x000
-    numtx_s mtx;                       // 0x038
-    numtx_s target_mtx;                // 0x078
-    numtx_s render_mtx;                // 0x0b8
-    NUVEC shaken_right;                // 0x0f8
+    Unklb1x_41a_080Sock sock_position; // 0x00
+    numtx_s mtx;                       // 0x38
+    numtx_s target_mtx;                // 0x78
+    numtx_s render_mtx;                // 0xb8
+    NUVEC shaken_right;                // 0xf8
     NUVEC shaken_up;                   // 0x104
     NUVEC dir;                         // 0x110
     NUVEC position;                    // 0x11c
@@ -201,22 +200,23 @@ struct GAMECAMERA_s {
     i32 pitch;                         // 0x1f8
     i32 yaw;                           // 0x1fc
     i32 roll;                          // 0x200
-    u16 blend_start_pitch;             // 0x204
-    u16 desired_pitch;                 // 0x206
-    u16 blend_start_yaw;               // 0x208
-    u16 desired_yaw;                   // 0x20a
-    u16 blend_start_roll;              // 0x20c
-    u16 desired_roll;                  // 0x20e
-    u8 judder_reverse;                 // 0x210
-    u8 judder_axis;                    // 0x211
-    u8 reset_blend;                    // 0x212
-    u8 blend_mode;                     // 0x213
-    i8 mode;                           // 0x214
-    i8 previous_mode;                  // 0x215
-    i8 previous_camera_mode;           // 0x216
-    u8 pad217[0x238 - 0x217];          // 0x217
-    f32 adjusted_pitch_offset;         // 0x238
-    f32 adjusted_yaw_offset;           // 0x23c
+    u8 pad204[0x21c - 0x204];
+    u16 blend_start_pitch;   // 0x21c
+    u16 desired_pitch;       // 0x21e
+    u16 blend_start_yaw;     // 0x220
+    u16 desired_yaw;         // 0x222
+    u16 blend_start_roll;    // 0x224
+    u16 desired_roll;        // 0x226
+    u8 judder_reverse;       // 0x228
+    u8 judder_axis;          // 0x229
+    u8 reset_blend;          // 0x22a
+    u8 blend_mode;           // 0x22b
+    i8 mode;                 // 0x22c
+    i8 previous_mode;        // 0x22d
+    i8 previous_camera_mode; // 0x22e
+    u8 pad22f[0x250 - 0x22f];
+    f32 adjusted_pitch_offset; // 0x250
+    f32 adjusted_yaw_offset;   // 0x254
 };
 
 struct Unklb1x_41a_080Spline {

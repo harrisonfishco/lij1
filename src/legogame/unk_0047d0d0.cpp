@@ -3,6 +3,9 @@
 #include <string.h>
 
 #include "lb1/nu2api/nucore/nustring.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct UnkBitWorld;
 
 i32 Unk_SetWorldFlagBit(UnkBitWorld *world, u32 index, i32 clear);

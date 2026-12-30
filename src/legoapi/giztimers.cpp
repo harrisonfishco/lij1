@@ -19,6 +19,19 @@ void GizTimer_Update(void *world_info, void *unused, f32 delta_time) {
     }
 }
 
+i32 NuStrLen(const char *str);
+
+// from lb1 gameapi/unk_0066fe30.cpp
+void GizTimer_AddGizmos(GIZMOSYS *gizmo_sys, i32 type_id, void *world_info, void *unused) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_info;
+    for (i32 i = 0; i < world->giz_timers_count; i++) {
+        if (NuStrLen(world->giz_timers[i].name) == 0) {
+            continue;
+        }
+        AddGizmo(gizmo_sys, type_id, NULL, &world->giz_timers[i]);
+    }
+}
+
 char *GizTimer_GetGizmoName(GIZMO *gizmo) {
     return gizmo != NULL ? gizmo->timer->name : NULL;
 }

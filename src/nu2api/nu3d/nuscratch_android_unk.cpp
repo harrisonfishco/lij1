@@ -1,6 +1,9 @@
 // nu2api/nu3d/nuscratch_android_unk.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/nu3d/nu3d_types.h"
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 u8 PS2_SCRATCH_BASE[0x4000];
 static u8 *ps2_scratch_free = PS2_SCRATCH_BASE;
 

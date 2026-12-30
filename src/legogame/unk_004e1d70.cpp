@@ -5,6 +5,9 @@
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern f32 g_unk00ac16a0;
 
@@ -108,11 +111,11 @@ void InitPanel(i32 flag) {
 
 struct Unk00acad34;
 
-struct CustomiserRecord00acaec0 { // size 0x60
+struct CustomiserRecord00acaec0 {
     i32 unknown_00[9];
-    i32 active;      // 0x24
-    f32 f28;         // 0x28
-    f32 f2c;         // 0x2c
+    i32 active; // 0x24
+    f32 f28;    // 0x28
+    u8 pad2c[0x30 - 0x2c];
     f32 position[3]; // 0x30
     i32 unknown_3c[5];
     i32 angle; // 0x50

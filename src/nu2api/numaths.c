@@ -262,6 +262,10 @@ static f32 NuFsqrt_669bb0(f32 x) {
     return sqrtf(x);
 }
 
+// from lb1 nu2api/numath/nufloat_unk.cpp
+void Unk_00669210(void) {
+}
+
 // from lb1 nu2api/numath/nuvec4_unk.cpp
 f32 NuVecNormVU0(NUVEC *out, NUVEC *v) {
     f32 magnitude = NuFsqrt_669bb0(v->x * v->x + v->y * v->y + v->z * v->z);

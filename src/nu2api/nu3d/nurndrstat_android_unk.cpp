@@ -452,6 +452,36 @@ extern "C" void PCDeviceSetTexture(u32 stage, void *texture);
 extern "C" void PCDeviceSetSamplerState(u32 stage, i32 state, u32 value);
 void NuShaderManagerSetfv(i32 id, void *data);
 
+// from lb1 nu2api/nu3d/nurndrstat_android_unk.cpp
+void RndrSetTextures006c32c0(i32 *tex_ids) {
+    f32 v[3];
+    v[0] = 0.0f;
+    v[1] = 0.0f;
+    v[2] = 0.0f;
+    for (i32 i = 0; i < 3; i++) {
+        RndrTexView *t;
+        if (tex_ids[i] != -1) {
+            t = (RndrTexView *)NuTextureGetDimensions(tex_ids[i]);
+        } else {
+            t = (RndrTexView *)NuTextureGetDimensions(1);
+        }
+        PCDeviceSetTexture(i, t->resource);
+        PCDeviceSetSamplerState(i, 1, 1);
+        PCDeviceSetSamplerState(i, 2, 1);
+    }
+    NuShaderManagerSetfv(0x60, v);
+}
+
+struct nunativetex_s *NuTextureGetDimensions(i32 tex_id);
+extern "C" void PCDeviceSetTexture(u32 stage, void *texture);
+extern "C" void PCDeviceSetSamplerState(u32 stage, i32 state, u32 value);
+void NuShaderManagerSetfv(i32 id, void *data);
+
+struct nunativetex_s *NuTextureGetDimensions(i32 tex_id);
+extern "C" void PCDeviceSetTexture(u32 stage, void *texture);
+extern "C" void PCDeviceSetSamplerState(u32 stage, i32 state, u32 value);
+void NuShaderManagerSetfv(i32 id, void *data);
+
 struct RndrTexParams006c3340 {
     i32 tex_ids[3];
     f32 a;
@@ -481,6 +511,21 @@ struct RndrSizePacket {
 
 void Unk_006c33e0(void) {
 }
+
+void NuShaderManagerSetfv(i32 id, void *data);
+extern i32 g_rndr_size_c;
+extern i32 g_rndr_size_8;
+
+// from lb1 nu2api/nu3d/nurndrstat_android_unk.cpp
+void NuRndrSetSize(RndrSizePacket *p) {
+    NuShaderManagerSetfv(0x6c, p);
+    g_rndr_size_c = p->bc;
+    g_rndr_size_8 = p->b8;
+}
+
+void NuShaderManagerSetfv(i32 id, void *data);
+extern i32 g_rndr_size_c;
+extern i32 g_rndr_size_8;
 
 void NuShaderManagerSetfv(i32 id, void *data);
 extern i32 g_rndr_size_c;
@@ -1696,8 +1741,6 @@ struct DebrisPlane {
 
 extern NUMTX NuRndr_DebrisMtx;
 extern DebrisPlane NuRndr_DebrisPlane;
-
-extern "C" void NuVecMtxTransform(NUVEC *out, NUVEC *v, NUMTX *m);
 
 // from saga-pc nu2api/nu3d_pc_includes.cpp (NuRndrParticleDraw)
 void NuRndrParticleDraw(i32 unused0, PC_PARTICLE_SHAPE *shape, PC_PARTICLE_LAUNCH *launches, f32 time, NUMTX *matrix, i32 unused1,

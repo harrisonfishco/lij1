@@ -3,6 +3,9 @@
 #include "lb1/nu2api/nu2api_types.h"
 #include "lb1/nu2api/numath/numath.h"
 #include "lb1/nu2api/numath/nuvec4.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc externals.h
 typedef struct D3DXMATRIX D3DXMATRIX;
@@ -49,8 +52,6 @@ struct Unk0066a610Shader {
     i32 ref_count;
 };
 
-extern "C" NUMTX *__stdcall D3DXMatrixMultiply(NUMTX *, const NUMTX *, const NUMTX *);
-
 void FUN_00669ec0(NUVEC *out, NUVEC *v, NUMTX *m) {
     f32 y = m->m01 * v->x + m->m11 * v->y + m->m21 * v->z + m->m31;
     f32 z = m->m02 * v->x + m->m12 * v->y + m->m22 * v->z + m->m32;
@@ -60,7 +61,7 @@ void FUN_00669ec0(NUVEC *out, NUVEC *v, NUMTX *m) {
 }
 
 NUMTX *NuMtxMulH(NUMTX *dst, const NUMTX *a, const NUMTX *b) {
-    return D3DXMatrixMultiply(dst, a, b);
+    return (NUMTX *)D3DXMatrixMultiply((D3DXMATRIX *)dst, (const D3DXMATRIX *)a, (const D3DXMATRIX *)b);
 }
 
 void FUN_00669f50(NUVEC4 *out, NUVEC4 *in, NUMTX *m) {
@@ -544,7 +545,7 @@ char *FUN_0066a390(void) {
 }
 
 struct ShaderPair {
-    char pad0[0x5a4];
+    u8 pad0[0x5b0 - 0x0];
     void *vs;
     void *ps;
 };
@@ -570,7 +571,7 @@ struct ShaderSlotEntry {
     i32 unk0;
     i32 refcount;
     u32 key;
-    char pad[0x5b0 - 12];
+    u8 padc[0x5bc - 0xc];
 };
 
 class ShaderSlotsRetr {

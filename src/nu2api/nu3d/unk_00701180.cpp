@@ -15,7 +15,7 @@ static void OccluderVecSub(NUVEC &difference, const NUVEC &a, const NUVEC &b) {
 }
 
 // saga-pc's VuVec
-struct __declspec(align(16)) NUVEC4 {
+struct __declspec(align(16)) VuVec_701180 {
     union {
         struct {
             f32 x, y, z;
@@ -26,12 +26,12 @@ struct __declspec(align(16)) NUVEC4 {
 
     f32 w;
 
-    NUVEC4() {
+    VuVec_701180() {
     }
 
-    NUVEC4(f32 x, f32 y, f32 z, f32 w);
-    f32 Dot(const NUVEC4 &o) const;
-    void Cross(const NUVEC4 &a, const NUVEC4 &b);
+    VuVec_701180(f32 x, f32 y, f32 z, f32 w);
+    f32 Dot(const VuVec_701180 &o) const;
+    void Cross(const VuVec_701180 &a, const VuVec_701180 &b);
 
     void SetXYZW(f32 new_x, f32 new_y, f32 new_z, f32 new_w) {
         x = new_x;
@@ -40,27 +40,27 @@ struct __declspec(align(16)) NUVEC4 {
         w = new_w;
     }
 
-    NUVEC4 &Set(const NUVEC4 &v) {
+    VuVec_701180 &Set(const VuVec_701180 &v) {
         SetXYZW(v.x, v.y, v.z, v.w);
         return *this;
     }
 
-    NUVEC4 operator-(const NUVEC4 &o) const {
-        NUVEC4 difference;
+    VuVec_701180 operator-(const VuVec_701180 &o) const {
+        VuVec_701180 difference;
         OccluderVecSub(difference.xyz, xyz, o.xyz);
         return difference;
     }
 
-    NUVEC4 operator+(const NUVEC4 &o) const {
-        NUVEC4 result;
+    VuVec_701180 operator+(const VuVec_701180 &o) const {
+        VuVec_701180 result;
         result.x = x + o.x;
         result.y = y + o.y;
         result.z = z + o.z;
         return result;
     }
 
-    NUVEC4 operator-() const {
-        NUVEC4 result;
+    VuVec_701180 operator-() const {
+        VuVec_701180 result;
         result.x = -x;
         result.y = -y;
         result.z = -z;
@@ -170,19 +170,19 @@ struct OccluderSet { // size 0xa0
     void Clear();
 };
 
-struct PC_OCCLUDER_RECORD { // size 0xa0
-    NUVEC4 vertices[4];     // 0x00
-    NUVEC4 transformed[4];  // 0x40
-    f32 min_x;              // 0x80
-    f32 max_x;              // 0x84
-    f32 min_y;              // 0x88
-    f32 max_y;              // 0x8c
-    f32 min_depth;          // 0x90
-    f32 depth;              // 0x94
-    u8 unknown_98[8];       // 0x98
+struct PC_OCCLUDER_RECORD {      // size 0xa0
+    VuVec_701180 vertices[4];    // 0x00
+    VuVec_701180 transformed[4]; // 0x40
+    f32 min_x;                   // 0x80
+    f32 max_x;                   // 0x84
+    f32 min_y;                   // 0x88
+    f32 max_y;                   // 0x8c
+    f32 min_depth;               // 0x90
+    f32 depth;                   // 0x94
+    u8 unknown_98[8];            // 0x98
 };
 
-static inline void OccluderVertexSet(NUVEC4 *v, f32 x, f32 y, f32 z, f32 w) {
+static inline void OccluderVertexSet(VuVec_701180 *v, f32 x, f32 y, f32 z, f32 w) {
     v->x = x;
     v->y = y;
     v->z = z;
@@ -289,8 +289,8 @@ struct DynLight : Cam006dccd0 {
 };
 
 // Leaves w unwritten, and the copy below takes that word too.
-static inline NUVEC4 operator*(f32 scale, const NUVEC4 &v) {
-    NUVEC4 result;
+static inline VuVec_701180 operator*(f32 scale, const VuVec_701180 &v) {
+    VuVec_701180 result;
     result.x = v.x * scale;
     result.y = v.y * scale;
     result.z = v.z * scale;
@@ -463,7 +463,7 @@ static void BuildLookMtx_006df480(Unk6df570Mtx *m, NUVEC *a, NUVEC *b, Unk6df570
     *out = inv;
 }
 
-static void PostShadowProjectBounds(const NUVEC4 *vertices, i32 count, NUVEC *offset, f32 scale, f32 *xmin_out, f32 *xmax_out,
+static void PostShadowProjectBounds(const VuVec_701180 *vertices, i32 count, NUVEC *offset, f32 scale, f32 *xmin_out, f32 *xmax_out,
                                     f32 *ymin_out, f32 *ymax_out) {
     f32 xmin = 3.402823466e38f;
     f32 xmax = -3.402823466e38f;
@@ -572,23 +572,23 @@ struct OccCorner {
     f32 x, y, z, w;
 };
 
-static inline void OccluderCross(NUVEC *dst, const NUVEC4 &a, const NUVEC4 &b) {
+static inline void OccluderCross(NUVEC *dst, const VuVec_701180 &a, const VuVec_701180 &b) {
     NuVecCross(dst, (const NUVEC *)&a, (const NUVEC *)&b);
 }
 
-static f32 OccluderDot(const NUVEC4 &a, const NUVEC4 &b) {
+static f32 OccluderDot(const VuVec_701180 &a, const VuVec_701180 &b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-inline NUVEC4::NUVEC4(f32 x, f32 y, f32 z, f32 w) {
+inline VuVec_701180::VuVec_701180(f32 x, f32 y, f32 z, f32 w) {
     OccluderVertexSet(this, x, y, z, w);
 }
 
-inline f32 NUVEC4::Dot(const NUVEC4 &o) const {
+inline f32 VuVec_701180::Dot(const VuVec_701180 &o) const {
     return OccluderDot(*this, o);
 }
 
-inline void NUVEC4::Cross(const NUVEC4 &a, const NUVEC4 &b) {
+inline void VuVec_701180::Cross(const VuVec_701180 &a, const VuVec_701180 &b) {
     OccluderCross(&xyz, a, b);
 }
 
@@ -672,7 +672,7 @@ void FUN_006fe830(Vec4Copy006fe830 *dst, Vec4Copy006fe830 *src, i32 n);
 
 extern "C" void NuMtxSetFrustumBlend(NUMTX *m, f32 left, f32 right, f32 bottom, f32 top, f32 znear, f32 zfar);
 
-// Copied float by float, unlike NUVEC4.
+// Copied float by float, unlike VuVec_701180.
 struct __declspec(align(16)) ShadowVec4 {
     union {
         struct {
@@ -910,7 +910,7 @@ void FUN_00701180(Out0070d150 *out_, Src00737320 *light_, Item0070d150 *set_) {
     f32 xmax;
     f32 ymin;
     f32 ymax;
-    PostShadowProjectBounds((NUVEC4 *)projected, 10, &offset, distance, &xmin, &xmax, &ymin, &ymax);
+    PostShadowProjectBounds((VuVec_701180 *)projected, 10, &offset, distance, &xmin, &xmax, &ymin, &ymax);
     NUMTX translation;
     NuMtxSetTranslation(&translation, &offset);
     f32 far_distance = maximum.z - minimum.z + distance;

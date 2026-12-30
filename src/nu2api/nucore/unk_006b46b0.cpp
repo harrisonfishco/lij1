@@ -107,6 +107,7 @@ static char *NuStrStr(char *haystack, const char *needle) {
     }
     return 0;
 }
+
 // --- probably nufile: handle tables by id range -----------------------------
 
 // ids 1..0x3ff: saga's FILEINFO (file_info[id - 1])

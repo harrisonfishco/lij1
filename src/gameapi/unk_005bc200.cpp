@@ -17,6 +17,9 @@
 #include "lb1/nu2api/numath/numtx_api.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct SHARD_s {
     char name[0x10];         // 0x00
@@ -70,17 +73,7 @@ extern "C" nuvec_s v010;
 
 extern "C" i32 Shards_Load(void *world_ptr, void *unused);
 
-void *Shards_ReserveBufferSpace(void *world_ptr) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    world->shards = NULL;
-    world->shard_count = 0;
-    if (world->current_level->max_shards > 0) {
-        world->buf104.addr = (world->buf104.addr + 3) & ~3;
-        world->shards = (SHARD *)world->buf104.void_ptr;
-        world->buf104.addr += world->current_level->max_shards * sizeof(SHARD);
-    }
-    return world->shards;
-}
+void *Shards_ReserveBufferSpace(void *world_ptr);
 
 static void Shard_Reset(SHARD *shard, WORLDINFO_s *world) {
     shard->active = 1;
@@ -212,7 +205,7 @@ void Shards_UpdateAfterCharacters(void *world_ptr, void *unused, f32 dt) {
                 if (g_unklb1x009605b4 != -1 && shard->collector->b9db == g_unklb1x009605b4) {
                     shard->collector->f988 = 0.2f;
                 }
-                NewBuzzFrames(shard->collector->p112c->pad0, 1, 0);
+                NewBuzzFrames(shard->collector->p112c->pad, 1, 0);
                 GameAudio_PlaySfx(0xaf, &shard->collector->v80, 0, 0);
                 i32 effect = g_unklb1x00966654[qrand() / (0xffff / 3 + 1)];
                 if (effect != -1 && ((SHARDEFFECTS *)world->p138)->list[effect].effect != -1) {
@@ -447,6 +440,64 @@ void Shards_HandleLostObj(WORLDINFO_s *world, GameObject_s *obj) {
     }
 }
 
+typedef struct DETONATOR_s {
+    nuvec_s pos;
+    nuvec_s v0c;
+    f32 screen_x;
+    f32 screen_y;
+    u32 pad20;
+    GameObject_s *owner;
+    u8 pad28[0x29 - 0x28];
+    u8 flags;
+    u8 pad2a[0x30 - 0x2a];
+    f32 timer;
+    u8 pad34[0x38 - 0x34];
+    GameObject_s *character;
+    void *node;
+    u32 pad40[(0x5c - 0x3c) / 4];
+} DETONATOR_s;
+
+typedef struct DETONATORSYS_s {
+    DETONATOR_s *detonators;
+    u8 pad4[0x6c - 0x4];
+    u8 count;
+    u8 bomb_count;
+    u8 pad6e[0x70 - 0x6e];
+    i16 param_c8;
+    i16 param_ca;
+    i16 param_cc;
+    i16 param_ce;
+    void (*callback)(DETONATOR_s *, float &);
+} DETONATORSYS_s;
+
+extern DETONATORSYS_s *Detonator;
+
+// from lb1 gameapi/unk_005d5590.cpp
+void Detonators_Reset() {
+    if (Detonator != 0) {
+        memset(Detonator->detonators, 0, Detonator->count * sizeof(DETONATOR_s));
+    }
+}
+
+// from lb1 gameapi/unk_005d5590.cpp
+DETONATOR_s *Detonator_FindNearest(nuvec_s *pos, float range, GameObject_s *owner) {
+    DETONATOR_s *best = 0;
+    if (Detonator != 0) {
+        DETONATOR_s *d = Detonator->detonators;
+        f32 best_dist = range != 0.0f ? range * range : 1.0e9f;
+        for (i32 i = 0; i < Detonator->count; i++, d++) {
+            if ((d->flags & 1) && (owner == 0 || d->owner == owner)) {
+                f32 dist = NuVecDistSqr(pos, &d->pos, 0);
+                if (dist < best_dist) {
+                    best_dist = dist;
+                    best = d;
+                }
+            }
+        }
+    }
+    return best;
+}
+
 typedef struct Unk5d75d0Obj_s {
     i16 id; // 0x00
     u8 pad2[0x16 - 2];
@@ -485,7 +536,7 @@ typedef struct Unk5d75d0Char_s {
 
 extern "C" GameObject_s *Player[8];
 
-static __forceinline i32 Unk_005bdcb0_Has(Unk5d75d0Char *p) {
+static i32 Unk_005bdcb0_Has(Unk5d75d0Char *p) {
     if (p->f1140 != 0 && (p->data[1] & 0x2000) != 0) {
         return 1;
     }

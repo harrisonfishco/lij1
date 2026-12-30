@@ -89,6 +89,44 @@ i32 FUN_0048ba90(char *world, i32 *o1, i32 *o2, i32 *o3, i32 *o4, i32 *o5, i32 *
     return total;
 }
 
+struct PowerObjView {
+    u8 gap0[0x54 - 0x0];
+    char *p54;
+    u8 gap58[0x68 - 0x58];
+    nuvec_s v68;
+    u8 gap74[0x129e - 0x74];
+    u8 b129e;
+    u8 pad129f[0x1522 - 0x129f];
+    u8 b1522;
+    i8 b1523;
+};
+
+struct APIDEBRISSYS_s {
+    u8 pad0[0xc - 0x0];
+};
+
+extern "C" i32 AddGameDebrisMom(APIDEBRISSYS_s *system, i32 type, nuvec_s *position, i32 a, nuvec_s *b);
+extern "C" i32 AddGameDebris(APIDEBRISSYS_s *system, i32 type, nuvec_s *position);
+
+// from lb1 legogame/powerup_unk.cpp
+void CollectHitPoint(PowerObjView *obj, nuvec_s *pos) {
+    nuvec_s tmp;
+    if ((obj->b1523 > 0 && obj->b1523 < obj->b1522) || (obj->b1523 > 0 && obj->b1523 < obj->b1522)) {
+        obj->b1523++;
+    }
+    if (obj->b129e < 4) {
+        obj->b129e++;
+    }
+    if (*(u32 *)(obj->p54 + 4) & 0x2000) {
+        NuVecScale(&tmp, &obj->v68, 0.5f);
+        AddGameDebrisMom((APIDEBRISSYS_s *)(*(void **)((char *)WORLD + 0x138)), 16, pos, 15, &tmp);
+    } else {
+        AddGameDebris((APIDEBRISSYS_s *)(*(void **)((char *)WORLD + 0x138)), 15, pos);
+    }
+    GameAudio_PlaySfx(0x30, pos, 0, 0);
+    NewBuzz((nupad_s *)(**(void ***)((char *)obj + 0x1114)), 0.1f, 0);
+}
+
 i32 ReleaseHearts(void) {
     GAMEOBJECT *player = Player[0];
     i32 missing_hitpoints = 0;
@@ -169,6 +207,19 @@ struct PupPickupView {
     char position[14];
     unsigned char model_variant;
 };
+
+void FUN_0048aa80(nuvec_s *position, char *name, u16 rotation);
+
+// from lb1 legogame/powerup_unk.cpp
+void FUN_0048c3c0(void *world, PupPickupView *pickup, int type, void *object, int flags) {
+    ((void (*)(nuvec_s *, char *, u16, i32))FUN_0048aa80)((nuvec_s *)&pickup->position, (char *)pickup, *(u16 *)((char *)pickup + 0x26),
+                                                          flags);
+    if (object != 0) {
+        NewBuzz(**(nupad_s ***)((char *)object + 0x1114), 0.2f, 0);
+    }
+}
+
+void FUN_0048aa80(nuvec_s *position, char *name, u16 rotation);
 
 void FUN_0048aa80(nuvec_s *position, char *name, u16 rotation);
 

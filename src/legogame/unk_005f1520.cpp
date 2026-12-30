@@ -110,10 +110,9 @@ struct CABLE_s;
 struct CABLE_s {
     GameObject_s *source; // 0x00
     GameObject_s *target; // 0x04
-    u8 pad8[0x14 - 0x8];
-    nuvec_s points[2]; // 0x14
-    u8 pad2c[0x1f7 - 0x2c];
-    u8 point_count; // 0x1f7
+    nuvec_s points[2];    // 0x08
+    u8 pad20[0x1eb - 0x20];
+    u8 point_count; // 0x1eb
 };
 
 struct Unk505b70Entry {
@@ -133,7 +132,6 @@ struct Unk505b70Entry {
     }
 
 #include "lb1/nu2api/nufile/nufpar.h"
-#include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/legogame/leveldata_unk.h"
 
 struct VuVector {

@@ -1,6 +1,9 @@
 // legogame/unk_0041a3c0.cpp: ported from lb1 (tools/mapping/port.py).
 
 #include "lb1/nu2api/numath/nuvec.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct nuvec_s;
 
 #define U418_RAW(T, p, off) (*(T *)((u8 *)(p) + (off)))

@@ -107,10 +107,10 @@ struct WORLDINFO_s { // size 0x5330, the stride of WorldInfo[]
     void *cutscene_sys; // 0x2ac0
     void *rtl_set;      // 0x2ac4
     u8 pad5c[0x2ad0 - 0x2ac8];
-    LEVEL_OBJECT_RUNTIME_s *lev_objs; // 0x2ad0, saga name
-    u8 pad6[0x2ad8 - 0x2ad4];
-    GIZMOSYS_s *gizmoSys2b0c; // 0x2ad8
-    void *p2b10;              // 0x2adc
+    LEVEL_OBJECT_RUNTIME_s *lev_objs;    // 0x2ad0, saga name
+    struct nugspline_s **camera_splines; // 0x2ad4
+    GIZMOSYS_s *gizmoSys2b0c;            // 0x2ad8
+    void *p2b10;                         // 0x2adc
     u8 pad7[0x2bb8 - 0x2ae0];
     struct CHARPLATFORMSYS_s *char_platform_sys; // 0x2bb8
     u8 pad7b[0x2bc4 - 0x2bbc];
@@ -127,7 +127,8 @@ struct WORLDINFO_s { // size 0x5330, the stride of WorldInfo[]
     i32 zipup_count;              // 0x4768
     struct TUBE_s *tubes;         // 0x476c
     i32 tube_count;               // 0x4770
-    u8 pad47a8[0x4780 - 0x4774];
+    u8 pad4774[0x477c - 0x4774];
+    struct DOOR_s *start_door;                         // 0x477c
     struct GIZOBSTACLESYS_s *giz_obstacle_sys;         // 0x4780
     struct GIZBUILDITSYS_s *giz_buildit_sys;           // 0x4784
     struct GIZFORCESYS_s *giz_force_sys;               // 0x4788
@@ -199,8 +200,9 @@ struct WORLDINFO_s { // size 0x5330, the stride of WorldInfo[]
     u8 pad528c[0x5280 - 0x521c];
     struct PLUGSYS_s *plug_sys;     // 0x5280
     struct PUZZLESYS_s *puzzle_sys; // 0x5284
-    u8 pad5300[0x532c - 0x5288];
-    void *shop; // 0x532c
+    u8 pad5288[0x5328 - 0x5288];
+    struct vufnt_s *font; // 0x5328
+    void *shop;           // 0x532c
 };
 
 extern "C" WORLDINFO_s *WORLD;

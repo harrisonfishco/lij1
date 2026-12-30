@@ -74,8 +74,8 @@ typedef struct bolt_s {         // size 0x140
     f32 reflection_height;      // 0x0e8
     f32 acceleration_y;         // 0x0ec
 
-    union { // size 0x4
-        u32 flags;
+    union { // size 0x8
+        u64 flags;
 
         struct {                    // size 0x4
             u32 : 9;                // 0x0f0:0
@@ -85,7 +85,6 @@ typedef struct bolt_s {         // size 0x140
         };
     }; // 0x0f0
 
-    u8 unknown_00f4[0x4]; // 0x00f4
     u16 hit_flags;        // 0x0f8
     u8 unknown_00fa[0x2]; // 0x00fa
 

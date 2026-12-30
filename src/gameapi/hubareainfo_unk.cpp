@@ -121,8 +121,8 @@ extern i32 last_hub_area;
 
 // Raw view: only the area index is evidenced.
 struct HIAREADATA_s {
-    u8 pad00[0x84];
-    u8 index; // 0x84
+    u8 pad0[0x80 - 0x0];
+    u8 index; // 0x80
 };
 
 typedef struct HUBAREAINFO_s {
@@ -134,10 +134,10 @@ typedef struct HUBAREAINFO_s {
     u8 pad14[0x18 - 0x14];
     f32 f18;
     u8 b1c;
-    u8 b1d;
-    u8 pad1e[0x20 - 0x1e];
+    u8 pad1d[0x21 - 0x1d];
+    u8 b21;
+    u8 pad22[0x2c - 0x22];
     HIAREADATA_s *areadata;
-    u8 pad24[0x30 - 0x24];
     GIZMO_s *gizmo_ptr;
     nuhspecial_s *sp_dummy[3];
     GIZMO_s *gizmo2_ptr;

@@ -7,6 +7,9 @@
 #include <string.h>
 
 #include "lb1/nu2api/numath/nuvec4.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc legoapi/render/fx/game_deb.h
 typedef struct PC_GLOBAL_LIGHTING_STATE { // size 0x78
@@ -153,26 +156,26 @@ struct LgoWorld140 {
 };
 
 struct WorldView140 {
-    char pad0[0x140];
+    u8 pad0[0x140 - 0x0];
     LgoWorld140 *p140;
-    char pad144[0x5380 - 0x144];
+    u8 pad144[0x5304 - 0x144];
     f32 amb[3];
     f32 scale;
 };
 
 struct LgoObj {
-    char pad0[0x80];
+    u8 pad0[0x80 - 0x0];
     nuvec_s pos;
-    char pad8c[0x530 - 0x8c];
+    u8 pad8c[0x530 - 0x8c];
     char packet[0xb0];
     nuvec_s pk_intensity[3];
     nuvec_s pk_direction[3];
     nuvec_s pk_ambient;
-    char pad634[0x81c - 0x634];
+    u8 pad634[0x81c - 0x634];
     nuvec_s st_ambient;
     nuvec_s st_intensity[3];
     nuvec_s st_direction[3];
-    char pad870[0x1410 - 0x870];
+    u8 pad870[0x1374 - 0x870];
     u32 flags;
 };
 struct WORLDINFO_s;
@@ -271,11 +274,11 @@ struct ShadowArea_s {
 };
 
 struct ShadowWorld_s {
-    char pad0[0x12c];
+    u8 pad0[0x12c - 0x0];
     ShadowLevel_s *current_level; // 0x12c
     ShadowArea_s *area;           // 0x130
-    char pad134[0x5284 - 0x134];
-    ShadowEditor_s *shadow_editor; // 0x5284
+    u8 pad134[0x5214 - 0x134];
+    ShadowEditor_s *shadow_editor; // 0x5214
 };
 
 #define SHADOW_WORLD ((ShadowWorld_s *)WORLD)
@@ -400,15 +403,13 @@ struct SnakeObject_s {
 extern "C" SnakeBody_s snakebodies[4];
 static f32 SnakeBodyDefaultScale = 1.0f;
 
-extern "C" void NuMtxSetRotationXYVU0(NUMTX *m, i32 *a);
-
 // Keeps Unk_00618d50 alive and static until its caller is in this file.
 // from lb1 gameapi/lighting_unk.cpp
 static void Unk_00618d50(NUMTX *m, i32 x, i32 y) {
     i32 angles[3];
     angles[0] = x;
     angles[1] = y;
-    NuMtxSetRotationXYVU0(m, angles);
+    NuMtxSetRotationXYVU0(m, (NUANGVEC *)angles);
 }
 
 void Unk_InlineUser_00618d50(NUMTX *m, i32 *a) {
@@ -426,10 +427,10 @@ struct NUGSCN_s;
 i32 edppLoadPage(char *path, i8 a, NUGSCN_s *scene);
 
 struct LightingWorld_s {
-    char pad0[0x152c];
+    u8 pad0[0x152c - 0x0];
     f32 f152c;
-    char pad1[0x15f0 - 0x1530];
-    void *p15f0;
+    u8 pad1530[0x1550 - 0x1530];
+    void *p1550;
 };
 
 i32 NuSpecialExistsFn(nuhspecial_s *sp);
@@ -443,7 +444,7 @@ static __forceinline void SnakeMtxSetRotationXY(NUMTX *m, i32 pitch, i32 yaw) {
     i32 ang[3];
     ang[0] = pitch;
     ang[1] = yaw;
-    NuMtxSetRotationXYVU0(m, ang);
+    NuMtxSetRotationXYVU0(m, (NUANGVEC *)ang);
 }
 struct PART_s;
 
@@ -506,14 +507,14 @@ extern void DebrisStatusAlwaysOn(i32 *handle);
 extern void DebrisStatusAlwaysOff(i32 *handle);
 
 struct UnkWorldPage {
-    char pad0[0x2adc];
-    u8 page; // 0x2adc
+    u8 pad0[0x2aac - 0x0];
+    u8 page; // 0x2aac
 };
 
 struct UnkWorldPage2 {
-    char pad0[0x2adc];
+    u8 pad0[0x2aac - 0x0];
     u8 page;
-    char pad1[7];
+    u8 pad2aad[0x2ab4 - 0x2aad];
     i32 startPage;
 };
 

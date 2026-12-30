@@ -5,6 +5,9 @@
 #include "lb1/nu2api/numath/numath_types.h"
 #include "lb1/nu2api/numath/nuplane.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 f32 FUN_0065b570(f32 a, f32 b, f32 c) {
     if (a > 0.0f) {

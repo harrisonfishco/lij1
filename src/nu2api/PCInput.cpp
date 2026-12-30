@@ -291,7 +291,7 @@ struct CD3DCoreGrab { // size 0x754
 
     CD3DCoreGrab();
     // noinline: the atexit stub jumps to 0x52d440.
-    __declspec(noinline) ~CD3DCoreGrab();
+    ~CD3DCoreGrab();
 };
 
 extern CD3DCoreGrab g_d3dCoreGrab;
@@ -776,6 +776,73 @@ i32 Unk_00518060_s::Get() {
     return value;
 }
 
+// from lb1 legogame/unk_0051e910.cpp
+void PC_INPUT_RUNTIME_CMDVIEW::InsertInputRecord(i32 index, i32 unknown_00, i32 field_01, i32 unknown_02, u16 unknown_04) {
+    if ((u32)index > 31) {
+        return;
+    }
+    for (i32 i = 0; i < 32; ++i) {
+        if (unknown_00 == commands[i].active) {
+            if (field_01 >= 0 && field_01 == commands[i].axis) {
+                return;
+            }
+            if (unknown_02 >= 0 && unknown_02 == commands[i].button) {
+                return;
+            }
+        }
+    }
+    commands[index].active = (i8)unknown_00;
+    commands[index].axis = (i8)field_01;
+    commands[index].button = (i8)unknown_02;
+    commands[index].value = unknown_04;
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+i32 PC_INPUT_RUNTIME_CMDVIEW::GetCommand(i32 action, i32 *active, i32 *axis, i32 *button, i32 *value) {
+    if (action < 0 || action >= 32) {
+        return 0;
+    }
+    if (active != NULL) {
+        *active = commands[action].active;
+    }
+    if (axis != NULL) {
+        *axis = commands[action].axis;
+    }
+    if (button != NULL) {
+        *button = commands[action].button;
+    }
+    if (value != NULL) {
+        *value = commands[action].value;
+    }
+    return 1;
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+i32 PC_INPUT_RUNTIME_CMDVIEW::FindCommand(i32 active, i32 code) {
+    i32 button;
+    i32 axis;
+    i32 mode;
+    for (i32 action = 0; action < 32; ++action) {
+        GetCommand(action, &mode, &axis, &button, NULL);
+        if (active == mode) {
+            if (active == 3) {
+                if (button == code) {
+                    return action;
+                }
+            } else if (active == 1) {
+                if (axis == code) {
+                    return action;
+                }
+            } else if (active == 2) {
+                if (axis == code) {
+                    return action;
+                }
+            }
+        }
+    }
+    return -1;
+}
+
 extern "C" void PcInputSetActionOrder(const i8 *order) {
     i8 *destination;
     i32 value;
@@ -1202,8 +1269,79 @@ extern "C" f32 PcInputMouseX(void) {
     return ((Unk00519150MouseRuntime *)g_inputRemap)->position_x;
 }
 
+struct Unk0051ee50MouseRuntime {
+    u8 pad0[0x6324 - 0x0];
+    f32 position_x;
+    f32 position_y;
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" f32 PcInputMouseY(void) {
+    return ((Unk0051ee50MouseRuntime *)g_inputRemap)->position_y;
+}
+
 extern "C" void PcInputSetThresholds(f32 threshold, i32 motion, f32 ramp) {
     nu_input_state->SetThresholds(threshold, motion, ramp);
+}
+
+// saga-pc PC_INPUT_RUNTIME (nu2api/PCInput.h) view: only what AssignBinding
+// touches.
+struct AssignBindingBinding {
+    u8 kind;
+    u8 unknown_01;
+    i16 value;
+};
+
+struct AssignBindingDevice {
+    char pad0[0x6e];
+    AssignBindingBinding bindings[32];
+    char pad0ee[0x17c - 0x6e - 0x80];
+};
+
+struct AssignBindingCommand {
+    i8 active;
+    i8 axis;
+    i8 button;
+    u8 unknown_03;
+    u16 value;
+};
+
+struct Fwd521f40View {
+    u8 gap0[0x4e2c - 0x0];
+    AssignBindingDevice devices[14];
+    u8 pad62f4[0x635c - 0x62f4];
+    AssignBindingBinding auxiliary_bindings[4][32];
+    u8 pad655c[0x66dc - 0x655c];
+    AssignBindingCommand commands[32];
+    void AssignBinding(i32 action, i32 port, i32 kind, i32 value, i32 unused, i32 auxiliary, i32 bank, u32 excluded);
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void PcInputAssignButtonBinding(i32 button, i32 port, i32 kind, i32 value, i32 unused, i32 auxiliary, i32 bank, u32 excluded) {
+    PC_INPUT_RUNTIME_CMDVIEW *runtime = (PC_INPUT_RUNTIME_CMDVIEW *)g_inputRemap;
+    i32 command_button;
+    for (i32 action = 0; action < 32; ++action) {
+        runtime->GetCommand(action, NULL, NULL, &command_button, NULL);
+        if (command_button == button) {
+            ((Fwd521f40View *)runtime)->AssignBinding(action, port, kind, value, unused, auxiliary, bank, excluded);
+            return;
+        }
+    }
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void PcInputAssignAxisBinding(i32 axis, i32 active, i32 port, i32 kind, i32 value, i32 unused, i32 auxiliary, i32 bank,
+                                         u32 excluded) {
+    PC_INPUT_RUNTIME_CMDVIEW *runtime = (PC_INPUT_RUNTIME_CMDVIEW *)g_inputRemap;
+    i32 command_active;
+    i32 command_axis;
+    for (i32 action = 0; action < 32; ++action) {
+        runtime->GetCommand(action, &command_active, &command_axis, NULL, NULL);
+        if (command_axis == axis && command_active == active) {
+            ((Fwd521f40View *)runtime)->AssignBinding(action, port, kind, value, unused, auxiliary, bank, excluded);
+            return;
+        }
+    }
 }
 
 extern "C" i32 PcInputHasBinding(i32 port, i32 kind, i32 value) {
@@ -1252,6 +1390,46 @@ extern "C" i32 PcInputPlayerOnKeyboardPort(i32 player) {
 
 extern "C" void PcInputSetStateInitializedCallback(void (*callback)(PC_INPUT_RUNTIME *)) {
     PcInputStateInitializedCallback = callback;
+}
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" i32 PcInputFindActionForMasks(u32 buttons, u32 axes) {
+    i32 action;
+    i32 active;
+    i32 axis;
+    i32 button;
+    i32 value;
+    if (buttons == 0 && axes == 0) {
+        return -2;
+    }
+    if (buttons != 0 && axes != 0) {
+        return -3;
+    }
+    if (buttons != 0) {
+        for (action = 0; action < 32; ++action) {
+            if (((PC_INPUT_RUNTIME_CMDVIEW *)g_inputRemap)->GetCommand(action, &active, &axis, &button, &value) && button >= 0 &&
+                (buttons & (1 << button))) {
+                if (buttons & ~(1 << button)) {
+                    return -4;
+                }
+                return action;
+            }
+        }
+    } else {
+        for (action = 0; action < 32; ++action) {
+            i32 a = -1;
+            if ((u32)action <= 0x1f) {
+                a = *((i8 *)g_inputRemap + 0x66dd + action * 6);
+            }
+            if (a >= 0 && (axes & (1 << a))) {
+                if (axes & ~(1 << a)) {
+                    return -5;
+                }
+                return action;
+            }
+        }
+    }
+    return -1;
 }
 
 extern "C" i32 GamePadReadBackend(FRAME_PAD *pad, i32 ignored) {
@@ -1313,6 +1491,32 @@ extern "C" void PcInputSetAlternateDeadzone(i32 port, i32 value) {
 }
 
 void NuPadInitPS(void) {
+}
+
+struct PadMotorView {
+    char pad[0x20];
+    i32 left_trigger;
+    i16 right_trigger;
+};
+
+struct XVIB {
+    u16 left;
+    u16 right;
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+extern "C" void Unk00519860(i32 port, i32 motor0, i32 motor1) {
+    PadMotorView *device = (PadMotorView *)((u8 *)g_inputRemap + 0x4e2c) + 0 * port;
+    device = (PadMotorView *)((u8 *)g_inputRemap + (u32)port * 0x17c + 0x4e2c);
+    if (port >= 0 && port < 4) {
+        XVIB vibration;
+        vibration.left = device->left_trigger * motor1 / 256;
+        if (motor0 != 0) {
+            motor0 = 1;
+        }
+        vibration.right = device->right_trigger * motor0;
+        XInputSetState(port, (XINPUT_VIBRATION *)&vibration);
+    }
 }
 
 // name is a pairing hint (saga-pc-guess): verify
@@ -1498,6 +1702,11 @@ extern "C" void PcKeyDown(i32 scan_code) {
     QueueKeyPress(scan_code, modifiers);
 }
 
+// from lb1 legogame/unk_0051e910.cpp
+void PcInputSuppressKeyOne(u8 key) {
+    ((u8 *)g_inputRemap)[0x4e0a] = key;
+}
+
 extern "C" f32 PcInputRampCurve(f32 period, f32 time) {
     time /= period;
     return 1.0f - 1.0f / NuPow(2.0f, time);
@@ -1542,7 +1751,7 @@ struct PC_INPUT_BANKBIND {
 };
 
 struct PC_INPUT_RUNTIME_BANKVIEW {
-    char pad0[0x6358];
+    u8 pad0[0x635c - 0x0];
     PC_INPUT_BANKBIND auxiliary_bindings[4][32];
     i32 auxiliary_ports[4];
     void ClearOtherBankConflicts(i32 bank, i32 bank_count);
@@ -1648,8 +1857,9 @@ struct PC_INPUT_AVAILBIND {
 };
 
 struct PC_INPUT_RUNTIME_AVAILVIEW {
-    char pad0[0x4e13];
+    u8 pad0[0x4e13 - 0x0];
     char blocked_keys[0x6358 - 0x4e13];
+    u8 pad6358[0x635c - 0x6358];
     PC_INPUT_AVAILBIND auxiliary_bindings[4][32];
     i32 auxiliary_ports[4];
     i32 BindingAvailable(i32 bank, i32 bank_count, i32 kind, i32 value);
@@ -1750,6 +1960,11 @@ extern "C" u8 PcInput_SafeGetMapping(i32 port, i32 key, i32 auxiliary_index) {
     return nu_input_state->SelectConfiguration(port, key, auxiliary_index);
 }
 
+// from lb1 legogame/unk_0051e910.cpp
+void PcInput_Call520220(i32 a, i32 b) {
+    ((PC_INPUT_RUNTIME *)g_inputRemap)->ResolveAuxiliaryConflicts(a, b);
+}
+
 i32 PC_INPUT_RUNTIME::HasConfig(i32 port, u8 mask) {
     return FindConfig(mask, port, 0) != NULL;
 }
@@ -1760,6 +1975,24 @@ void PC_INPUT_RUNTIME::SaveConfiguration() {
        PcGetUserFolder left on the stack (cdecl cleanup is deferred). */
     sprintf(directory, "%s\\%s\\%s\\", PcGetUserFolder(PcCompanyName, PcProductName));
     WriteConfiguration(primary, 64, directory);
+}
+
+struct BindCfgView {
+    u8 pad0[0x6578 - 0x0];
+    i32 preferred_key;
+    void BindPreferredConfig(i32 mask, i32 port);
+};
+
+// from lb1 legogame/unk_0051e910.cpp
+void BindCfgView::BindPreferredConfig(i32 mask, i32 port) {
+    PC_INPUT_RUNTIME *runtime = (PC_INPUT_RUNTIME *)this;
+    PC_INPUT_CONFIG *config = runtime->FindConfig((u8)mask, port, preferred_key);
+    if (!config) {
+        config = runtime->FindConfig((u8)mask, port, -1);
+    }
+    if (config) {
+        runtime->InstallConfig(config, port, config->key, 0, 0);
+    }
 }
 
 extern "C" void PcInputSavePlayerConfig(i32 player) {

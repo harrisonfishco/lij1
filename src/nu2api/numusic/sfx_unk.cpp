@@ -162,8 +162,6 @@ extern "C" unsigned int NuRandIntSeeded(unsigned int *seed);
 
 extern "C" float NuRandFloatSeeded(unsigned int *seed);
 
-extern "C" void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
-
 extern "C" void PCSoundPlayPositionedLoop(const float *pos, int chan, int vol, int p4, int p5, float p6, int p7, float p8, float p9);
 
 extern "C" void PCSoundPlayPositioned(const float *pos, int chan, int vol, int p4, int p5, float p6, int p7, float p8, float p9, int p10);

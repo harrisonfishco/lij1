@@ -1,5 +1,7 @@
 // nu2api/nu3d/pc/nutex_pc.cpp: ported from lb1 (tools/mapping/port.py).
 
+#include <d3d9.h>
+
 #include "lb1/nu2api/nucore/nufile.h"
 #include "lb1/nu2api/nucore/nustring.h"
 #include "lb1/nu2api/nucore/nustub.h"
@@ -7,9 +9,11 @@
 #include "lb1/nu2api/numath/nuvec4.h"
 #include "lb1/nu2api/numath/nuvec4_state.h"
 #include "lb1/nu2api/nu3d/nu3d_types.h"
-#include <d3d9.h>
 #include <stdio.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // __FILE__ in the original.
 #define ORIGINAL_FILE "c:\\projects\\indy_branch\\nu2api\\nu3d\\pc\\nutex_pc.cpp"
@@ -986,10 +990,9 @@ struct Unk6e5300Entry {
     u16 h;
     u16 pad8;
     u16 fmt;
-    char padc[0x28 - 0xc];
+    u8 padc[0x28 - 0xc];
     IUnknown *b;
     i32 f2c;
-    char pad30[0x38 - 0x30];
 };
 
 void PCGraphicsReleaseEffectTextures(void) {
@@ -2447,6 +2450,11 @@ extern u8 g_unk02994248;
 void Unk_006bdbd0(void) {
     g_nutex_029ddcc8 = 0;
     g_nutex_029ddccc = 0;
+}
+
+// from lb1 nu2api/nu3d/pc/nutex_pc.cpp
+void __stdcall Unk_006bdbe0(u32 reg, const f32 *data, i32 floats) {
+    PCDeviceSetPixelShaderConstantsF(reg, data, (floats + 3) / 4);
 }
 
 void Unk_006bdc10(void **pair) {

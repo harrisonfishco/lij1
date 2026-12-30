@@ -1,5 +1,8 @@
 // legogame/unk_004ff200.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/numath/nutrig_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" f32 INTROTEXT_Y;
 extern "C" f32 INTROTEXT_SCALE;

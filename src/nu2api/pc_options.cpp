@@ -8,6 +8,39 @@
 SAGA_DEFINE_VUVEC_CONSTANTS()
 extern "C" {}
 
+struct Unk_0051d6b0_s {
+    u8 unk_00[0x439];
+    u8 value; // 0x439
+    u8 Get();
+};
+
+// from lb1 legogame/unk_00524ff0.cpp
+u8 Unk_0051d6b0_s::Get() {
+    return value;
+}
+
+struct Unk_0051d6c0_s {
+    u8 pad0[0x408 - 0x0];
+    u8 value;
+    void Set(u8 v);
+};
+
+// from lb1 legogame/unk_00524ff0.cpp
+void Unk_0051d6c0_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_0051d6d0_s {
+    u8 pad0[0x453 - 0x0];
+    u8 value;
+    void Set(u8 v);
+};
+
+// from lb1 legogame/unk_00524ff0.cpp
+void Unk_0051d6d0_s::Set(u8 v) {
+    value = v;
+}
+
 void PC_WINDOW_OPTIONS::SetDofEnabled(u8 value) {
     dofenabled = value;
 }

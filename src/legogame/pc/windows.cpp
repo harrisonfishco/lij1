@@ -2,6 +2,9 @@
 
 #include "lb1/nu2api/nucore/common.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct CURSORTEX_s {
     u8 pad0[0x74];
@@ -195,8 +198,6 @@ __declspec(dllimport) void __stdcall PostQuitMessage(i32 code);
 
 __declspec(dllimport) i32 __stdcall DefWindowProcA(void *hwnd, u32 msg, u32 wparam, u32 lparam);
 
-__declspec(dllimport) void *__stdcall SetCursor(void *cursor);
-
 extern "C" __declspec(noreturn) void __cdecl exit(int);
 
 i32 FUN_00527f90();
@@ -256,7 +257,7 @@ i32 __stdcall FUN_005205c0(void *hwnd, u32 msg, u32 wparam, u32 lparam) {
                     return 0;
                 }
                 if (g_unk009cc758 == 1) {
-                    SetCursor(g_unk009cc560);
+                    SetCursor((HCURSOR)g_unk009cc560);
                     PCDeviceShowCursor(1);
                     return 0;
                 }
@@ -271,7 +272,7 @@ i32 __stdcall FUN_005205c0(void *hwnd, u32 msg, u32 wparam, u32 lparam) {
                 return 0;
             }
             if (g_unk009cc758 == 1) {
-                SetCursor(g_unk009cc560);
+                SetCursor((HCURSOR)g_unk009cc560);
                 PCDeviceShowCursor(1);
                 return 0;
             }
@@ -328,10 +329,6 @@ struct PC_RECT {
     i32 right;
     i32 bottom;
 };
-
-__declspec(dllimport) void *__stdcall LoadIconA(HINSTANCE__ *instance, const char *name);
-
-__declspec(dllimport) void *__stdcall LoadCursorA(HINSTANCE__ *instance, const char *name);
 
 __declspec(dllimport) u16 __stdcall RegisterClassExA(const PC_WNDCLASSEXA *window_class);
 

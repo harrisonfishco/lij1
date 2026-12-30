@@ -358,6 +358,58 @@ struct ADDPART_s {
 
 extern "C" AddPartParams Default_ADDPART;
 extern "C" f32 FRAMETIME;
+extern "C" void PartCollide_3D(PART_s *part);
+PART_s *AddPart(AddPartParams *part);
+extern "C" void NewRumble(nupad_s *pad, f32 strength, i32 frames);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_AddPart(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    if (flags != 0) {
+        nuhspecial_s special;
+        nuvec_s pos;
+        memset(&special, 0, sizeof(special));
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "name");
+            if (s != 0) {
+                NuSpecialFind(WORLD->scn140, &special, s + 5, 1);
+            } else if ((s = NuStrIStr(args[i], "x")) != 0) {
+                pos.x = AIParamToFloat(process, s + 2);
+            } else if ((s = NuStrIStr(args[i], "y")) != 0) {
+                pos.y = AIParamToFloat(process, s + 2);
+            } else if ((s = NuStrIStr(args[i], "z")) != 0) {
+                pos.z = AIParamToFloat(process, s + 2);
+            }
+        }
+        if (NuSpecialExistsFn(&special) != 0) {
+            nuvec_s vel;
+            numtx_s mtx;
+            Jump_CalcLaunchVel(&vel, &pos, &player->v80, &player->velocity, ForceThrowSpeed, GameDeflectPartGravity);
+            NuMtxSetTranslation(&mtx, &pos);
+            ADDPART_s part = (*(ADDPART_s *)&Default_ADDPART);
+            part.f14 = 0.1f;
+            part.f18 = 0.1f;
+            part.gravity = GameDeflectPartGravity;
+            part.time_step = FRAMETIME;
+            part.matrix = &mtx;
+            part.velocity = &vel;
+            part.special = &special;
+            part.flags = 0x29b;
+            part.collide = PartCollide_3D;
+            AddPart((AddPartParams *)&part);
+            NewRumble(player->p112c->pad, 0.5f, 0);
+        }
+    }
+    return 1;
+}
+
+int NuSpecialExistsFn(nuhspecial_s *sp);
+void Jump_CalcLaunchVel(nuvec_s *out, nuvec_s *from, nuvec_s *to, nuvec_s *vel, f32 speed, f32 gravity);
+extern "C" GameObject_s *player;
+extern f32 ForceThrowSpeed;
+extern "C" f32 GameDeflectPartGravity;
+
+extern "C" AddPartParams Default_ADDPART;
+extern "C" f32 FRAMETIME;
 void PartCollide_3D(PART_s *part);
 PART_s *AddPart(AddPartParams *part);
 extern "C" void NewRumble(nupad_s *pad, f32 strength, i32 frames);

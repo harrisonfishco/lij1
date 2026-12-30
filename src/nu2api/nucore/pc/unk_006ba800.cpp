@@ -296,3 +296,7 @@ void PCGraphicsError(...) {
 
 void Unk_006babc0(void) {
 }
+
+// from lb1 nu2api/nu3d/nu3d_pc_includes.cpp
+void Unk_006babd0(void) {
+}

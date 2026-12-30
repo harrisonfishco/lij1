@@ -123,6 +123,116 @@ extern "C" void GizActions_ChangeObstTriggerType(GIZFLOW *flow, FLOWBOX *unused1
     }
 }
 
+struct Operator0047dc60 {
+    u8 gap0[0x9c5 - 0x0];
+    u8 character_context;
+};
+
+typedef void (*GIZMOADDGIZMOSFN)(struct GIZMOSYS_s *gizmo_sys, i32 type_id, void *world, void *data);
+
+struct GizWorld00482aa0 {
+    u8 gap0[0x2ad8 - 0x0];
+    void *gizmo_sys;
+};
+
+struct Techno0047dc60 {
+    u8 gap0[0x7e - 0x0];
+    u8 movement;
+    u8 target_mode;
+    u8 pad80[0x87 - 0x80];
+    u8 f8b_0 : 3;
+    u8 complete : 1;
+    u8 f8b_4 : 4;
+    char target_name[0x10];
+    u8 pad98[0xb4 - 0x98];
+    void *controlled;
+};
+
+struct GameObject_s {
+    u8 pad0[0x9a8 - 0x0];
+    struct TECHNO_s *techno; // 0x9a8
+    u8 pad9ac[0x15b0 - 0x9ac];
+};
+
+extern "C" void GameCam_Blend(GAMECAMERA *camera, f32 duration, f32 curve, i32 mode);
+struct TechnoTarget_s;
+
+// from lb1 legogame/unk_00481b80.cpp
+void GizAction_ChangeTechnoTgt(void *flow, void *box, char **params, i32 count) {
+    char *techno_name = 0;
+    char *target_name = 0;
+    char old_name[16] = {0};
+    i32 target_kind = 0;
+    Operator0047dc60 *operator_object = 0;
+    u8 movement = 0xff;
+    for (i32 index = 0; index < count; ++index) {
+        char *value = NuStrIStr(params[index], "techno=");
+        if (value != 0) {
+            techno_name = value + NuStrLen("techno=");
+        } else if ((value = NuStrIStr(params[index], "target=")) != 0) {
+            target_name = value + NuStrLen("target=");
+        } else if (NuStrICmp(value, "Move_Waggle") == 0) {
+            movement = 1;
+        } else if (NuStrICmp(value, "Move_Spin") == 0) {
+            movement = 2;
+        } else if (NuStrICmp(value, "Move_Horizontal") == 0) {
+            movement = 4;
+        } else if (NuStrICmp(value, "Move_Vertical") == 0) {
+            movement = 3;
+        } else if (NuStrICmp(value, "Move_Hold") == 0) {
+            movement = 0;
+        } else if (NuStrICmp(params[index], "GIZMO") == 0) {
+            target_kind = 3;
+        } else if (NuStrICmp(params[index], "HSPECIAL") == 0) {
+            target_kind = 2;
+        } else if (NuStrICmp(params[index], "CREATURE") == 0) {
+            target_kind = 1;
+        } else if (NuStrICmp(params[index], "NO_TARGET") == 0) {
+            target_kind = -1;
+        }
+    }
+    if (techno_name == 0 || (target_name == 0 && target_kind != -1)) {
+        return;
+    }
+    void **gizmo =
+        (void **)GizmoFindByName((GIZMOSYS *)((((GizWorld00482aa0 *)WORLD)->gizmo_sys)),
+                                 GizmoGetTypeIDByName((GIZMOSYS_s *)(((GizWorld00482aa0 *)WORLD)->gizmo_sys), "Techno"), techno_name);
+    Techno0047dc60 *techno = (Techno0047dc60 *)(gizmo != 0 ? *gizmo : 0);
+    if (techno == 0) {
+        return;
+    }
+    if (movement != 0xff) {
+        techno->movement = movement;
+    }
+    if (target_kind == -1) {
+        Techno_FindOperator(techno->controlled, 0, (gameobject_s **)&operator_object);
+        techno->controlled = 0;
+        NuStrCpy(techno->target_name, "");
+        techno->complete = 0;
+        techno->target_mode = 0;
+        if (operator_object != 0) {
+            operator_object->character_context = 0xff;
+        }
+    }
+    void *old_controlled = techno->controlled;
+    NuStrCpy(old_name, techno->target_name);
+    i32 old_complete = techno->complete;
+    techno->controlled = 0;
+    NuStrNCpy(techno->target_name, target_name, sizeof(techno->target_name));
+    techno->target_mode = (u8)target_kind;
+    techno->complete = 0;
+    GameCam_Blend(GameCam, 0.5f, 0.0f, 1);
+    if (Technos_FindTgt((TECHNO *)techno) == 0) {
+        techno->target_mode = 0;
+        if (Technos_FindTgt((TECHNO *)techno) == 0) {
+            NuStrCpy(techno->target_name, old_name);
+            techno->complete = old_complete;
+            techno->target_mode = (u8)target_kind;
+            techno->controlled = old_controlled;
+        }
+    }
+}
+
 extern "C" void GizAction_SetAIMessage(GIZFLOW *unused0, FLOWBOX *unused1, char **params, int count) {
     i32 index;
     struct gizaimessage_s *message;
@@ -251,8 +361,6 @@ extern "C" void GizActions_CompleteLevel(GIZFLOW *unused0, FLOWBOX *unused1, cha
         CompleteLevel(WORLD);
     }
 }
-
-typedef void (*GIZMOADDGIZMOSFN)(struct GIZMOSYS_s *gizmo_sys, i32 type_id, void *world, void *data);
 
 struct GIZFLOW_s {          // size 0x10
     GIZMOSYS_s *gizmo_sys;  // 0x0

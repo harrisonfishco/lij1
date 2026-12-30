@@ -7,6 +7,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <stdio.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct nuvec_s;
 
@@ -194,7 +197,7 @@ struct Cust006130b0Obj {};
 extern "C" Cust006130b0Obj g_obj00909c84;
 extern u8 *g_unk00909c80;
 
-static __forceinline i32 Unk_BytesDiffer005f2f20(const void *a, const void *b, u32 size) {
+static i32 Unk_BytesDiffer005f2f20(const void *a, const void *b, u32 size) {
     return memcmp(a, b, size) != 0;
 }
 
@@ -285,10 +288,62 @@ void Mtx005f32a0::Unk_005f32a0() {
 }
 
 struct CustomiserChars {
-    char pad0[0x84];
+    u8 pad0[0x78 - 0x0];
     i16 id_a;
     i16 id_b;
 };
+
+namespace CustomiserMenu {
+    struct Head {
+        u8 *saved;
+        CustomiserChars *chars;
+    };
+
+    extern "C" Head g_obj0093665c;
+} // namespace CustomiserMenu
+
+struct Item005f3bf0 {
+    i32 id;
+    u32 flags;
+    char pad[0x28 - 8];
+};
+
+struct Itemlb1x005f3bf0 {
+    i32 id;
+    u32 flags;
+    char pad[0x28 - 8];
+};
+
+struct CData00610c80 {
+    char pad0[0x10];
+    Itemlb1x005f3bf0 *items;
+    char pad1[0x48 - 0x14];
+};
+struct CHARACTERDATA;
+extern CHARACTERDATA *CDataList;
+
+struct Chars00610300 {
+    u8 gap0[0x78 - 0x0];
+    i16 ids[2];
+};
+
+// from lb1 gameapi/customiser_unk.cpp
+void Customiser_ClearFlags_005f3bf0(i32 keep) {
+    if (CustomiserMenu::g_obj0093665c.chars != NULL) {
+        for (i32 k = 0; k < 2; k++) {
+            Item005f3bf0 *it =
+                (Item005f3bf0 *)((CData00610c80 *)CDataList)[((Chars00610300 *)CustomiserMenu::g_obj0093665c.chars)->ids[k]].items;
+            if (it != NULL && it->id != 0) {
+                do {
+                    if (keep == 0) {
+                        it->flags &= ~0x400;
+                    }
+                    it++;
+                } while (it->id != 0);
+            }
+        }
+    }
+}
 
 struct CustomiserModel {
     char pad0[3];
@@ -296,7 +351,7 @@ struct CustomiserModel {
 };
 
 struct CustomiserOwnerView {
-    char pad0[0x2b08];
+    u8 pad0[0x2ad4 - 0x0];
     i32 *table;
 };
 
@@ -349,18 +404,6 @@ struct Unk610260Chars {
     Unklb1x_610_260Item *items;
 };
 
-struct Itemlb1x00610c80 {
-    i32 id;
-    u32 flags;
-    char pad[0x28 - 8];
-};
-
-struct CData00610c80 {
-    char pad0[0x10];
-    Itemlb1x00610c80 *items;
-    char pad1[0x48 - 0x14];
-};
-
 struct CustomPiece00610360 {
     char *name;
     i16 character_id;
@@ -372,7 +415,7 @@ struct CustomPiece00610360 {
     u16 flags;
     u32 name_flags_a;
     u32 name_flags_b;
-    char pad1c[0x28 - 0x1c];
+    u8 pad1c[0x24 - 0x1c];
     i32 all_minikits;
 };
 
@@ -624,9 +667,9 @@ struct Unklb1x_611_640Slot {
 
 struct Unk611640Chars {
     Unklb1x_611_640Slot *slots[11];
-    char pad2c[0x84 - 0x2c];
+    u8 pad2c[0x78 - 0x2c];
     i16 ids[2];
-    char pad88[0x118 - 0x88];
+    u8 pad7c[0x10c - 0x7c];
     i32 vals[2][11];
 };
 
@@ -757,7 +800,7 @@ struct CData006118e0 {
 };
 
 struct World006118e0 {
-    char pad0[0x2b08];
+    u8 pad0[0x2ad4 - 0x0];
     i32 **table;
 };
 
@@ -781,7 +824,7 @@ struct CamObjlb1x00611d20 {
 };
 
 struct CamWorld00611d20 {
-    char pad0[0x2b08];
+    u8 pad0[0x2ad4 - 0x0];
     CamObjlb1x00611d20 **table;
 };
 
@@ -1050,7 +1093,7 @@ struct Piece006130b0 {
     char *name;
     i32 availability_flags;
     i16 weapon_model; // 0x08
-    u8 pada[0x2c - 0xa];
+    u8 pada[0x28 - 0xa];
 };
 
 struct Packetlb1x006130b0 {
@@ -1107,11 +1150,11 @@ struct Reslb1x006137e0 {
 };
 
 struct World006137e0 {
-    char pad0[0x2af4];
+    u8 pad0[0x2ac0 - 0x0];
     void *lights;
     char p9c45e4[0x2b08 - 0x2af8];
     i32 **table;
-    char pad2b0c[0x5294 - 0x2b0c];
+    u8 pad2ad8[0x5260 - 0x2ad8];
     Reslb1x006137e0 *specials[11];
 };
 
@@ -1145,11 +1188,6 @@ struct Custlb1x006137e0 {
 #define CUSTlb1x006137E0 ((Custlb1x006137e0 *)g_unk00936660)
 struct VuVector;
 
-struct __declspec(align(16)) VuMtx {
-    f32 m[12];
-    f32 t[4];
-    void SetTranslation(const VuVector &v);
-};
 struct nuvec_s;
 #define SETROWlb1x006137E0(v, i, joint)                                                                                                    \
     NuVec4Set(v, CUSTlb1x006137E0->mtx[i * 20 + joint][12], CUSTlb1x006137E0->mtx[i * 20 + joint][13],                                     \

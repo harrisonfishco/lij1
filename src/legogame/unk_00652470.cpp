@@ -5,6 +5,9 @@
 #include <stddef.h>
 
 #include <stdio.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern char *fullslotname(i32);
 extern "C" i32 saveload_slotcode[6];

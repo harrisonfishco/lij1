@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/legogame/leveldata_unk.h"
 
 struct NUANGVEC {
     i32 x;
@@ -18,7 +19,7 @@ extern "C" void GameCam_HitJudder(void);
 extern "C" void NewRumbleAllPlayers(f32 strength, f32 duration, i32 frames, i32 flag);
 
 struct ShopArg {
-    char pad0[0x53b0];
+    u8 pad0[0x532c - 0x0];
     char *p;
 };
 
@@ -56,7 +57,7 @@ struct ShopDst {
 };
 
 struct ShopObj {
-    char pad0[0xc7c];
+    u8 pad0[0xb40 - 0x0];
     ShopDst *dst;
 };
 
@@ -226,61 +227,65 @@ struct ShopRecord {
 };
 
 struct ShopData {
-    char pad0[0x104];
-    Unklb1x_4e7_0a0V3 letters[(0x628 - 0x104) / 0xc]; // 0x104
-    char pad620[0x628 - 0x620];
-    i32 cheat_count;                   // 0x628
-    Unklb1x_4e5_b70Spline *characters; // 0x62c
-    void *character_cam;               // 0x630
-    void *character_spline;            // 0x634
-    u16 character_angle;               // 0x638
-    char pad63a[2];
-    i32 character_count;   // 0x63c
-    void *cutscene_spline; // 0x640
-    void *cutscene_cam;    // 0x644
-    char pad648[0x9ac - 0x648];
-    i32 suit_count;              // 0x9ac
-    Unklb1x_4e5_b70Spline *cam;  // 0x9b0
-    nuvec_s *cam_from;           // 0x9b4
-    nuvec_s *cam_to;             // 0x9b8
-    ShopRecord categories[6];    // 0x9bc
-    ShopRecord *cheats;          // 0xc74
-    u16 *cheat_angles;           // 0xc78
-    ShopRecord *character_items; // 0xc7c
-    ShopRecord *hints;           // 0xc80
-    void *pc84;                  // 0xc84
-    ShopRecord *cutscenes;       // 0xc88
-    ShopRecord *suits;           // 0xc8c
-    char padc90[0xca0 - 0xc90];
-    u32 codes[199]; // 0xca0
-    char padfbc[0x1008 - 0xfbc];
-    Unklb1x_4e7_0a0V3 sub_pos[7]; // 0x1008
-    f32 f105c, f1060, f1064, f1068, f106c, f1070, f1074, f1078;
-    f32 f107c, f1080, f1084, f1088, f108c, f1090;
-    f32 f1094[6];                       // 0x1094
-    f32 f10ac[6];                       // 0x10ac
-    f32 f10c4[6];                       // 0x10c4
-    f32 f10dc[6];                       // 0x10dc
-    f32 f10f4[6];                       // 0x10f4
-    f32 f110c[6];                       // 0x110c
-    Unklb1x_4e7_0a0V3 hint_pos[7];      // 0x1124
-    Unklb1x_4e7_0a0V3 character_pos[7]; // 0x1178
-    Unklb1x_4e7_0a0V3 cheat_pos[7];     // 0x11cc
-    Unklb1x_4e7_0a0V3 letter_pos[7];    // 0x1220
-    Unklb1x_4e7_0a0V3 cutscene_pos[7];  // 0x1274
-    Unklb1x_4e7_0a0V3 suit_pos[7];      // 0x12c8
-    void *cutscene_player;              // 0x131c
-    char pad1320[0x1338 - 0x1320];
-    i32 hint_ring[7];      // 0x1338
-    i32 character_ring[7]; // 0x1354
-    i32 cheat_ring[7];     // 0x1370
-    i32 letter_ring[7];    // 0x138c
-    i32 cutscene_ring[7];  // 0x13a8
-    i32 suit_ring[7];      // 0x13c4
-    char pad13e0[0x13f8 - 0x13e0];
-    i32 character_codes; // 0x13f8
-    i32 cheat_codes;     // 0x13fc
-    i32 suit_codes;      // 0x1400
+    u8 pad0[0x2c - 0x0];
+    Unklb1x_4e7_0a0V3 letters[(0x628 - 0x104) / 0xc];
+    u8 pad548[0x550 - 0x548];
+    i32 cheat_count;                   // 0x550
+    Unklb1x_4e5_b70Spline *characters; // 0x554
+    void *character_cam;               // 0x558
+    void *character_spline;            // 0x55c
+    u16 character_angle;               // 0x560
+    u8 pad562[0x564 - 0x562];
+    i32 character_count;   // 0x564
+    void *cutscene_spline; // 0x568
+    void *cutscene_cam;    // 0x56c
+    u8 pad570[0x7fc - 0x570];
+    i32 suit_count;             // 0x7fc
+    Unklb1x_4e5_b70Spline *cam; // 0x800
+    nuvec_s *cam_from;          // 0x804
+    nuvec_s *cam_to;            // 0x808
+    ShopRecord categories[6];   // 0x80c
+    u8 padac4[0xb38 - 0xac4];
+    ShopRecord *cheats;          // 0xb38
+    u16 *cheat_angles;           // 0xb3c
+    ShopRecord *character_items; // 0xb40
+    ShopRecord *hints;           // 0xb44
+    void *pc84;                  // 0xb48
+    ShopRecord *cutscenes;       // 0xb4c
+    ShopRecord *suits;           // 0xb50
+    u8 padb54[0xb64 - 0xb54];
+    u32 codes[199]; // 0xb64
+    u8 pade80[0xe90 - 0xe80];
+    Unklb1x_4e7_0a0V3 sub_pos[7]; // 0xe90
+    f32 f0ee4, f0ee8, f0eec, f0ef0, f0ef4, f0ef8, f0efc, f0f00;
+    f32 f0f04, f0f08, f0f0c, f0f10, f0f14, f0f18;
+    u8 padf1c[0xf20 - 0xf1c];
+    f32 f0f20[6]; // 0xf20
+    f32 f0f38[6]; // 0xf38
+    u8 padf50[0xf58 - 0xf50];
+    f32 f0f58[6]; // 0xf58
+    f32 f0f70[6]; // 0xf70
+    u8 padf88[0xf90 - 0xf88];
+    f32 f0f90[6]; // 0xf90
+    u8 padfa8[0xfac - 0xfa8];
+    f32 f0fac[6];                       // 0xfac
+    Unklb1x_4e7_0a0V3 hint_pos[7];      // 0xfc4
+    Unklb1x_4e7_0a0V3 character_pos[7]; // 0x1018
+    Unklb1x_4e7_0a0V3 cheat_pos[7];     // 0x106c
+    Unklb1x_4e7_0a0V3 letter_pos[7];    // 0x10c0
+    Unklb1x_4e7_0a0V3 cutscene_pos[7];  // 0x1114
+    Unklb1x_4e7_0a0V3 suit_pos[7];      // 0x1168
+    void *cutscene_player;              // 0x11bc
+    u8 pad11c0[0x11d8 - 0x11c0];
+    i32 hint_ring[7];      // 0x11d8
+    i32 character_ring[7]; // 0x11f4
+    i32 cheat_ring[7];     // 0x1210
+    i32 letter_ring[7];    // 0x122c
+    i32 cutscene_ring[7];  // 0x1248
+    i32 suit_ring[7];      // 0x1264
+    u8 pad1280[0x1298 - 0x1280];
+    i32 character_codes; // 0x1298
+    i32 cheat_codes;     // 0x129c
 };
 
 struct Unklb1x_4e8_3f0Obj {
@@ -424,6 +429,24 @@ static void Shop_DrawItem(char *item, f32 *pos, f32 scale, f32 alpha, i32 opaque
     }
 }
 
+extern i32 SHOPACTIVE;
+extern "C" f32 SeekLinearF(f32 current, f32 target, f32 step);
+
+// from lb1 legogame/shop_unk.cpp
+void FUN_004f3ee0(ShopArg *a) {
+    char *p = a->p;
+    if (p) {
+        f32 *f;
+        i32 i;
+        for (i = 0, f = (f32 *)(p + 0xfac); i < 6; i++, f++) {
+            f32 t = (SHOPACTIVE && i == g_unk009c49a0) ? 1.0f : 0.0f;
+            f32 s = (*f < t) ? 10.0f : 5.0f;
+            s = FRAMETIME * s;
+            *f = SeekLinearF(*f, t, s);
+        }
+    }
+}
+
 void Unk_InlineUser_004ed010(char *item, f32 *pos, f32 scale, f32 alpha, i32 opaque, f32 ypush, u16 xrot, u16 yrot, u16 zrot) {
     Shop_DrawItem(item, pos, scale, alpha, opaque, ypush, xrot, yrot, zrot);
 }
@@ -468,6 +491,51 @@ void FUN_004f62e0(i32 i) {
 
 // from lb1 legogame/shop_unk.cpp
 void Unk_004f63d0(void) {
+}
+
+typedef struct SIGNAL_s {
+    u8 pad0[0x30 - 0x0];
+    nuvec_s v30;
+    u32 pad3c;
+    char name[0x10];
+    nuvec_s position;
+    u32 special5c[3];
+    i16 s68;
+    u16 ang6a;
+    u16 ang6c;
+    u16 s6e, s70, s72;
+    char b74;
+    char b75;
+    u8 pad76[0x77 - 0x76];
+    u8 visible : 1;
+    u8 active : 1;
+    u8 b77_2 : 1;
+    u8 has_platform : 1;
+    u8 cnt : 2;
+    u8 b77_6 : 1;
+    f32 f78, f7c;
+    nuvec_s v80;
+    char *item8c;
+    nuvec_s v90;
+    nuvec_s v9c;
+    i16 platform_id;
+    u16 saa;
+    u16 sac;
+    i16 sae;
+    struct GIZMOBLOWUP_s *blowups[(0x3d0 - 0xb0) / 4];
+} SIGNAL;
+
+// from lb1 legogame/unk_004efef0.cpp
+void *Signals_ReserveBufferSpace(void *world_info) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_info;
+    world->signals = NULL;
+    world->signal_count = 0;
+    if (world->current_level->max_signals > 0) {
+        world->buf104.addr = (world->buf104.addr + 3) & ~3;
+        world->signals = (SIGNAL *)world->buf104.void_ptr;
+        world->buf104.addr += world->current_level->max_signals * sizeof(SIGNAL);
+    }
+    return world->signals;
 }
 
 struct ShopStickEdges {

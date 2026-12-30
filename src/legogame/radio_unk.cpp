@@ -7,6 +7,9 @@
 #include <string.h>
 
 #include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct RADIOBLOWUP_s {
     numtx_s transform; // 0x00

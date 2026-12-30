@@ -5,6 +5,9 @@
 #include <windows.h>
 #include "nu2api/nuwin32/pcapi.h"
 #include <shellapi.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void *NuDatSet(void *value);
 extern i32 StartupDatCount;

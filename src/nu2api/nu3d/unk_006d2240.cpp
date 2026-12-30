@@ -1,5 +1,19 @@
 // nu2api/nu3d/unk_006d2240.cpp: ported from lb1 (tools/mapping/port.py).
-#include "lb1/nu2api/nu3d/nucamera.h"
+#include "nu2api/numath/numtx.h"
+
+typedef struct nucamera_s { // size 0x6c
+    NUMTX mtx;              // 0x00
+    f32 fov;                // 0x40
+    f32 unknown_44;         // 0x44
+    f32 aspect;             // 0x48
+    f32 near_clip;          // 0x4c
+    f32 far_clip;           // 0x50
+    f32 near_clip_override; // 0x54 [likely]
+    f32 far_clip_override;  // 0x58 [likely: DrawGameObjects caps it per frame]
+    f32 portal_nearclip;    // 0x5c
+    NUVEC scale;            // 0x60
+} NUCAMERA;
+
 #include <stdexcept>
 #include <xutility>
 struct nueffecttex_s;
@@ -116,15 +130,6 @@ typedef HWND__ *HWND;
 struct _RGNDATA;
 
 typedef _RGNDATA RGNDATA;
-
-struct D3DVIEWPORT9 {
-    u32 X;
-    u32 Y;
-    u32 Width;
-    u32 Height;
-    f32 MinZ;
-    f32 MaxZ;
-};
 
 struct CD3DCore {
     void FUN_lb1x0052b0e0(char flag);

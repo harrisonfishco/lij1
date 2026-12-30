@@ -97,20 +97,7 @@ static void Gizbombgen_ReadAnimSetData(void *obj_ptr, u8 version) {
 
 extern "C" i32 GizBombGens_Load(void *world_ptr, void *system_ptr);
 
-void *GizBombGens_ReserveBufferSpace(void *world_ptr) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    GIZBOMBGENSYS *system = (GIZBOMBGENSYS *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sizeof(GIZBOMBGENSYS));
-    system->capacity = world->current_level->max_bombgens;
-    system->bomb_generators = (GIZBOMBGEN *)GameBufferAlloc(&world->buf104, &world->bufEnd108, system->capacity * sizeof(GIZBOMBGEN));
-    system->anim_object_pool =
-        GameAnimSet_CreateObjectPool(&world->buf104, &world->bufEnd108, 4, world->current_level->max_bombgen_objects);
-    for (i32 i = 0; i < system->capacity; i++) {
-        system->bomb_generators[i].anim_set =
-            GameAnimSet_Create(&world->buf104, &world->bufEnd108, (GAMEANIMOBJPOOL_s *)system->anim_object_pool, world->game_anim_sys);
-    }
-    world->giz_bombgen_sys = system;
-    return system;
-}
+void *GizBombGens_ReserveBufferSpace(void *world_ptr);
 
 extern "C" void GizmoBombGen_Activate(GIZMO *gizmo, i32 active);
 

@@ -1,5 +1,8 @@
 // gameapi/unk_005c57b0.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/gameapi/ai/aisys_alloc.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unklb1x_5e2_2c0Inner {
     i32 id;
@@ -57,6 +60,7 @@ Unk5e20e0Buf *FUN_005c57b0(void *cursor, void *end, i32 n) {
 }
 
 #include <string.h>
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 struct Unk5e2130Buf {
     unsigned short pad0;
@@ -145,4 +149,25 @@ i32 FUN_005c5990(struct Ai445Obj *p_, u8 v) {
         return v == in->b0d;
     }
     return 0;
+}
+
+struct Unk005c6330Obj {
+    u8 pad0[0x5a - 0x0];
+    u16 angle;
+    u8 pad5c[0x190 - 0x5c];
+    f32 f190, f194, f198;
+    u8 pad19c[0x94c - 0x19c];
+    f32 f94c, f950, f954;
+    u8 pad958[0x13a4 - 0x958];
+    f32 f13a4, f13a8, f13ac;
+};
+
+extern f32 g_unk00934828;
+
+// from lb1 gameapi/unk_005e23d0.cpp
+i32 FUN_005c6330(Unk005c6330Obj *o) {
+    o->f13a4 = (NuSinApprox(o->angle) * g_unk00934828 + o->f94c - o->f190) * 10.0;
+    o->f13ac = (NuCosApprox(o->angle) * g_unk00934828 + o->f954 - o->f198) * 10.0;
+    o->f13a8 = (o->f950 - o->f194) * 10.0;
+    return 1;
 }

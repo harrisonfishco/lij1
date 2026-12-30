@@ -9,6 +9,9 @@
 #include "lb1/gameapi/gizmoblowup_unk.h"
 #include <string.h>
 #include "lb1/nu2api/nucore/numem.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void *GizmoBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
 

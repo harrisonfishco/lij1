@@ -5,6 +5,9 @@
 #include <string>
 #include <vector>
 #include <xmemory>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct ShaderIterDeref {
     struct View {

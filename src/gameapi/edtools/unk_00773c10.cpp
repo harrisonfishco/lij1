@@ -1,11 +1,12 @@
 // gameapi/edtools/unk_00773c10.cpp: ported from lb1 (tools/mapping/port.py).
+#include <d3d9.h>
+
 #include "lb1/nu2api/nucore/numem.h"
 #include "lb1/nu2api/nucore/nustring.h"
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/numath/numtx_inline_unk.h"
 #include "lb1/gameapi/gameapi_types.h"
 #include "lb1/gameapi/edtools/edref_unk.h"
-#include <d3d9.h>
 #include <stddef.h>
 #include <string.h>
 

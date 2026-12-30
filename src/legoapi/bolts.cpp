@@ -27,9 +27,32 @@
 #include "nu2api/numath/nutrig.h"
 #include "nu2api/numath/nuvec.h"
 #include "nu2api/numusic/sfx.h"
-#include "nu2api/nucore/nuvuvec.h"
 
-SAGA_DEFINE_VUVEC_CONSTANTS()
+static f32 NuSinApprox(i32 angle) {
+    f32 x;
+    f64 x2;
+    f64 x3;
+    f64 x5;
+    f64 x7;
+    f64 x9;
+
+    angle &= 0xffff;
+    if (angle > 0xc000) {
+        angle -= 0xc000;
+    } else if (angle > 0x4000) {
+        angle = 0xc000 - angle;
+    } else {
+        angle += 0x4000;
+    }
+    x = (f32)angle * (2.0 * 3.1415927f / 65536.0);
+    x = x - 3.1415927f / 2.0;
+    x2 = x * x;
+    x3 = x * x2;
+    x5 = x3 * x2;
+    x7 = x5 * x2;
+    x9 = x7 * x2;
+    return x + (x3 * -0.16666657f) + (x5 * 0.0083330255f) + (x7 * -0.00019807414f) + (x9 * 2.601887e-06f);
+}
 
 /* Bolts unit: bolts.c and the bolt runtime are one translation unit, so
    private helpers inline into their callers. C entry points keep C linkage
@@ -90,12 +113,108 @@ extern "C" {
     static void BT_trooper_bolt(NUFPAR *parser);
 }
 extern "C" {
+    static void BT_debris_shoot(NUFPAR *parser);
+
+    static void BT_bolt_water(NUFPAR *parser);
+
+    BOLTTYPE GlobalBoltType_Default = {
+        "null", 4.0f, 2.0f,   0.0f,   0.125f, 1.0f, 0.1f, {{{-1, -1, -1}, -1, -1, {-1, -1}, {0, 0}, -1}}, 1, -1, 0, 0, NULL, NULL, NULL,
+        NULL,   NULL, {NULL}, {NULL}, 0,      {-1}, {-1},
+    };
+
+    static NUFPCOMJMP BoltType_ConfigKeywords[] = {
+        {("name"), BT_name},
+        {("speed"), BT_speed},
+        {("duration"), BT_duration},
+        {("radius"), BT_radius},
+        {("scale"), BT_scale},
+        {("rand_angle"), BT_rand_angle},
+        {("scene"), BT_sceneconfig},
+        {("obj"), BT_obj},
+        {("ref_obj"), BT_ref_obj},
+        {("glow_obj"), BT_glow_obj},
+        {("ref_glow_obj"), BT_ref_glow_obj},
+        {("shadow_obj"), BT_shadow_obj},
+        {("debris_shoot"), BT_debris_shoot},
+        {("debris"), BT_debris},
+        {("debris_hit"), BT_debris},
+        {("debris_moving"), BT_debris_moving},
+        {("part_hit"), BT_part_hit},
+        {("sfx"), BT_sfx_shoot},
+        {("sfx_shoot"), BT_sfx_shoot},
+        {("sfx_hit"), BT_sfx_hit},
+        {("damage"), BT_damage},
+        {("nodeflect"), BT_nodeflect},
+        {("converge"), BT_converge},
+        {("canonlyhitplayers"), BT_canonlyhitplayers},
+        {("no_terrain"), BT_no_terrain},
+        {("no_collide"), BT_no_collide},
+        {("trooper_bolt"), BT_trooper_bolt},
+        {("single_debris"), BT_single_debris},
+        {("bolt_water"), BT_bolt_water},
+        {NULL, NULL},
+    };
+
     BOLTSYS GlobalBoltSystem_Default = {
         &GlobalBoltType_Default, 1, NULL, Bolt_Debris_Default, Bolt_GetShootOrigin_Default, Bolt_GetShootDirection_Default, NULL, NULL,
     };
 }
+
 extern "C" {
     BOLT Bolt[32] = {0};
+}
+
+extern i32 g_unk00acbd80;
+
+i32 Unk_005cc750(i32 a, i32 b) {
+    return b;
+}
+
+void Unk_005cc760(void) {
+}
+
+// from lb1 gameapi/bolts_unk.cpp
+static void Bolt_GeneratePointsPrivate(BOLT *bolt, NUVEC *points) {
+    points[1] = bolt->position;
+    if (!(bolt->flags & 0x200)) {
+        NUVEC offset = {0, 0, bolt->collision_radius + bolt->collision_radius};
+        NuVecMtxRotate(&offset, &offset, &bolt->orientation);
+        NuVecSub(&points[0], &bolt->position, &offset);
+        NuVecAdd(&points[2], &bolt->position, &offset);
+    }
+}
+
+void Unk_InlineUser_005cc8b0(BOLT *bolt, NUVEC *points) {
+    Bolt_GeneratePointsPrivate(bolt, points);
+}
+
+// from lb1 gameapi/bolts_unk.cpp
+static void Bolt_OrientationPrivate(BOLT *bolt) {
+    u16 x;
+    u16 y;
+    FindAnglesXY(&bolt->direction, &x, &y);
+    NuMtxSetRotationX(&bolt->effect_orientation, x + 0x4000);
+    NuMtxRotateY(&bolt->effect_orientation, y);
+    NuMtxSetRotationX(&bolt->orientation, x);
+    NuMtxRotateY(&bolt->orientation, y);
+}
+
+void Unk_InlineUser_005cc930(BOLT *bolt) {
+    Bolt_OrientationPrivate(bolt);
+}
+
+// from lb1 gameapi/bolts_unk.cpp
+BOLT *Unk_005cca20() {
+    BOLT *bolt = NULL;
+    if (g_unk00acbd80 < 32) {
+        bolt = &Bolt[g_unk00acbd80];
+        if (g_unk00acbd80 == 31) {
+            g_unk00acbd80 = 0;
+        } else {
+            g_unk00acbd80 = (g_unk00acbd80 + 1) % 32;
+        }
+    }
+    return bolt;
 }
 
 // from lb1 gameapi/bolts_unk.cpp
@@ -411,44 +530,61 @@ extern "C" {
         }
     }
 
+    struct nugscn_s {
+        u8 pad0[0x114 - 0x0];
+    };
+
+    struct BoltTypeKw_s {
+        char name[16];
+        f32 speed;
+        f32 duration;
+        f32 gravity;
+        f32 radius;
+        f32 scale;
+        f32 scaletime;
+        i16 debris_shoot;
+        i16 debris_hit[3];
+        u8 pad30[0x32 - 0x30];
+        i16 debris_moving[2];
+        u16 debris_moving_count[2];
+        i16 part_hit;
+        u8 damage;
+        i8 reflect_type;
+        u8 pad3e[0x40 - 0x3e];
+        i32 rand_angle;
+        void (*fn[5])(struct bolt_s *);
+        u8 pad58[0x60 - 0x58];
+        unsigned __int64 flags;
+        i16 sfx_shoot;
+        i16 sfx_hit;
+        nuhspecial_s obj;
+        nuhspecial_s glow_obj;
+        nuhspecial_s ref_obj;
+        nuhspecial_s ref_glow_obj;
+        nuhspecial_s shadow_obj;
+    };
+
+    struct BTWorld_s {
+        u8 gap0[0x138 - 0x0];
+        i32 i138;
+        u8 gap13c[0x140 - 0x13c];
+        nugscn_s *current_gscn;
+        u8 gap144[0x2ad8 - 0x144];
+        GIZMOSYS *gizmo_sys;
+        u8 pad2adc[0x4bf8 - 0x2adc];
+        BoltTypeKw_s bolt_types[8];
+    };
+
+    // from lb1 gameapi/bolts_unk.cpp
+    void FUN_005cd810(BTWorld_s *world) {
+        memset(world->bolt_types, 0, sizeof(world->bolt_types));
+    }
+
     void Bolt_GetShootOrigin_Default(GAMEOBJECT *object, NUVEC *position) {
         *position = object->collision_position;
     }
 }
 extern "C" {
-    extern BOLTTYPE GlobalBoltType_Default;
-    static NUFPCOMJMP BoltType_ConfigKeywords[] = {
-        {("name"), BT_name},
-        {("speed"), BT_speed},
-        {("duration"), BT_duration},
-        {("radius"), BT_radius},
-        {("scale"), BT_scale},
-        {("rand_angle"), BT_rand_angle},
-        {("scene"), BT_sceneconfig},
-        {("obj"), BT_obj},
-        {("ref_obj"), BT_ref_obj},
-        {("glow_obj"), BT_glow_obj},
-        {("ref_glow_obj"), BT_ref_glow_obj},
-        {("shadow_obj"), BT_shadow_obj},
-        {("debris_shoot"), BT_debris_shoot},
-        {("debris"), BT_debris},
-        {("debris_hit"), BT_debris},
-        {("debris_moving"), BT_debris_moving},
-        {("part_hit"), BT_part_hit},
-        {("sfx"), BT_sfx_shoot},
-        {("sfx_shoot"), BT_sfx_shoot},
-        {("sfx_hit"), BT_sfx_hit},
-        {("damage"), BT_damage},
-        {("nodeflect"), BT_nodeflect},
-        {("converge"), BT_converge},
-        {("canonlyhitplayers"), BT_canonlyhitplayers},
-        {("no_terrain"), BT_no_terrain},
-        {("no_collide"), BT_no_collide},
-        {("trooper_bolt"), BT_trooper_bolt},
-        {("single_debris"), BT_single_debris},
-        {("bolt_water"), BT_bolt_water},
-        {NULL, NULL},
-    };
 
     void Unk_InlineUser_005ceef0(WORLDINFO *world, char *config) {
         memset(world->bolt_types, 0, sizeof(world->bolt_types));
@@ -493,4 +629,34 @@ extern "C" {
     }
 }
 
-// Private rotation leaves take the matrix in EAX and angle in ECX (VC8 internal ABI).
+struct BTVec_s {
+    i32 x, y, z;
+};
+
+// Raw view of GameObject_s for the default shoot origin.
+struct BTObject_s {
+    u8 pad00[0x5a];
+    u16 facing_angle; // 0x5a
+    u8 pad5c[0x80 - 0x5c];
+    BTVec_s collision_position; // 0x80
+    u8 pad8c[0xb0 - 0x8c];
+    f32 collision_height; // 0xb0
+};
+
+extern "C" u16 Bolt_GetShootDirection_Default(struct gameobject_s *shooter, nuvec_s *direction) {
+    BTObject_s *object = (BTObject_s *)shooter;
+    if (direction != NULL) {
+        direction->x = NuSinApprox(object->facing_angle);
+        direction->y = 0.0f;
+        direction->z = NuSinApprox(object->facing_angle + 0x4000);
+    }
+    return object->facing_angle;
+}
+
+extern "C" {
+    f32 Bolt_ObjTargetPosYAdjust(GAMEOBJECT *object) {
+        f32 height = object->collision_half_height;
+        f64 random = qrand();
+        return (f32)(random * ((height * 2.0f) / 65535.0) - height);
+    }
+}

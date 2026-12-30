@@ -1,6 +1,9 @@
 // legogame/pcgame.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/nucore/nustring.h"
 #include "lb1/nu2api/numath/nuinline_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk00403f00 {
     float f0;

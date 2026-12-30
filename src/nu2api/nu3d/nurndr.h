@@ -5,7 +5,7 @@
 #include "nu2api/numath/nuvec.h"
 
 struct DWA_WEIGHT_BLOCK;
-struct NUVEC4;
+struct nuvec4_s;
 struct PC_BUFFER_RESOURCE;
 struct numtl_s;
 struct numtx_s;
@@ -29,8 +29,8 @@ extern "C" {
     void NuRndrShadowDirCol(const NUVEC *direction, u32 colour, f32 near_distance, f32 far_distance);
     void NuRndrStartReflectionRender(i32);
     void NuRndrEndReflectionRender(void);
-    void NuRndrCalcRandEllipsePos(struct NUVEC4 *, struct numtx_s *, NUVEC *);
-    void NuRndrCalcRandCylinderPos(struct NUVEC4 *, struct numtx_s *, NUVEC *);
+    void NuRndrCalcRandEllipsePos(struct nuvec4_s *, struct numtx_s *, NUVEC *);
+    void NuRndrCalcRandCylinderPos(struct nuvec4_s *, struct numtx_s *, NUVEC *);
     extern i32 NuRndrShadowCnt;
 
     typedef struct PC_SHADOW_QUEUE_RECORD { // size 0x18
@@ -68,7 +68,7 @@ extern "C" {
     struct DWA_WEIGHT_BLOCK *NuRndrCreateBlendShapeDeformerWeightsArray(i32);
     struct DWA_WEIGHT_BLOCK **NuRndrCreateBlendShapeDWAPointers(i32);
     i32 NuRndrGobj(void *object, struct numtx_s *matrix);
-    i32 NuRndrSetSpecularLightPS(const NUVEC *, const struct NUVEC4 *);
+    i32 NuRndrSetSpecularLightPS(const NUVEC *, const struct nuvec4_s *);
     i32 NuRndrSetFxMtx(struct numtx_s *);
     void NuRndrStateSetSpecularLightEx(const NUVEC *, const struct numtx_s *, const NUVEC *);
     i32 NuRndrStateUpdateCameraState(void);
@@ -78,7 +78,7 @@ extern "C" {
 
     void NuRndrInitEx(i32 stream_size, VARIPTR *buffer, VARIPTR end);
     void NuRndrInitGeneric(void);
-    i32 NuRndrSetAmbientLightSpecular(const struct NUVEC4 *);
+    i32 NuRndrSetAmbientLightSpecular(const struct nuvec4_s *);
 
     i32 NuRndrSwapScreen(i32 mode);
     i32 NuRndrSwapScreenEx(i32 mode, void (*callback)(void));

@@ -144,3 +144,103 @@ i32 Action_FollowCharacter(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *
     }
     return 0;
 }
+
+struct AIPACKET_s {
+    u8 pad0[0x200 - 0x0];
+};
+
+struct GFPPacket {
+    u8 pad0[0xd0];
+    u8 *owner;
+    u8 pad1[0x13f - 0xd4];
+    u8 goal_speed[0x45];
+    f32 param;
+};
+
+#define packet ((GFPPacket *)packet_)
+
+struct GFPProc {
+    u8 pad0[0x68];
+    u8 data1;
+    u8 data2;
+    u8 pad6a[2];
+    void *data3;
+};
+
+#define processor ((GFPProc *)processor_)
+
+struct Unk_AIPacketObj {
+    u8 pad0[0x25c - 0x0];
+};
+
+typedef Unk_AIPacketObj APIOBJECT_s;
+
+struct GFPPad {
+    u8 pad0[4];
+    u32 b4;
+    u32 b8;
+};
+
+struct GFPObj {
+    u8 gap0[0x1114 - 0x0];
+    GFPPad *pad;
+};
+
+extern "C" u32 GAMEPAD_SPECIAL;
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_GameFollowPlayer(AISYS_s *sys, AISCRIPTPROCESS *processor_, AIPACKET_s *packet_, char **params, i32 count, i32 first_time,
+                            f32 elapsed) {
+    u8 *object;
+    i32 index;
+    if (packet == NULL || packet->owner == NULL || *(u8 **)packet->owner == NULL || sys == NULL || *(void **)((u8 *)sys + 0x1698) == NULL) {
+        return 1;
+    }
+    object = *(u8 **)packet->owner;
+    if (first_time != 0) {
+        for (index = 0; index < count; index++) {
+            if (AIActionParseSpeedFn != NULL && AIActionParseSpeedFn(params[index], packet->goal_speed) != 0) {
+                continue;
+            }
+            if (NuStrICmp(params[index], "ignore_radius") == 0) {
+                processor->data1 |= 2;
+            } else if (NuStrICmp(params[index], "can_go_off_path") == 0) {
+                processor->data1 |= 1;
+            } else if (NuStrICmp(params[index], "hold_special_button") == 0) {
+                processor->data2 = 1;
+            } else if (NuStrICmp(params[index], "nearest") == 0) {
+                if (player != NULL && player2 != NULL) {
+                    f32 distance = NuVecDist((nuvec_s *)(packet->owner + 0x5c), (nuvec_s *)((u8 *)player + 0x5c), NULL);
+                    if (distance <= NuVecDist((nuvec_s *)(packet->owner + 0x5c), (nuvec_s *)((u8 *)player2 + 0x5c), NULL)) {
+                        processor->data3 = player;
+                    } else {
+                        processor->data3 = player2;
+                    }
+                } else {
+                    processor->data3 = player;
+                }
+            } else if (packet->param == 0.0f) {
+                packet->param = AIParamToFloat(processor_, params[index]);
+            }
+        }
+    }
+    if ((processor->data3 != NULL ? processor->data3 : (void *)player) == NULL) {
+        return 0;
+    }
+    if ((i8)packet->owner[0x24c] != -1 && drop_back_in_timer > 0.0f) {
+        FollowAPIObject((APIOBJECT *)packet->owner, (APIOBJECT *)player, processor->data1, 0.01f);
+    } else if ((i8)packet->owner[0x24c] != -1) {
+        f32 distance = party_follow_offsets[(i8)packet->owner[0x24c]] + packet->param;
+        FollowAPIObject((APIOBJECT *)packet->owner, (APIOBJECT *)player, processor->data1, distance);
+    } else if (*(f32 *)(object + 0x12c4) > 0.0f) {
+        f32 distance = packet->param + 0.5;
+        FollowAPIObject((APIOBJECT *)packet->owner, (APIOBJECT *)player, processor->data1, distance);
+    } else {
+        FollowAPIObject((APIOBJECT *)packet->owner, (APIOBJECT *)player, processor->data1, packet->param);
+    }
+    if (processor->data2 != 0) {
+        ((GFPPad *)((GFPObj *)object)->pad)->b8 |= GAMEPAD_SPECIAL;
+        ((GFPPad *)((GFPObj *)object)->pad)->b4 |= GAMEPAD_SPECIAL;
+    }
+    return 0;
+}

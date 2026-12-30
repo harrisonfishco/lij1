@@ -2,6 +2,9 @@
 #include "lb1/legogame/windowoptions_unk.h"
 #include <stdio.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk_lb1x00408730_s {
     u8 unk_00[0x430];
@@ -28,13 +31,13 @@ struct PC_DEVICE_BACKEND {
 };
 
 struct OPTIONSSAVE_s {
-    u8 pad0[4];
-    u8 sound_volume;  // 0x4
-    u8 music_volume;  // 0x5
-    u8 master_volume; // 0x6
-    u8 music_enabled; // 0x7
-    u8 pad8[0xc - 8];
-    u8 widescreen; // 0xc
+    u8 pad0[0x3 - 0x0];
+    u8 sound_volume;  // 0x03
+    u8 music_volume;  // 0x04
+    u8 master_volume; // 0x05
+    u8 music_enabled; // 0x06
+    u8 pad7[0xb - 0x7];
+    u8 widescreen; // 0x0b
 };
 
 struct Unklb1x_408_900Game {
@@ -79,18 +82,18 @@ typedef struct textcrawl_s {   // size 0x10
     u8 unknown_0e[2];          // 0xe
 } TEXTCRAWL;
 
-struct TextCrawlArea { // size 0xbc
-    char pad0[0x78];
+struct TextCrawlArea {
+    u8 pad0[0x78 - 0x0];
     i16 name_id; // 0x78
-    char pad7a[2];
+    u8 pad7a[0x7c - 0x7a];
     i32 flags; // 0x7c
-    char pad80[0x8e - 0x80];
-    i8 episode_index; // 0x8e
-    i8 area_index;    // 0x8f
-    char pad90[0xa0 - 0x90];
-    i16 text_id;        // 0xa0
-    u8 paragraph_count; // 0xa2
-    char pada3[0xbc - 0xa3];
+    u8 pad80[0x8a - 0x80];
+    i8 episode_index; // 0x8a
+    i8 area_index;    // 0x8b
+    u8 pad8c[0x98 - 0x8c];
+    i16 text_id;        // 0x98
+    u8 paragraph_count; // 0x9a
+    u8 pad9b[0xac - 0x9b];
 };
 
 struct TextCrawlEpisode { // size 0x20
@@ -111,8 +114,8 @@ struct TextViewPad {
 };
 
 struct TextViewPlayer {
-    u8 pad0[0x112c];
-    TextViewPad *pad; // 0x112c
+    u8 pad0[0x1114 - 0x0];
+    TextViewPad *pad; // 0x1114
 };
 
 struct MENU_s {
@@ -137,12 +140,12 @@ struct MENU_s {
 };
 
 struct TextResetView {
-    char pad0[0x53ac];
+    u8 pad0[0x5328 - 0x0];
     i32 enabled;
 };
 
 struct TextFontView {
-    char pad0[0x53ac];
+    u8 pad0[0x5328 - 0x0];
     VUFNT *font;
 };
 

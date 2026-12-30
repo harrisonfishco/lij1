@@ -26,7 +26,7 @@ struct Unk5d1cf0Item {
 };
 
 struct Unk5edb70A {
-    char pad0[0xf6];
+    u8 pad0[0xea - 0x0];
     u16 f6;
 };
 
@@ -111,11 +111,10 @@ struct ItemTypeDef {
     f32 hold_time;                 // 0x38
     f32 respawn_time;              // 0x3c
     f32 lifetime;                  // 0x40
-    nuvec_s special_offset;        // 0x44
-    nuvec_s shoot_offset;          // 0x50
-    Unklb1x_5ee_210Loc hold;       // 0x5c
-    Unklb1x_5ee_210Loc putaway[2]; // 0x80
-    i16 level_object;              // 0xc8
+    nuvec_s shoot_offset;          // 0x44
+    Unklb1x_5ee_210Loc hold;       // 0x50
+    Unklb1x_5ee_210Loc putaway[2]; // 0x74
+    i16 level_object;              // 0xbc
     i16 throw_action;
     i16 bash_action;
     i16 idle_action;
@@ -129,7 +128,7 @@ struct ItemTypeDef {
     i16 walk_action;
     i16 tiptoe_action;
     i16 jump_action;
-    i16 land_action; // 0xe4
+    i16 land_action; // 0xd8
     i16 sfx_pickup;
     i16 sfx_putdown;
     i16 sfx_shoot;
@@ -137,18 +136,19 @@ struct ItemTypeDef {
     i16 sfx_update;
     i16 sfx_putaway;
     i16 sfx_takeout;
-    i16 sfx_bash;     // 0xf4
-    u16 plug_mask;    // 0xf6
-    i16 terrain_id;   // 0xf8
-    u8 max_ammo;      // 0xfa
-    u8 bolt_id;       // 0xfb
-    u8 rating;        // 0xfc
-    i8 putaway_count; // 0xfd
-    u8 index;         // 0xfe
-    u8 padff;
-    nuhspecial_s special; // 0x100
-    i16 gdeb_kill[3];     // 0x10c
-    i16 pdeb_kill[3];     // 0x112
+    i16 sfx_bash;     // 0xe8
+    u16 plug_mask;    // 0xea
+    i16 terrain_id;   // 0xec
+    u8 max_ammo;      // 0xee
+    u8 bolt_id;       // 0xef
+    u8 rating;        // 0xf0
+    i8 putaway_count; // 0xf1
+    u8 index;         // 0xf2
+    u8 padf3[0xf4 - 0xf3];
+    nuhspecial_s special; // 0xf4
+    i16 gdeb_kill[3];     // 0x100
+    i16 pdeb_kill[3];     // 0x106
+    u8 pad10c[0x110 - 0x10c];
 };
 
 struct ItemTypeDefs {
@@ -263,8 +263,8 @@ struct Unklb1x_5f0_f60Node {
 };
 
 struct Unk5f0f60Cnt {
-    char pad0[0xfd];
-    signed char b_fd;
+    u8 pad0[0xf1 - 0x0];
+    signed char b_f1;
 };
 
 struct Unklb1x_5f0_f60Item {
@@ -409,8 +409,9 @@ typedef void (*Pk635620Fn)(WORLDINFO_s *, Unk_WorldInfo5220Entry *, i32, GameObj
 struct PLAYERITEMTYPE_s {
     u32 pad0[0x30 / 4];
     u64 flags; // 0x30
-    u32 pad38[(0xf8 - 0x38) / 4];
-    i16 wf8; // 0xf8
+    u8 pad38[0xec - 0x38];
+    i16 wec; // 0xec
+    u8 padee[0x100 - 0xee];
 };
 
 struct Unklb1x005f1f50Inner {
@@ -458,8 +459,8 @@ struct Unklb1x_5f1_2c0Node {
 };
 
 struct Unk5f1350Data {
-    char pad0[0xc8];
-    i16 sc8;
+    u8 pad0[0xbc - 0x0];
+    i16 sbc;
 };
 
 struct Unklb1x_5f1_350Item {
@@ -518,8 +519,8 @@ struct Unklb1x_5f1_3d0Obj {
 };
 
 struct Sub2400 {
-    char pad0[0x208];
-    i8 f208;
+    u8 pad0[0x190 - 0x0];
+    i8 f190;
 };
 
 struct Sub54 {
@@ -533,13 +534,14 @@ struct Sub50 {
 };
 
 struct Src005f1580 {
-    char pad0[0x50];
+    u8 pad0[0x50 - 0x0];
     Sub50 *f50;
     Sub54 *f54;
-    char pad1[0x80 - 0x58];
+    u8 pad58[0x80 - 0x58];
     nuvec_s f80;
-    char pad2[0xbc8 - 0x8c];
+    u8 pad8c[0xbb0 - 0x8c];
     char fbc8[1];
+    u8 padbb1[0xbb4 - 0xbb1];
 };
 
 struct Dstlb1x005f1580 {
@@ -1028,7 +1030,7 @@ struct PlayerItemCountView {
 };
 
 struct PlayerItemOwnerView {
-    char pad0[0xb20];
+    u8 pad0[0xb08 - 0x0];
     PlayerItemCountView *item;
 };
 
@@ -1163,12 +1165,12 @@ struct Unklb1x_5f4_550Obj {
 };
 
 struct Unk5f4730Anim {
-    char pad0[0xce];
-    i16 sce;
-    char padd0[2];
+    u8 pad0[0xc2 - 0x0];
+    i16 sc2;
+    u8 padc4[0xc6 - 0xc4];
+    i16 sc6;
+    u8 padc8[0xd2 - 0xc8];
     i16 sd2;
-    char padd4[0xde - 0xd4];
-    i16 sde;
 };
 
 struct Unklb1x_5f4_730Inner {
@@ -1448,23 +1450,24 @@ struct Unklb1x_5f5_350Obj {
 };
 
 struct PIItemType {
-    char pad0[0x30];
+    u8 pad0[0x30 - 0x0];
     u64 flags; // 0x30
     f32 f38;   // 0x38
-    char pad3c[4];
+    u8 pad3c[0x40 - 0x3c];
     f32 f40; // 0x40
-    char pad44[0x5c - 0x44];
-    Unklb1x_5f4_e00Seek held_seek; // 0x5c
-    char pad7c[0x9c - 0x7c];
-    f32 holstered_scale; // 0x9c
-    char pada0[0xca - 0xa0];
-    u16 throw_anim; // 0xca
-    u16 swing_anim; // 0xcc
-    char padce[0xf4 - 0xce];
-    u16 hit_sfx; // 0xf4
-    char padf6[0xfd - 0xf6];
-    u8 bfd;   // 0xfd
-    u8 index; // 0xfe
+    u8 pad44[0x50 - 0x44];
+    Unklb1x_5f4_e00Seek held_seek; // 0x50
+    u8 pad70[0x90 - 0x70];
+    f32 holstered_scale; // 0x90
+    u8 pad94[0xbe - 0x94];
+    u16 throw_anim; // 0xbe
+    u16 swing_anim; // 0xc0
+    u8 padc2[0xe8 - 0xc2];
+    u16 hit_sfx; // 0xe8
+    u8 padea[0xf1 - 0xea];
+    u8 bf1;   // 0xf1
+    u8 index; // 0xf2
+    u8 padf3[0x100 - 0xf3];
 };
 
 struct PIItemId {
@@ -1514,16 +1517,16 @@ struct PIPart {
 };
 
 struct PIPlug {
-    char pad0[0x10];
+    u8 pad0[0x10 - 0x0];
     nuvec_s pos; // 0x10
-    char pad1c[0x22 - 0x1c];
+    u8 pad1c[0x22 - 0x1c];
     u16 plug_flags; // 0x22
-    char pad24[0x2c - 0x24];
+    u8 pad24[0x2c - 0x24];
     i16 plugged; // 0x2c
-    char pad2e[0x40 - 0x2e];
+    u8 pad2e[0x40 - 0x2e];
     f32 radius; // 0x40
-    char pad44[0x8b - 0x44];
-    u8 b8b; // 0x8b
+    u8 pad44[0x87 - 0x44];
+    u8 b87; // 0x87
 };
 
 struct PITargets {
@@ -1545,62 +1548,63 @@ struct PIModel {
 };
 
 struct PIObj {
-    char pad0[8];
+    u8 pad0[0x8 - 0x0];
     char anim_packet[0x50 - 8]; // 0x08
     PIModel *model;             // 0x50
     Unk5f4e00Cfg *config;       // 0x54
-    char pad58[2];
+    u8 pad58[0x5a - 0x58];
     u16 angle;   // 0x5a
     nuvec_s pos; // 0x5c
-    char pad68[0x80 - 0x68];
+    u8 pad68[0x80 - 0x68];
     nuvec_s collision_position; // 0x80
-    char pad8c[0x17c - 0x8c];
+    u8 pad8c[0x17c - 0x8c];
     f32 f17c; // 0x17c
-    char pad180[0x188 - 0x180];
+    u8 pad180[0x188 - 0x180];
     f32 f188; // 0x188
-    char pad18c[0x1fc - 0x18c];
+    u8 pad18c[0x1fc - 0x18c];
     u8 flags; // 0x1fc
-    char pad1fd[0x24d - 0x1fd];
+    u8 pad1fd[0x24d - 0x1fd];
     u8 ground_flags; // 0x24d
-    char pad24e[0x98c - 0x24e];
-    f32 timer; // 0x98c
-    char pad990[0x9a8 - 0x990];
-    PITargets targets; // 0x9a8
-    PIPlug *plug;      // 0x9b8
-    void *item;        // 0x9bc, item, blowup or part
-    char pad9c0[0x9d0 - 0x9c0];
-    i16 anim; // 0x9d0
-    char pad9d2[0x9d9 - 0x9d2];
-    u8 stage; // 0x9d9
-    char pad9da;
-    i8 context; // 0x9db
-    char pad9dc[0x9e1 - 0x9dc];
-    i8 b9e1; // 0x9e1
-    char pad9e2[2];
-    u32 f9e4; // 0x9e4
-    char pad9e8[0xb18 - 0x9e8];
-    NULISTHDR items;  // 0xb18
-    PIItem *current;  // 0xb20
-    void *aim_target; // 0xb24
-    u8 aim_type;      // 0xb28
-    char padb29[0xb38 - 0xb29];
-    u64 item_flags; // 0xb38
-    char padb40[0xb48 - 0xb40];
-    u64 thrown; // 0xb48
-    char padb50[0xb64 - 0xb50];
-    void *queued; // 0xb64
-    char padb68[0xb82 - 0xb68];
-    u8 queued_type; // 0xb82
-    char padb83;
-    f32 fb84; // 0xb84
-    char padb88[0x112c - 0xb88];
-    PIPad *pad; // 0x112c
-    char pad1130[0x1418 - 0x1130];
-    u32 f1418; // 0x1418
-    char pad141c[0x1420 - 0x141c];
-    u8 b1420; // 0x1420
-    char pad1421[0x15b0 - 0x1421];
-    i16 character; // 0x15b0
+    u8 pad24e[0x980 - 0x24e];
+    f32 timer; // 0x980
+    u8 pad984[0x994 - 0x984];
+    PITargets targets; // 0x994
+    PIPlug *plug;      // 0x9a4
+    void *item;        // 0x9a8, item, blowup or part
+    u8 pad9ac[0x9ba - 0x9ac];
+    i16 anim; // 0x9ba
+    u8 pad9bc[0x9c3 - 0x9bc];
+    u8 stage; // 0x9c3
+    u8 pad9c4[0x9c5 - 0x9c4];
+    i8 context; // 0x9c5
+    u8 pad9c6[0x9ca - 0x9c6];
+    i8 b9ca; // 0x9ca
+    u8 pad9cb[0x9cc - 0x9cb];
+    u32 f9cc; // 0x9cc
+    u8 pad9d0[0xb00 - 0x9d0];
+    NULISTHDR items;  // 0xb00
+    PIItem *current;  // 0xb08
+    void *aim_target; // 0xb0c
+    u8 aim_type;      // 0xb10
+    u8 padb11[0xb20 - 0xb11];
+    u64 item_flags; // 0xb20
+    u8 padb28[0xb30 - 0xb28];
+    u64 thrown; // 0xb30
+    u8 padb38[0xb4c - 0xb38];
+    void *queued; // 0xb4c
+    u8 padb50[0xb6a - 0xb50];
+    u8 queued_type; // 0xb6a
+    u8 padb6b[0xb6c - 0xb6b];
+    f32 fb84; // 0xb6c
+    u8 padb70[0x1114 - 0xb70];
+    PIPad *pad; // 0x1114
+    u8 pad1118[0x137c - 0x1118];
+    u32 f137c; // 0x137c
+    u8 pad1380[0x1384 - 0x1380];
+    u8 b1384; // 0x1384
+    u8 pad1385[0x150c - 0x1385];
+    i16 character; // 0x150c
+    u8 pad150e[0x1514 - 0x150e];
 };
 
 #define PIOBJ(object) ((PIObj *)(object))
@@ -1625,7 +1629,7 @@ struct Pklb1x_635_180Set {
 };
 
 struct Pk635180Area {
-    char pad0[0x5220];
+    u8 pad0[0x51b0 - 0x0];
     Pklb1x_635_180Set *set;
 };
 
@@ -1756,9 +1760,9 @@ struct PlatSys3c {
 };
 
 struct PlatWorld {
-    char pad0[0x2b0c];
+    u8 pad0[0x2ad8 - 0x0];
     void *gizmo_sys;
-    char pad2b10[0x51c8 - 0x2b10];
+    u8 pad2adc[0x5158 - 0x2adc];
     PlatSys3c *sys;
 };
 
@@ -1796,11 +1800,11 @@ struct MiniKitSys {
 };
 
 struct MiniKitWorld {
-    char pad0[0x104];
+    u8 pad0[0x104 - 0x0];
     u32 buf;
-    char pad108[0x140 - 0x108];
+    u8 pad108[0x140 - 0x108];
     void *scn140;
-    char pad144[0x51c8 - 0x144];
+    u8 pad144[0x5158 - 0x144];
     MiniKitSys *minikits;
 };
 
@@ -1854,8 +1858,8 @@ void Unk_0048d4b0(void) {
 }
 
 struct Unk636930Counter {
-    u8 pad0[0x51b];
-    u8 processed_flags; // 0x51b
+    u8 pad0[0x20f - 0x0];
+    u8 processed_flags; // 0x20f
 };
 
 struct Unklb1x_636_930Type {
@@ -1918,7 +1922,7 @@ struct Unklb1x_639_1b0Obj {
 };
 
 struct Unk0063a2f0Def {
-    char pad0[0x13c];
+    u8 pad0[0xf0 - 0x0];
     u32 flags;
 };
 
@@ -2044,14 +2048,15 @@ struct Unklb1x_63a_750Model {
 };
 
 struct Unk63a750CharData {
-    u8 pad0[0xb0];
-    f32 movement_speed; // 0xb0
-    u8 padb4[0x13c - 0xb4];
+    u8 pad0[0x58 - 0x0];
+    f32 movement_speed; // 0x58
+    u8 pad5c[0xe4 - 0x5c];
     u32 flags13c;
-    u8 pad140[0x148 - 0x140];
+    u8 pade8[0xfc - 0xe8];
     u32 flags148;
-    u8 pad14c[0x1b4 - 0x14c];
+    u8 pad100[0x162 - 0x100];
     u16 sfx;
+    u8 pad164[0x166 - 0x164];
 };
 
 struct Unk63a750Def {

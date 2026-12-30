@@ -31,7 +31,7 @@ typedef struct PUSHBLOCK_s {
     union {
         i8 bytes[4];
         u32 word;
-    } extra_terrain_info; // 0x14
+    } extra_terrain_info;
 
     u32 previous_extra_terrain_info;               // 0x18
     struct PUSHBLOCK_s *supporting_block;          // 0x1c
@@ -55,30 +55,30 @@ typedef struct PUSHBLOCK_s {
     f32 fe0;                 // 0xe0
 
     union {
-        u32 flags; // 0xe4
+        u32 flags;
 
         struct {
-            u32 b0 : 1; // 0xe4 bit 0, pushed this frame
-            u32 b1 : 1; // pushed last frame
+            u32 b0 : 1;
+            u32 b1 : 1;
             u32 b2 : 1;
-            u32 b3 : 1; // falling
+            u32 b3 : 1;
             u32 b4 : 1;
             u32 b5 : 1;
             u32 b6 : 1;
             u32 b7 : 1;
             u32 b8 : 1;
-            u32 b9 : 1;         // snapping
-            u32 b10 : 1;        // back to snap_origin
-            u32 b11 : 1;        // landed
-            u32 anim_count : 3; // 0xe4 bits 12-14
-            u32 snap_index : 3; // 0xe4 bits 15-17
-            u32 visible : 1;    // 0xe4 bit 18
+            u32 b9 : 1;
+            u32 b10 : 1;
+            u32 b11 : 1;
+            u32 anim_count : 3;
+            u32 snap_index : 3;
+            u32 visible : 1;
             u32 b19 : 1;
             u32 b20 : 1;
             u32 b21 : 1;
             u32 b22 : 1;
             u32 b23 : 1;
-            u32 active : 1; // 0xe4 bit 24
+            u32 active : 1;
             u32 b25 : 1;
             u32 b26 : 1;
             u32 b27 : 1;
@@ -89,14 +89,14 @@ typedef struct PUSHBLOCK_s {
         };
     };
 
-    u32 c0 : 1; // 0xe8
+    u32 c0 : 1;
     u32 c1 : 1;
     u32 c2 : 1;
     u32 c3 : 1;
     u8 complete;    // 0xec, bit n = target n reached
     u8 num_parts;   // 0xed
     u8 num_outputs; // 0xee
-    u8 padef[0xf4 - 0xef];
+    u8 padef[0xf0 - 0xef];
 } PUSHBLOCK;
 
 extern "C" void NuSpecialSetVisibility(nuhspecial_s *sp, i32 visible);
@@ -108,15 +108,15 @@ void PushBlock_ActivateUnk005eba40(WORLDINFO_s *world, PUSHBLOCK *block, i32 ind
 void PushBlock_ActivateUnk005eba40(WORLDINFO_s *world, PUSHBLOCK *block, i32 index);
 
 struct NearBoxEnt {
-    char pad0[0x58];
+    u8 pad0[0x58 - 0x0];
     f32 *p58;
-    char pad5c[0x88];
+    u8 pad5c[0xe4 - 0x5c];
     u32 flagse4;
-    char pade8[0xc];
+    u8 pade8[0xf0 - 0xe8];
 };
 
 struct NearBoxWorld {
-    char pad0[0x47d0];
+    u8 pad0[0x479c - 0x0];
     NearBoxEnt *ents;
     i32 count;
 };
@@ -144,6 +144,30 @@ i32 FUN_005ee700(void) {
 
 void PushBlocks_Reset(void *world, void *unused, void *progress) {
     PushBlocks_ResetUnk005ebb30(world, progress);
+}
+
+void PushBlock_ActivateUnk005eba40(WORLDINFO_s *world, PUSHBLOCK *block, i32 index);
+
+// from lb1 legogame/unk_00608b00.cpp
+void PushBlock_Activate(GIZMO *gizmo, i32 active) {
+    if (gizmo == NULL) {
+        return;
+    }
+    PUSHBLOCK *block = (PUSHBLOCK *)gizmo->object;
+    block->active = active != 0;
+    if (active) {
+        WORLDINFO_s *world = WORLD;
+        i32 i;
+        for (i = 0; i < world->pushblock_count; i++) {
+            if (block == &world->pushblocks[i]) {
+                break;
+            }
+        }
+        if (i < world->pushblock_count) {
+            PushBlock_ActivateUnk005eba40(world, block, i);
+        }
+        block->visible = 1;
+    }
 }
 
 void PushBlock_SetVisibility(GIZMO *gizmo, i32 visible) {

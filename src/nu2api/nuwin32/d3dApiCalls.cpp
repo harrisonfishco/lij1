@@ -48,6 +48,17 @@ struct D3DXMATRIX { // size 0x40
     }
 };
 
+struct Unk_00521390_s {
+    u8 unk_00[0x438];
+    u8 value; // 0x438
+    u8 Get();
+};
+
+// from lb1 nu2api/nu3d/unk_00528e10.cpp
+u8 Unk_00521390_s::Get() {
+    return value;
+}
+
 i32 PC_DEVICE_BACKEND::IsMultisampled() {
     return multisample_index != 0;
 }

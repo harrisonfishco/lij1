@@ -7,6 +7,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 extern char **PDebNameList;
 extern "C" i32 part_debris_count;
 

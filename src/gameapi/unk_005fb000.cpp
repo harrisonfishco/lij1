@@ -9,6 +9,7 @@
 #include "lb1/nu2api/numusic/sfx_id.h"
 #include "lb1/gameapi/area_unk.h"
 #include "lb1/gameapi/gameapi_types.h"
+#include "lb1/legogame/leveldata_unk.h"
 
 #include <stddef.h>
 
@@ -75,34 +76,32 @@ struct CUTINFO_s {
     } *map_overlays;        // 0xf0
 
     i16 goto_level;           // 0xf4
-    i16 skip_level;           // 0xf6
-    i16 suit_character;       // 0xf8
-    u8 linked_audio;          // 0xfa
-    u8 blob_shadow_alpha;     // 0xfb
-    u8 blob_shadow_fadenear;  // 0xfc
-    u8 blob_shadow_fadefar;   // 0xfd
-    u8 reflect_range;         // 0xfe
-    i8 render_group;          // 0xff
-    char door_name[0x10];     // 0x100
-    char next_cutscene[0x40]; // 0x110
+    u8 linked_audio;          // 0xf6
+    u8 blob_shadow_alpha;     // 0xf7
+    u8 blob_shadow_fadenear;  // 0xf8
+    u8 blob_shadow_fadefar;   // 0xf9
+    u8 reflect_range;         // 0xfa
+    i8 render_group;          // 0xfb
+    char door_name[0x10];     // 0xfc
+    char next_cutscene[0x40]; // 0x10c
 
     struct CUTINFO_texanim_s {
         f32 frame;           // 0x00
         i32 index;           // 0x04
-    } texture_animations[4]; // 0x150
+    } texture_animations[4]; // 0x14c
 
     struct {
         f32 time, r, g, b;
-    } fades[2]; // 0x170
+    } fades[2]; // 0x16c
 
-    u8 fade_type[2];     // 0x190
-    u16 subtitle_count;  // 0x192
-    void *subtitle_data; // 0x194
-    i32 music_handle;    // 0x198
-    f32 stop_debris;     // 0x19c
-    f32 unknown_1a0;     // 0x1a0, cleared on start, read by CS_fade_factor
-    f32 fade_up_time;    // 0x1a4
-    f32 fade_down_time;  // 0x1a8
+    u8 fade_type[2];     // 0x18c
+    u16 subtitle_count;  // 0x18e
+    void *subtitle_data; // 0x190
+    i32 music_handle;    // 0x194
+    f32 stop_debris;     // 0x198
+    f32 unknown_1a0;     // 0x19c, cleared on start, read by CS_fade_factor
+    f32 fade_up_time;    // 0x1a0
+    f32 fade_down_time;  // 0x1a4
 };
 
 static CUTINFO_s *CS_CutInfo;
@@ -111,6 +110,32 @@ extern "C" i32 NuFParGetWord(NUFPAR *parser);
 
 void CS_in_game(NUFPAR *parser) {
     CS_CutInfo->flags = (CS_CutInfo->flags & ~3) | 0x800;
+}
+
+void CS_blobshadow_alpha(NUFPAR *parser) {
+    i32 alpha = NuFParGetInt(parser);
+    if (alpha > 0xfe) {
+        alpha = 0xfe;
+    } else if (alpha < 0) {
+        alpha = 0;
+    }
+    CS_CutInfo->blob_shadow_alpha = alpha;
+}
+
+void CS_blobshadow_fadenear(NUFPAR *parser) {
+    CS_CutInfo->blob_shadow_fadenear = NuFParGetInt(parser);
+}
+
+void CS_blobshadow_fadefar(NUFPAR *parser) {
+    CS_CutInfo->blob_shadow_fadefar = NuFParGetInt(parser);
+}
+
+void CS_reflect_range(NUFPAR *parser) {
+    CS_CutInfo->reflect_range = NuFParGetInt(parser);
+}
+
+void CS_render_group(NUFPAR *parser) {
+    CS_CutInfo->render_group = NuFParGetInt(parser);
 }
 
 void CS_deb_page(NUFPAR *parser) {
@@ -162,6 +187,10 @@ void CS_always_load(NUFPAR *parser) {
     CS_CutInfo->flags |= 0x10000;
 }
 
+void CS_stop_debris(NUFPAR *parser) {
+    CS_CutInfo->stop_debris = NuFParGetFloat(parser);
+}
+
 void CS_snap_out(NUFPAR *parser) {
     CS_CutInfo->flags |= 0x10;
 }
@@ -192,6 +221,18 @@ void CS_start_cam(NUFPAR *parser) {
 
 void CS_super_widescreen(NUFPAR *parser) {
     CS_CutInfo->flags |= 0x4000;
+}
+
+void CS_go_through_door(NUFPAR *parser) {
+    if (NuFParGetWord(parser) != 0 && NuStrLen(parser->word_buf) < 0x10) {
+        NuStrCpy(CS_CutInfo->door_name, parser->word_buf);
+    }
+}
+
+void CS_sfx(NUFPAR *parser) {
+    if (NuFParGetWord(parser) != 0) {
+        CS_CutInfo->music_handle = music_man.GetTrackHandle(0x10, parser->word_buf);
+    }
 }
 
 void CS_play_sfx(NUFPAR *fp) {
@@ -234,6 +275,45 @@ void CS_play_sfx(NUFPAR *fp) {
     }
 }
 
+extern "C" LEVELDATA *HUB_LDATA;
+extern "C" LEVELDATA *LDataList;
+extern "C" LEVELDATA *Level_FindByName(char *name, i32 *index);
+
+struct CS_AREADATA_s {
+    u8 pad0[0xac];
+};
+
+extern "C" CS_AREADATA_s *ADataList;
+extern "C" i32 Area_FindStatusLevel(CS_AREADATA_s *area, i32 *index);
+extern i32 g_unk00ace884;
+
+void CS_goto_level(NUFPAR *parser) {
+    i32 level_index;
+    i32 status_index;
+    if (NuFParGetWord(parser) == 0) {
+        return;
+    }
+    if (HUB_LDATA != 0 && NuStrICmp(parser->word_buf, "hub") == 0) {
+        level_index = HUB_LDATA->index;
+    } else {
+        Level_FindByName(parser->word_buf, &level_index);
+    }
+    if (level_index != -1 && (LDataList[level_index].flags & 0x1000000) && g_unk00ace884 != -1) {
+        Area_FindStatusLevel(&ADataList[g_unk00ace884], &status_index);
+        if (status_index != -1) {
+            level_index = status_index;
+        }
+    }
+    CS_CutInfo->goto_level = (i16)level_index;
+}
+
+void CS_next_cut_scene(NUFPAR *parser) {
+    if (NuFParGetWord(parser) != 0 && NuStrLen(parser->word_buf) < 0x40) {
+        NuStrCpy(CS_CutInfo->next_cutscene, parser->word_buf);
+        CS_CutInfo->linked_audio = 1;
+    }
+}
+
 void CS_level_intro(NUFPAR *parser) {
     CS_CutInfo->flags |= 0x1000;
 }
@@ -246,7 +326,22 @@ void CS_farclip(NUFPAR *parser) {
     CS_CutInfo->far_clip = (u16)NuFParGetInt(parser);
 }
 
-#include "lb1/legogame/leveldata_unk.h"
+void CS_hold_audio(NUFPAR *parser) {
+    CS_CutInfo->linked_audio = 1;
+}
+
+static i32 CS_texanimcount;
+
+void CS_tex_anim(NUFPAR *parser) {
+    if (CS_texanimcount < 4) {
+        if ((CS_CutInfo->texture_animations[CS_texanimcount].index = NuFParGetInt(parser)) != -1) {
+            if ((CS_CutInfo->texture_animations[CS_texanimcount].frame = NuFParGetInt(parser)) >= 1.0f) {
+                CS_texanimcount++;
+            }
+        }
+    }
+}
+
 static i32 g_unklb1x00acb79c;
 
 static void CS_fade(NUFPAR *parser, i32 type) {
@@ -349,17 +444,17 @@ struct CutLevelChar {
 };
 
 struct CutLevelChars {
-    u8 pad0[0xa3];
-    u8 count;           // 0xa3
-    CutLevelChar *list; // 0xa4
+    u8 pad0[0x9b - 0x0];
+    u8 count;           // 0x9b
+    CutLevelChar *list; // 0x9c
 };
 
 struct CutWorld2 {
-    u8 pad0[0x130];
+    u8 pad0[0x130 - 0x0];
     CutLevelChars *level_chars; // 0x130
-    u8 pad134[0x5398 - 0x134];
-    CutCharEntry *chars; // 0x5398
-    i32 char_count;      // 0x539c
+    u8 pad134[0x531c - 0x134];
+    CutCharEntry *chars; // 0x531c
+    i32 char_count;      // 0x5320
 };
 
 extern CutCharList *apicharsys;

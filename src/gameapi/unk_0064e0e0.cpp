@@ -3,6 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 #include "lb1/nu2api/nucore/numem.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct SpVec3 {
     f32 x, y, z;

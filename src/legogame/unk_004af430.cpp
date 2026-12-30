@@ -7,6 +7,9 @@
 #include <string.h>
 #include "lb1/legogame/leveldata_unk.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk4a6580Coll {
     u8 *list;

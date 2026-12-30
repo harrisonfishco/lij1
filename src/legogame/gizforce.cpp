@@ -95,6 +95,49 @@ extern "C" void GizForces_Draw(void *world_pointer, void *system_pointer, f32 un
     ResetShadowMapRendering();
 }
 
+struct Unk00487280Cam {
+    char pad0[0x7c];
+    u8 flags;
+};
+
+struct Unk004851f0World {
+    char pad0[0x130];
+    Unk00487280Cam *cam;
+};
+
+struct Unk004851f0Player {
+    u8 pad0[0x1fc - 0x0];
+    u8 flags;
+    u8 pad1fd[0xb4c - 0x1fd];
+    i32 b64;
+    u8 padb50[0xb54 - 0xb50];
+    f32 b6c;
+    u8 padb58[0xb6a - 0xb58];
+    u8 b82;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+// from lb1 legogame/gizactions_unk.cpp
+i32 FUN_004851f0() {
+    i32 index;
+    i32 found = 0;
+    if (((Unk004851f0World *)WORLD)->cam == 0 || !(((Unk004851f0World *)WORLD)->cam->flags & 0x40)) {
+        index = 0;
+        while (!found && index < 2) {
+            Unk004851f0Player *object = (Unk004851f0Player *)Player[index];
+            if (object != 0 && (object->flags & 0x80) != 0 && object->b6c > 0.0f && object->b64 != 0 && object->b82 == 0) {
+                found = 1;
+            } else {
+                ++index;
+            }
+        }
+        if (found) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 i32 GizForce_StoodOnForce(GIZFORCE *force, GAMEOBJECT *object) {
     GAMEANIMOBJ *animation;
     if (!(force->runtime_flags & GIZFORCE_ON_PLATFORM) || object->terrain_platform_id == -1) {

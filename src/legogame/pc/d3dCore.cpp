@@ -1,4 +1,6 @@
 // legogame/pc/d3dCore.cpp: ported from lb1 (tools/mapping/port.py).
+#include <d3d9.h>
+
 #include "lb1/nu2api/nucore/numem.h"
 #include <math.h>
 #include <stddef.h>
@@ -11,7 +13,9 @@
 #include "lb1/nu2api/numath/numtx_inline_unk.h"
 #include "lb1/legogame/game_types.h"
 #include "lb1/legogame/windowoptions_unk.h"
-#include <d3d9.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void NuFree(void *ptr, const char *file, int line);
 extern "C" CD3DCoreGrabView PCDeviceBackend;
@@ -175,23 +179,23 @@ class CD3DCore {
 
 extern "C" CNuConsole PCNativeWarningDebugState;
 
-struct NUVEC4 {
+struct VuVec_522430 {
     f32 x, y, z, w;
     void SetXYZW(f32 nx, f32 ny, f32 nz, f32 nw);
 
-    void Set(const NUVEC4 &v) {
+    void Set(const VuVec_522430 &v) {
         NuVec4Copy(&x, (f32 *)&v.x);
     }
 };
 
 // Leaves w unwritten, and Set copies that word too.
-static inline NUVEC4 operator*(f32 scale, const NUVEC4 &v) {
-    NUVEC4 result;
+static inline VuVec_522430 operator*(f32 scale, const VuVec_522430 &v) {
+    VuVec_522430 result;
     NuVecScaleInline(&result.x, (f32 *)&v.x, scale);
     return result;
 }
 
-void NUVEC4::SetXYZW(f32 nx, f32 ny, f32 nz, f32 nw) {
+void VuVec_522430::SetXYZW(f32 nx, f32 ny, f32 nz, f32 nw) {
     x = nx;
     y = ny;
     z = nz;
@@ -1359,18 +1363,18 @@ void CD3DCore::FUN_00523860(f32 *mtx, f32 fov, f32 width, f32 depth, f32 farDept
         lock = 0;
         FUN_005295a0(0, 0, (i32)&lock, 0x2000, *(Unk_VtObj2 **)((u8 *)this + 0x6b8));
         v = lock;
-        ((NUVEC4 *)v)[0].SetXYZW(-w, -half, depth, 1.0f);
-        ((NUVEC4 *)v)[1].SetXYZW(-w, half, depth, 1.0f);
-        ((NUVEC4 *)v)[2].SetXYZW(w, half, depth, 1.0f);
-        ((NUVEC4 *)v)[3].SetXYZW(w, -half, depth, 1.0f);
-        NUVEC4 far_0 = r * ((NUVEC4 *)v)[0];
-        ((NUVEC4 *)v)[4].Set(far_0);
-        NUVEC4 far_1 = r * ((NUVEC4 *)v)[1];
-        ((NUVEC4 *)v)[5].Set(far_1);
-        NUVEC4 far_2 = r * ((NUVEC4 *)v)[2];
-        ((NUVEC4 *)v)[6].Set(far_2);
-        NUVEC4 far_3 = r * ((NUVEC4 *)v)[3];
-        ((NUVEC4 *)v)[7].Set(far_3);
+        ((VuVec_522430 *)v)[0].SetXYZW(-w, -half, depth, 1.0f);
+        ((VuVec_522430 *)v)[1].SetXYZW(-w, half, depth, 1.0f);
+        ((VuVec_522430 *)v)[2].SetXYZW(w, half, depth, 1.0f);
+        ((VuVec_522430 *)v)[3].SetXYZW(w, -half, depth, 1.0f);
+        VuVec_522430 far_0 = r * ((VuVec_522430 *)v)[0];
+        ((VuVec_522430 *)v)[4].Set(far_0);
+        VuVec_522430 far_1 = r * ((VuVec_522430 *)v)[1];
+        ((VuVec_522430 *)v)[5].Set(far_1);
+        VuVec_522430 far_2 = r * ((VuVec_522430 *)v)[2];
+        ((VuVec_522430 *)v)[6].Set(far_2);
+        VuVec_522430 far_3 = r * ((VuVec_522430 *)v)[3];
+        ((VuVec_522430 *)v)[7].Set(far_3);
         p = v;
         n = 8;
         do {

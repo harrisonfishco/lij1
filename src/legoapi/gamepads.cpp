@@ -230,6 +230,106 @@ void TakeHitRumble(GAMEOBJECT *object, f32 strength) {
     }
 }
 
+typedef struct nupad_s {
+    u8 pad0[0xa4 - 0x0];
+} NUPAD;
+
+struct Unk_GameObject112c {
+    nupad_s *pad; // 0x0
+    u8 pad4[0x5c - 0x4];
+};
+
+struct GameObject_s {
+    u8 pad0[0x1fc - 0x0];
+
+    union {
+        u32 flags1fc;
+
+        struct {
+            u32 : 1;
+            u32 dont_push : 1;
+        };
+
+        struct {
+            u32 : 8;
+            u32 ai_override_control : 1;
+        };
+
+        u8 b1fc;
+    }; // 0x1fc
+
+    u8 pad200[0x1114 - 0x200];
+    Unk_GameObject112c *p112c; // 0x1114
+    u8 pad1118[0x15b0 - 0x1118];
+};
+
+extern "C" float NuFmod(float a, float b);
+
+static f32 NuFabs(f32 f) {
+    u32 bits = *(u32 *)&f & 0x7fffffff;
+    return *(f32 *)&bits;
+}
+
+static f32 NuSinApprox(i32 angle) {
+    f32 x;
+    f64 x2;
+    f64 x3;
+    f64 x5;
+    f64 x7;
+    f64 x9;
+
+    angle &= 0xffff;
+    if (angle > 0xc000) {
+        angle -= 0xc000;
+    } else if (angle > 0x4000) {
+        angle = 0xc000 - angle;
+    } else {
+        angle += 0x4000;
+    }
+    x = (f32)angle * (2.0 * 3.1415927f / 65536.0);
+    x = x - 3.1415927f / 2.0;
+    x2 = x * x;
+    x3 = x * x2;
+    x5 = x3 * x2;
+    x7 = x5 * x2;
+    x9 = x7 * x2;
+    return x + (x3 * -0.16666657f) + (x5 * 0.0083330255f) + (x7 * -0.00019807414f) + (x9 * 2.601887e-06f);
+}
+
+static f32 NuCosApprox(i32 angle) {
+    return NuSinApprox(angle + 0x4000);
+}
+
+static void NuVec4Set(f32 *v, f32 x, f32 y, f32 z, f32 w) {
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
+    v[3] = w;
+}
+
+void Unk_InlineUser_00597fa0(f32 *v, f32 a) {
+    NuVec4Set(v, a, a, a, a);
+}
+
+// from lb1 gameapi/gamepads_unk.cpp
+void ConstantRumble(GameObject_s *object, float strength, float phase) {
+    phase = NuFmod(phase + GameTimer.time_elapsed, 1.25f);
+    f32 weight;
+    if (phase < 1.0f) {
+        weight = 1.0f - NuFabs(NuCosApprox(-(i32)(phase * -32768.0f)));
+    } else {
+        weight = 0.0f;
+    }
+    strength = weight * strength;
+    if (object != 0) {
+        if (object->b1fc & 0x80) {
+            NewRumble(object->p112c->pad, strength, 0);
+        }
+    } else {
+        NewRumbleAllPlayers(strength, 0.0f, 0, 0);
+    }
+}
+
 i32 LEGOMENU_CREDITS = -1;
 
 extern "C" i32 GamePad_InputAllowed(i32 index, i32 require_ready) {

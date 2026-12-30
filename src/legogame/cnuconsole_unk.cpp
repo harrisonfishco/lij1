@@ -1,8 +1,9 @@
 // legogame/cnuconsole_unk.cpp: ported from lb1 (tools/mapping/port.py).
 
+#include <d3d9.h>
+
 #include "lb1/nu2api/nu2api_types.h"
 #include "lb1/nu2api/nu3d/pc/pc_types.h"
-#include <d3d9.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stddef.h>
@@ -10,6 +11,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 extern void *g_unk009cbcd8;
 static char g_error_msg[0x800];
 static char g_error_text[0x800];

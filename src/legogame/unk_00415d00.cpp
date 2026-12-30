@@ -1,6 +1,9 @@
 // legogame/unk_00415d00.cpp: ported from lb1 (tools/mapping/port.py).
 
 #include "lb1/nu2api/numath/nuvec.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk00416600Player {
     u8 pad0[0x80];

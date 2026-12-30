@@ -5,6 +5,9 @@
 
 #include <math.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void *NuAlloc(int size, const char *file, int line);
 
@@ -380,32 +383,6 @@ static void NuMtxCopyRaw(f32 *dst, f32 *src) {
     dst[14] = src[14];
     dst[15] = src[15];
 }
-
-struct VuVec { // size 0x10
-
-    union { // size 0xc
-
-        struct {   // size 0xc
-            f32 x; // 0x0
-            f32 y; // 0x4
-            f32 z; // 0x8
-        };
-
-        NUVEC xyz;
-    }; // 0x0
-
-    f32 w; // 0xc
-#ifdef __cplusplus
-    f32 Length();
-    void SetOrigin();
-    void SetUnitX();
-    void SetUnitY();
-    void SetUnitZ();
-    f32 &Component(i32 index);
-    VuVec DividedBy(f32 value) const;
-    f32 Dot(const VuVec &other) const;
-#endif
-};
 
 struct __declspec(align(16)) ScaleVec {
     f32 x, y, z, w;
@@ -820,6 +797,31 @@ void __fastcall Unk_006d5640(nueffecttex_s *tex) {
 u32 __fastcall Unk_006d5650(nueffecttex_s *tex) {
     return NuEffectTexGetLevels(tex);
 }
+
+// 56-byte effect texture; layout unknown here.
+struct nueffecttex_s {
+    u8 pad[0x38];
+    i32 GetWidth() const;
+    i32 GetHeight() const;
+    void SetFilter(i32 first, i32 second, i32 third);
+    void SetWrap(i32 first, i32 second);
+};
+
+void PCGraphicsEffectTextureSetWrapFields(nueffecttex_s *tex, i32 first, i32 second);
+
+// from lb1 nu2api/nu3d/pc/nutex_pc.cpp
+void nueffecttex_s::SetWrap(i32 first, i32 second) {
+    PCGraphicsEffectTextureSetWrapFields(this, first, second);
+}
+
+struct Unk_006d5660_s {
+    void SetLowNibbles(u32 low, u32 high);
+};
+
+void PCGraphicsEffectTextureSetLowNibbles(UnkGraphicsRenderTexture *texture, u32 low, u32 high);
+
+void PCGraphicsEffectTextureSetWrapFields(nueffecttex_s *tex, i32 first, i32 second);
+
 struct UnkGraphicsRenderTexture;
 
 void PCGraphicsEffectTextureSetLowNibbles(UnkGraphicsRenderTexture *texture, u32 low, u32 high);

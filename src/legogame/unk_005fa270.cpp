@@ -5,6 +5,9 @@
 #include "lb1/gameapi/gizmo_unk.h"
 #include "lb1/nu2api/nu3d/nuhspecial.h"
 #include "lb1/nu2api/nu3d/nuspecial.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 extern i32 LevelHackDataSize;
 extern f32 LevelHackSendTimer;
 extern void *LevelHackData;
@@ -145,8 +148,8 @@ void Unk_005fa460(void) {
 
 // Raw view: only the area index is evidenced.
 struct HIAREADATA_s {
-    u8 pad00[0x84];
-    u8 index; // 0x84
+    u8 pad0[0x80 - 0x0];
+    u8 index; // 0x80
 };
 
 // 0x40 bytes, terminated by a NULL area name.
@@ -156,17 +159,18 @@ typedef struct HUBAREAINFO_s {
     char *special; // 0x08
     char *gizmo2;  // 0x0c
     char *camera;  // 0x10
-    u8 pad14[4];
+    u8 pad14[0x18 - 0x14];
     f32 f18; // 0x18
     u8 b1c;  // 0x1c
-    u8 b1d;  // 0x1d
-    u8 pad1e[0x20 - 0x1e];
-    HIAREADATA_s *areadata;     // 0x20
-    GIZMO_s *gizmo_ptr;         // 0x24
-    nuhspecial_s *sp_dummy[3];  // 0x28, an nuhspecial_s
-    GIZMO_s *gizmo2_ptr;        // 0x34
-    GIZMO_s *camera_gizmo;      // 0x38
-    nugspline_s *camera_spline; // 0x3c
+    u8 pad1d[0x21 - 0x1d];
+    u8 b21; // 0x21
+    u8 pad22[0x2c - 0x22];
+    HIAREADATA_s *areadata;     // 0x2c
+    GIZMO_s *gizmo_ptr;         // 0x30
+    nuhspecial_s *sp_dummy[3];  // 0x34, an nuhspecial_s
+    GIZMO_s *gizmo2_ptr;        // 0x40
+    GIZMO_s *camera_gizmo;      // 0x44
+    nugspline_s *camera_spline; // 0x48
 } HUBAREAINFO;
 
 extern "C" struct LEVELDATA_s *HUB_LDATA;
@@ -188,6 +192,22 @@ HUBAREAINFO *HubAreaInfo_Get() {
     return g_unk00ace86c;
 }
 
+extern HUBAREAINFO *g_unk00ace86c;
+
+// from lb1 gameapi/hubareainfo_unk.cpp
+HUBAREAINFO *HubAreaInfo_FindFromAreaIndex(i32 index) {
+    HUBAREAINFO *info = g_unk00ace86c;
+    if (info != NULL && info->area != NULL) {
+        do {
+            if (info->areadata != NULL && info->areadata->index == index) {
+                return info;
+            }
+            info++;
+        } while (info->area != NULL);
+    }
+    return NULL;
+}
+
 // Raw view of LEVELDATA_s: only the episode is evidenced.
 struct HILEVELDATA_s {
     u8 pad00[0x1a];
@@ -197,17 +217,17 @@ struct HILEVELDATA_s {
 
 // 0x3c bytes, terminated by episode -1.
 typedef struct HUBEPISODEINFO_s {
-    i16 episode;             // 0x00
-    i16 h02;                 // 0x02
-    char *gizmo;             // 0x04
-    char *special;           // 0x08
-    char *special2;          // 0x0c
-    char *spline;            // 0x10
-    i32 b14;                 // 0x14
-    HILEVELDATA_s *level;    // 0x18
-    GIZMO_s *gizmo_ptr;      // 0x1c
-    u32 sp[3];               // 0x20, an nuhspecial_s
-    u32 sp2[3];              // 0x2c, an nuhspecial_s
+    i16 episode;          // 0x00
+    i16 h02;              // 0x02
+    char *gizmo;          // 0x04
+    char *special;        // 0x08
+    char *special2;       // 0x0c
+    char *spline;         // 0x10
+    i32 b14;              // 0x14
+    HILEVELDATA_s *level; // 0x18
+    u8 pad1c[0x28 - 0x1c];
+    GIZMO_s *gizmo_ptr;      // 0x28
+    u32 sp[3];               // 0x2c, an nuhspecial_s
     nugspline_s *spline_ptr; // 0x38
 } HUBEPISODEINFO;
 

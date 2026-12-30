@@ -16,6 +16,10 @@
 #include "lb1/nu2api/nu3d/nuspecial.h"
 #include "lb1/nu2api/nu3d/nuhspecial.h"
 #include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc legoapi/actions/character/tagging.h
 typedef struct tag_transfer_s { // size 0x38
@@ -271,7 +275,7 @@ void Tag_ResetTransfers(void) {
 }
 
 struct TagObjDef {
-    char pad0[0x144];
+    u8 pad0[0xf8 - 0x0];
     u32 flags;
 };
 
@@ -390,6 +394,56 @@ void FUN_0060df70(i32 effect0, i32 effect1, i32 count) {
     }
 }
 
+void FUN_005b5f40(char *obj, i32 type, i32 sfx);
+extern i32 g_unk00933cac;
+extern f32 g_unk00938258;
+void PlayGruntSfx(GameObject_s *object);
+
+struct Unk0060e1d0Inner {
+    u8 pad0[0x60 - 0x0];
+    f32 f60;
+    u8 pad64[0x70 - 0x64];
+    f32 f70;
+};
+
+// from lb1 gameapi/unk_00637650.cpp
+void FUN_0060e1d0(char *obj, char *target) {
+    u16 a = qrand();
+    f32 s = (f32)((f64)qrand() * 1.5259021893143654e-05 * 0.09f + 0.01f);
+    *(f32 *)(obj + 0x68) = NuSinApprox(a) * s;
+    *(f32 *)(obj + 0x70) = NuCosApprox(a) * s;
+    FUN_005b5f40(obj, 0, -1);
+    *(f32 *)(obj + 0x68) = 0.0f;
+    *(u8 *)(obj + 0x9d5) |= 1;
+    *(f32 *)(obj + 0x70) = 0.0f;
+    *(char **)(obj + 0x1184) = target;
+    *(i32 *)(*(char **)(obj + 0x1114) + 4) = 0;
+    *(i32 *)(*(char **)(obj + 0x1114) + 8) = 0;
+    f32 h = *(f32 *)(target + 0x194);
+    if ((*(u32 *)(*(char **)(*(char **)(target + 0x54) + 0x24) + 0xf8) & 0x80000) && g_unk00933cac != -1 &&
+        *(i8 *)(target + 0x9c5) == g_unk00933cac) {
+        h += g_unk00938258;
+        PlayGruntSfx((GameObject_s *)target);
+    }
+    h -= *(f32 *)(obj + 0x1a0);
+    h += 0.1f;
+    Unk0060e1d0Inner *c = *(Unk0060e1d0Inner **)(*(char **)(obj + 0x54) + 0x24);
+    if (h > c->f70) {
+        *(f32 *)(obj + 0x6c) = NuFsqrt((f32)(c->f60 * -2.0 * h));
+    }
+}
+
+extern i32 g_unk00933cac;
+extern i16 g_unk00934ad8;
+
+// from lb1 gameapi/unk_00637650.cpp
+i32 TagHasEntry(TagObj *obj) {
+    if (g_unk00933cac != -1 && (obj->inner->def->flags & 0x80000) && g_unk00934ad8 != -1 && obj->list->entries[g_unk00934ad8] != 0) {
+        return 1;
+    }
+    return 0;
+}
+
 extern i32 g_unk00933cac;
 extern "C" void ReleaseTakeOver(GameObject_s *obj, i32 a);
 extern "C" i32 LEGOCONTEXT_JUMP;
@@ -429,6 +483,32 @@ void FUN_0060e4a0(char *obj, i32 flag) {
     } else if (*(u8 *)(obj + 0x9c5) == 0xff && flag != 0) {
         FUN_0060e3d0(obj, *(char **)(obj + 0x1140));
     }
+}
+
+extern i32 g_unk009369ec;
+extern i32 g_unk009369e4;
+extern i32 g_unk009369e8;
+
+// from lb1 gameapi/unk_00637650.cpp
+// Whether a player on a takeover can use the sound effect *sfx.
+i32 FUN_0060e600(i16 *sfx) {
+    for (i32 i = 0; i < 8; i++) {
+        char *obj = (char *)Player[i];
+        if (obj != 0 && (*(u8 *)(obj + 0x1fc) & 0x80) && *(i32 *)(obj + 0x1140) != 0) {
+            char *info = *(char **)(obj + 0x54);
+            if (*(u32 *)(info + 4) & 0x40000000) {
+                char *data = *(char **)(info + 0x24);
+                if ((*(u32 *)(data + 0xf8) & 0x80000) && *sfx == g_unk009369ec) {
+                    return 1;
+                }
+                if ((*(u32 *)(data + 0xfc) & 0x4) &&
+                    (*sfx == g_unk009369e4 || (*sfx == g_unk009369e8 && (*(u32 *)(data + 0xf0) & 0x4000000)))) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
 }
 
 extern "C" NUFPAR *NuFParCreateMem(char *name, char *buffer, i32 bufferSize);
@@ -499,6 +579,62 @@ void CharPlatforms_Configure(WORLDINFO_s *world, char *config) {
             ~3;
     } else {
         world->char_platform_sys = NULL;
+    }
+}
+
+struct Unk639100Entry {
+    char pad0[0xc];
+    i16 id;
+    i16 plat;
+    GameObject_s *object;
+};
+
+struct Unk639100Sys {
+    char pad0[4];
+    i32 count;
+    Unk639100Entry entries[1];
+};
+
+struct Unk639100Obj {
+    u8 pad0[0x1fc - 0x0];
+    u32 flags;
+    u8 pad200[0x1518 - 0x200];
+    i16 plat;
+    u8 pad151a[0x15b0 - 0x151a];
+};
+
+extern "C" void NuSpecialSetVisibility(void *special_ptr, i32 visible);
+extern "C" i32 FindPlatInst(i32 instance);
+extern "C" i32 NuSpecialGetInstanceix(nuhspecial_s *handle);
+extern "C" GameObject_s *FindGameObject(i32 character_id, u32 required_flags, i32 alive_only, i32 vehicle_only, i32 non_level_only);
+
+// from lb1 gameapi/unk_00638f70.cpp
+void FUN_0060e820(Unk639100Sys *sys) {
+    if (sys != 0) {
+        Unk639100Obj *o = (Unk639100Obj *)Obj;
+        for (i32 i = 0; i < HIGHGAMEOBJECT; i++, o++) {
+            if ((o->flags & 1) != 0) {
+                o->plat = -1;
+            }
+        }
+        i32 i = 0;
+        if (i < sys->count) {
+            Unk639100Entry *e = sys->entries;
+            do {
+                NuSpecialSetVisibility(e, 0);
+                e->plat = (i16)FindPlatInst(NuSpecialGetInstanceix((nuhspecial_s *)e));
+                e->object = 0;
+                if (e->plat != -1) {
+                    GameObject_s *g = FindGameObject(e->id, 0, 0, 0, 1);
+                    if (g != 0) {
+                        *(i16 *)((char *)g + 0x1518) = e->plat;
+                        e->object = g;
+                    }
+                }
+                i++;
+                e++;
+            } while (i < sys->count);
+        }
     }
 }
 

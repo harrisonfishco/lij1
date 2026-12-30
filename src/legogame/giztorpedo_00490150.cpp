@@ -96,6 +96,15 @@ void GizTorp_AddGizmos(GIZMOSYS *giz, i32 type, void *world_ptr, void *data) {
 }
 
 // from lb1 legogame/unk_004916c0.cpp
+char *GizTorp_GetGizmoName(GIZMO *gizmo) {
+    GIZTORPMACHINE_s *machine;
+    if (gizmo != NULL && (machine = (GIZTORPMACHINE_s *)gizmo->object) != NULL) {
+        return machine->name;
+    }
+    return NULL;
+}
+
+// from lb1 legogame/unk_004916c0.cpp
 i32 GizTorp_GetOutput(GIZMO *gizmo, i32 a, i32 b) {
     return 0;
 }
