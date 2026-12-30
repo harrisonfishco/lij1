@@ -136,23 +136,7 @@ typedef struct SPINNERANIM_s {
 
 int NuSpecialExistsFn(nuhspecial_s *sp);
 
-void *GizSpinner_ReserveBufferSpace(void *world_ptr) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    world->spinners = NULL;
-    world->spinner_count = 0;
-    if (world->current_level->max_spinners != 0) {
-        world->spinner_pool =
-            GameAnimSet_CreateObjectPool(&world->buf104, &world->bufEnd108, 4, world->current_level->max_spinneranim_objs);
-        world->spinners =
-            (SPINNER *)GameBufferAlloc(&world->buf104, &world->bufEnd108, world->current_level->max_spinners * sizeof(SPINNER));
-        for (i32 i = 0; i < world->current_level->max_spinners; i++) {
-            world->spinners[i].parts =
-                GameAnimSet_Create(&world->buf104, &world->bufEnd108, (GAMEANIMOBJPOOL_s *)world->spinner_pool, world->game_anim_sys);
-        }
-        world->buf104.addr = (world->buf104.addr + 3) & ~3;
-    }
-    return world->spinners;
-}
+void *GizSpinner_ReserveBufferSpace(void *world_ptr);
 
 i32 NuSpecialGetInstanceix(nuhspecial_s *special);
 
@@ -272,35 +256,7 @@ struct SpinnerAnimObj5a5c20 {
 
 // differs: the 0x7e copy loads with `mov ax`, orig `movzx eax`; the two later
 // argument loads pick another register.
-void GizSpinner_StoreProgressData(void *world_ptr, void *unused, void *progress_ptr) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    SPINNERSAVE *progress = (SPINNERSAVE *)progress_ptr;
-    SPINNER *spinner;
-    i32 index;
-    if (progress == NULL) {
-        return;
-    }
-    if (world->spinners == NULL) {
-        return;
-    }
-    for (index = 0; index < world->current_level->max_spinners; ++index) {
-        if (world->spinners[index].flagsaa & 1) {
-            spinner = &world->spinners[index];
-            progress[index].stored = 1;
-            progress[index].s7e = spinner->s7e;
-            progress[index].b6_2 = (spinner->flagsaa & 2) == 0;
-            progress[index].b6_1 = (spinner->flagsaa & 4) == 0;
-            if (GameAnimSet_IsAnimationReset((struct GAMEANIMSET_s *)spinner->parts)) {
-                progress[index].anim_pos = 0.0f;
-            }
-            if (((struct GAMEANIMSET_s *)spinner->parts)->state == 2) {
-                progress[index].anim_pos = 1.0f;
-            } else if (spinner->parts != NULL) {
-                progress[index].anim_pos = GameAnimSet_GetAnimPos(spinner->anim_obj);
-            }
-        }
-    }
-}
+void GizSpinner_StoreProgressData(void *world_ptr, void *unused, void *progress_ptr);
 
 static void *GizSpinner_AllocateProgressData(VARIPTR *buf, VARIPTR *buf_end) {
     return GizmoBufferAlloc(buf, buf_end, sizeof(SPINNERPROGRESS));
@@ -312,6 +268,36 @@ static void GizSpinner_ClearProgress(void *world, void *progress_ptr) {
         memset(progress, 0, sizeof(SPINNERPROGRESS));
     }
 }
+
+struct HINT_s;
+extern "C" GameObject_s *Player[8];
+SPINNER *GizSpinner_FindNearest(nuvec_s *position, WORLDINFO_s *world, f32 *distance);
+
+// from lb1 gameapi/unk_005b2ce0.cpp
+i32 Spinners_UpdateHint(HINT_s *hint) {
+    f32 distance;
+    WORLDINFO_s *world = WorldInfo_CurrentlyActive();
+    if (world->spinner_count < 1) {
+        return 0;
+    }
+    for (i32 i = 0; i < 8; i++) {
+        if (Player[i] != NULL && (Player[i]->b1fc & 0x80)) {
+            SPINNER *spinner = GizSpinner_FindNearest(&Player[i]->position, world, &distance);
+            if (spinner != NULL && (spinner->flags84 & 8) && distance < 2.25f) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+struct HINT_s;
+extern "C" GameObject_s *Player[8];
+SPINNER *GizSpinner_FindNearest(nuvec_s *position, WORLDINFO_s *world, f32 *distance);
+
+struct HINT_s;
+extern "C" GameObject_s *Player[8];
+SPINNER *GizSpinner_FindNearest(nuvec_s *position, WORLDINFO_s *world, f32 *distance);
 
 extern "C" i32 GameAnimSet_JumpToStart(GAMEANIMSET_s *parts);
 
@@ -466,16 +452,16 @@ struct BoltTypeKw_s {
 struct BOLT_s {
     BoltTypeKw_s *type;
     GameObject_s *owner; // 0x04
-    u8 pad8[0x88 - 8];
+    u8 pad8[0x88 - 0x8];
     nuvec_s position; // 0x88
     u8 pad94[0xa0 - 0x94];
     nuvec_s velocity; // 0xa0
     u8 padac[0x100 - 0xac];
     u16 platform_id; // 0x100
-    u8 pad102[0x106 - 0x102];
-    i8 b106; // 0x106
-    u8 pad107[0x120 - 0x107];
-    nuvec_s normal; // 0x120
+    u8 pad102[0x10a - 0x102];
+    i8 b10a; // 0x10a
+    u8 pad10b[0x124 - 0x10b];
+    nuvec_s normal; // 0x124
 };
 struct nuvec_s;
 extern i32 spinner_gizmotype_id;
@@ -552,4 +538,8 @@ ADDGIZMOTYPE *Spinner_RegisterGizmo(i32 type_id) {
     addtype.fns.reserve_buffer_space_fn = GizSpinner_ReserveBufferSpace;
     addtype.fns.load_fn = GizSpinner_Load;
     return &addtype;
+}
+
+// from lb1 gameapi/unk_005b2ce0.cpp
+void Unk_005a7e10(void) {
 }

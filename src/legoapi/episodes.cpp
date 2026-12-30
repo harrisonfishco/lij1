@@ -32,6 +32,45 @@ i32 Episode_ContainsArea(i32 area_id, i32 *area_index) {
     return -1;
 }
 
+struct Unk0061fcd0Obj {
+    char pad0[4];
+    i16 ids[10];
+    u8 count;
+};
+
+struct Unk00648d80Area {
+    u8 gap0[0x40 - 0x0];
+    char name[0x20];
+    i16 levels[14];
+    u32 flags;
+    u8 index;
+    u8 level_count;
+    u8 pad82[0x88 - 0x82];
+    u16 time_trial_time;
+    u8 pad8a[0xac - 0x8a];
+};
+
+typedef struct AREADATA_s {
+    u8 pad0[0x7c - 0x0];
+    u32 flags; // 0x7c
+    u8 index;  // 0x80
+    u8 pad81[0xb8 - 0x81];
+} AREADATA;
+
+extern "C" AREADATA_s *ADataList;
+
+// from lb1 gameapi/unk_00648950.cpp
+i32 FUN_0061fcd0(Unk0061fcd0Obj *o, u32 mask, u32 value) {
+    i32 i;
+    for (i = 0; i < o->count; i++) {
+        Unk00648d80Area *a = &((Unk00648d80Area *)ADataList)[o->ids[i]];
+        if ((a->flags & mask) == value) {
+            return a->index;
+        }
+    }
+    return -1;
+}
+
 extern "C" {}
 
 extern "C" i32 Episode_FindByArea(i32 area) {

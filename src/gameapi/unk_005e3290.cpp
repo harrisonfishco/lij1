@@ -5,6 +5,9 @@
 #include "lb1/nu2api/numath/numtx_api.h"
 #include "lb1/gameapi/gameanim_unk.h"
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct nuinstanim_s {
     u8 pad0[0x40];
@@ -1159,6 +1162,9 @@ extern WHIPPERSTATE *Whipper_State;
 extern "C" i16 NewPlatPickupInst(numtx_s *mtx, i32 sfx);
 
 extern "C" void DeletePlatinst(i32 handle);
+
+void Unk_005e4e60(void) {
+}
 
 // from lb1 gameapi/unk_005e4f40.cpp
 static void Whipper_RestartSfx(WHIPPER *whipper) {

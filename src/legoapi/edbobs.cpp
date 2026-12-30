@@ -54,3 +54,7 @@ extern "C" void edbobs_DrawCoordinateInfo(NUVEC *position, i32 x, i32 y) {
     NuQFntPrintEx(system_qfont, (x + 80) * 16, row, 0x10, "%.3f", position->y);
     NuQFntPrintEx(system_qfont, (x + 150) * 16, row, 0x10, "%.3f", position->z);
 }
+
+// from lb1 gameapi/unk_0066ddd0.cpp
+void Unk_00648ec0(void) {
+}

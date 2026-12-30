@@ -26,6 +26,7 @@ void FUN_00489870(char *world, nuvec_s *pos) {
 }
 
 #include "lb1/nu2api/numath/numtx_api.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 extern "C" ADDGAMEMSG AddGameMsg_Default;
 extern "C" f32 g_unklb1x00943814, STATSPOSY;
 
@@ -136,6 +137,65 @@ void Pup_CollectPowerUp(void *world, char *pickup, i32 type, char *object, i32 f
     FUN_00489ae0(object, (nuvec_s *)(pickup + 8), *(u16 *)(pickup + 0x26), flags);
 }
 
+void ConstantRumble(GameObject_s *obj, f32 a, f32 b);
+
+// from lb1 legogame/powerup_unk.cpp
+void PowerupTimerTick(char *obj) {
+    if (*(f32 *)(obj + 0x123c) > 0.0f) {
+        f32 t = *(f32 *)(obj + 0x123c) - FRAMETIME;
+        *(f32 *)(obj + 0x123c) = t;
+        if (t <= 0.0f) {
+            GameAudio_PlaySfx(0x63, 0, 0, 0);
+            return;
+        }
+        GameAudio_PlaySfx(0x62, 0, 0, 0);
+        ConstantRumble((GameObject_s *)obj, (f32)((qrand() * (f64)(1.0f / 65535.0f)) * 0.5), 0.0f);
+    }
+}
+
+extern f32 g_unk00938a7c, g_unk00938a80, g_unk00938a90, g_unk00938a8c;
+// The game message callbacks (gameapi/carrying_unk.cpp).
+struct Unk00647b60Obj;
+void FUN_0061eb50(Unk00647b60Obj *o);
+struct Unk00647dd0Msg;
+void MiniKit_End(Unk00647dd0Msg *message);
+extern f32 DrawMiniKitTime;
+extern i32 g_unk00acc674;
+
+// from lb1 legogame/powerup_unk.cpp
+void FUN_00489dc0(void *world, char *pickup, i32 type, char *object, i32 flags) {
+    NewBuzz(**(nupad_s ***)(object + 0x1114), 0.2f, 0);
+    AddGameDebris((APIDEBRISSYS_s *)WORLD->p138, 0x13, (nuvec_s *)(pickup + 8));
+    if (WORLD->lev_objs[0xfc].active != 0) {
+        nuvec_s target;
+        ADDGAMEMSG msg;
+        char *queued;
+        target.x = g_unk00938a7c;
+        target.y = g_unk00938a80 + g_unk00938a90;
+        target.z = 1.0f;
+        msg = AddGameMsg_Default;
+        msg.position = (nuvec_s *)(pickup + 8);
+        msg.target_position = &target;
+        msg.scale = AreaPickupScale;
+        msg.target_scale = g_unk00938a8c;
+        msg.flags = 0x2112d;
+        msg.duration = 1.0f;
+        msg.icon = 0xfc;
+        msg.special = (nuhspecial_s *)&WORLD->lev_objs[0xfc].special;
+        msg.tick_fn = (void (*)(GAMEMESSAGE_s *))FUN_0061eb50;
+        msg.end_fn = (void (*)(GAMEMESSAGE_s *))MiniKit_End;
+        msg.allow_temp = 1;
+        queued = (char *)AddGameMsg(&msg);
+        if (queued != 0) {
+            *(u8 *)(queued + 0x102) = 7;
+        }
+        DrawMiniKitTime = 2.0f;
+        if (g_unk00acc674 < 10) {
+            ++g_unk00acc674;
+        }
+    }
+}
+
 struct Unk489f20Tbl {
     char pad0[8];
     i32 *ids;
@@ -151,22 +211,20 @@ extern "C" f32 SeekValF(f32 current, f32 target, f32 rate);
 
 // from saga-pc legogame/gizmopickup.cpp (PartMove_VehiclePickup)
 typedef struct AREADATA_s {
-    char dir[0x40];           // 0x00
-    char file[0x20];          // 0x40
-    i16 levels[0xe];          // 0x60, level ids into LDataList
-    u32 flags;                // 0x7c, bit 0x40: keep area models in cutscenes
-    f32 object_scale;         // 0x80, ScaleGameObject's radius multiplier
-    u8 index;                 // 0x84
-    u8 level_count;           // 0x85
-    u8 pad86[0x8c - 0x86];    // 0x86
-    u16 challenge_trial_time; // 0x8c
-    u8 episode_index;         // 0x8e, set by InitGameAfterConfig
-    u8 area_index;            // 0x8f, its place in that episode
-    u8 pad90[0x92 - 0x90];    // 0x90
-    i16 minikit_id;           // 0x92
-    u8 pad94[0x98 - 0x94];    // 0x94
-    i32 true_hero_targets[2]; // 0x98, indexed by FreePlay (TrueHeroBarActive)
-    u8 pada0[0xbc - 0xa0];    // 0xa0
+    char dir[0x40];  // 0x00
+    char file[0x20]; // 0x40
+    i16 levels[0xe]; // 0x60, level ids into LDataList
+    u32 flags;       // 0x7c, bit 0x40: keep area models in cutscenes
+    u8 index;        // 0x80
+    u8 level_count;  // 0x81
+    u8 pad82[0x88 - 0x82];
+    u16 challenge_trial_time; // 0x88
+    u8 episode_index;         // 0x8a, set by InitGameAfterConfig
+    u8 area_index;            // 0x8b, its place in that episode
+    u8 pad8c[0x8e - 0x8c];
+    i16 minikit_id;           // 0x8e
+    i32 true_hero_targets[2]; // 0x90, indexed by FreePlay (TrueHeroBarActive)
+    u8 pad98[0xac - 0x98];
 } AREADATA;
 
 extern f32 g_unk00910d24;
@@ -209,6 +267,75 @@ void Pup_UpdatePurpleCoin(WORLDINFO_s *world, GizmoPickup_489fd0 *pickup) {
     if ((pickup->flags & 0x10) != 0 && (pickup->flags & 0x20) != 0) {
         FUN_00489f20(57, &pickup->position);
     }
+}
+
+struct Unk0048a030Msg {
+    u8 unk_00[0x88];
+    f32 x; // 0x88
+    u8 unk_8c[0x101 - 0x8c];
+    i8 index; // 0x101
+};
+
+extern f32 g_unk009c472c[2];
+
+// from lb1 gameapi/unk_006334f0.cpp
+extern "C" void GameMsg_DrawAdjustNewPos_CoinToTotal(Unk0048a030Msg *msg) {
+    msg->x = g_unk009c472c[msg->index];
+}
+
+extern i32 g_unk00acc660;
+extern f32 RedBrickScale;
+extern "C" void NewRumbleAllPlayers(float strength, float duration, i32 frames, i32);
+extern "C" void GameCam_Judder(GAMECAMERA_s *camera, f32 amount, i32 axis, NUVEC *source);
+extern "C" GAMECAMERA_s *GameCam;
+
+// from lb1 legogame/powerup_unk.cpp
+void FUN_0048a890(void *message) {
+    if (g_unk00acc660 != 0) {
+        g_unk00acc660 = 2;
+    }
+    RedBrickScale = 2.0f;
+    GameAudio_PlaySfx(0x2f, 0, 0, 0);
+    NewRumbleAllPlayers(0.6f, 0.0f, 0, 0);
+    GameCam_Judder((GAMECAMERA_s *)GameCam, -0.2f, 0, 0);
+}
+
+struct CoinPartViewImpact {
+    char pad0[0x30];
+    nuvec_s position; // 0x30
+    char pad3c[0x80 - 0x3c];
+    nuvec_s velocity; // 0x80
+    char pad8c[0x142 - 0x8c];
+    i16 part_id; // 0x142
+};
+
+extern f32 g_unk009c1f40;
+extern "C" const f64 _real;
+extern i32 g_unk00aca428;
+extern "C" i32 g_unk00aca424, GAMEDEMO;
+extern struct nuvec_s g_unk0099d6fc;
+
+// from lb1 legogame/powerup_unk.cpp
+void PartImpact_Coin(PART_s *part) {
+    CoinPartViewImpact *p = (CoinPartViewImpact *)part;
+    if (g_unk009c1f40 <= 0.0f) {
+        f32 speed = NuVecMag(&p->velocity);
+        if (speed > 0.0f) {
+            if (speed > 1.5f) {
+                speed = 1.5f;
+            }
+            speed = NuCosApprox(-(i32)((_real - speed) / _real * -16384.0));
+            if (GAMEDEMO != 0) {
+                PlaySfxAndSetVolume("PickupCoin", &p->position, speed);
+                g_unk009c1f40 = 0.1f;
+            } else if (p->part_id >= 0xe1 && p->part_id <= 0xe4) {
+                PlaySfxAndSetVolume("CoinDropS", &p->position, speed);
+            } else {
+                PlaySfxAndSetVolume("CoinDropG", &p->position, speed);
+            }
+        }
+    }
+    NuVecAdd(&p->velocity, &g_unk0099d6fc, &p->velocity);
 }
 
 void FUN_0048af20(PART_s *part, f32 timestep) {

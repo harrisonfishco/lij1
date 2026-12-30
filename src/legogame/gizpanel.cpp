@@ -179,3 +179,14 @@ void GizPanels_Reset(void *world_pointer, void *unused, void *progress_pointer) 
         }
     }
 }
+
+// from lb1 legogame/unk_0048eee0.cpp
+void FUN_0048fc00(PANEL_MOVEMENT *panel, NUVEC *position) {
+    if (position != NULL) {
+        if (panel != NULL && panel->model_variant == 0) {
+            GizPanel_GetAbsTargetPos(panel, position, 0);
+            return;
+        }
+        *position = panel->floor_position;
+    }
+}

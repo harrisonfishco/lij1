@@ -17,10 +17,13 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct SECURITYDOORTYPE_s {
     char *name;
-    u8 pad4[0x8c - 4];
+    u8 pad4[0x18 - 0x4];
 } SECURITYDOORTYPE;
 
 static SECURITYDOORTYPE *SecurityDoorTypes = 0;
@@ -246,6 +249,12 @@ static void NuMtxRotateZInline(f32 *m, i32 a) {
     m[9] = m20 * sinx + m[9] * cosx;
     m[12] = m30 * cosx - m[13] * sinx;
     m[13] = m30 * sinx + m[13] * cosx;
+}
+
+// from lb1 legogame/shop_unk.cpp
+void FUN_004eba30(char *s, i32 b, f32 t) {
+    *(f32 *)(s + 0x11c8) = *(f32 *)(s + 0x11cc) = t;
+    *(i32 *)(s + 0x11d0) = b;
 }
 
 void NuMtxRotateXInline(f32 *m, i32 a);

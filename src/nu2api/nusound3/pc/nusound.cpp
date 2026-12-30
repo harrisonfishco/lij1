@@ -25,6 +25,14 @@ extern "C" {
         *out = 0;
     }
 
+    // from lb1 legogame/pc/nusound.cpp
+    int Unk_0052a140(FILE *file, __int64 offset, int origin) {
+        if (!file) {
+            return -1;
+        }
+        return fseek(file, (long)offset, origin);
+    }
+
     HANDLE PCSoundMixEvent = 0;
     HANDLE PCSoundSampleWorkerHandle = 0;
     volatile u8 PCSoundSampleWorkerStop = 0;

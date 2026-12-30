@@ -4,6 +4,12 @@
 #include "lb1/nu2api/numath/nutrig_unk.h"
 
 #include "lb1/nu2api/nu3d/nucamera.h"
+#include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/ai/ai_types.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/gameapi/ai/aisys_unk.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 extern "C" NUCAMERA CameraMtx;
 extern "C" i32 VehicleArea;
 extern f32 DrawGameObjectsVehicleFarClip;
@@ -33,15 +39,15 @@ struct Unk0042Area {
 };
 
 struct Unk0042World {
-    char pad0[0x12c];
+    u8 pad0[0x12c - 0x0];
     void *level;       // 0x12c
     Unk0042Area *area; // 0x130
-    char pad134[4];
+    u8 pad134[0x138 - 0x134];
     void *debris; // 0x138
-    char pad13c[0x2af4 - 0x13c];
-    void *rtl_set; // 0x2af4
-    char p9c45e4[0x2bf8 - 0x2af8];
-    AISYS_s *ai_sys; // 0x2bf8
+    u8 pad13c[0x2ac4 - 0x13c];
+    void *rtl_set; // 0x2ac4
+    u8 pad2ac8[0x2bc4 - 0x2ac8];
+    AISYS_s *ai_sys; // 0x2bc4
 };
 struct WORLDINFO_s;
 extern WORLDINFO_s *WORLD;
@@ -172,6 +178,205 @@ GameObject_s *AddCreature(i32 id, void *parameter) {
     }
     InitCreature(object, id, parameter);
     return object;
+}
+
+struct Unk0042AiSys {
+    char pad0[0x220];
+    i32 creature_count;      // 0x220
+    AICREATURE_s *creatures; // 0x224
+    char pad228[0x1692 - 0x228];
+    i16 reset_flags; // 0x1692
+};
+
+extern i32 g_unk009c4198;
+struct MISSIONDATA_s;
+typedef struct MISSIONSYS_s MISSIONSYS;
+extern "C" MISSIONDATA_s *Mission_Active(MISSIONSYS_s *ms);
+struct Slot006a7200;
+
+struct Unk0042Char24 {
+    u8 gap0[0x58 - 0x0];
+    f32 run_speed;
+};
+
+struct Unk0042Char {
+    char pad0[0x24];
+    Unk0042Char24 *game; // 0x24
+};
+
+struct Unk0042Obj {
+    u8 pad0[0x54 - 0x0];
+    Unk0042Char *character;
+    u16 f58;
+    u16 f5a;
+    nuvec_s position;
+    nuvec_s velocity;
+    u8 pad74[0x80 - 0x74];
+    nuvec_s collision_position;
+    nuvec_s start_position;
+    nuvec_s initial_position;
+    u8 pada4[0x1b4 - 0xa4];
+    nuvec_s last_safe_position;
+    u8 pad1c0[0x1cc - 0x1c0];
+    nuvec_s respawn_position;
+    f32 respawn_timer;
+    u8 pad1dc[0x1e0 - 0x1dc];
+    f32 radius;
+    u8 pad1e4[0x1f8 - 0x1e4];
+    u32 flags1f8;
+    u32 flags1fc;
+    u8 pad200[0x246 - 0x200];
+    u16 angle;
+    u8 pad248[0x254 - 0x248];
+    u8 draw_result;
+    u8 pad255[0x334 - 0x255];
+    i32 area334;
+    i32 locator338;
+    u8 pad33c[0x344 - 0x33c];
+    u8 area;
+    u8 pad345[0x3c8 - 0x345];
+    u8 creature_index;
+    u8 pad3c9[0x444 - 0x3c9];
+    i32 creature_set;
+    u8 pad448[0x9db - 0x448];
+    i8 context;
+    u8 pad9dc[0x9ed - 0x9dc];
+    u8 tag_flags;
+    u8 pad9ee[0x1158 - 0x9ee];
+    void *takeover;
+    u8 pad115c[0x128c - 0x115c];
+    nuvec_s reset_velocity;
+    u8 pad1298[0x14e4 - 0x1298];
+    u32 flags1580;
+    u8 pad14e8[0x1514 - 0x14e8];
+    u16 f1514;
+    u8 pad1516[0x156c - 0x1516];
+    nuvec_s ai_update_position;
+};
+
+Slot006a7200 *FUN_0067e640(char *obj, i32 type, f32 a, f32 b, f32 c);
+
+struct AIPATHCNX_s {                 // size 0x28
+    u32 traversal_flags[2];          // 0x00
+    u32 original_traversal_flags[2]; // 0x08
+    u8 node_indices[2];              // 0x10
+    i16 rotation;                    // 0x12
+    u16 route_mask;                  // 0x14
+    u8 open;                         // 0x16
+    u8 last_search_checksum;         // 0x17
+    f32 distance;                    // 0x18
+    f32 horizontal_distance;         // 0x1c
+    f32 max_horizontal_distance;     // 0x20
+    u32 unknown_24;                  // 0x24
+};
+
+struct AIROW_s {                  // size 0x38
+    AIPATHINFO path_info;         // 0x00
+    nuvec_s position;             // 0x1c
+    i32 rotation;                 // 0x28
+    AIPATHCNX_s *next_connection; // 0x2c
+    u8 next_direction;            // 0x30
+    u8 is_alive;                  // 0x31
+    u8 pad32[2];
+
+    union {
+        u32 flags; // 0x34
+
+        struct {
+            u32 is_clockwise : 1;
+            u32 is_turning : 1;
+        };
+    };
+};
+
+struct AIGROUP_s {       // size 0x144
+    APIOBJECT_s *leader; // 0x000
+    i16 rotation_speed;  // 0x004
+    u8 row_count;        // 0x006
+    u8 member_count;     // 0x007
+    u8 count_across;     // 0x008
+    u8 pad09[3];
+    APIOBJECT_s *members[16]; // 0x00c
+    i32 member_is_alive;      // 0x04c
+
+    union {
+        u32 flags; // 0x050
+
+        struct {
+            u32 flags_bits_0_1 : 2;
+            u32 is_reversed : 1;
+            u32 is_in_formation : 1;
+            u32 is_row_turning : 1;
+        };
+    };
+
+    AIROW_s rows[4]; // 0x054
+    f32 radius;      // 0x134
+    f32 x_spacing;   // 0x138
+    f32 z_spacing;   // 0x13c
+    f32 max_speed;   // 0x140
+};
+
+void AddToAIGroup(AIGROUP_s *group, APIOBJECT_s *object);
+
+// from lb1 legogame/unk_0041d1c0.cpp
+void InitAICreatures(AISYS_s *system_) {
+    Unk0042AiSys *system = (Unk0042AiSys *)system_;
+    if (g_unk009c4198 != 0 || Mission_Active((MISSIONSYS_s *)0) != 0 || netclient != 0 || system == 0) {
+        return;
+    }
+    for (i32 i = 0; i < system->creature_count; ++i) {
+        AICREATURE_s *creature = &system->creatures[i];
+        Slot006a7200 *group = 0;
+        for (i32 member = 0; member < creature->count; ++member) {
+            if (((u64)(u32)creature->active_mask & ((u64)1 << member)) == 0) {
+                continue;
+            }
+            i32 type = creature->type;
+            if ((u32)type > 0x153 || ((CharSysSpawnView *)apicharsys)->char_map[type] == -1) {
+                continue;
+            }
+            Unk0042Obj *object = (Unk0042Obj *)AddGameObject();
+            if (object == 0) {
+                continue;
+            }
+            InitCreature((GameObject_s *)object, type, (void *)1);
+            object->flags1f8 |= 0x400;
+            object->flags1fc &= ~0x1000;
+            if (WORLD->area != 0 && (WORLD->area->flags & 0x8000) != 0) {
+                u32 model_flags = ((CharSysSpawnView *)apicharsys)->char_data[creature->type].model_flags;
+                if ((model_flags & 0x200) != 0) {
+                    object->flags1f8 |= 4;
+                } else if ((model_flags & 4) == 0) {
+                    object->flags1f8 |= 1;
+                }
+            } else {
+                u32 model_flags = ((CharSysSpawnView *)apicharsys)->char_data[creature->type].model_flags;
+                if ((model_flags & 0x200) != 0) {
+                    object->flags1f8 |= 4;
+                } else if ((model_flags & 4) != 0) {
+                    object->flags1f8 |= 1;
+                }
+            }
+            object->flags1580 |= 1;
+            if ((((CharSysSpawnView *)apicharsys)->char_data[creature->type].model_flags & 0x1000) != 0) {
+                object->flags1580 |= 4;
+            }
+            object->creature_index = (u8)i;
+            if (member == 0 && creature->count > 1 && creature->start_stagger == 0.0f) {
+                group = FUN_0067e640((char *)system, creature->count_across, creature->x_spacing, creature->z_spacing,
+                                     object->character->game->run_speed);
+            }
+            if (group != 0) {
+                AddToAIGroup((AIGROUP_s *)group, (APIOBJECT_s *)object);
+            }
+            object->area334 = (i32)creature->area;
+            object->locator338 = (i32)creature->locator;
+            object->creature_set = (i32)creature->respawn_locator;
+            object->area = creature->set;
+        }
+    }
+    system->reset_flags &= ~1;
 }
 
 // Keeps the header-static copies above alive until their real callers are

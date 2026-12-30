@@ -34,6 +34,52 @@ void InitPadPlayRecord(void) {
 void Unk_006a9510(void) {
 }
 
+i32 Unk_006a9520(void) {
+    return 0;
+}
+
+i32 Unk_006a9530(void) {
+    return 0;
+}
+
+i32 Unk_006a9540(void) {
+    return 0;
+}
+
+i32 Unk_006a9550(void) {
+    return 0;
+}
+
+i32 Unk_006a9560(void) {
+    return 0;
+}
+
+i32 Unk_006a9570(void) {
+    return 0;
+}
+
+i32 Unk_006a9580(void) {
+    return 0;
+}
+
+i32 Unk_006a9590(void) {
+    return 0;
+}
+
+i32 Unk_006a95a0(void) {
+    return 0;
+}
+
+i32 Unk_006a95b0(void) {
+    return 0;
+}
+
+void Unk_006a95c0(void) {
+}
+
+void Unk_006a95f0(void) {
+}
+
 static void NuHeapBlock_SetInUse(NUHEAPBLOCK *block, u32 in_use) {
     if (in_use) {
         block->size_and_flags |= NUHEAPBLOCK_IN_USE;

@@ -127,6 +127,9 @@ extern f32 nusound_fade_start;
 
 struct WORLDINFO_s;
 
+void Unk_0042dbf0(void) {
+}
+
 i32 Unk_0042dc00(void) {
     if ((i32)((Unk42d2e0World *)WORLD)->area == g_unk009c3c04) {
         nusound_fade_start = 400.0f;
@@ -210,6 +213,10 @@ i32 MatrixReflection_CanOverride(void) {
     return 1;
 }
 
+i32 Unk_0042e240(void) {
+    return 1;
+}
+
 i32 Unk_0042e250(void) {
     return 0;
 }
@@ -225,6 +232,16 @@ f32 Unk_0042e360(void) {
         return 0.0f;
     }
     return 1.0f;
+}
+
+struct AIPACKET_s {
+    AISCRIPTPROCESS process; // 0x0
+    u8 padcc[0x200 - 0xcc];
+};
+
+// from lb1 legogame/aiactions_unk.cpp
+f32 Condition_Debug(AISYS_s *sys, AISCRIPTPROCESS *process, AIPACKET_s *packet, char *str, void *data) {
+    return 0.0f;
 }
 
 i32 Tag_NoHiddenIcon(GAMEOBJECT *object) {
@@ -260,6 +277,41 @@ void FUN_0042e3f0(i16 *ids) {
     if (HubMissionActive1 != 0 && g_unk009c2120[1] <= 2) {
         ids[count] = HubFreePlayModel[1];
     }
+}
+
+// from lb1 legogame/unk_00431950.cpp
+void FUN_0042e680(i32 a, void *position) {
+    GameAudio_PlaySfx(0x3c, (nuvec_s *)position, 0, 0);
+}
+
+// from lb1 legogame/unk_00431950.cpp
+char *Unk_0042e6a0(char *obj) {
+    if (*(i16 *)(obj + 0xe6) == 0xfd) {
+        return *(char **)((char *)WORLD + 0x2ad0) + 0xfe0;
+    }
+    return 0;
+}
+
+void Unk_0042e6d0(void) {
+}
+
+void Unk_0042e6e0(void) {
+}
+
+extern i32 g_unk0090a280;
+
+i32 Unk_0042ebb0(void) {
+    return g_unk0090a280;
+}
+
+i32 Unk_0042ebc0(void) {
+    return 0;
+}
+
+extern i32 g_unk0090a284;
+
+i32 Unk_0042ebd0(void) {
+    return g_unk0090a284;
 }
 
 i32 Game_IgnoreInput(void) {

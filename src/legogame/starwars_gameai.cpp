@@ -94,3 +94,37 @@ i32 StarWars_PrepareObstacle(AIPACKET *packet, APIOBJECT *object, i32 checks_unu
     ((GAMEOBJECT *)object)->ai_collision_priority |= 0x2000;
     return 1;
 }
+
+extern "C" void AddVariableShotDebrisEffect(i32 effect, nuvec_s *position, i32 count, i16 z_rotation, i16 y_rotation);
+
+struct Unk415c20Set {
+    u8 pad0[0x2d0 - 0x0];
+    i32 effect;
+};
+
+struct Unk415c20Debris {
+    char pad0[8];
+    Unk415c20Set *set; // 0x8
+};
+
+struct Unk415d00World {
+    char pad0[0x138];
+    void *debris;      // 0x138
+    void *part_debris; // 0x13c
+};
+
+// from lb1 legogame/unk_00415b90.cpp
+void FUN_00413300(char *part) {
+    AddVariableShotDebrisEffect(((Unk415c20Debris *)((Unk415d00World *)WORLD)->debris)->set->effect, (nuvec_s *)((NUVEC *)(part + 0x88)), 2,
+                                0, 0);
+}
+
+// from lb1 legogame/unk_00415b90.cpp
+f32 Unk_004135c0(f32 x) {
+    return (f32)ceil((f64)x);
+}
+
+// from lb1 legogame/unk_00415b90.cpp
+f32 Unk_004135f0(f32 x) {
+    return (f32)ceil((f64)x);
+}

@@ -35,6 +35,105 @@ i32 ObjOpponentStillThere(GAMEOBJECT *object, GAMEOBJECT *opponent, f32 gap) {
     return 0;
 }
 
+struct Obj005ddfb0 {
+    u8 pad0[0x11a4 - 0x0];
+    f32 f11a4;
+    f32 f11a8;
+    u8 pad11ac[0x1288 - 0x11ac];
+    u32 f1288;
+    u8 pad128c[0x1299 - 0x128c];
+    u8 f1299;
+    u8 pad129a[0x129c - 0x129a];
+};
+
+extern i32 g_unk00935184;
+extern "C" f32 SeekLinearF(f32 current, f32 target, f32 step);
+
+struct GameObject_s {
+    u8 gap0[0x9c5 - 0x0];
+    char b9db;
+    u8 pad9c6[0x11a4 - 0x9c6];
+    f32 weapon_scale; // 0x11a4
+    u8 pad11a8[0x1288 - 0x11a8];
+    u32 flags130c; // 0x1288
+    u8 pad128c[0x1299 - 0x128c];
+    u8 weapon_scale_state; // 0x1299
+    u8 pad129a[0x1370 - 0x129a];
+
+    union {
+        u32 flags140c;
+
+        struct {
+            u32 : 6;
+            u32 keep_weapon_out : 1;
+            u32 : 4;
+            u32 can_attack : 1;
+            u32 : 7;
+            u32 predictive_aim : 1;
+            u32 : 2;
+            u32 respawnable : 1;
+            u32 respawn_at_origin : 1;
+            u32 portal_enabled : 1;
+            u32 portal_update_room : 1;
+            u32 : 1;
+            u32 catch_up_forbidden : 1;
+            u32 cannot_drop_in : 1;
+        };
+    }; // 0x1370
+
+    u8 pad1374[0x15b0 - 0x1374];
+};
+
+extern i32 g_unk00935184;
+
+extern i32 g_unk00935184;
+
+// from lb1 gameapi/unk_00639330.cpp
+void SetWeaponOut(GameObject_s *object) {
+    if (g_unk00935184 == 0) {
+        char context = object->b9db;
+        if (context != -1 && (context == LEGOCONTEXT_WEAPONIN || context == LEGOCONTEXT_WEAPONOUT)) {
+            object->b9db = -1;
+        }
+        object->weapon_scale = 1.0f;
+        object->flags130c |= 0x40000;
+        object->weapon_scale_state = 0;
+    }
+}
+
+// from lb1 gameapi/unk_00639330.cpp
+void KeepWeaponOut(GameObject_s *object) {
+    if (g_unk00935184 == 0) {
+        object->weapon_scale = 1.0f;
+        object->flags130c |= 0x40000;
+        object->weapon_scale_state = 0;
+        object->flags140c |= 0x40;
+    }
+}
+
+// from lb1 gameapi/unk_00639330.cpp
+void FUN_005ddfb0(Obj005ddfb0 *o) {
+    if (g_unk00935184 != 0) {
+        return;
+    }
+    switch (o->f1299) {
+        case 1:
+            o->f11a4 = SeekLinearF(o->f11a4, 1.0f, o->f11a8 * FRAMETIME);
+            if (o->f11a4 >= 1.0f) {
+                o->f1288 |= 0x40000;
+                o->f1299 = 0;
+            }
+            break;
+        case 2:
+            o->f11a4 = SeekLinearF(o->f11a4, 0.0f, o->f11a8 * FRAMETIME);
+            if (o->f11a4 <= 0.0f) {
+                o->f1288 &= ~0x40000;
+                o->f1299 = 0;
+            }
+            break;
+    }
+}
+
 i32 NewBlockAction(GAMEOBJECT *object) {
     i32 actions[3];
     i32 count = 0;
@@ -59,6 +158,22 @@ i32 NewBlockAction(GAMEOBJECT *object) {
     return 1;
 }
 
+struct Unk005de140Obj {
+    u8 gap0[0x80 - 0x0];
+    nuvec_s v80;
+    u8 gap8c[0x994 - 0x8c];
+    void *p994;
+};
+
+u32 ObjBlocking(GameObject_s *object);
+
+// from lb1 gameapi/unk_00639330.cpp
+void FUN_005de140(Unk005de140Obj *obj) {
+    if (obj->p994 != NULL && ObjBlocking((GameObject_s *)obj->p994) != 0) {
+        GameAudio_PlaySfx(0x4a, &obj->v80, GameAudio_GetPlrSfxBits(obj->p994), 0);
+    }
+}
+
 i32 CanStepBack(GAMEOBJECT *object) {
     i8 context = object->player.character_context;
     if ((CInfo[context].flags & 0x10000) != 0) {
@@ -72,6 +187,33 @@ i32 CanStepBack(GAMEOBJECT *object) {
         return 1;
     }
     return 0;
+}
+
+struct Unk005de430View {
+    u8 gap0[0x80 - 0x0];
+    nuvec_s v80;
+    u8 gap8c[0x994 - 0x8c];
+    void *p994;
+    u8 pad998[0x9cc - 0x998];
+    u32 f9cc;
+    u8 pad9d0[0x129a - 0x9d0];
+    u8 b129a;
+    u8 b129b;
+};
+
+// from lb1 gameapi/unk_00639330.cpp
+void FUN_005de430(Unk005de430View *o, u8 v) {
+    o->f9cc |= 0x40;
+    o->b129a |= 5;
+    o->b129b = v;
+    if (*((u8 *)o + 0x1fc) & 0x80) {
+        if (Player_HasDoubleWeaponDamage((GAMEOBJECT *)o) != 0) {
+            o->b129b += o->b129b;
+        }
+    }
+    if (o->p994 != NULL && ObjBlocking((GameObject_s *)o->p994) != 0) {
+        GameAudio_PlaySfx(0x4a, &o->v80, GameAudio_GetPlrSfxBits(o->p994), 0);
+    }
 }
 
 i32 (*CanStartHoldFn)(GAMEOBJECT *) = 0;
@@ -100,6 +242,20 @@ extern "C" void Fighting_UpdateHoldContext(GAMEOBJECT *object) {
             object->player.context_timer -= FRAMETIME;
         } else if ((object->player.pad->buttons_held & GAMEPAD_ACTION) == 0) {
             object->player.character_context = CHARACTER_CONTEXT_NONE;
+        }
+    }
+}
+
+extern "C" i32 LEGOCONTEXT_HOLD;
+extern "C" u32 GAMEPAD_ACTION;
+
+// from lb1 gameapi/unk_00639330.cpp
+void FUN_005de580(char *obj) {
+    if (LEGOCONTEXT_HOLD != -1 && *(i8 *)(obj + 0x9c5) == LEGOCONTEXT_HOLD) {
+        if (*(f32 *)(obj + 0x980) > 0.0f) {
+            *(f32 *)(obj + 0x980) = *(f32 *)(obj + 0x980) - FRAMETIME;
+        } else if ((*(u32 *)(*(char **)(obj + 0x1114) + 4) & GAMEPAD_ACTION) == 0) {
+            *(i8 *)(obj + 0x9c5) = -1;
         }
     }
 }

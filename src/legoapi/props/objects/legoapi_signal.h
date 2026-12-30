@@ -72,7 +72,8 @@ struct SIGNAL_s {          // size 0x3d0
     u8 unknown_009c[0xc];                 // 0x009c
     i16 platform_id;                      // 0xa8
     u16 pad_92;                           // 0xaa
-    u8 unknown_00ac[0x324];               // 0x00ac
+    u8 padb0[0x3d0 - 0xb0];
+    f32 f3d0; // 0x3d0               // 0x00ac
 };
 
 /* SIGNAL_s.flags, the bitfields */

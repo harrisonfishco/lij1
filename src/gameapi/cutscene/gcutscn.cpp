@@ -10,6 +10,9 @@
 #include <string.h>
 
 #include <float.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // __FILE__ in the original.
 #define ORIGINAL_FILE "c:\\projects\\indy_branch\\gameapi\\cutscene\\gcutscn.cpp"
@@ -86,6 +89,10 @@ static ListNodeView *g_listA_ad8420 = 0;
 static ListNodeView *g_listB_ad8484 = 0;
 extern struct cut_locator_function_entry_s *CutSceneLocatorFunctions;
 extern numtx_s g_unk00ad8540;
+
+void Unk_006a0080(void) {
+    g_listA_ad8420 = 0;
+}
 
 void Unk_006a0090(i32 v) {
     g_listA_ad8420 = 0;
@@ -1184,10 +1191,6 @@ typedef struct state_anim_s { // size 0xc
     u8 *values;
 } STATE_ANIM;
 
-typedef struct cut_load_bounds_s { // size 0x18
-    NUVEC min;
-    NUVEC max;
-} CUT_LOAD_BOUNDS;
 struct nugscn_s;
 struct cut_load_character_animation_s;
 struct cut_load_locator_instance_system_s;
@@ -1959,8 +1962,6 @@ struct CutAngVec3 {
 
 f32 *NuAnimCurveExtractAllNodeCurves_3(void *anim, i32 node, f32 frame, char *curve_mask);
 
-extern "C" void NuMtxSetRotateXYZ(numtx_s *m, CutAngVec3 *a);
-
 f32 *PCCutLocatorAni3(CutLocAni3Ref *locator, numtx_s *matrix, f32 frame) {
     f32 *values = NuAnimCurveExtractAllNodeCurves_3(locator->animation, 0, frame, 0);
     nuvec_s translation;
@@ -1973,7 +1974,7 @@ f32 *PCCutLocatorAni3(CutLocAni3Ref *locator, numtx_s *matrix, f32 frame) {
         angle.x = (i32)(rotation.x * (f64)10430.378f);
         angle.y = (i32)(rotation.y * (f64)10430.378f);
         angle.z = (i32)(rotation.z * (f64)10430.378f);
-        NuMtxSetRotateXYZ(matrix, &angle);
+        NuMtxSetRotateXYZ(matrix, (NUANGVEC *)&angle);
     } else {
         NuMtxSetIdentity(matrix);
     }
@@ -2019,7 +2020,7 @@ f32 *NuGCutLocatorCalcMtx(CUT_LOAD_LOCATOR *locator, f32 frame, NUMTX *matrix, N
             angle.x = (i32)(rotation.x * (f64)10430.378f);
             angle.y = (i32)(rotation.y * (f64)10430.378f);
             angle.z = (i32)(rotation.z * (f64)10430.378f);
-            NuMtxSetRotateXYZ(matrix, &angle);
+            NuMtxSetRotateXYZ(matrix, (NUANGVEC *)&angle);
         } else {
             NuMtxSetIdentity(matrix);
         }
@@ -2876,7 +2877,7 @@ void PCCutRigidAni3(CutRigAni3Ref *rigid, f32 frame, numtx_s *matrix) {
         angle.x = (i32)(rotation.x * (f64)10430.378f);
         angle.y = (i32)(rotation.y * (f64)10430.378f);
         angle.z = (i32)(rotation.z * (f64)10430.378f);
-        NuMtxSetRotateXYZ(matrix, &angle);
+        NuMtxSetRotateXYZ(matrix, (NUANGVEC *)&angle);
     } else {
         NuMtxSetIdentity(matrix);
     }
@@ -2923,7 +2924,7 @@ void NuGCutRigidCalcMtx(CUT_LOAD_RIGID *rigid, f32 frame, NUMTX *matrix) {
             angle.x = (i32)(rx * (f64)10430.378f);
             angle.y = (i32)(ry * (f64)10430.378f);
             angle.z = (i32)(rz * (f64)10430.378f);
-            NuMtxSetRotateXYZ(matrix, &angle);
+            NuMtxSetRotateXYZ(matrix, (NUANGVEC *)&angle);
         } else {
             NuMtxSetIdentity(matrix);
         }
@@ -3340,7 +3341,7 @@ void PCCutCharacterAni3(CUT_CHARACTER_ANIMATION *character, f32 frame, NUMTX *ma
         angle.x = (i32)(values[3] * (f64)10430.378f);
         angle.y = (i32)(values[4] * (f64)10430.378f);
         angle.z = (i32)(values[5] * (f64)10430.378f);
-        NuMtxSetRotateXYZ(matrix, &angle);
+        NuMtxSetRotateXYZ(matrix, (NUANGVEC *)&angle);
     } else {
         NuMtxSetIdentity(matrix);
     }
@@ -3437,7 +3438,7 @@ void NuGCutCharAnimProcess(CUT_LOAD_CHARACTER *character, f32 frame, NUMTX *matr
             angle.x = (i32)(rotation.x * (f64)10430.378f);
             angle.y = (i32)(rotation.y * (f64)10430.378f);
             angle.z = (i32)(rotation.z * (f64)10430.378f);
-            NuMtxSetRotateXYZ(matrix, &angle);
+            NuMtxSetRotateXYZ(matrix, (NUANGVEC *)&angle);
         } else {
             NuMtxSetIdentity(matrix);
         }

@@ -113,7 +113,6 @@ extern "C" {
 
     i32 GizForce_StoodOnForce(struct gizforce_s *, struct gameobject_s *);
     u16 GizForces_AngleToForce(NUVEC *, struct gizforce_s *);
-    i32 GizForce_Complete(struct gizforce_s *);
     void ForceLightning_Origin(struct gameobject_s *, NUVEC *, NUVEC *);
     struct PART *GizForce_Throw(struct gameobject_s *, struct gizforce_s *, f32, f32, i32);
     void GizForce_ResetLOS(struct gameobject_s *);
@@ -128,4 +127,7 @@ extern "C" {
     void RegisterLswGizmoTypes(VARIPTR *, VARIPTR *);
 #ifdef __cplusplus
 }
+#endif
+#ifdef __cplusplus
+i32 GizForce_Complete(struct gizforce_s *);
 #endif

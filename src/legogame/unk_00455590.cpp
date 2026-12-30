@@ -23,44 +23,6 @@ struct AISYS_s {
     AICREATURE_s *creatures; // 0x224
 };
 
-i32 Action_DontAvoidCharacter(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
-    i32 enabled = 1;
-    GameObject_s *dont_avoid = 0;
-    GameObject_s *obj = 0;
-    Unk_AIPacketObj *api;
-    char *s;
-    i32 i;
-    if (flags) {
-        if (packet && packet->pd0 && packet->pd0->obj) {
-            obj = packet->pd0->obj;
-        }
-        for (i = 0; i < argc; i++) {
-            if (NuStrIStr(args[i], "character=myself")) {
-            } else if ((s = NuStrIStr(args[i], "character="))) {
-                if (GetNamedAPIObjectFn && (api = GetNamedAPIObjectFn(sys, s + 10))) {
-                    obj = api->obj;
-                } else {
-                    obj = 0;
-                }
-            } else if (NuStrIStr(args[i], "dont_avoid=myself")) {
-                dont_avoid = obj;
-            } else if ((s = NuStrIStr(args[i], "dont_avoid="))) {
-                if (GetNamedAPIObjectFn && (api = GetNamedAPIObjectFn(sys, s + 11))) {
-                    dont_avoid = api->obj;
-                } else {
-                    dont_avoid = 0;
-                }
-            } else if (!NuStrICmp(args[i], "FALSE")) {
-                enabled = 0;
-            }
-        }
-        if (obj && dont_avoid) {
-            *(GameObject_s **)(obj->process290 + 0xf4) = enabled ? dont_avoid : 0;
-        }
-    }
-    return 1;
-}
-
 typedef i16 (*GlobalTypeFn_lb1x0045c1d0)(i16 id);
 
 // from saga-pc legogame/gameaiscript.cpp

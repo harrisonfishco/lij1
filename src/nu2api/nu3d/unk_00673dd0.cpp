@@ -4,6 +4,9 @@
 #include <string.h>
 
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc nu2api/nu3d/nushader.h
 typedef struct shader_uniform_record_s { // size 0x5c
@@ -35,4 +38,8 @@ ShaderUniformRecord *NuShaderUniformGetByString(const char *name) {
         }
     }
     return NULL;
+}
+
+// from lb1 nu2api/nu3d/unk_0069c950.cpp
+void Unk_00673ea0(void) {
 }

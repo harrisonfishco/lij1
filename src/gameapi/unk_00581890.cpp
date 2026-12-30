@@ -6,6 +6,9 @@
 #include "lb1/gameapi/edtools/edref_unk.h"
 #include "lb1/gameapi/gameapi_types.h"
 #include <stdio.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 void NuRndrSetDirectionalLightsPS(nuvec_s *a0, nuvec_s *a1, nuvec_s *a2, nuvec_s *a3, nuvec_s *a4, nuvec_s *a5);
 
@@ -22,6 +25,9 @@ extern nuvec_s g_unk029f262c;
 extern nuvec_s g_unk029f2638;
 extern nuvec_s g_unk029f2644;
 extern nuvec_s g_unk029f2650;
+
+void Unk_0057edf0(void) {
+}
 
 static void FUN_0057eec0(nuvec_s *q0, nuvec_s *q1, nuvec_s *q2, nuvec_s *q3, nuvec_s *q4, nuvec_s *q5) {
     g_unk029f25cc = *q0;
@@ -69,19 +75,6 @@ Vec3At57f230 Vec3At57f230::Add(const Vec3At57f230 &o) {
 }
 
 // from saga-pc gameapi/rtl.cpp
-struct __declspec(align(16)) VuVec {
-    f32 x, y, z, w;
-};
-
-struct __declspec(align(16)) VuMtx {
-    VuVec rows[4];
-
-    VuVec &GetRow(i32 row) {
-        return rows[row];
-    }
-
-    void SetTranslation(const VuVec &translation);
-};
 
 static inline void RtlVuVecCopy(VuVec &destination, const VuVec &source) {
     destination.x = source.x;
@@ -153,18 +146,8 @@ struct nulnkhdr_s *NuLstGetByIdx(struct nulsthdr_s *list, int index);
 struct nulstnode_s;
 
 void NuLstFree(nulstnode_s *node);
-#include "lb1/nu2api/numath/nuvec4.h"
 
 // TCS layout, from saga-pc nu2api/numath/nuvec.h
-typedef struct BURN_OUT { // size 0x24
-    i32 active;           // 0x00
-    NUVEC position;       // 0x04
-    f32 threshold;        // 0x10
-    f32 intensity;        // 0x14
-    f32 flare;            // 0x18
-    f32 radius;           // 0x1c
-    f32 falloff;          // 0x20
-} BURN_OUT;
 
 // TCS layout, from saga-pc legoapi/render/fx/game_deb.h
 
@@ -495,7 +478,6 @@ void ChainPush(void *p) {
     ((ChainPool *)g_unk02a1220c)->Free(p, 0x40);
 }
 
-#include <string.h>
 extern void *g_unk_vtbl_0083402c[];
 
 struct Unk0057f830 {
@@ -2830,19 +2812,19 @@ static void RtlApplyModifiersToSinglePrivate(RTL_LIGHT *light) {
 extern i32 rtl_light_mask;
 
 struct RtlUpdItem {
-    char pad0[0x18];
+    u8 pad0[0x18 - 0x0];
     f32 f18[3];
     f32 f24[3];
     f32 f30[3];
-    char pad3c[0x44 - 0x3c];
-    f32 f44, f48, f4c, f50, f54;
+    f32 f3c, f40, f44, f48, f4c;
+    u8 pad50[0x58 - 0x50];
     u8 f58;
-    char pad1[0x79 - 0x59];
+    u8 pad59[0x79 - 0x59];
     u8 f79;
     u8 f7a;
-    char pad2[0x81 - 0x7b];
+    u8 pad7b[0x81 - 0x7b];
     char f81;
-    char pad3[0x8c - 0x82];
+    u8 pad82[0x8c - 0x82];
 };
 
 // name is a pairing hint (saga-pc-guess): verify
@@ -3130,8 +3112,6 @@ void edrtlCalculateBurnout(BURN_SET *set, f32 *threshold, f32 *intensity, f32 *d
     *dispersion = set->parameters_copy.dispersion;
 }
 
-#include <string.h>
-
 // from saga-pc gameapi/rtl.cpp
 void edrtlCalculateBurnoutEx(BURN_SET *set, BURN_PARAMETERS *parameters, NUVEC *camera_position, f32 frame_time) {
     memcpy(parameters, &set->parameters, sizeof(*parameters));
@@ -3263,6 +3243,44 @@ extern "C" BURN_SET *edrtlBurnoutLoad(char *filename, VARIPTR *buffer, i32 unuse
 
 i32 Unk_00584f60(void) {
     return 0;
+}
+
+struct Unk0058f050 {
+    f32 m[16];
+    void CopyFromGlobal();
+    void CopyFromGlobal2();
+};
+
+// from lb1 gameapi/unk_0058b6d0.cpp
+void Unk0058f050::CopyFromGlobal2() {
+    NuMtxCopyInline(m, ((f32 *)&vumtx_identity));
+}
+
+static void Unk_00514520(f32 *dst, f32 *src);
+
+struct Unk00584f70 {
+    f32 m[16];
+    void CopyFromGlobal();
+    void CopyFromGlobal2();
+};
+
+static void Unk_00514520(f32 *dst, f32 *src) {
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+    dst[3] = src[3];
+    dst[4] = src[4];
+    dst[5] = src[5];
+    dst[6] = src[6];
+    dst[7] = src[7];
+    dst[8] = src[8];
+    dst[9] = src[9];
+    dst[10] = src[10];
+    dst[11] = src[11];
+    dst[12] = src[12];
+    dst[13] = src[13];
+    dst[14] = src[14];
+    dst[15] = src[15];
 }
 
 struct Unklb1x0058f050 {

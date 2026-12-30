@@ -901,6 +901,7 @@ typedef struct NUANIM_LEGACY_CHUNK { // size 0xc
 // TCS layout, from saga-pc nu2api/nu3d/nu3d_includes.h
 
 #include "lb1/nu2api/nu3d/nuhgobj_unk.h"
+#include "lb1/nu2api/nucore/numem.h"
 
 // TCS layout, from saga-pc nu2api/nu3d/nu3d_includes.h
 
@@ -941,6 +942,43 @@ TEXTURE_ANIMATION *NuTexAnimFind(TEXTURE_ANIMATION *animation, const char *name)
         animation = animation->next;
     }
     return NULL;
+}
+
+extern "C" void NuFree(void *addr, const char *file, int line);
+#define SOURCE_DIR "c:\\projects\\indy_branch"
+
+// from lb1 nu2api/nu3d/nutexanm_gen.cpp
+void NuTexAnimDestroy(TEXTURE_ANIMATION *animation) {
+    if (animation->environment != NULL && (animation->environment->flags & 1)) {
+        NuFree(animation->environment, SOURCE_DIR "\\nu2api\\nu3d\\nutexanm_gen.cpp", 0x218);
+    }
+    if (animation->flags != 0) {
+        NuFree(animation, SOURCE_DIR "\\nu2api\\nu3d\\nutexanm_gen.cpp", 0x6a9);
+    }
+}
+
+extern "C" void *NuMemAllocFn(int size, const char *file, int line);
+
+// from lb1 nu2api/nu3d/nutexanm_gen.cpp
+TEXTURE_ANIMATION *NuTexAnimCreate(VARIPTR *buffer, void *program, struct numtl_s *material, u16 *texture_ids, i32 texture_count) {
+    TEXTURE_ANIMATION *animation;
+    if (buffer != NULL) {
+        animation = (TEXTURE_ANIMATION *)((buffer->addr + 3) & ~3u);
+        buffer->addr = (u32)(animation + 1) + texture_count * 2;
+    } else {
+        animation =
+            (TEXTURE_ANIMATION *)NuMemAllocFn(sizeof(*animation) + texture_count * 2, SOURCE_DIR "\\nu2api\\nu3d\\nutexanm_gen.cpp", 0x6c7);
+    }
+    animation->previous = NULL;
+    animation->next = NULL;
+    animation->texture_ids = (u16 *)(animation + 1);
+    animation->texture_count = (i16)texture_count;
+    animation->material = material;
+    animation->name = NULL;
+    memcpy(animation->texture_ids, texture_ids, texture_count * 2);
+    animation->environment =
+        (PC_TEXTURE_ANIM_ENV *)NuTexAnimEnvCreate((int *)buffer, (int)material, (int)animation->texture_ids, (int)program);
+    return animation;
 }
 
 // As NuTexAnimProcess, with the script mask passed in.
@@ -1554,8 +1592,6 @@ void SetUnk029f3be0(i32 v) {
     g_unk029f3be0 = v;
 }
 
-extern "C" void NuVec4MtxTransformVU0(void *out, void *in, void *m);
-
 struct Unk6ebc90Mtx {
     f32 t[3];
     f32 r[3][3];
@@ -1577,7 +1613,7 @@ void NuRndrCalcRandEllipsePos(f32 *out, void *vu0m, Unk6ebc90Mtx *m) {
     out[1] = m->r[0][1] * v[0] + m->r[1][1] * v[1] + m->r[2][1] * v[2] + m->t[1];
     out[2] = m->r[0][2] * v[0] + m->r[1][2] * v[1] + m->r[2][2] * v[2] + m->t[2];
     out[3] = 1.0f;
-    NuVec4MtxTransformVU0(out, out, vu0m);
+    NuVec4MtxTransformVU0((NUVEC4 *)out, (NUVEC4 *)out, (numtx_s *)vu0m);
 }
 
 void NuRndrCalcRandCylinderPos(f32 *out, void *vu0m, Unk6ebc90Mtx *m) {
@@ -1595,7 +1631,7 @@ void NuRndrCalcRandCylinderPos(f32 *out, void *vu0m, Unk6ebc90Mtx *m) {
     out[1] = m->r[0][1] * v[0] + m->r[1][1] * v[1] + m->r[2][1] * v[2] + m->t[1];
     out[2] = m->r[0][2] * v[0] + m->r[1][2] * v[1] + m->r[2][2] * v[2] + m->t[2];
     out[3] = 1.0f;
-    NuVec4MtxTransformVU0(out, out, vu0m);
+    NuVec4MtxTransformVU0((NUVEC4 *)out, (NUVEC4 *)out, (numtx_s *)vu0m);
 }
 
 struct PC_HG_SHADOW_ELLIPSE { // size 0x30

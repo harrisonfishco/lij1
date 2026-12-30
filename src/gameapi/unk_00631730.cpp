@@ -4,6 +4,12 @@
 #include <string.h>
 
 #include "lb1/nu2api/numath/nuvec4.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
+#include "lb1/nu2api/nucore/nupad.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // Keeps that copy alive until a real caller keeps the call.
 struct Unk612c60Obj {
@@ -36,11 +42,11 @@ struct ShadowArea_s {
 };
 
 struct ShadowWorld_s {
-    char pad0[0x12c];
+    u8 pad0[0x12c - 0x0];
     ShadowLevel_s *current_level; // 0x12c
     ShadowArea_s *area;           // 0x130
-    char pad134[0x5284 - 0x134];
-    ShadowEditor_s *shadow_editor; // 0x5284
+    u8 pad134[0x5214 - 0x134];
+    ShadowEditor_s *shadow_editor; // 0x5214
 };
 
 #define SHADOW_WORLD ((ShadowWorld_s *)WORLD)
@@ -106,6 +112,219 @@ void FUN_006318a0(Unk6318a0Obj *o, i32 i) {
         t[2] = GameCam->f118 * 2.0 + t[2];
         AddVariableShotDebrisEffectTimed1(o->p138->effects[i * 5], t, 0x3c, FRAMETIME, 0, 0, 0);
     }
+}
+
+extern f32 g_unk00939a0c;
+extern f32 g_unk00939a10;
+
+// from lb1 gameapi/unk_0065c4a0.cpp
+f32 Unk_00631a70(struct JObj *object) {
+    char *obj = (char *)object;
+    char *a = *(char **)(obj + 0x54);
+    if ((*(u32 *)(a + 4) & 0x2000) == 0 && (*(u32 *)(*(char **)(a + 0x24) + 0xfc) & 0x100000) == 0) {
+        return g_unk00939a0c;
+    }
+    return g_unk00939a10;
+}
+
+struct Obj65c720Tab {
+    char pad0[0xc];
+    i32 *tbl;
+};
+
+struct Obj65c720Aux {
+    char pad0[0x28];
+    f32 f28;
+};
+
+struct Obj65c720 {
+    u8 pad0[0x8 - 0x0];
+    char pkt[0x48];
+    Obj65c720Tab *p50;
+    u8 pad54[0x964 - 0x54];
+    f32 f964;
+    u8 pad968[0x988 - 0x968];
+    f32 f988;
+    u8 pad98c[0x9ba - 0x98c];
+    i16 f9ba;
+    u8 pad9bc[0x1114 - 0x9bc];
+    Obj65c720Aux *p1114;
+};
+
+extern i16 g_unk00934b8c;
+extern i16 g_anim00934b84;
+extern i16 g_unk00934b80;
+extern i16 (*g_unk00ad29b0)(void *);
+extern "C" i16 LEGOACT_FALL;
+extern "C" i16 LEGOACT_IDLE;
+
+// from lb1 gameapi/unk_0065c4a0.cpp
+void FUN_00631be0(Obj65c720 *p) {
+    if (p->f964 > 0.0f) {
+        p->f988 = 0.0f;
+        if (g_unk00934b8c != -1 && p->p50->tbl[g_unk00934b8c] != 0) {
+            p->f9ba = g_unk00934b8c;
+        } else if (g_anim00934b84 != -1 && p->p50->tbl[g_anim00934b84] != 0) {
+            p->f9ba = g_anim00934b84;
+        } else {
+            p->f9ba = g_unk00934b80;
+        }
+    } else {
+        if (p->f988 > 0.0f) {
+            if (AnimPlaying((ANIMPACKET_s *)p->pkt, p->f9ba, 0, 0)) {
+                p->f988 = p->f988 - FRAMETIME;
+            }
+        } else {
+            if (p->p1114->f28 > 0.0f && g_anim00934b84 != -1 && p->p50->tbl[g_anim00934b84] != 0) {
+                p->f9ba = g_anim00934b84;
+                p->f988 = 0.3f;
+            } else {
+                p->f9ba = g_unk00934b80;
+                p->f988 = 0.2f;
+            }
+        }
+        if (p->p50->tbl[p->f9ba] == 0) {
+            if (g_unk00ad29b0) {
+                p->f9ba = g_unk00ad29b0(p);
+            }
+            if ((u16)p->f9ba == 0xffff || p->p50->tbl[p->f9ba] == 0) {
+                p->f9ba = LEGOACT_FALL;
+                if (p->f9ba == -1 || p->p50->tbl[p->f9ba] == 0) {
+                    p->f9ba = LEGOACT_IDLE;
+                }
+            }
+        }
+    }
+}
+
+// from lb1 gameapi/unk_0065c4a0.cpp
+i32 FUN_00631d40(char *obj) {
+    if ((*(u32 *)(*(char **)(obj + 0x54) + 4) & 0x2000) == 0 && *(u8 *)(obj + 0x24d) != 0 && *(u8 *)(obj + 0x9c5) == 0xff &&
+        (*(u8 *)(obj + 0x253) != 0 || (*(u8 *)(obj + 0x24f) == 4 && *(f32 *)(obj + 0x17c) < *(f32 *)(obj + 0x220)))) {
+        if (*(f32 *)(obj + 0x220) - (*(f32 *)(obj + 0x1488) * *(f32 *)(obj + 0xa8) + *(f32 *)(obj + 0x60)) > *(f32 *)(obj + 0x1e0) * 0.5) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+struct Stats00631dc0 {
+    u8 pad0[0x58 - 0x0];
+    f32 f58;
+};
+
+struct Info00631dc0 {
+    char pad0[0x24];
+    Stats00631dc0 *p24;
+};
+
+struct Pad0065c900 {
+    int x;
+};
+
+struct Obj00631dc0 {
+    u8 pad0[0x54 - 0x0];
+    Info00631dc0 *p54;
+    u8 pad58[0x6c - 0x58];
+    f32 f6c;
+    u8 pad70[0x1fc - 0x70];
+    u32 flags;
+    u8 pad200[0x1114 - 0x200];
+    Pad0065c900 **pads;
+};
+
+extern "C" void NewRumble(nupad_s *pad, f32 strength, i32 b);
+extern "C" void NewBuzzFrames(nupad_s *pad, i32 frames, i32 b);
+
+// from lb1 gameapi/unk_0065c4a0.cpp
+void FUN_00631dc0(Obj00631dc0 *o) {
+    if (o != 0 && (o->flags & 0x80) != 0) {
+        f32 v = (f32)(NuFabs(o->f6c) / o->p54->p24->f58 * 0.15f + 0.25);
+        if (v > 1.0f) {
+            v = 1.0f;
+        }
+        NewRumble((nupad_s *)(*o->pads), v, 0);
+        NewBuzzFrames((nupad_s *)(*o->pads), 1, 0);
+    }
+}
+
+struct Obj00631e50 {
+    u8 pad0[0x8 - 0x0];
+    char packet[0x50 - 8];
+    CHARACTERMODEL_s *model;
+    u8 pad54[0x9ba - 0x54];
+    i16 anim;
+    u8 pad9bc[0x9be - 0x9bc];
+};
+
+extern i16 g_unk00934bb0;
+
+struct Model00631e50 {
+    char pad0[0xc];
+    void **anims; // 0x0c
+};
+
+// from lb1 gameapi/unk_0065c4a0.cpp
+i32 Unk_00631e50(Obj00631e50 *o) {
+    if (g_unk00934bb0 != -1 && ((Model00631e50 *)o->model)->anims[g_unk00934bb0] != 0) {
+        f32 *time = AnimPlaying((ANIMPACKET_s *)o->packet, g_unk00934bb0, 1, 1);
+        if (time != 0) {
+            f32 start = AnimListFrame(o->model, o->anim, 0);
+            f32 end = AnimListFrame(o->model, o->anim, 1);
+            if (!(start >= 1.0f && end >= 1.0f && start < end)) {
+                return 1;
+            }
+            if (*time >= start && *time <= end) {
+                return 1;
+            }
+        }
+        return 0;
+    }
+    return 1;
+}
+
+// from lb1 gameapi/unk_0065c4a0.cpp
+i32 Unk00631f40(char *obj, f32 *out) {
+    f32 z;
+    out[0] = *(f32 *)(obj + 0x13bc);
+    z = *(f32 *)(obj + 0x13c4);
+    out[2] = z;
+    if (out[0] == 0.0f && z == 0.0f) {
+        return 0;
+    }
+    return 1;
+}
+
+struct AnimInfo006320b0 {
+    u8 pad0[0x58 - 0x0];
+    f32 speed;
+};
+
+struct AnimSet006320b0 {
+    char pad0[0x24];
+    AnimInfo006320b0 *info;
+};
+
+struct Obj006320b0 {
+    char pad0[0x50];
+    void *model;
+    AnimSet006320b0 *anims;
+};
+
+f32 AnimSpeedZ(CHARACTERMODEL_s *model, i32 animation);
+extern i16 g_anim00934b84;
+
+// from lb1 gameapi/unk_0065c4a0.cpp
+f32 Obj_GetAnimSpeed(Obj006320b0 *obj) {
+    f32 speed = AnimSpeedZ((CHARACTERMODEL_s *)obj->model, g_anim00934b84);
+    if (!(speed <= 0.0f)) {
+        return speed;
+    }
+    return (f32)(obj->anims->info->speed * 0.6666666865348816);
+}
+
+// from lb1 gameapi/unk_0066e490.cpp
+void Unk_00632a80(void) {
 }
 
 #define OF(o, T, off) (*(T *)((char *)(o) + (off)))

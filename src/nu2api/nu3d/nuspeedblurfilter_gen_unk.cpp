@@ -52,6 +52,9 @@ struct NuSpeedBlurFilterGen : NuPostFilterGen {
 void NuSpeedBlurFilterGen::initResources() {
 }
 
+void Unk_006d9460(void) {
+}
+
 void NuSpeedBlurFilterGen::initTextureResources(i32 width, i32 height) {
     texture = NuEffectTexCreate2D(width / 2, height / 2, 1, 0x21, 2);
     PCGraphicsEffectTextureSetFilterFields(texture, 2, 2, 0);

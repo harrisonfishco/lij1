@@ -165,7 +165,7 @@ struct MovieVB {
 
 extern "C" void PCDeviceCreateVertexBuffer(u32 size, u32 usage, u32 pool, u32 fvf, void *out);
 
-extern "C" void PCDeviceCreateIndexBuffer(u32 size, u32 usage, i32 format, i32 pool, void **resource, struct HANDLE *shared_handle);
+extern "C" void PCDeviceCreateIndexBuffer(u32 size, u32 usage, i32 format, i32 pool, void **resource, HANDLE *shared_handle);
 struct Unk_VtObj;
 
 extern "C" i32 PCDeviceUnlockVertexBuffer(Unk_VtObj *o);
@@ -1537,64 +1537,60 @@ i32 Unk_006c1d20(void) {
 
 struct numtl_s;
 
-/* The first 0x34 bytes hold the current ids in NURNDRLIBSTATE's layout; a display list's state is brought up
-   to date by comparing its ids with these. */
-typedef struct nuglobalrndrstate_s { // size 0x29c
-    u32 unknown_0000[2];             // 0x000
-    i32 mtl;                         // 0x008
-    u32 unknown_000c[2];             // 0x00c
-    i32 tex_id;                      // 0x014
-    i32 global_state_ptr;            // 0x018
-    u16 texture_slots;               // 0x01c
-    i16 konst_id;                    // 0x01e
-    i32 global_id;                   // 0x020
-    i16 lights_id;                   // 0x024
-    i16 lights_type;                 // 0x026
-    i16 lights_specular_id;          // 0x028
-    i16 lights_fx_id;                // 0x02a
-    i16 camera_id;                   // 0x02c
-    i16 fog_id;                      // 0x02e
-    i16 vertex_groups_id;            // 0x030
-    i16 reflection_id;               // 0x032
-    void *light_packet_cache;        // 0x034
-    NUVEC ambient_intensity;         // 0x038
-    NUVEC light_direction[3];        // 0x044
-    NUVEC light_intensity[3];        // 0x068
-    f32 global_specular;             // 0x08c
-    NUMTX specular_mtx;              // 0x090
-    NUVEC specular_colour;           // 0x0d0
-    NUVEC specular_direction;        // 0x0dc
-    void *lights_state_diffuse;      // 0x0e8
-    void *lights_state_specular;     // 0x0ec
-    void *lights_state_fx;           // 0x0f0
-    i32 const_alpha_enabled;         // 0x0f4
-    f32 const_alpha;                 // 0x0f8
-    numtl_s *const_alpha_material;   // 0x0fc
-    i32 state_0100;                  // 0x100
-    NUVEC const_tint;                // 0x104
-    void *camera_packet_cache;       // 0x110
-    NUMTX camera_matrix;             // 0x114
-    f32 projection_0154;             // 0x154
-    f32 projection_0158;             // 0x158
-    f32 projection_m22;              // 0x15c
-    f32 projection_0160;             // 0x160
-    f32 projection_0164;             // 0x164
-    u8 unknown_0168[0xf8];           // 0x168, LIJ1 has these bytes more than TCS
-    void *fog_packet_cache;          // 0x260
-    u32 fog_state_word;              // 0x264
-    f32 fog_value_0170;              // 0x268
-    f32 fog_value_0174;              // 0x26c
-    u32 fog_pointer_0178;            // 0x270
-    f32 fog_density;                 // 0x274
-    void *konst_packet_cache;        // 0x278
-    f32 viewport_x;                  // 0x27c
-    f32 viewport_y;                  // 0x280
-    f32 viewport_width;              // 0x284
-    f32 viewport_height;             // 0x288
-    u32 reflection_state;            // 0x28c
-    void *reflection_packet_cache;   // 0x290
-    f32 projection_m20;              // 0x294
-    f32 projection_m21;              // 0x298
+typedef struct nuglobalrndrstate_s {
+    u32 unknown_0000[2];           // 0x00
+    i32 mtl;                       // 0x08
+    u32 unknown_000c[2];           // 0x0c
+    i32 tex_id;                    // 0x14
+    i32 global_state_ptr;          // 0x18
+    u16 texture_slots;             // 0x1c
+    i16 konst_id;                  // 0x1e
+    i32 global_id;                 // 0x20
+    i16 lights_id;                 // 0x24
+    i16 lights_type;               // 0x26
+    i16 lights_specular_id;        // 0x28
+    i16 lights_fx_id;              // 0x2a
+    i16 camera_id;                 // 0x2c
+    i16 fog_id;                    // 0x2e
+    i16 vertex_groups_id;          // 0x30
+    i16 reflection_id;             // 0x32
+    void *light_packet_cache;      // 0x34
+    NUVEC ambient_intensity;       // 0x38
+    NUVEC light_direction[3];      // 0x44
+    NUVEC light_intensity[3];      // 0x68
+    f32 global_specular;           // 0x8c
+    NUMTX specular_mtx;            // 0x90
+    NUVEC specular_colour;         // 0xd0
+    NUVEC specular_direction;      // 0xdc
+    void *lights_state_diffuse;    // 0xe8
+    void *lights_state_specular;   // 0xec
+    void *lights_state_fx;         // 0xf0
+    i32 const_alpha_enabled;       // 0xf4
+    f32 const_alpha;               // 0xf8
+    numtl_s *const_alpha_material; // 0xfc
+    i32 state_0100;                // 0x100
+    NUVEC const_tint;              // 0x104
+    void *camera_packet_cache;     // 0x110
+    NUMTX camera_matrix;           // 0x114
+    f32 projection_0154;           // 0x154
+    f32 projection_0158;           // 0x158
+    f32 projection_m22;            // 0x15c
+    f32 projection_0160;           // 0x160
+    f32 projection_0164;           // 0x164
+    u8 pad168[0x260 - 0x168];
+    void *fog_packet_cache;        // 0x260
+    u32 fog_state_word;            // 0x264
+    f32 fog_value_0170;            // 0x268
+    f32 fog_value_0174;            // 0x26c
+    u32 fog_pointer_0178;          // 0x270
+    f32 fog_density;               // 0x274
+    void *konst_packet_cache;      // 0x278
+    f32 viewport_x;                // 0x27c
+    f32 viewport_y;                // 0x280
+    f32 viewport_width;            // 0x284
+    f32 viewport_height;           // 0x288
+    u32 reflection_state;          // 0x28c
+    void *reflection_packet_cache; // 0x290
 } NUGLOBALRNDRSTATE;
 
 extern NUGLOBALRNDRSTATE render_state;
@@ -1665,6 +1661,17 @@ void *FUN_006c1e80(RndrGlobal *o_) {
         *(*c)++ = 1.0f;
         *(*c)++ = 1.0f;
     }
+    return packet;
+}
+
+// from lb1 nu2api/nu3d/pc/NuMovieGrab_PC.cpp
+void *FUN_006c1f10(NUGLOBALRNDRSTATE *o_) {
+    char *o = (char *)o_;
+    NuDisplayListStreamCursor->addr = (NuDisplayListStreamCursor->addr + 0xf) & ~0xfU;
+    DLVertexGroupCursor *cursor = NuDisplayListStreamCursor;
+    void *packet = cursor->void_ptr;
+    *cursor->u32_ptr = *(u32 *)(o + 0x278);
+    cursor->addr += sizeof(u32);
     return packet;
 }
 

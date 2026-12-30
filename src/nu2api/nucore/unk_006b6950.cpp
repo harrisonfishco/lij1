@@ -202,6 +202,7 @@ static void NuPadRecordEndFrame(void) {
             break;
     }
 }
+
 // --- probably nufile: handle tables by id range -----------------------------
 
 // ids 1..0x3ff: saga's FILEINFO (file_info[id - 1])
@@ -1222,6 +1223,34 @@ int GetLineW(u16 *line, int file) {
                 break;
         }
     }
+}
+
+extern "C" void *NuMemAllocFn(int size, const char *file, int line);
+#define SOURCE_DIR "c:\\projects\\indy_branch"
+
+// from lb1 nu2api/nucore/nufile_gen.cpp
+extern "C" void *NuFileLoad(char *filepath) {
+    int buffering;
+    int file;
+    int size;
+    void *buf;
+
+    buffering = nufile_buffering_enabled;
+    buf = NULL;
+    nufile_buffering_enabled = 0;
+    file = NuFileOpen(filepath, 0);
+    if (file != 0) {
+        size = (int)NuFileOpenSize(file);
+        if (size > 0) {
+            buf = NuMemAllocFn(size, SOURCE_DIR "\\nu2api\\nucore\\nufile_gen.cpp", 0x678);
+            if (buf != NULL) {
+                NuFileRead(file, buf, size);
+            }
+        }
+        NuFileClose(file);
+    }
+    nufile_buffering_enabled = buffering;
+    return buf;
 }
 
 typedef struct _nugenericpad_s {

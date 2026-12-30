@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -23,6 +26,15 @@ struct Unk52f700 {
 
 // Empty in this build; called with the name when a track lookup fails.
 void Unk_0052f6b0(...) {
+}
+
+// from lb1 legogame/unk_0053a4b0.cpp
+// The Ogg Vorbis seek callback (vorbisfile.h _ov_header_fseek_wrap).
+i32 Unk_0052f6e0(FILE *f, __int64 offset, i32 whence) {
+    if (f == NULL) {
+        return -1;
+    }
+    return fseek(f, (long)offset, whence);
 }
 
 i32 Unk52f700::Differs(const Unk539260Format *format) {
@@ -1254,4 +1266,16 @@ HRESULT WavReader::Read(u8 *buf, u32 size, u32 *read) {
         *read = 0;
     }
     return E_FAIL;
+}
+
+// from lb1 legogame/unk_0053a4b0.cpp
+void Unk_00530fa0(void) {
+}
+
+// from lb1 legogame/unk_0053ac00.cpp
+i32 Unk_00530fd0(void *f, __int64 offset, i32 whence) {
+    if (f == 0) {
+        return -1;
+    }
+    return fseek((FILE *)f, (long)offset, whence);
 }

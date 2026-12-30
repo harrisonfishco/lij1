@@ -7,6 +7,10 @@
 #include <string.h>
 #include "lb1/legogame/leveldata_unk.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/nucore/numem.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern f32 LevTime;
 
@@ -66,6 +70,33 @@ extern Unk4a64e0Entry FreePlayModelList[];
 extern i32 g_unk009c3d08;
 
 extern i16 g_unk00aadf90[];
+
+struct Unk_004a7e20_s {
+    u8 unk_00[0x8];
+    f32 value; // 0x8
+    void Set(f32 v);
+};
+
+extern i32 CHARACTERBUFFERSIZE;
+
+// from lb1 legogame/credits_unk.cpp
+i32 Unk_004a7e10(void) {
+    return CHARACTERBUFFERSIZE;
+}
+
+void Unk_004a7e20_s::Set(f32 v) {
+    value = v;
+}
+
+struct Unk_004a7e30_s {
+    u8 unk_00[0x30];
+    i32 value; // 0x30
+    i32 Get();
+};
+
+i32 Unk_004a7e30_s::Get() {
+    return value;
+}
 
 // from lb1 legogame/credits_unk.cpp
 static i32 Unk_AddCreditEntry(i32 id, u8 flag) {
@@ -162,6 +193,102 @@ void Titles_Update(WORLDINFO_s *world) {
     g_unk_00acc8cc = (GetMenuID() == 0 && GameTimer.time_elapsed >= 4.0f) ? 1.0f : 0.0f;
     LevTime = SeekLinearF(LevTime, g_unk_00acc8cc, FRAMETIME + FRAMETIME);
 }
+
+struct UnkBitWorld {
+    u8 pad0[0x2e2c - 0x0];
+    u32 bits[4];
+};
+
+// from lb1 legogame/credits_unk.cpp
+i32 Unk_SetWorldFlagBit(UnkBitWorld *world, u32 index, i32 clear) {
+    if (world != 0 && index < 0x80) {
+        if (clear != 0) {
+            world->bits[index >> 5] &= ~(1 << (index & 0x1f));
+        } else {
+            world->bits[index >> 5] |= 1 << (index & 0x1f);
+        }
+        return 1;
+    }
+    return 0;
+}
+
+extern char debris_object_switches[0x80];
+
+// from lb1 legogame/credits_unk.cpp
+void Credits_FillFlags(char *p) {
+    if (p != NULL) {
+        for (int i = 0; i < 0x80; i++) {
+            debris_object_switches[i] = (((u32 *)(p + 0x2e2c))[(u32)i >> 5] & (1u << (i & 0x1f))) == 0;
+        }
+    } else {
+        memset(debris_object_switches, 1, 0x80);
+    }
+}
+
+struct Unk4a7630Progress {
+    u8 pad0[0x2d6c - 0x0];
+    char disabled_effect_names[12][16];
+};
+
+// from lb1 legogame/credits_unk.cpp
+i32 FUN_004a9130(Unk4a7630Progress *progress, char *name, i32 visible) {
+    i32 i;
+
+    if (progress != NULL && name != NULL && NuStrLen(name) < 16) {
+        for (i = 0; i < 12; ++i) {
+            if (NuStrICmp(progress->disabled_effect_names[i], name) == 0) {
+                break;
+            }
+        }
+        if (i < 12) {
+            if (visible != 0) {
+                progress->disabled_effect_names[i][0] = '\0';
+                return 2;
+            }
+            return 3;
+        }
+        if (visible == 0) {
+            for (i = 0; i < 12; ++i) {
+                if (progress->disabled_effect_names[i][0] == '\0') {
+                    break;
+                }
+            }
+            if (i < 12) {
+                NuStrCpy(progress->disabled_effect_names[i], name);
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void SetEffectVisibility(char *name, i32 on);
+
+// from lb1 legogame/credits_unk.cpp
+void CreditsClearDebris(char *obj) {
+    if (obj) {
+        char *p = obj + 0x2d6c;
+        for (int i = 0; i < 12; i++) {
+            if (*p) {
+                SetEffectVisibility(p, 0);
+            }
+            p += 0x10;
+        }
+    }
+}
+
+struct GRVLevelEnt;
+extern "C" GRVLevelEnt *LevelProgressData;
+
+// from lb1 legogame/credits_unk.cpp
+void FUN_004a92c0(u32 *p) {
+    *p = (*p + 0xf) & ~0xfU;
+    (*(u32 *)&LevelProgressData) = *p;
+    *p += 0x22b00;
+}
+
+void GizmoSysClearLevelProgress(void *world, i32 progress_index);
+void GameAnimSys_ClearProgress(i32 index);
 
 // 0xdc-byte entries of WORLDINFO_s::processors.
 struct LEVELSCRIPTPROCESS_s {

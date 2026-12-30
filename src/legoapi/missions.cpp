@@ -121,3 +121,7 @@ void InitMission(MISSIONSYS *system, i32 index) {
     ResetTimer(&system->timer, 0.0f);
     Cheats_TurnOff(0);
 }
+
+// from lb1 gameapi/unk_0062d7c0.cpp
+void Unk_0060b0c0(void) {
+}

@@ -1013,7 +1013,8 @@ typedef struct GIZOBSTACLE_s_47ead0 {
 
 extern "C" i32 obstacle_gizmotype_id;
 
-void GizObstacle_StopLooping(GIZOBSTACLE_s_47ead0 *obstacle, i32 looping);
+struct gizobstacle_s;
+void GizObstacle_StopLooping(gizobstacle_s *obstacle, i32 looping);
 
 // from lb1 legogame/gizactions_unk.cpp
 void GizActions_SetObstacleLooping(GIZFLOW_s *flow, FLOWBOX_s *box, char **params, int count) {
@@ -1033,7 +1034,7 @@ void GizActions_SetObstacleLooping(GIZFLOW_s *flow, FLOWBOX_s *box, char **param
         GIZMO_s_47ead0 *gizmo =
             ((GIZMO_s_47ead0 * (*)(void *, i32 type_id, void *)) GizmoFindByName)(flow->gizmo_sys, obstacle_gizmotype_id, name);
         if (gizmo != 0 && gizmo->object != 0) {
-            GizObstacle_StopLooping((GIZOBSTACLE_s_47ead0 *)gizmo->object, looping);
+            GizObstacle_StopLooping((gizobstacle_s *)gizmo->object, looping);
         }
     }
 }

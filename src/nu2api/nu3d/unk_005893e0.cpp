@@ -1,5 +1,8 @@
 // nu2api/nu3d/unk_005893e0.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/nucore/nuthread.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk_lb1x005934a0_s {
     u8 flag; // 0x0
@@ -483,4 +486,24 @@ i32 Unk_00589f90(Unk589f10 *movie) {
         return 1;
     }
     return state == 2 ? 3 : 0;
+}
+
+// from lb1 nu2api/nu3d/unk_00593480.cpp
+void Unk_00589fc0(void) {
+}
+
+extern void *g_nutex_029ddcc8;
+extern void *g_nutex_029ddccc;
+
+// from lb1 nu2api/nu3d/unk_005941e0.cpp
+void Unk_00589ff0(void) {
+    g_nutex_029ddcc8 = 0;
+    g_nutex_029ddccc = 0;
+}
+
+extern i32 PCDeviceHardwareVertexProcessingPC;
+
+// from lb1 nu2api/nu3d/unk_005941e0.cpp
+i32 Unk_0058a000(void) {
+    return PCDeviceHardwareVertexProcessingPC;
 }

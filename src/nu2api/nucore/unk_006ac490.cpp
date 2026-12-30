@@ -241,6 +241,7 @@ void NuPadRecordEndFrame(void) {
             break;
     }
 }
+
 // --- probably nufile: handle tables by id range -----------------------------
 
 // ids 1..0x3ff: saga's FILEINFO (file_info[id - 1])
@@ -919,6 +920,10 @@ void NuVideoSetResolution(int width, int height) {
 
 int NuVideoGetNativeFPS(void) {
     return (int)nuapi.fps;
+}
+
+// from lb1 nu2api/nucore/nuvideo.cpp
+void NuVideoWaitForVSync(void) {
 }
 
 // --- nustring_c.cpp wide helpers (saga bodies; Mac order NuToUpperW,

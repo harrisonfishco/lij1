@@ -4,6 +4,9 @@
 #include "lb1/nu2api/nucore/nustring.h"
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct GIZFLOW_s;
 struct FLOWBOX_s;
 
@@ -30,8 +33,6 @@ struct GIZFORCEV {
 };
 
 #include "lb1/nu2api/nufile/nufpar.h"
-#include "lb1/legogame/worldinfo_unk.h"
-#include <stddef.h>
 struct GIZACTIONDEFN_s;
 
 void SetGizActionDefs(GIZACTIONDEFN_s *defs);
@@ -44,10 +45,15 @@ struct Unklb1x_483_f20ItemTable {
 };
 
 struct GRABBERSYS_s {
-    u8 pad0[0x692];
-    u8 active;  // 0x692
-    u8 visible; // 0x693
+    u8 pad0[0x672 - 0x0];
+    u8 active;  // 0x672
+    u8 visible; // 0x673
 };
+
+i32 NuSpecialExistsFn(nuhspecial_s *sp);
+nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *sp);
+void Rail_SetRailSpecial(struct EntryList00632630 *list, i32 index, u32 *pos);
+void Rail_SetJump(struct List006326a0 *list, i32 index, i32 on);
 
 void GizActions_PlaySfx(GIZFLOW_s *flow, FLOWBOX_s *box, char **params, i32 count) {
     char *name = 0;
@@ -167,13 +173,12 @@ typedef struct nufpcomjmp_s {
 } NUFPCOMJMP;
 
 #include <string.h>
+#include "lb1/legogame/leveldata_unk.h"
 
 struct Unklb1x_486_120View {
     char pad0[0xb8c];
     void *buf;
 };
-
-#include <string.h>
 
 typedef struct GIZFORCEPROGRESS_s {
     u32 a0[4];    // 0x00
@@ -219,8 +224,8 @@ struct UnkIdObj {
 };
 
 struct UnkIdSrc {
-    u8 pad0[0x15b8];
-    u16 id; // 0x15b8
+    u8 pad0[0x1514 - 0x0];
+    u16 id; // 0x1514
 };
 
 struct Unk00487280Cam {
@@ -315,16 +320,16 @@ struct GizForceBoltOwner {
 };
 
 struct GizForceBolt {
-    u8 pad0[4];
+    u8 pad0[0x4 - 0x0];
     GizForceBoltOwner *owner; // 0x04
-    u8 pad8[0x88 - 8];
+    u8 pad8[0x88 - 0x8];
     nuvec_s position; // 0x88
     u8 pad94[0xac - 0x94];
     nuvec_s direction; // 0xac
     u8 padb8[0x100 - 0xb8];
     u16 hit_platform; // 0x100
-    u8 pad102;
-    u8 type_id; // 0x103
+    u8 pad102[0x107 - 0x102];
+    u8 type_id; // 0x107
 };
 
 struct GizForceHitSys {
@@ -335,9 +340,8 @@ struct GizForceHitSys {
 };
 
 struct GizForceBoltSys {
-    u8 pad0[0xc];
-    void (*stop_targeting)(GameObject_s *object, nuvec_s *points,
-                           i32 a); // 0x0c
+    u8 pad0[0x8 - 0x0];
+    void (*stop_targeting)(GameObject_s *object, nuvec_s *points, i32 a);
 };
 
 typedef nuvec_s NUVEC;
@@ -591,6 +595,9 @@ enum { GIZBOMBGEN_FLAG_ACTIVE = 1 };
 
 enum { GIZBOMBGEN_FLAG_VISIBLE = 2 };
 
+void Unk_0047fdc0(void) {
+}
+
 // from saga-pc legogame/gizbombgen.cpp
 extern "C" i32 GizBombGens_Load(void *world_ptr, void *system_ptr) {
     const u8 version = (u8)(EdFileReadChar());
@@ -608,6 +615,26 @@ extern "C" i32 GizBombGens_Load(void *world_ptr, void *system_ptr) {
         }
     }
     return 1;
+}
+
+extern "C" void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
+extern "C" GAMEANIMOBJPOOL *GameAnimSet_CreateObjectPool(variptr_u *buf, variptr_u *end, i32 object_data_size, i32 capacity);
+extern "C" GAMEANIMSET_s *GameAnimSet_Create(variptr_u *buf, variptr_u *buf_end, GAMEANIMOBJPOOL_s *pool, GAMEANIMSYS_s *sys);
+
+// from lb1 legogame/unk_00485150.cpp
+void *GizBombGens_ReserveBufferSpace(void *world_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    GIZBOMBGENSYS_s *system = (GIZBOMBGENSYS_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sizeof(GIZBOMBGENSYS_s));
+    system->capacity = world->current_level->max_bombgens;
+    system->bomb_generators = (GIZBOMBGEN_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, system->capacity * sizeof(GIZBOMBGEN_s));
+    system->anim_object_pool =
+        (void *)GameAnimSet_CreateObjectPool(&world->buf104, &world->bufEnd108, 0, (u16)world->current_level->max_bombgen_objects);
+    for (i32 i = 0; i < system->capacity; i++) {
+        system->bomb_generators[i].anim_set = (gameanimset_s *)(GameAnimSet_Create(
+            &world->buf104, &world->bufEnd108, (GAMEANIMOBJPOOL_s *)system->anim_object_pool, world->game_anim_sys));
+    }
+    world->giz_bombgen_sys = system;
+    return system;
 }
 
 extern "C" void GizmoBombGen_Activate(GIZMO *gizmo, i32 active) {

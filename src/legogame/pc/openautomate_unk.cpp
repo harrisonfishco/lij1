@@ -9,5 +9,8 @@
 void PCSoundAlreadyPlayingHook(void) {
 }
 
+void Unk_0052a100(void) {
+}
+
 extern "C" void PCSoundFailure(void) {
 }

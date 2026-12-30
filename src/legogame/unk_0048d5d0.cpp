@@ -8,6 +8,9 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct GIZPANEL_s {
     u8 pad0[0x40];
@@ -57,6 +60,35 @@ static void GizPanel_CreateTerrain(GIZPANEL *panel) {
         panel->platform_id = NewPlatPickupInst(panel, 7);
     }
     PlatInstRotate(panel->platform_id, 1);
+}
+
+typedef struct GIZPANELSYS_s {
+    i32 count;        // 0x00
+    GIZPANEL *panels; // 0x04
+} GIZPANELSYS;
+
+struct Unk0048d630World {
+    u8 pad0[0x5174 - 0x0];
+    GIZPANELSYS *panels;
+};
+
+// from lb1 legogame/unk_0048eee0.cpp
+void FUN_0048d630(Unk0048d630World *w) {
+    if (w->panels != 0) {
+        for (i32 i = 0; i < w->panels->count; i++) {
+            w->panels->panels[i].platform_id = -1;
+            GIZPANEL *p = &w->panels->panels[i];
+            if (p != 0) {
+                if (p->platform_id != -1) {
+                    DeletePlatinst(p->platform_id);
+                }
+                if (p->model_variant == 0) {
+                    p->platform_id = NewPlatPickupInst(p, 7);
+                }
+                PlatInstRotate(p->platform_id, 1);
+            }
+        }
+    }
 }
 
 struct Unk0048d700Obj {

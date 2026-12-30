@@ -67,6 +67,19 @@ extern "C" i32 Attractos_Load(WORLDINFO *world, void *unused) {
     return 0;
 }
 
+// from lb1 legogame/unk_0040a860.cpp
+void *Attractos_ReserveBufferSpace(void *context) {
+    WORLDINFO_s *world = (WORLDINFO_s *)context;
+    world->attractos = NULL;
+    world->attracto_count = 0;
+    if (world->current_level->max_attractos > 0) {
+        world->giz_buffer.addr = (world->giz_buffer.addr + 0x3) & ~0x3;
+        world->attractos = (ATTRACTO *)world->giz_buffer.void_ptr;
+        world->giz_buffer.addr += world->current_level->max_attractos * sizeof(ATTRACTO);
+    }
+    return world->attractos;
+}
+
 extern "C" void Attracto_Activate(GIZMO *gizmo, i32 active) {
     if (gizmo != NULL) {
         ATTRACTO *attracto = (ATTRACTO *)gizmo->object;

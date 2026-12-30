@@ -9,6 +9,8 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include "lb1/nu2api/nu3d/nuspecial.h"
 #include <stddef.h>
+#include "lb1/nu2api/numath/numtx_api.h"
+#include "lb1/nu2api/numath/nuvec_api.h"
 
 typedef struct TELEPORT_s {
     char name[0x10]; // 0x00
@@ -107,6 +109,128 @@ void Teleports_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) 
     }
 }
 
+extern "C" void EnableShadowMapRendering(i32 enable);
+extern nuvec_s g_unk0093a3e0;
+extern "C" i32 NuSpecialDrawAt(nuhspecial_s *sp, numtx_s *mtx);
+extern "C" nuvec_s v000;
+void FloorTarget_Draw(WORLDINFO_s *world, nuvec_s *pos, u16 rx, u16 rz, f32 scale, f32 alpha, i32 a, i32 b);
+extern "C" void ResetShadowMapRendering(void);
+
+// from lb1 gameapi/unk_0066c280.cpp
+void Teleports_Draw(WORLDINFO_s *world) {
+    TELEPORT *t = world->teleports;
+    numtx_s m;
+    nuvec_s p;
+    if (t != NULL) {
+        i32 i;
+        EnableShadowMapRendering(0);
+        for (i = 0; i < world->teleport_count; i++, t++) {
+            if (t->visible) {
+                i32 k;
+                g_unk0093a3e0.y = t->f94;
+                for (k = 0; k < 2; k++) {
+                    NuMtxSetTranslation(&m, &(&t->v70)[k]);
+                    NuMtxPreRotateY(&m, (&t->saa)[k]);
+                    NuSpecialDrawAt(&t->special_c0, &m);
+                    m = t->mtx[k];
+                    *(nuvec_s *)&m.m30 = v000;
+                    NuMtxRotateY(&m, (&t->saa)[k]);
+                    p = (&t->v70)[k];
+                    p.x += g_unk0093a3e0.x;
+                    p.y += g_unk0093a3e0.y;
+                    p.z += g_unk0093a3e0.z;
+                    NuMtxTranslate(&m, &p);
+                    NuSpecialDrawAt(&(&t->special_cc)[k], &m);
+                }
+                if (t->f174 > 0.0f) {
+                    FloorTarget_Draw(world, &t->v40, t->s16c, t->s170, t->f174, 1.0f, -1, -1);
+                    if ((*(u8 *)&t->sae & 1) == 0) {
+                        FloorTarget_Draw(world, &t->v64, t->s16e, t->s172, t->f174, 1.0f, -1, -1);
+                    }
+                }
+            }
+        }
+        ResetShadowMapRendering();
+    }
+}
+
+struct TpFindObj {
+    u8 pad0[0xac];
+    f32 radius; // 0xac
+    u8 padb0[0x19c - 0xb0];
+    nuvec_s pos; // 0x19c
+};
+
+i32 NuSpecialExistsFn(nuhspecial_s *sp);
+nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *sp);
+int NuSpecialGetVisibilityFn(nuhspecial_s *sp);
+extern i32 g_unk00ad333c;
+
+// from lb1 gameapi/unk_0066c280.cpp
+TELEPORT *FUN_00643de0(TpFindObj *object, f32 range, TELEPORT *only) {
+    TELEPORT *t = WORLD->teleports;
+    if (t == NULL) {
+        return NULL;
+    }
+    TELEPORT *best = NULL;
+    f32 radius_sq = object->radius * 2.0f;
+    radius_sq *= radius_sq;
+    f32 best_dist = 100000000.0f;
+    for (i32 i = 0; i < WORLD->teleport_count; i++, t++) {
+        if (only != NULL) {
+            t = only;
+            i = WORLD->teleport_count;
+        }
+        if (t->active || !t->enabled) {
+            continue;
+        }
+        if (NuSpecialExistsFn(&t->special_b4)) {
+            nuinstanim_s *anim = NuSpecialGetInstAnim(&t->special_b4);
+            if (anim != NULL) {
+                if ((anim->flags50 & 1) || anim->ltime == 1.0f) {
+                    continue;
+                }
+            } else if (NuSpecialGetVisibilityFn(&t->special_b4)) {
+                continue;
+            }
+        }
+        i32 range_flag = t->sae & 2;
+        f32 dist = NuVecDistSqr(&object->pos, &t->v40, 0);
+        if ((range != 0.0f ? dist < range : dist < (f64)(0.35f * 0.35f)) && (best == NULL || dist < best_dist)) {
+            best_dist = dist;
+            best = t;
+            g_unk00ad333c = 0;
+        }
+        if (t->sae & 1) {
+            continue;
+        }
+        dist = NuVecDistSqr(&object->pos, &t->v64, 0);
+        if (((range != 0.0f && dist < range) || (range_flag ? dist < (f64)(0.35f * 0.35f) : dist < radius_sq)) &&
+            (best == NULL || dist < best_dist)) {
+            best_dist = dist;
+            best = t;
+            g_unk00ad333c = 1;
+        }
+    }
+    return best;
+}
+
+struct TeleportE8 {
+    char pad0[0xe8];
+    i32 f_e8;
+    char pad1[0x178 - 0xec];
+};
+
+// from lb1 gameapi/unk_0066c280.cpp
+void Teleports_ClearE8(WORLDINFO_s *world) {
+    TeleportE8 *t = (TeleportE8 *)world->teleports;
+    if (t != NULL) {
+        for (i32 i = 0; i < WORLD->teleport_count; i++, t++) {
+            t->f_e8 = 0;
+        }
+    }
+}
+
 #define TELEPORT_RESET_END(pos, mid, side, angle, x_rot, z_rot)                                                                            \
     {                                                                                                                                      \
         Teleport_SetOffset(&v);                                                                                                            \
@@ -123,19 +247,6 @@ void Teleports_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) 
             x_rot = z_rot = 0;                                                                                                             \
         }                                                                                                                                  \
     }
-
-struct TpFindObj {
-    u8 pad0[0xac];
-    f32 radius; // 0xac
-    u8 padb0[0x19c - 0xb0];
-    nuvec_s pos; // 0x19c
-};
-
-struct TeleportE8 {
-    char pad0[0xe8];
-    i32 f_e8;
-    char pad1[0x178 - 0xec];
-};
 
 struct Objlb1x0066ce30Inner {
     char pad0[0xae];
@@ -161,9 +272,9 @@ struct ClearFlagInner {
 };
 
 struct ClearFlagObj {
-    char pad0[0x9bc];
+    u8 pad0[0x9a8 - 0x0];
     ClearFlagInner *inner;
-    char pad1[0x9db - 0x9c0];
+    u8 pad9ac[0x9c5 - 0x9ac];
     char id;
 };
 
@@ -181,6 +292,21 @@ struct Unklb1x0066da00Obj {
     u8 pad200[0x1310 - 0x200];
     u8 flags1310; // 0x1310
 };
+
+void Unk_00644340(void) {
+}
+
+extern i32 g_unk00933cc0;
+
+// from lb1 gameapi/unk_0066c280.cpp
+void ClearInnerFlag4(GameObject_s *object) {
+    ClearFlagObj *o = (ClearFlagObj *)object;
+    if (g_unk00933cc0 != -1 && o->id == g_unk00933cc0) {
+        if (o->inner && o->inner->bit2) {
+            o->inner->bit2 = 0;
+        }
+    }
+}
 
 i32 Teleport_ActivateRev(GIZMO *gizmo, i32 activate, i32 flags) {
     if (gizmo == NULL) {
@@ -313,4 +439,8 @@ ADDGIZMOTYPE *Teleport_RegisterGizmo(i32 type_id) {
     addtype.fns.add_level_sfx_fn = NULL;
     teleport_gizmotype_id = type_id;
     return &addtype;
+}
+
+// from lb1 legogame/unk_00679840.cpp
+void Unk_00644f90(void) {
 }

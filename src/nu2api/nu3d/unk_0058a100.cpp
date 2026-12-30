@@ -2,9 +2,10 @@
 // nu2api/nu3d, file unknown: NuFmvStreamPCBink (RTTI vtable 0x86873c; Mac
 // NuFmvStreamPCBink::*). Bink is called through function pointers.
 
+#include <d3d9.h>
+
 #include "lb1/nu2api/nu2api_types.h"
 #include "lb1/nu2api/nucore/nuthread.h"
-#include <d3d9.h>
 #include <string.h>
 // Bink is imported from binkw32.dll (IAT 0x2a17c6c..0x2a17ca4).
 struct FMVBINK_s;
@@ -640,4 +641,8 @@ bool NuFmvStreamPCBink::Open(char const *name, i32 language, NuFmvBuffer *buffer
     b32 = 1;
     NuThreadCriticalSectionEnd(ms_OpenCriticalSection);
     return true;
+}
+
+// from lb1 nu2api/nu3d/unk_005941e0.cpp
+void Unk_0058ac80(void) {
 }

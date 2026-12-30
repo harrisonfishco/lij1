@@ -136,6 +136,237 @@ i32 FUN_004114b0(Packetlb1x00411d90 *packet, Objectlb1x00412f80 *object) {
     return 0;
 }
 
+struct Owner004115d0 {
+    u8 pad0[0x418 - 0x0];
+    char *node;
+    u8 pad41c[0x958 - 0x41c];
+    nuvec_s launch_origin;
+    u8 pad964[0x9c5 - 0x964];
+    u8 context;
+};
+
+struct Object004115d0 {
+    Owner004115d0 *owner;
+    char pad4[0x25e - 4];
+    u16 flags; // 0x25e
+};
+
+extern "C" void ClearSpecialMove(UnkAIResetView *o);
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_004115d0(void *system, void *packet, Object004115d0 *object) {
+    Owner004115d0 *owner = object->owner;
+    if (owner->context == 0x1f) {
+        owner->launch_origin = *(nuvec_s *)(owner->node + 4);
+        object->flags |= 0x4000;
+        return 1;
+    }
+    ClearSpecialMove((UnkAIResetView *)owner);
+    return 0;
+}
+
+struct Path00411d90 {
+    char pad0[0x18];
+    u8 updated_node_bits[0x38 - 0x18];
+    u8 inside_node_bits[0x7c - 0x38];
+    PathNode00411d90 *nodes;
+};
+
+struct Connection00411d90 {
+    u32 traversal_flags[4];
+    u8 node_indices[4];
+    char pad14[0x1c - 0x14];
+    f32 horizontal_distance;
+};
+
+struct Packet00411d90 {
+    char pad0[0x104];
+    nuvec_s movement_destination;
+    f32 movement_stopping_distance;
+    char pad114[0x120 - 0x114];
+    f32 mover_height;
+    i16 inside_path_node;
+    char pad126[0x139 - 0x126];
+    u8 path_connection_state;
+    char pad13a[0x158 - 0x13a];
+    Path00411d90 *path;
+    Connection00411d90 *connection;
+    u8 direction;
+    char pad161[0x166 - 0x161];
+    u8 path_flags;
+    char pad167;
+    f32 path_distance;
+    char pad16c[0x1ec - 0x16c];
+    nuvec_s *movement_look_target;
+    u32 flags;
+    char pad1f4[0x1fc - 0x1f4];
+    u32 capabilities;
+};
+
+struct Owner00412f80 {
+    u8 pad0[0x418 - 0x0];
+    char *node;
+    u8 pad41c[0x958 - 0x41c];
+    nuvec_s launch_origin;
+    u8 pad964[0x9c5 - 0x964];
+    u8 context;
+};
+
+struct Object00412f80 {
+    Owner00412f80 *owner;
+    char pad4[0x25e - 4];
+    u16 flags; // 0x25e
+};
+
+i32 FUN_00447e80(GameObject_s *object, TeleportNodeView *node, i32 tightrope, i32 (*callback)(GameObject_s *));
+extern "C" void SetSpecialMove(UnkAIResetView *o, u32 a, u32 b, u8 c);
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_00411630(Packet00411d90 *packet, Object00412f80 *object) {
+    PathNode00411d90 *destination = &packet->path->nodes[packet->connection->node_indices[packet->direction == 0]];
+    char *owner = (char *)object->owner;
+    if (FUN_00447e80((GameObject_s *)owner, (TeleportNodeView *)destination, 1, 0) != 0) {
+        return 1;
+    }
+    if (UAT(owner, 0x9c5, i8) != 0x44 && UAT(owner, 0x1534, f32) <= 0.0f) {
+        SetSpecialMove((UnkAIResetView *)owner, (u32)destination, 0, 4);
+        object->flags |= 0x2000;
+        return 1;
+    }
+    return 0;
+}
+
+extern "C" u32 GAMEPAD_JUMP;
+void ClearSpecialMove(UnkAIResetView *o);
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_004116d0(void *system, void *packet, Object00412f80 *object) {
+    char *owner = (char *)object->owner;
+    UAT(owner, 0x394, nuvec_s) = UAT(UAT(owner, 0x418, char *), 4, nuvec_s);
+    UAT(owner, 0x3a0, f32) = 0.0f;
+    object->flags |= 0x4000;
+    UAT(owner, 0x1378, u32) |= 0x8000;
+    if (UAT(owner, 0x152b, u8) == 0) {
+        if (UAT(owner, 0x9c5, u8) == 0) {
+            UAT(owner, 0x152b, u8) = 1;
+        } else {
+            UAT(UAT(owner, 0x1114, char *), 8, u32) |= GAMEPAD_JUMP;
+            return 1;
+        }
+    }
+    if (UAT(owner, 0x9c5, u8) == 0x44 ||
+        (UAT(owner, 0x9c5, u8) != 0 && (UAT(owner, 0x24d, u8) != 0 || UAT(owner, 0x60, f32) < UAT(UAT(owner, 0x418, char *), 0x18, f32)))) {
+        ClearSpecialMove((UnkAIResetView *)owner);
+        return 0;
+    }
+    return 1;
+}
+
+extern "C" u32 GAMEPAD_JUMP;
+extern "C" void SetSpecialMove(UnkAIResetView *o, u32 a, u32 b, u8 c);
+void ClearSpecialMove(UnkAIResetView *o);
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_004119d0(void *system, Packet00411d90 *packet, Object00412f80 *object) {
+    char *owner = (char *)object->owner;
+    char *zip = UAT(owner, 0x1558, char *);
+    if (zip != 0 && UAT(zip, 0x14, Connection00411d90 *) == packet->connection) {
+        char *node = UAT(owner, 0x418, char *);
+        if (UAT(owner, 0x194, f32) > UAT(node, 0x20, f32)) {
+            UAT(UAT(owner, 0x1114, char *), 8, u32) |= GAMEPAD_JUMP;
+            SetSpecialMove((UnkAIResetView *)owner, UAT(owner, 0x418, u32), 0, 0);
+            return 1;
+        }
+        if (UAT(owner, 0x9c5, u8) == 0x43) {
+            packet->movement_destination.x = UAT(zip, 0xc, f32) - UAT(zip, 0, f32);
+            packet->movement_destination.y = UAT(owner, 0x60, f32);
+            char *zip2 = UAT(owner, 0x1558, char *);
+            packet->movement_destination.z = UAT(zip2, 0x10, f32) - UAT(zip2, 8, f32);
+            UAT(owner, 0x3a0, f32) = 0.0f;
+            return 1;
+        }
+        UAT(owner, 0x394, f32) = UAT(zip, 0xc, f32);
+        UAT(owner, 0x398, f32) = UAT(node, 8, f32);
+        UAT(owner, 0x39c, f32) = UAT(zip, 0x10, f32);
+        UAT(owner, 0x3a0, f32) = 0.0f;
+        return 1;
+    }
+    ClearSpecialMove((UnkAIResetView *)owner);
+    return 0;
+}
+
+void ClearSpecialMove(UnkAIResetView *o);
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_00411af0(void *system, Packet00411d90 *packet, Object00412f80 *object) {
+    char *owner = (char *)object->owner;
+    char *zip = UAT(owner, 0x1558, char *);
+    if (zip != 0 && UAT(zip, 0x14, Connection00411d90 *) == packet->connection) {
+        if (UAT(owner, 0x9c5, u8) == 0x43) {
+            packet->movement_destination.x = UAT(zip, 0xc, f32) + UAT(zip, 0, f32);
+            packet->movement_destination.y = UAT(owner, 0x60, f32);
+            char *zip2 = UAT(owner, 0x1558, char *);
+            packet->movement_destination.z = UAT(zip2, 0x10, f32) + UAT(zip2, 8, f32);
+            packet->movement_stopping_distance = 0.0f;
+            return 1;
+        }
+        u8 b = UAT(owner, 0x24d, u8);
+        if (b != 0 && UAT(owner, 0x60, f32) < UAT(UAT(owner, 0x1538, char *), 0x18, f32)) {
+            goto reset;
+        }
+        if (UAT(owner, 0x24d, u8) != 0) {
+            UAT(owner, 0x394, nuvec_s) = *(nuvec_s *)(UAT(owner, 0x418, char *) + 4);
+            UAT(owner, 0x3a0, f32) = 0.0f;
+            return 1;
+        }
+        char *node = UAT(owner, 0x418, char *);
+        UAT(owner, 0x394, f32) = UAT(zip, 0xc, f32);
+        UAT(owner, 0x398, f32) = UAT(node, 8, f32);
+        UAT(owner, 0x39c, f32) = UAT(zip, 0x10, f32);
+        UAT(owner, 0x3a0, f32) = 0.0f;
+        return 1;
+    }
+reset:
+    ClearSpecialMove((UnkAIResetView *)owner);
+    return 0;
+}
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 Unk_00411c30(void) {
+    return 0;
+}
+
+i32 FUN_00447e80(GameObject_s *object, TeleportNodeView *node, i32 tightrope, i32 (*callback)(GameObject_s *));
+void GameObjectSetCanUse(GameObject_s *object, void *target, u8 action, u8 b, f32 time);
+extern "C" u32 GAMEPAD_SPECIAL;
+extern "C" void SetSpecialMove(UnkAIResetView *o, u32 a, u32 b, u8 c);
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_00411c40(Packet00411d90 *packet, Object00412f80 *object) {
+    char *owner = (char *)object->owner;
+    PathNode00411d90 *source = &packet->path->nodes[packet->connection->node_indices[packet->direction]];
+    PathNode00411d90 *destination = &packet->path->nodes[packet->connection->node_indices[packet->direction == 0]];
+    if (FUN_00447e80((GameObject_s *)owner, (TeleportNodeView *)destination, 0, 0) == 0) {
+        object->flags |= 0x2000;
+        if (UAT(owner, 0x9c5, u8) != 0x46 && UAT(owner, 0x9c5, u8) != 0x6b && UAT(owner, 0x9c5, u8) != 0x6c) {
+            packet->movement_destination = source->position;
+            packet->movement_stopping_distance = 0.0f;
+            if (UAT(owner, 0x1534, f32) <= 0.0f) {
+                GameObjectSetCanUse((GameObject_s *)owner, 0, 1, 0x32, 0.0f);
+                UAT(UAT(owner, 0x1114, char *), 4, u32) |= GAMEPAD_SPECIAL;
+                UAT(UAT(owner, 0x1114, char *), 8, u32) |= GAMEPAD_SPECIAL;
+            }
+            return 0;
+        }
+        GameObjectSetCanUse((GameObject_s *)owner, UAT(owner, 0x9a8, void *), 1, 0x32, 0.0f);
+        SetSpecialMove((UnkAIResetView *)owner, (u32)destination, (u32)source, 8);
+        UAT(owner, 0x1534, f32) = 1.0f;
+        return 1;
+    } else {
+        return 1;
+    }
+}
+
 typedef struct climb_slot_s {     // size 0x20
     nuvec_s normal;               // 0x00
     f32 impact_x;                 // 0x0c

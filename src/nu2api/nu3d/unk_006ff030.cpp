@@ -323,6 +323,7 @@ void NuMotionFilterGen::render() {
     color->resolved = false;
     color_buffer.manager->ports[color_buffer.index].u00 = (u32)color;
 }
+
 // The platform filters derived from the *Gen classes, constructed here with
 // their Gen constructors inlined.
 

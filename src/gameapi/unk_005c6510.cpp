@@ -3,6 +3,8 @@
 
 #include <stddef.h>
 #include <stdlib.h>
+#include "lb1/nu2api/nucore/numem.h"
+#include "lb1/legogame/worldinfo_unk.h"
 
 // TCS layout, from saga-pc legoapi/actions/movement/climbing.h
 typedef struct climb_slot_s {     // size 0x20
@@ -24,8 +26,6 @@ typedef struct climb_system_s {   // size 0x8
 extern "C" void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
 
 extern "C" nuvec_s ShadNorm;
-
-extern "C" void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
 
 extern "C" void NuVecScale(nuvec_s *out, nuvec_s *v, f32 s);
 
@@ -116,6 +116,115 @@ void ClimbObject_FindNormal(char *p) {
     }
 }
 
+struct Unk5e4b30Item {
+    char pad0[0x12];
+    u16 count;
+    char pad14[0x80 - 0x14];
+    u32 *entries;
+};
+
+struct Unk5e4b30List {
+    u8 n;
+    char pad1[3];
+    Unk5e4b30Item **items;
+};
+
+struct Unk5e4b30Sys {
+    char pad0[0x21c];
+    Unk5e4b30List *list;
+};
+
+struct Unk5e4b30Buf {
+    char *data;
+    u16 count;
+    u16 cap;
+};
+
+struct Unk5e4b30World {
+    u8 pad0[0x2bc4 - 0x0];
+    Unk5e4b30Sys *sys;
+    u8 pad2bc8[0x4758 - 0x2bc8];
+    Unk5e4b30Buf *buf;
+};
+
+extern u32 LEGO_AIPATHCNX_VARIANT_FLAG0;
+extern u32 LEGO_AIPATHCNX_VARIANT_FLAG1;
+
+// from lb1 gameapi/unk_005e23d0.cpp
+void FUN_005c7500(Unk5e4b30World *w) {
+    if (w && w->sys && w->sys->list && w->buf) {
+        w->buf->count = 0;
+        memset(w->buf->data, 0, w->buf->cap << 5);
+        for (i32 i = 0; i < w->sys->list->n; i++) {
+            Unk5e4b30Item *it = w->sys->list->items[i];
+            if (it) {
+                u32 *e = it->entries;
+                for (i32 j = 0; j < it->count; j++, e += 10) {
+                    if (w->buf->count < w->buf->cap && ((LEGO_AIPATHCNX_VARIANT_FLAG0 | LEGO_AIPATHCNX_VARIANT_FLAG1) & (e[1] | e[0]))) {
+                        char *slot = w->buf->data + (w->buf->count << 5);
+                        w->buf->count++;
+                        *(u32 **)(slot + 0x14) = e;
+                        *(Unk5e4b30Item **)(slot + 0x18) = it;
+                        ClimbObject_FindNormal((climb_slot_s *)slot);
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct AIPATHCNX_s;
+
+struct World005e4c60 {
+    u8 gap0[0x2bc4 - 0x0];
+    i32 f2bc4;
+    u8 pad2bc8[0x4758 - 0x2bc8];
+    CLIMB_SYSTEM *climb;
+};
+struct AIPATH_s;
+
+struct ClimbInfo005c7630 {
+    char pad0[0x10];
+    f32 f10;
+    char pad14[4];
+    f32 f18;
+    i32 f1c;
+    AIPATH_s *f20;
+};
+
+extern "C" nuvec_s v001;
+
+// from lb1 gameapi/unk_005e23d0.cpp
+void AddClimbHelper(WORLDINFO_s *world_, AIPATHCNX_s *connection, struct AILOCATOR_s *locator) {
+    World005e4c60 *world = (World005e4c60 *)world_;
+    ClimbInfo005c7630 *info = (ClimbInfo005c7630 *)locator;
+    if (world != 0 && world->f2bc4 != 0 && world->climb != 0) {
+        if (connection != 0 && info != 0) {
+            CLIMB_SLOT *object = 0;
+            for (i32 i = 0; i < world->climb->count; i++) {
+                if (world->climb->objects[i].connection == (AIPATHCNX *)connection) {
+                    object = &world->climb->objects[i];
+                    break;
+                }
+            }
+            if (object == 0) {
+                if (world->climb->count < world->climb->capacity) {
+                    object = &world->climb->objects[world->climb->count++];
+                }
+            }
+            if (object != 0) {
+                object->flags = (object->flags & ~2) | 1;
+                object->connection = (AIPATHCNX *)connection;
+                object->path = (AIPATH *)info->f20;
+                object->impact_x = info->f10;
+                object->impact_z = info->f18;
+                object->normal = v001;
+                NuVecRotateY(&object->normal, &object->normal, info->f1c + 0x8000);
+            }
+        }
+    }
+}
+
 // from saga-pc legoapi/climbing.cpp
 CLIMB_SLOT *FindClimbObject(CLIMB_SYSTEM *system, AIPATHCNX *connection) {
     i32 index;
@@ -140,6 +249,10 @@ CLIMB_SLOT *FindClimbObject(CLIMB_SYSTEM *system, AIPATHCNX *connection) {
         }
     }
     return NULL;
+}
+
+// from lb1 gameapi/unk_005e23d0.cpp
+void Unk_005c7790(void) {
 }
 
 i32 ClimbType_Allowed(void *obj, u32 type);

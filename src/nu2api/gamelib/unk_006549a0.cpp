@@ -7,6 +7,9 @@
 #include "lb1/nu2api/numath/nutrig.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include "lb1/nu2api/numusic/debris_types.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 i32 DebAlloc(void);
 

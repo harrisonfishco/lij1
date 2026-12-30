@@ -56,7 +56,6 @@ struct AISCRIPTPROCESS {                 // size 0xc8
     f32 action_data_5;                // 0x74
     NUVEC action_pos;                 // 0x78
     AIPATHINFO path_info;             // 0x84
-    u8 unknown_009c[0x4];             // 0x009c
     f32 action_timer;                 // 0xa0
     struct AIAREA *trigger_area;      // 0xa4
     struct AILOCATOR *locator;        // 0xa8
@@ -94,7 +93,7 @@ struct AISCRIPTPROCESS {                 // size 0xc8
 #define AIGOTO_IGNORE_PATH 0x8             /* ignore_path */
 #define AIGOTO_MUST_REACH_DESTINATION 0x10 /* must_reach_destination: jump when the path is blocked */
 /* AttackOpponent, EngageOpponent and ShootAtOpponent. */
-#define AIENGAGE_OFFSCREEN 0x80         /* offscreen: also fire while not drawn */
+#define AIENGAGE_OFFSCREEN 0x1          /* offscreen: also fire while not drawn */
 #define AIENGAGE_KEEP_RANGE 0x2         /* minrange=, or held back by the one-at-once rule: keep the goal range */
 #define AIENGAGE_NO_FIRE_IN_MINICUT 0x4 /* no_fire_in_minicut */
 #define AIENGAGE_CIRCLE 0x8             /* circle: circle the opponent inside the goal range */
@@ -117,8 +116,8 @@ struct AICONDITIONMACRO { // size 0x14
 };
 
 typedef struct AISCRIPTPARAM { // size 0x8
-    char *name;                // 0x0
-    f32 default_value;         // 0x4
+    f32 default_value;         // 0x0
+    char *name;                // 0x4
 } AISCRIPTPARAM;
 
 struct AIACTION {                   // size 0x14

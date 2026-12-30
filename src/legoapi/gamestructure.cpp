@@ -22,6 +22,14 @@ extern "C" {
 extern "C" {}
 extern "C" {}
 
+extern "C" i32 Paused;
+
+// from lb1 legogame/unk_005bd720.cpp
+void ClearPause() {
+    Paused = 0;
+    NetPaused = 0;
+}
+
 extern "C" void NewGameMode() {
     NewMode = 1;
     reset_load = 1;

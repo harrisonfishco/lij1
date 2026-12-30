@@ -28,6 +28,11 @@ extern "C" void NuSpecialGetRadius(nuhspecial_s *sp, nuvec_s *center, float *rad
 extern "C" int NuSpecialExistsFn(nuhspecial_s *sp);
 static SHOVE_SYSTEM ShoveSystem = {0};
 
+// from lb1 gameapi/unk_00631d30.cpp
+void ResetShoveSystem(void) {
+    ShoveSystem.count = 0;
+}
+
 // from saga-pc legoapi/shovesys.cpp
 void AddShoveObject(nuhspecial_s *special, i16 platform_id) {
     NUMTX *matrix;

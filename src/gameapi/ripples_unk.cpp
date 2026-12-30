@@ -84,7 +84,7 @@ struct RippleMtlEntry {
 };
 
 struct RippleMtlOwner {
-    char pad0[0x4808];
+    u8 pad0[0x47d4 - 0x0];
     RippleMtlEntry *entries;
     int count;
 };

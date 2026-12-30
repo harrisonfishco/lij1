@@ -2,6 +2,9 @@
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/gamelib/listman.h"
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // __FILE__ in the original.
 #define ORIGINAL_FILE "c:\\projects\\indy_branch\\nu2api\\gamelib\\listman_gen.cpp"

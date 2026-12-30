@@ -128,6 +128,8 @@ typedef struct FLOWBOX_CALLBACKS {                        // size 0xc
     i32 (*check_output)(struct GIZFLOW *, FLOWBOX *, u8); // 0x8
 } FLOWBOX_CALLBACKS;
 
+FLOWBOX *FlowBoxFindByName(struct GIZFLOW *system, char *name);
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -139,7 +141,6 @@ extern "C" {
     i32 ProcessActionFlowBox(struct GIZFLOW *system, FLOWBOX *box, u8 output);
     void PerformActionFlowBox(struct GIZFLOW *system, FLOWBOX *box);
     void ResetGizFlow(struct GIZFLOW *system, GIZFLOWPROGRESS *progress);
-    FLOWBOX *FlowBoxFindByName(struct GIZFLOW *system, char *name);
     void ResetGizmoFlowBox(struct GIZFLOW *system, FLOWBOX *box);
     i32 CheckOutputActionFlowBox(struct GIZFLOW *system, FLOWBOX *box, u8 output);
     void ProcessFlowBox(struct GIZFLOW *system, FLOWBOX *box, u8 output);

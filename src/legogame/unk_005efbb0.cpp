@@ -2,6 +2,9 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct TRENCHRUN_s {
     GameObject_s *objects[3];
@@ -531,10 +534,9 @@ struct CABLE_s;
 struct CABLE_s {
     GameObject_s *source; // 0x00
     GameObject_s *target; // 0x04
-    u8 pad8[0x14 - 0x8];
-    nuvec_s points[2]; // 0x14
-    u8 pad2c[0x1f7 - 0x2c];
-    u8 point_count; // 0x1f7
+    nuvec_s points[2];    // 0x08
+    u8 pad20[0x1eb - 0x20];
+    u8 point_count; // 0x1eb
 };
 
 struct Unk505b70Entry {
@@ -576,20 +578,6 @@ void DrawMenuEntryEx(MENU *menu, char *text, i32 alpha);
 
 struct VuVector {
     f32 x, y, z, w;
-};
-
-struct __declspec(align(16)) VuMtx {
-    f32 m[12];
-    f32 t[4]; // 0x30
-
-    void SetTranslation(const VuVector &v);
-    void FUN_lb1x00512c00(const VuVector &v);
-    VuMtx FUN_lb1x00512c90(const VuMtx &b) const;
-    void FUN_lb1x00512c30(i32 *rot);
-    VuMtx &FUN_lb1x00512c50(const VuMtx &b);
-    VuMtx &FUN_lb1x00512c70(const VuMtx &b);
-    void FUN_lb1x005133e0();
-    void FUN_lb1x00516690();
 };
 
 struct Unklb1x00512e70 {
@@ -834,6 +822,35 @@ extern "C" i32 GetParentMenuID() {
         return -1;
     }
     return MenuInfo[g_unk00ad793c[i].menu].id;
+}
+
+struct PlayerView_005efc60 {
+    u8 pad0[0x1fc - 0x0];
+    u32 flags;
+    u8 pad200[0x150c - 0x200];
+    u16 w;
+    u8 pad150e[0x1510 - 0x150e];
+};
+
+extern "C" GameObject_s *Player[8];
+extern i16 HubFreePlayModel[2];
+extern u8 HubMissionActive0[];
+
+// from lb1 legogame/unk_0060ce80.cpp
+void MakeMenuPacket() {
+    i32 i = 0;
+    do {
+        PlayerView_005efc60 *p = (PlayerView_005efc60 *)Player[i];
+        if (p != NULL) {
+            HubFreePlayModel[i] = p->w;
+            HubMissionActive0[i] = (p->flags >> 7) & 1;
+        } else {
+            HubFreePlayModel[i] = 0xffff;
+            HubMissionActive0[i] = 0;
+        }
+        HubMissionActive0[i + 2] = 0;
+        i++;
+    } while (i < 2);
 }
 
 struct PlayerView_lb1x0060cfb0 {

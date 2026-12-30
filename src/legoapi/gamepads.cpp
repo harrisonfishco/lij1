@@ -56,6 +56,83 @@ extern "C" void GamePads_NetHost(void) {
 extern "C" void GamePads_NetReset(void) {
 }
 
+// TCS layout, from saga-pc legoapi/characters/motion/move.h. The tag is the Mac
+// signatures' (GamePad_InputAngle).
+struct GAMEPAD_s {                 // size 0x60
+    struct FRAME_PAD *bound_pad;   // 0x00
+    u32 buttons_held;              // 0x04
+    u32 buttons_pressed;           // 0x08
+    u32 left_held;                 // 0x0c
+    u32 left_pressed;              // 0x10
+    u32 left_previous;             // 0x14
+    u32 right_held;                // 0x18
+    u32 right_pressed;             // 0x1c
+    u32 right_previous;            // 0x20
+    u8 input_ready;                // 0x24
+    u8 input_mode;                 // 0x25
+    u16 input_angle;               // 0x26
+    f32 input_magnitude;           // 0x28
+    f32 input_direction_z;         // 0x2c
+    f32 input_direction_x;         // 0x30
+    f32 animation_input_magnitude; // 0x34
+    f32 previous_input_magnitude;  // 0x38
+    f32 waggle_magnitude;          // 0x3c
+
+    RUMBLE_PACKET_RESOURCE rumble; // 0x40
+
+    struct nuvec_s *operator_data; // 0x54
+    u16 previous_input_angle;      // 0x58
+
+    union { // size 0x2
+        u16 runtime_flags;
+
+        struct {               // size 0x2
+            u16 allocated : 1; // 0x5a:0 (GamePad_Allocate)
+            u16 : 2;           // 0x5a:1
+            u16 waggle : 1;    // 0x5a:3 (GAMEPAD_WAGGLE)
+            u16 : 12;          // 0x5a:4
+        };
+    }; // 0x5a
+
+    u8 pad_5c[4]; // 0x5c
+};
+
+struct PlayerObj005980b0 {
+    u8 pad0[0x1114 - 0x0];
+    GAMEPAD_s *pad;
+};
+
+extern f32 g_unk00a927cc[2];
+extern f32 g_unk00a927c0[2];
+extern u16 g_unk00a90fb0[2];
+extern u16 g_unk00a927c8[2];
+
+// from lb1 gameapi/gamepads_unk.cpp
+f32 FUN_005980b0(PlayerObj005980b0 *object) {
+    GAMEPAD_s *pad;
+    i32 index;
+    i32 current_delta;
+    i32 previous_delta;
+    if (object == (PlayerObj005980b0 *)Player[0]) {
+        index = 0;
+    } else if (object == (PlayerObj005980b0 *)Player[1]) {
+        index = 1;
+    } else {
+        return 0.0f;
+    }
+    pad = object->pad;
+    if (pad->input_magnitude != 0.0f && g_unk00a927cc[index] != 0.0f && g_unk00a927c0[index] != 0.0f) {
+        current_delta = RotDiff(g_unk00a90fb0[index], pad->input_angle);
+        previous_delta = RotDiff(g_unk00a927c8[index], g_unk00a90fb0[index]);
+        i32 limit = pad->input_mode == 1 ? 0x6aaa : 0x2000;
+        if ((current_delta < 0 && previous_delta < 0 && current_delta > -limit && previous_delta > -limit) ||
+            (current_delta > 0 && previous_delta > 0 && current_delta < limit && previous_delta < limit)) {
+            return (f32)(((f64)current_delta * (1.0 / 65536.0)) / FRAMETIME);
+        }
+    }
+    return 0.0f;
+}
+
 i32 GamePad_Waggle(GAMEPAD *pad) {
     if (pad->input_magnitude != 0.0f && abs(RotDiff(pad->previous_input_angle, pad->input_angle)) > 0x2000) {
         return 1;
@@ -150,6 +227,106 @@ void TakeHitRumble(GAMEOBJECT *object, f32 strength) {
     if (object != NULL && (object->flags_1fc & APIOBJECT_FLAG_PLAYER_ACTIVE) != 0) {
         NewRumble(object->player.pad->bound_pad, strength, 0);
         NewBuzz(object->player.pad->bound_pad, 0.1f, 0);
+    }
+}
+
+typedef struct nupad_s {
+    u8 pad0[0xa4 - 0x0];
+} NUPAD;
+
+struct Unk_GameObject112c {
+    nupad_s *pad; // 0x0
+    u8 pad4[0x5c - 0x4];
+};
+
+struct GameObject_s {
+    u8 pad0[0x1fc - 0x0];
+
+    union {
+        u32 flags1fc;
+
+        struct {
+            u32 : 1;
+            u32 dont_push : 1;
+        };
+
+        struct {
+            u32 : 8;
+            u32 ai_override_control : 1;
+        };
+
+        u8 b1fc;
+    }; // 0x1fc
+
+    u8 pad200[0x1114 - 0x200];
+    Unk_GameObject112c *p112c; // 0x1114
+    u8 pad1118[0x15b0 - 0x1118];
+};
+
+extern "C" float NuFmod(float a, float b);
+
+static f32 NuFabs(f32 f) {
+    u32 bits = *(u32 *)&f & 0x7fffffff;
+    return *(f32 *)&bits;
+}
+
+static f32 NuSinApprox(i32 angle) {
+    f32 x;
+    f64 x2;
+    f64 x3;
+    f64 x5;
+    f64 x7;
+    f64 x9;
+
+    angle &= 0xffff;
+    if (angle > 0xc000) {
+        angle -= 0xc000;
+    } else if (angle > 0x4000) {
+        angle = 0xc000 - angle;
+    } else {
+        angle += 0x4000;
+    }
+    x = (f32)angle * (2.0 * 3.1415927f / 65536.0);
+    x = x - 3.1415927f / 2.0;
+    x2 = x * x;
+    x3 = x * x2;
+    x5 = x3 * x2;
+    x7 = x5 * x2;
+    x9 = x7 * x2;
+    return x + (x3 * -0.16666657f) + (x5 * 0.0083330255f) + (x7 * -0.00019807414f) + (x9 * 2.601887e-06f);
+}
+
+static f32 NuCosApprox(i32 angle) {
+    return NuSinApprox(angle + 0x4000);
+}
+
+static void NuVec4Set(f32 *v, f32 x, f32 y, f32 z, f32 w) {
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
+    v[3] = w;
+}
+
+void Unk_InlineUser_00597fa0(f32 *v, f32 a) {
+    NuVec4Set(v, a, a, a, a);
+}
+
+// from lb1 gameapi/gamepads_unk.cpp
+void ConstantRumble(GameObject_s *object, float strength, float phase) {
+    phase = NuFmod(phase + GameTimer.time_elapsed, 1.25f);
+    f32 weight;
+    if (phase < 1.0f) {
+        weight = 1.0f - NuFabs(NuCosApprox(-(i32)(phase * -32768.0f)));
+    } else {
+        weight = 0.0f;
+    }
+    strength = weight * strength;
+    if (object != 0) {
+        if (object->b1fc & 0x80) {
+            NewRumble(object->p112c->pad, strength, 0);
+        }
+    } else {
+        NewRumbleAllPlayers(strength, 0.0f, 0, 0);
     }
 }
 
@@ -300,4 +477,12 @@ i32 GamePads_SkipMovie(void) {
         skipped = 1;
     }
     return skipped;
+}
+
+// from lb1 gameapi/screen_unk.cpp
+void Unk_00598ea0(char *unused) {
+}
+
+// from lb1 legogame/levels_unk.cpp
+void Unk_00598eb0(...) {
 }

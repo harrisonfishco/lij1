@@ -1,6 +1,7 @@
 // gameapi/unk_00620160.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/gameapi/gameapi_types.h"
 #include <string.h>
+#include "lb1/gameapi/area_unk.h"
 
 struct EpNufpar {
     char pad0[0x910];
@@ -20,7 +21,6 @@ struct EpisodeRec {
     u8 regular_areas;
     u8 index;
     u8 flags;
-    EpArea *intro_area;
 };
 
 struct Unklb1x00648d80Obj {
@@ -147,4 +147,57 @@ void Unk_00620160(MENU_s *menu) {
     } else if (menu->cancel != 0) {
         BackupMenu();
     }
+}
+
+struct Unk00648d80Area {
+    u8 pad0[0x40 - 0x0];
+    char name[0x20];
+    i16 levels[14];
+    u32 flags;
+    u8 index;
+    u8 level_count;
+    u8 pad82[0x88 - 0x82];
+    u16 time_trial_time;
+    u8 pad8a[0xac - 0x8a];
+};
+
+extern "C" AREADATA_s *ADataList;
+extern i32 g_unk00ad1da8;
+extern i32 g_unk00935f14;
+extern "C" i32 ChallengeMode;
+void FUN_005f1d80(LEVELDATA *cur, i32 b, i32 c, i32 d);
+
+struct Unk006496c0Level {
+    u8 pad0[0x40 - 0x0];
+    char name[0xd8 - 0x40];
+    i8 sd8;
+    u8 padd9[0x148 - 0xd9];
+};
+
+extern "C" LEVELDATA_s *LDataList;
+
+// from lb1 gameapi/unk_00648950.cpp
+void Unk_00620500(MENU_s *menu) {
+    if (menu->confirm != 0) {
+        i32 count = ((Unk00648d80Area *)ADataList)[g_unk00ad1da8].level_count;
+        i32 row = menu->selected_row - menu->first_row;
+        menu->last_row = (i16)(menu->first_row + count - 1);
+        if (row > count - 1) {
+            row = count - 1;
+        } else if (row < 0) {
+            row = 0;
+        }
+        if (Mission_Active((MISSIONSYS *)MissionSys) != 0) {
+            g_unk00935f14 = -1;
+            Mission_Clear((MISSIONSYS *)MissionSys);
+        }
+        ChallengeMode = 0;
+        FUN_005f1d80((LEVELDATA *)&((Unk006496c0Level *)LDataList)[((Unk00648d80Area *)ADataList)[g_unk00ad1da8].levels[row]], -1, -1, 1);
+    } else if (menu->cancel != 0) {
+        BackupMenu();
+    }
+}
+
+// from lb1 gameapi/unk_00649780.cpp
+void Unk_00620680(void) {
 }

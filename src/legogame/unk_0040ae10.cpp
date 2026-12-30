@@ -67,17 +67,7 @@ extern "C" i32 Attractos_Load(void *context, void *unused);
 
 extern "C" i16 NewPlatPickupInst(numtx_s *m, i32 type);
 
-void *Attractos_ReserveBufferSpace(void *context) {
-    WORLDINFO_s *world = (WORLDINFO_s *)context;
-    world->attractos = NULL;
-    world->attracto_count = 0;
-    if (world->current_level->max_attractos > 0) {
-        world->buf104.addr = (world->buf104.addr + 0xf) & ~0xf;
-        world->attractos = (ATTRACTO *)world->buf104.void_ptr;
-        world->buf104.addr += world->current_level->max_attractos * sizeof(ATTRACTO);
-    }
-    return world->attractos;
-}
+void *Attractos_ReserveBufferSpace(void *context);
 
 extern "C" void Attracto_Activate(GIZMO *gizmo, i32 active);
 struct nuhspecial_s;

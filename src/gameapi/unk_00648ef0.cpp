@@ -7,6 +7,11 @@
 
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
+#include "lb1/gameapi/gameanim_unk.h"
+#include "lb1/nu2api/nucore/numem.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct NUPORTAL_s {
     u8 pad0[0x1a];
@@ -38,6 +43,13 @@ extern "C" void PortalDoors_Reset(WORLDINFO_s *world);
 
 extern "C" int sprintf(char *buf, const char *fmt, ...);
 i32 portal_gizmotype_id;
+
+extern "C" char EdFileReadChar(void);
+extern "C" void EdFileRead(void *buf, i32 len);
+extern "C" f32 EdFileReadFloat(void);
+extern "C" i32 EdFileReadInt(void);
+void *FUN_005e4da0(void *set, void *scene, char *name, f32 a, f32 b, i32 c, void *ptr, char *prefix, char *suffix, i32 d);
+void GameAnimSet_GetFrameRangeUnk005e36e0(GAMEANIMSET *set);
 
 i32 Portal_GetMaxGizmos(void *world_info) {
     WORLDINFO_s *world = (WORLDINFO_s *)world_info;
@@ -203,4 +215,43 @@ ADDGIZMOTYPE *Portal_RegisterGizmo(i32 type_id) {
     addtype.fns.add_level_sfx_fn = NULL;
     portal_gizmotype_id = type_id;
     return &addtype;
+}
+
+// from lb1 gameapi/unk_0066f570.cpp
+i32 edGizShadow_GetMaxGizmos(void *world) {
+    return 1;
+}
+
+// from lb1 gameapi/unk_0066f570.cpp
+void edGizShadow_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    AddGizmo(gizmo_sys, type_id, NULL, &world->shadow_editor);
+}
+
+extern char *edGizShadow_Name;
+
+// from lb1 gameapi/unk_0066f570.cpp
+char *edGizShadow_GetGizmoName(GIZMO *gizmo) {
+    return edGizShadow_Name;
+}
+
+// from lb1 gameapi/unk_0066f570.cpp
+i32 edGizShadow_GetOutput(GIZMO *gizmo, i32 a, i32 b) {
+    return 0;
+}
+
+extern char *edGizShadow_OutputName;
+
+// from lb1 gameapi/unk_0066f570.cpp
+char *edGizShadow_GetOutputName(GIZMO *gizmo, i32 output_index) {
+    return edGizShadow_OutputName;
+}
+
+// from lb1 gameapi/unk_0066f570.cpp
+i32 edGizShadow_GetNumOutputs(GIZMO *gizmo) {
+    return 1;
+}
+
+// from lb1 gameapi/unk_0066f570.cpp
+void Unk_006497f0(void) {
 }

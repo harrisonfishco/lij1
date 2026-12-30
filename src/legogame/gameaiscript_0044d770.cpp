@@ -112,11 +112,19 @@ extern "C" f32 Condition_GizmoOutput3(AISYS *system, AISCRIPTPROCESS *process, A
     return 0.0f;
 }
 
+extern "C" void *Condition_GizmoVisibilityInit(AISYS *system, char *name, AISCRIPT *script) {
+    return name != NULL ? GizmoFindByName(WORLD->gizmo_sys, -1, name) : NULL;
+}
+
 extern "C" f32 Condition_GizmoVisibility(AISYS *system, AISCRIPTPROCESS *process, AIPACKET *packet, char *name, void *argument) {
     if (argument != NULL) {
         return (f32)GizmoGetVisibility(WORLD->gizmo_sys, argument);
     }
     return 0.0f;
+}
+
+extern "C" void *Condition_FlowBoxCompleteInit(AISYS *system, char *name, AISCRIPT *script) {
+    return name != NULL ? FlowBoxFindByName(WORLD->giz_flow, name) : NULL;
 }
 
 extern "C" f32 Condition_FlowBoxComplete(AISYS *system, AISCRIPTPROCESS *process, AIPACKET *packet, char *name, void *argument) {
@@ -149,6 +157,13 @@ extern "C" f32 Condition_AngleAboutMyLocatorToPlayer(AISYS *unused0, AISCRIPTPRO
         }
     }
     return 0.0f;
+}
+
+extern "C" f32 Condition_AnimSpeedMul(AISYS *system, AISCRIPTPROCESS *process, AIPACKET *packet, char *name, void *argument) {
+    if (packet != NULL && packet->owner != NULL && packet->owner->objptr != NULL) {
+        return packet->owner->objptr->animation_speed_multiplier;
+    }
+    return 1.0f;
 }
 
 extern "C" void *Condition_PickupBeenTurnedOnInit(AISYS *system, char *name, AISCRIPT *script) {

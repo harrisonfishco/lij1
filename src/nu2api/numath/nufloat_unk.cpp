@@ -2,6 +2,9 @@
 
 #include <math.h>
 #include "lb1/nu2api/numath/nuinline_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" f32 NuFsqrt(f32 f) {
     if (f < 0.0f) {

@@ -433,7 +433,6 @@ extern "C" void NuVecMtxRotate(NUVEC *out, NUVEC *v, NUMTX *m);
 
 extern "C" void NuVecScale(NUVEC *out, NUVEC *v, float s);
 
-extern "C" void NuVecAdd(NUVEC *out, NUVEC *a, NUVEC *b);
 extern "C" NUCAMERA global_camera;
 
 struct Unk00706b50Vert {
@@ -3062,8 +3061,6 @@ void RenderPostViewportReset(void);
 extern "C" void RenderPostClearScreen(void);
 
 extern "C" u8 NuPrim2DAddCLR(i32 minimum_unused, i32 maximum_unused, f32 value);
-
-extern "C" void NuVecMtxTransform(nuvec_s *out, nuvec_s *v, numtx_s *m);
 
 extern "C" float NuVecDot(nuvec_s *a, nuvec_s *b);
 

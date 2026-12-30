@@ -8,16 +8,6 @@
 #include <stddef.h>
 #include <string.h>
 
-struct __declspec(align(16)) NUVEC4 {
-    f32 x, y, z, w;
-
-    NUVEC4() {
-    }
-
-    f32 Length() const;
-    NUVEC4 operator-(const NUVEC4 &o) const;
-};
-
 inline NUVEC4 operator*(f32 s, const NUVEC4 &v) {
     NUVEC4 r;
     r.x = v.x * s;
@@ -55,4 +45,8 @@ i32 PickRandomExcluding_005c9e80(i16 *list, i32 count, i32 exclude) {
         v = list[qrand() / (0xffff / count + 1)];
     } while (exclude != -1 && v == exclude);
     return v;
+}
+
+// from lb1 gameapi/unk_005dfa40.cpp
+void Unk_005ca030(void) {
 }

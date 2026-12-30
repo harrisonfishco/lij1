@@ -9,6 +9,9 @@
 #include "lb1/nu2api/numath/nuvec_api.h"
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct GIZFLOW_s;
 
 struct GIZFLOW_s {
@@ -29,8 +32,6 @@ extern "C" i32 force_gizmotype_id;
 
 #include "lb1/nu2api/nufile/nufpar.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
-#include "lb1/legogame/worldinfo_unk.h"
-#include <stddef.h>
 struct Unklb1x00487280Player;
 extern "C" Unklb1x00487280Player *Player[];
 
@@ -137,7 +138,6 @@ char *NuSpecialGetName(nuhspecial_s *sp);
 // RegisterGizmo 0x48a620 slot.
 
 #include "lb1/legogame/leveldata_unk.h"
-#include <string.h>
 
 typedef struct GIZFORCEPROGRESS_s {
     u32 a0[4];    // 0x00
@@ -251,21 +251,7 @@ void AddLevelSfxFromId(i32 sfx_id, i32 *sfx_ids, i32 *sfx_count, i32 max_sfx);
 
 void GizForces_AddLevelSfx(void *, void *data, i32 *sfx_ids, i32 *sfx_count, i32 max_sfx);
 
-void *GizForces_ReserveBufferSpace(void *world_ptr) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    GIZFORCESYS_s *sys = (GIZFORCESYS_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sizeof(GIZFORCESYS_s));
-    sys->max = world->current_level->max_force;
-    sys->forces = (GIZFORCE_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * sizeof(GIZFORCE_s));
-    sys->p8 = (GIZMO_s **)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * 4);
-    sys->p4 = (GIZFORCE_s **)GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * 4);
-    sys->pool = GameAnimSet_CreateObjectPool(&world->buf104, &world->bufEnd108, 8, (u16)world->current_level->max_force_objects);
-    for (i32 i = 0; i < sys->max; i++) {
-        sys->forces[i].anim_set =
-            GameAnimSet_Create(&world->buf104, &world->bufEnd108, (GAMEANIMOBJPOOL_s *)sys->pool, world->game_anim_sys);
-    }
-    world->giz_force_sys = sys;
-    return sys;
-}
+void *GizForces_ReserveBufferSpace(void *world_ptr);
 
 void GizForce_SetVisibility(GIZFORCE_s *force, i32 visible);
 
@@ -754,9 +740,8 @@ struct GizForceHitSys {
 };
 
 struct GizForceBoltSys {
-    u8 pad0[0xc];
-    void (*stop_targeting)(GameObject_s *object, nuvec_s *points,
-                           i32 a); // 0x0c
+    u8 pad0[0x8 - 0x0];
+    void (*stop_targeting)(GameObject_s *object, nuvec_s *points, i32 a);
 };
 
 extern GizForceBoltSys *BoltSys;
@@ -816,6 +801,53 @@ static i32 GizForces_BoltHitPlatAll(WORLDINFO_s *world, GizForceHitSys *sys, Giz
         }
     }
     return 0;
+}
+
+// from lb1 legogame/gizactions_unk.cpp
+GIZFORCE_s *GizForces_FindForce(WORLDINFO_s *world, char *name) {
+    GIZMO_s *gizmo = GizmoFindByName(world->gizmoSys2b0c, force_gizmotype_id, name);
+    if (gizmo != NULL) {
+        return (GIZFORCE_s *)gizmo->object;
+    }
+    return NULL;
+}
+
+struct Unk5b9aaItem {
+    u8 pad0[0x8a - 0x0];
+    u16 v;
+    u8 pad8c[0xa4 - 0x8c];
+};
+
+struct Unk5b9aaList {
+    Unk5b9aaItem *items;
+    u8 pad4[0xe - 0x4];
+    u16 count;
+    u8 pad10[0x12 - 0x10];
+};
+
+struct Unk5b9aaObj {
+    u8 pad0[0x4788 - 0x0];
+    Unk5b9aaList *list;
+};
+
+// from lb1 gameapi/unk_005b6c50.cpp
+i32 GizForce_TotalScore(Unk5b9aaObj *obj) {
+    i32 total = 0;
+    Unk5b9aaList *list = obj->list;
+    if (list != 0) {
+        Unk5b9aaItem *it = list->items;
+        if (it != 0) {
+            i32 n = list->count;
+            if (n > 0) {
+                do {
+                    total += it->v;
+                    it++;
+                    n--;
+                } while (n != 0);
+            }
+        }
+    }
+    return total;
 }
 
 GIZMO_s *GizForces_GetBestBoltTarget(GizForceSetRef *set, f32 *result_distance, nuvec_s *result_position, nuvec_s *result_velocity,
@@ -1402,4 +1434,125 @@ ADDGIZMOTYPE *GizForce_RegisterGizmo(i32 type_id) {
     addtype.fns.add_level_sfx_fn = GizForces_AddLevelSfx;
     force_gizmotype_id = type_id;
     return &addtype;
+}
+
+extern GIZMOTYPES *gizmotypes;
+i32 ObjHitObj_Flags(GameObject_s *object);
+typedef void *(*UnkGizmoBestBoltTargetFn)(GIZMOSET *set, f32 *distance, nuvec_s *target_position, nuvec_s *target_velocity, char *object,
+                                          nuvec_s *position, nuvec_s *direction, f32 radius, f32 range_squared, i32 directional, i32 planar,
+                                          i32 bolt_id);
+extern "C" i32 VehicleArea;
+
+// from lb1 legogame/unk_0048a7c0.cpp
+i32 GizmoSys_SetBestBoltTarget(GIZMOSYS_s *system, WORLDINFO_s *world, char *object, nuvec_s *position, nuvec_s *direction, f32 radius,
+                               f32 range_squared, i32 directional, i32 planar, i32 bolt_id) {
+    GIZMOTYPE *type;
+    GIZMOSET *set;
+    void *best = NULL;
+    void *previous = NULL;
+    void *target;
+    f32 best_distance = 1e9f;
+    f32 distance;
+    nuvec_s best_position;
+    nuvec_s best_velocity;
+    nuvec_s previous_position;
+    nuvec_s previous_velocity;
+    nuvec_s target_position;
+    nuvec_s target_velocity;
+    i32 i;
+    if (gizmotypes != NULL && system != NULL && object != NULL && (ObjHitObj_Flags((GameObject_s *)object) & 0x800) != 0) {
+        type = gizmotypes->types;
+        set = system->sets;
+        for (i = 0; i < gizmotypes->count; ++i, ++type, ++set) {
+            if (type->fns.get_best_bolt_target_fn == NULL) {
+                continue;
+            }
+            target = ((UnkGizmoBestBoltTargetFn)type->fns.get_best_bolt_target_fn)(set, &distance, &target_position, &target_velocity,
+                                                                                   object, position, direction, radius, range_squared,
+                                                                                   directional, planar, bolt_id);
+            if (target == NULL) {
+                continue;
+            }
+            if (target == *(void **)(object + 0x1138)) {
+                previous = target;
+                previous_position = target_position;
+                previous_velocity = target_velocity;
+            } else if (distance < best_distance) {
+                best = target;
+                best_position = target_position;
+                best_velocity = target_velocity;
+                best_distance = distance;
+            }
+        }
+        if (best != NULL) {
+            *(nuvec_s *)(object + 0x10f0) = best_position;
+            *(nuvec_s *)(object + 0x10fc) = best_velocity;
+            *(u32 *)(object + 0x1288) |= 0x800;
+            *(void **)(object + 0x1138) = VehicleArea != 0 ? NULL : best;
+            return 1;
+        }
+        if (previous != NULL) {
+            *(nuvec_s *)(object + 0x10f0) = previous_position;
+            *(nuvec_s *)(object + 0x10fc) = previous_velocity;
+            *(u32 *)(object + 0x1288) |= 0x800;
+            *(void **)(object + 0x1138) = VehicleArea != 0 ? NULL : previous;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// The fields of a bolt that the gizmo hit test reads.
+struct Unk0048acaBolt {
+    u8 pad000[4];
+    char *owner; // 0x04
+    u8 pad008[0xf0 - 8];
+    unsigned __int64 flags; // 0xf0
+    u32 hit_flags;          // 0xf8
+};
+
+typedef i32 (*UnkGizmoBoltHitFn)(void *world, void *data, void *owner, nuvec_s *points, i32 mode, f32 radius, nuvec_s *minimum,
+                                 nuvec_s *maximum, Unk0048acaBolt *bolt, i32 a, u8 *hit_flags);
+
+struct Unk0048acaBoltSys {
+    u8 pad0[0xc - 0x0];
+    void (*debris)(Unk0048acaBolt *bolt, nuvec_s *points, i32 a, void *b, i32 c);
+};
+
+extern "C" void Bolt_End(bolt_s *bolt, i32 run_callback);
+void Bolt_PlayHitSfx(bolt_s *bolt);
+
+// from lb1 legogame/unk_0048a7c0.cpp
+i32 GizmoSys_BoltHit(GIZMOSYS_s *system, void *world, Unk0048acaBolt *bolt, nuvec_s *points, nuvec_s *minimum, nuvec_s *maximum, f32 radius,
+                     u8 *hit_flags) {
+    nuvec_s *hit_points;
+    i32 mode;
+    i32 i;
+    GIZMOTYPE *type;
+    GIZMOSET *set;
+    if (bolt->flags & 0x200) {
+        hit_points = points + 1;
+        mode = 1;
+    } else {
+        hit_points = points;
+        mode = 3;
+    }
+    if (gizmotypes != NULL && system != NULL && (bolt->hit_flags & 0x800) != 0) {
+        type = gizmotypes->types;
+        set = system->sets;
+        for (i = 0; i < gizmotypes->count; ++i, ++set, ++type) {
+            if (type->fns.bolt_hit_fn != NULL &&
+                ((UnkGizmoBoltHitFn)type->fns.bolt_hit_fn)(world, set->data, bolt->owner, hit_points, mode, radius, minimum, maximum, bolt,
+                                                           1, hit_flags) != 0) {
+                ((Unk0048acaBoltSys *)BoltSys)->debris(bolt, points, -1, NULL, 0);
+                if (bolt->owner != NULL) {
+                    NewRumble(**(nupad_s ***)(bolt->owner + 0x1114), 0.6f, 0);
+                }
+                Bolt_End((bolt_s *)bolt, 1);
+                Bolt_PlayHitSfx((bolt_s *)bolt);
+                return 1;
+            }
+        }
+    }
+    return 0;
 }

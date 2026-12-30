@@ -664,12 +664,12 @@ typedef struct gamecamera_s { // size 0x230
     u8 previous_camera_mode;   // 0x22e
 } GAMECAMERA;
 
-struct AITRIGGERSET_TARGET { // size 0x3c
+struct AITRIGGERSET_TARGET { // size 0x44
     u8 reserved_00[16];      // 0x00
     NUVEC position;          // 0x10
     u8 reserved_1c[4];       // 0x1c
     AIPATHINFO path;         // 0x20
-    u8 reserved_38[4];       // 0x38
+    u8 reserved_3c[8];       // 0x3c
 };
 
 struct GIZSPINNERARM_s { // size 0x44
@@ -901,10 +901,10 @@ extern "C" {
 
 struct AITRIGGERSET_s { // size 0x254
 
-    union { // size 0x204
-        u8 pad_000[516];
+    union { // size 0x244
+        u8 pad_000[0x244];
 
-        struct { // size 0x204
+        struct { // size 0x244
 
             union { // size 0x4
                 u32 reserved_000;
@@ -916,18 +916,17 @@ struct AITRIGGERSET_s { // size 0x254
                 struct gizmo_s *gizmos[8];
             }; // 0x004
 
-            union { // size 0x1e0
+            union { // size 0x220
                 struct AITRIGGERSET_TARGET targets[8];
                 AILOCATOR locators[8];
             }; // 0x024
         };
     }; // 0x000
 
-    i8 trigger_indices[8]; // 0x204
+    i8 trigger_indices[8]; // 0x244
 
-    u8 trigger_count;      // 0x20c
-    u8 unknown_20d;        // 0x20d
-    u8 unknown_020e[0x40]; // 0x020e
+    u8 trigger_count; // 0x24c
+    u8 unknown_24d;   // 0x24d
     /* one bit per trigger a player holds */
     u16 occupied; // 0x24e
 
@@ -1442,15 +1441,15 @@ typedef struct gizobstacle_s {              // size 0xc8
         u32 runtime_flags;
 
         struct {                         // size 0x4
-            u32 pickups_spawned : 1;     // 0xc4:0
-            u32 pending_blowup_type : 1; // 0xc4:1
-            u32 ai_active : 1;           // 0xc4:2
-            u32 blocked : 1;             // 0xc4:3
-            u32 has_platform : 1;        // 0xc4:4
-            u32 anim_object_bit_1 : 1;   // 0xc4:5
-            u32 trigger_latched : 1;     // 0xc4:6
-            u32 destroyed : 1;           // 0xc4:7
-            u32 unknown : 24;            // 0xc4:8
+            u32 : 11;                    // 0xc4:0
+            u32 pickups_spawned : 1;     // 0xc4:11
+            u32 pending_blowup_type : 1; // 0xc4:12
+            u32 locked_open : 1;         // 0xc4:13
+            u32 locked_shut : 1;         // 0xc4:14
+            u32 has_platform : 1;        // 0xc4:15
+            u32 : 1;                     // 0xc4:16
+            u32 trigger_latched : 1;     // 0xc4:17
+            u32 destroyed : 1;           // 0xc4:18
         } runtime_bits;
     }; // 0xc4
 

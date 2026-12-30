@@ -9,6 +9,7 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stdlib.h>
 #include <string.h>
+#include "lb1/nu2api/nucore/numem.h"
 extern u8 aicreature_sets_alive[16];
 
 struct AISYS_s {
@@ -261,6 +262,58 @@ i32 Action_SetControlSystem(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s
             if (NuStrICmp(args[i], "rotational") == 0) {
                 obj->control_rotational = 1;
             }
+        }
+    }
+    return 1;
+}
+
+struct Unk00456a00SplinePos {
+    char pad0[0x20];
+};
+extern "C" struct nugspline_s *NuSplineFind(nugscn_s *scene, char *name);
+
+struct SPLINEPOS_s {            // size 0x20
+    struct nugspline_s *spline; // 0x00
+    i16 segment;                // 0x04
+    i8 looping;                 // 0x06
+    u8 finished;                // 0x07
+    f32 distance;               // 0x08
+    f32 segment_length;         // 0x0c
+    nuvec_s position;           // 0x10
+    f32 along;                  // 0x1c
+};
+
+extern "C" void InitSplinePosition(SPLINEPOS_s *position, nugspline_s *spline, f32 distance, i32 looping);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_SetSpline(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    i32 index;
+    GameObject_s *object;
+    struct nugspline_s *spline;
+    i32 looping;
+    char *value;
+    Unk00456a00SplinePos *position;
+
+    spline = 0;
+    looping = 0;
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 1;
+    }
+    object = packet->pd0->obj;
+    if (flags != 0) {
+        for (index = 0; index < argc; ++index) {
+            value = NuStrIStr(args[index], "spline=");
+            if (value != 0) {
+                spline = NuSplineFind(WORLD->scn140, value + 7);
+            } else if (NuStrICmp(args[index], "looping") == 0) {
+                looping = 1;
+            }
+        }
+
+        position = (Unk00456a00SplinePos *)&object->movement_spline;
+        memset(position, 0, sizeof(*position));
+        if (spline != 0) {
+            InitSplinePosition((SPLINEPOS_s *)position, spline, 0.0f, looping);
         }
     }
     return 1;

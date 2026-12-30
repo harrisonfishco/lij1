@@ -160,26 +160,7 @@ void *PushBlocks_ReserveBufferSpace(void *world_ptr) {
 
 void PushBlocks_Reset(void *world, void *unused, void *progress);
 
-void PushBlock_Activate(GIZMO *gizmo, i32 active) {
-    if (gizmo == NULL) {
-        return;
-    }
-    PUSHBLOCK *block = (PUSHBLOCK *)gizmo->object;
-    block->active = active != 0;
-    if (active) {
-        WORLDINFO_s *world = WORLD;
-        i32 i;
-        for (i = 0; i < world->pushblock_count; i++) {
-            if (block == &world->pushblocks[i]) {
-                break;
-            }
-        }
-        if (i < world->pushblock_count) {
-            PushBlock_ActivateUnk005eba40(world, block, i);
-        }
-        block->visible = 1;
-    }
-}
+void PushBlock_Activate(GIZMO *gizmo, i32 active);
 
 void PushBlock_SetVisibility(GIZMO *gizmo, i32 visible);
 
@@ -208,51 +189,7 @@ void Push_ClearProgress(void *world, void *progress_ptr);
 
 extern "C" nuvec_s v000;
 
-void Push_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    PUSHBLOCKPROGRESS *progress = (PUSHBLOCKPROGRESS *)progress_ptr;
-    PUSHBLOCK *pb;
-    i32 i;
-    i32 j;
-    Push_ClearProgress(world, progress);
-    if (progress == NULL || world == NULL) {
-        return;
-    }
-    pb = world->pushblocks;
-    if (pb == NULL) {
-        return;
-    }
-    for (i = 0; i < world->pushblock_count; i++, pb++) {
-        if (i >= 16) {
-            break;
-        }
-        i32 word = i / 32;
-        u32 bit = 1 << (i & 31);
-        if (!pb->visible) {
-            progress->f10[word] &= ~bit;
-        }
-        if (pb->b25) {
-            progress->f14[word] |= bit;
-        }
-        if (NuSpecialExistsFn(&pb->special)) {
-            progress->pos[0][i] = *(nuvec_s *)&NuSpecialGetInstanceMtx(&pb->special)->m30;
-        } else {
-            progress->pos[0][i] = v000;
-        }
-        for (j = 0; j < pb->num_parts; j++) {
-            nuhspecial_s *sp = &pb->parts[j];
-            if (sp != NULL) {
-                if (NuSpecialExistsFn(sp)) {
-                    progress->pos[j + 1][i] = *(nuvec_s *)&NuSpecialGetInstanceMtx(sp)->m30;
-                } else {
-                    progress->pos[j + 1][i] = v000;
-                }
-            }
-        }
-        progress->a0[i] = pb->complete;
-        progress->f18[word] |= bit;
-    }
-}
+void Push_StoreProgress(void *world_ptr, void *unused, void *progress_ptr);
 
 static i32 g_pushblock_version = -1;
 

@@ -73,6 +73,12 @@ extern "C" void BountyHunterPursuitA_Reset(WORLDINFO *world) {
     zamarrow.object = GetNamedGameObject(world->ai_sys, "ai_zam");
 }
 
+void Unk_004e5c70(void) {
+}
+
+void Unk_004e5cd0(void) {
+}
+
 extern "C" void BountyHunterPursuitB_Reset(WORLDINFO *world) {
     LevGizmo[0] = GizmoFindByName(world->gizmo_sys, blowup_gizmotype_id, "generator1");
     LevGizmo[1] = GizmoFindByName(world->gizmo_sys, blowup_gizmotype_id, "generator2");
@@ -90,6 +96,9 @@ extern "C" void BountyHunterPursuitB_Update(WORLDINFO *world) {
     if (LevAIMessage[0] != NULL && LevAIMessage[0]->value == 1.0f) {
         UpdateZamArrow(world);
     }
+}
+
+void Unk_004e5e60(void) {
 }
 
 extern "C" void BountyHunterPursuitC_Reset(WORLDINFO *world) {
@@ -152,6 +161,9 @@ extern "C" void BountyHunterPursuitC_Update(WORLDINFO *world) {
             entry->disabled = entry->direction == -1;
         }
     }
+}
+
+void Unk_004e6090(void) {
 }
 
 extern "C" void BountyHunterPursuitD_Reset(WORLDINFO *world) {

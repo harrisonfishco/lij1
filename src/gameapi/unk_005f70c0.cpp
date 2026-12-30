@@ -46,7 +46,7 @@ typedef struct DOOR_s {
 } DOOR_s;
 
 typedef struct WORLDINFO_s {
-    u8 pad0[0x104];
+    u8 pad0[0x104 - 0x0];
     VARIPTR buf104; // 0x104
     u8 pad108[0x120 - 0x108];
     i32 level_idx; // 0x120
@@ -56,16 +56,16 @@ typedef struct WORLDINFO_s {
     struct AREADATA_s *area;           // 0x130
     u8 pad134[0x140 - 0x134];
     struct nugscn_s *scn140; // 0x140
-    u8 pad144[0x2af0 - 0x144];
-    void *cutscene_sys; // 0x2af0
-    u8 plb1x_ad2_af4[0x2b0c - 0x2af4];
-    struct GIZMOSYS_s *gizmo_sys; // 0x2b0c
-    u8 pad2b10[0x2bf8 - 0x2b10];
-    struct AISYS_s *aisys; // 0x2bf8
-    u8 pad2bfc[0x47a8 - 0x2bfc];
-    DOOR_s *doors;      // 0x47a8
-    i32 door_count;     // 0x47ac
-    DOOR_s *start_door; // 0x47b0
+    u8 pad144[0x2ac0 - 0x144];
+    void *cutscene_sys; // 0x2ac0
+    u8 pad2ac4[0x2ad8 - 0x2ac4];
+    struct GIZMOSYS_s *gizmo_sys; // 0x2ad8
+    u8 pad2adc[0x2bc4 - 0x2adc];
+    struct AISYS_s *aisys; // 0x2bc4
+    u8 pad2bc8[0x4774 - 0x2bc8];
+    DOOR_s *doors;      // 0x4774
+    i32 door_count;     // 0x4778
+    DOOR_s *start_door; // 0x477c
 } WORLDINFO_s;
 
 #define DOOR_FLAG_USE_AS_START 0x8
@@ -78,6 +78,7 @@ i32 Door_Start;
 extern PLAYERSTARTENTRY PlayerStart[8];
 
 #include "lb1/legogame/leveldata_unk.h"
+#include "lb1/gameapi/menu_unk.h"
 
 extern "C" i32 StartDoorPositions(void);
 
@@ -142,11 +143,35 @@ void Doors_SetLastDoor(DOOR_s *door) {
         Door_Last = door;
     }
 }
+
+extern "C" i32 Text_ExpandButtonString(char *input, char *output);
+
+// from lb1 gameapi/unk_005d4570.cpp
+void Text_ExpandAllButtonStrings(char *input, char *output);
+
+extern "C" i32 Text_ExpandButtonString(char *input, char *output);
+
+extern "C" i32 Text_ExpandButtonString(char *input, char *output);
+
 struct nugspline_s;
 
 i32 Door_GetMaxGizmos(void *door) {
     WORLDINFO_s *world = (WORLDINFO_s *)door;
     return world != NULL ? world->current_level->max_doors : 0;
+}
+
+i32 GizmoGetUniqueName(GIZMOSYS_s *gizmo_sys, char *prefix, char *name, char *result, i32 result_size);
+extern "C" GIZMO *AddGizmo(GIZMOSYS_s *gizmo_sys, i32 type_id, char *name, void *object);
+
+// from lb1 gameapi/doors_unk.cpp
+void Door_AddGizmos(struct GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    if (world != NULL && world->doors != NULL) {
+        for (i32 i = 0; i < world->door_count; i++) {
+            GizmoGetUniqueName(world->gizmo_sys, "Door_", world->doors[i].name, &world->doors[i].name[0x40], 0x40);
+            AddGizmo(gizmo_sys, type_id, NULL, &world->doors[i]);
+        }
+    }
 }
 
 char *Door_GetGizmoName(GIZMO *gizmo) {
@@ -179,6 +204,49 @@ void Door_Activate(GIZMO *gizmo, i32 value) {
     }
     DOOR_s *door = (DOOR_s *)gizmo->object;
     door->active = value == 0;
+}
+
+// Partial view of a menu; only the fields this file touches.
+struct MENU_s {
+    u8 pad0[0xa];
+    i16 selected_row; // 0x0a
+    u8 pad0c[2];
+    i16 first_row; // 0x0e
+    u8 pad10[2];
+    i16 last_row; // 0x12
+    u8 pad14[0x64 - 0x14];
+    i32 confirm; // 0x64
+    i32 cancel;  // 0x68
+    u8 pad6c[0x90 - 0x6c];
+    f32 scale; // 0x90
+    u8 pad94[4];
+    f32 y; // 0x98
+    u8 pad9c[0xa4 - 0x9c];
+    f32 row_step; // 0xa4
+};
+
+extern f32 g_unk00936110;
+extern "C" f32 MENUDY;
+extern "C" f32 dme_sy;
+extern "C" LEVELDATA *LDataList;
+void GameDrawMenuEntry(struct menu_s *menu_, char *text);
+
+// from lb1 gameapi/doors_unk.cpp
+void MenuDrawGotoDoor(MENU_s *menu) {
+    char text[0x80];
+    i32 i;
+    menu->scale = g_unk00936110;
+    menu->row_step = (menu->last_row - menu->first_row) * MENUDY * menu->scale * 0.5;
+    menu->y = -menu->selected_row * MENUDY * menu->scale;
+    for (i = 0; i < WORLD->door_count; i++) {
+        dme_sy = menu->scale;
+        NuStrCpy(text, WORLD->doors[i].name);
+        if ((u16)WORLD->doors[i].level != 0xffff && WORLD->doors[i].level != WORLD->level_idx) {
+            NuStrCat(text, "~2 >>> ~0");
+            NuStrCat(text, LDataList[WORLD->doors[i].level].name);
+        }
+        GameDrawMenuEntry((struct menu_s *)menu, text);
+    }
 }
 
 #define MINICAM_COMMAND_SPLINE 17

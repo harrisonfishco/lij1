@@ -5,6 +5,9 @@
 
 #include <math.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void *NuAlloc(int size, const char *file, int line);
 
@@ -380,34 +383,6 @@ static void NuMtxCopyRaw(f32 *dst, f32 *src) {
     dst[14] = src[14];
     dst[15] = src[15];
 }
-
-#include "lb1/nu2api/numath/nuvec4.h"
-
-struct VuVec { // size 0x10
-
-    union { // size 0xc
-
-        struct {   // size 0xc
-            f32 x; // 0x0
-            f32 y; // 0x4
-            f32 z; // 0x8
-        };
-
-        NUVEC xyz;
-    }; // 0x0
-
-    f32 w; // 0xc
-#ifdef __cplusplus
-    f32 Length();
-    void SetOrigin();
-    void SetUnitX();
-    void SetUnitY();
-    void SetUnitZ();
-    f32 &Component(i32 index);
-    VuVec DividedBy(f32 value) const;
-    f32 Dot(const VuVec &other) const;
-#endif
-};
 
 struct __declspec(align(16)) ScaleVec {
     f32 x, y, z, w;
@@ -822,6 +797,31 @@ void __fastcall Unk_006d5640(nueffecttex_s *tex) {
 u32 __fastcall Unk_006d5650(nueffecttex_s *tex) {
     return NuEffectTexGetLevels(tex);
 }
+
+// 56-byte effect texture; layout unknown here.
+struct nueffecttex_s {
+    u8 pad[0x38];
+    i32 GetWidth() const;
+    i32 GetHeight() const;
+    void SetFilter(i32 first, i32 second, i32 third);
+    void SetWrap(i32 first, i32 second);
+};
+
+void PCGraphicsEffectTextureSetWrapFields(nueffecttex_s *tex, i32 first, i32 second);
+
+// from lb1 nu2api/nu3d/pc/nutex_pc.cpp
+void nueffecttex_s::SetWrap(i32 first, i32 second) {
+    PCGraphicsEffectTextureSetWrapFields(this, first, second);
+}
+
+struct Unk_006d5660_s {
+    void SetLowNibbles(u32 low, u32 high);
+};
+
+void PCGraphicsEffectTextureSetLowNibbles(UnkGraphicsRenderTexture *texture, u32 low, u32 high);
+
+void PCGraphicsEffectTextureSetWrapFields(nueffecttex_s *tex, i32 first, i32 second);
+
 struct UnkGraphicsRenderTexture;
 
 void PCGraphicsEffectTextureSetLowNibbles(UnkGraphicsRenderTexture *texture, u32 low, u32 high);
@@ -1250,6 +1250,11 @@ static void Nu3dSetShaders(Unk006d5db0Shaders *shaders) {
 void Unk_006d5e20(void) {
     g_nutex_029ddcc8 = 0;
     g_nutex_029ddccc = 0;
+}
+
+// from lb1 nu2api/nu3d/pc/nutex_pc.cpp
+void __stdcall Unk_006d5e30(u32 reg, const f32 *data, i32 floats) {
+    PCDeviceSetVertexShaderConstantsF(reg, data, (floats + 3) / 4);
 }
 
 extern nueffecttex_s *g_unk029ddcfc;
@@ -1924,6 +1929,41 @@ struct Unk_lb1x006fef90_s {
 
 extern i32 g_unk029f3aec;
 
+struct Unk_006d6830_s {
+    u8 unk_00[0x48];
+    i32 value; // 0x48
+    i32 Get();
+};
+
+i32 Unk_006d6830_s::Get() {
+    return value;
+}
+
+struct Unk_006d6840_s {
+    u8 unk_00[0x44];
+    i32 value; // 0x44
+    i32 Get();
+};
+
+i32 Unk_006d6840_s::Get() {
+    return value;
+}
+
+struct Unk_006d6850_params {
+    i32 v[7];
+};
+
+struct Unk_006d6850_s {
+    u8 unk_00[0x30];
+    Unk_006d6850_params params; // 0x30
+    void Set(const Unk_006d6850_params *p);
+};
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void Unk_006d6850_s::Set(const Unk_006d6850_params *p) {
+    params = *p;
+}
+
 i32 Unk_006d6870(void) {
     return g_unk029f3aec;
 }
@@ -2057,6 +2097,16 @@ struct Unk897c70Filter : NuPostFilterGen {
     virtual void reset();
 };
 
+struct Unk_006d6940_s {
+    u8 unk_00[0x4];
+    u8 value; // 0x4
+    void Set(u8 v);
+};
+
+void Unk_006d6940_s::Set(u8 v) {
+    value = v;
+}
+
 Unk897c70Filter::Unk897c70Filter() {
 }
 
@@ -2121,8 +2171,6 @@ i32 NuPostEffectIsInitialised(u32 mask) {
     return (NuPostEffectInitialisedFlags & mask) != 0;
 }
 
-#include <math.h>
-
 struct Blk28 {
     i32 d[7];
 };
@@ -2159,6 +2207,35 @@ void FilterParamsSet(FilterParamsSrc *s) {
         p->e = s->e;
         p->d = s->d;
     }
+}
+
+extern NuPostFilterGen *g_unk029f3a68;
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void Unk_006d6d40(Blk28 *src) {
+    if (g_unk029f3a68 != 0) {
+        *(Blk28 *)((char *)g_unk029f3a68 + 0x30) = *src;
+    }
+}
+
+extern NuPostFilterGen *g_unk029f3a68;
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+i32 Unk_006d6d60(void) {
+    if (g_unk029f3a68 != 0) {
+        return *(i32 *)((char *)g_unk029f3a68 + 0x48);
+    }
+    return 0;
+}
+
+extern NuPostFilterGen *g_unk029f3a68;
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+i32 Unk_006d6d70(void) {
+    if (g_unk029f3a68 != 0) {
+        return *(i32 *)((char *)g_unk029f3a68 + 0x44);
+    }
+    return 0;
 }
 
 struct Unk_006ff540Arg {
@@ -2702,4 +2779,46 @@ extern "C" void PostGaussianKernel(i32 width, i32 height, NUVEC4 *taps, f32 scal
         f32 normalised = taps[i].z / total;
         taps[i].z = normalised * scale;
     }
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void Unk_006d8aa0(void) {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void Unk_006d8ab0(void) {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void Unk_006d8ac0(void) {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void NuPostFilterGen::initResources() {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void NuPostFilterGen::destroyResources() {
+}
+
+// Vtable 0x897c70, bodies in numainfilter_gen_unk.cpp.
+struct NuCopyFilter : NuPostFilterGen {
+    virtual void initResources();
+    virtual void destroyResources();
+    virtual void reset();
+    virtual void Unk24(i32 a);
+
+    i32 program; // 0x08
+};
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void NuCopyFilter::initResources() {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void NuCopyFilter::destroyResources() {
+}
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void NuCopyFilter::reset() {
 }

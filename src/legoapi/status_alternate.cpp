@@ -23,6 +23,13 @@ extern "C" {
     void BonusComplete_Alt_Draw(STATUS_STAGE_s *, STATUSPACKET_s *, i32);
 
     void Fade_Alt_Update(STATUS_STAGE_s *, STATUSPACKET_s *, f32);
+
+    void Unk_00473c00(void) {
+    }
+
+    void Unk_00473c10(void) {
+    }
+
     static f32 StatusAltTextScale = StatusAltScale;
 
     /* Stage type 6. */

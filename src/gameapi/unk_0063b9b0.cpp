@@ -384,14 +384,14 @@ struct BoltHitPad {
 };
 
 struct BoltHitOwner {
-    u8 pad0[0x1fc];
+    u8 pad0[0x1fc - 0x0];
     u8 flags1fc; // 0x1fc
     u8 pad1fd[0x24c - 0x1fd];
     i8 player_index; // 0x24c
-    u8 pad24d[0x112c - 0x24d];
-    BoltHitPad *pad; // 0x112c
-    u8 pad1130[0x1158 - 0x1130];
-    i32 f1158; // 0x1158
+    u8 pad24d[0x1114 - 0x24d];
+    BoltHitPad *pad; // 0x1114
+    u8 pad1118[0x1140 - 0x1118];
+    i32 f1140; // 0x1140
 };
 
 struct BoltHitBolt {
@@ -527,14 +527,14 @@ GIZMO *GizTurrets_GetBestBoltTarget(TurretTargetSet *set, f32 *output_distance, 
 }
 
 struct BoltHitObject {
-    u8 pad0[0x80];
+    u8 pad0[0x80 - 0x0];
     nuvec_s collision_position; // 0x80
-    u8 pad8c[0x112c - 0x8c];
-    BoltHitPad *pad; // 0x112c
+    u8 pad8c[0x1114 - 0x8c];
+    BoltHitPad *pad; // 0x1114
 };
 
 struct GizTurretBoltSys {
-    u8 pad0[0xc];
+    u8 pad0[0x8 - 0x0];
     void (*stop_targeting)(void *object, nuvec_s *points, i32 a); // 0x0c
 };
 
@@ -561,6 +561,43 @@ void GizTurrets_ResetAll(void *world, void *sys, void *progress);
 void *GizTurrets_ReserveBufferSpace(void *world);
 
 i32 turret_gizmotype_id = -1;
+
+struct TurretEntryView {
+    char pad0[0x10c];
+    u16 count;
+    char pad1[0x13c - 0x10e];
+};
+
+struct TurretListView {
+    TurretEntryView *entries;
+    char pad0[4];
+    u16 num;
+};
+
+struct TurretOwnerView {
+    u8 pad0[0x4798 - 0x0];
+    TurretListView *list;
+};
+
+// from lb1 gameapi/gizturret_unk.cpp
+i32 GizTurrets_TotalScore(TurretOwnerView *owner) {
+    i32 sum = 0;
+    TurretListView *l = owner->list;
+    if (l != NULL) {
+        TurretEntryView *e = l->entries;
+        if (e != NULL) {
+            i32 n = l->num;
+            if (n > 0) {
+                do {
+                    sum += e->count;
+                    e++;
+                    n--;
+                } while (n != 0);
+            }
+        }
+    }
+    return sum;
+}
 
 ADDGIZMOTYPE *GizTurrets_RegisterGizmo(i32 type_id) {
     static char *name = "GizTurret";
@@ -600,4 +637,8 @@ ADDGIZMOTYPE *GizTurrets_RegisterGizmo(i32 type_id) {
     addtype.fns.add_level_sfx_fn = GizTurrets_AddLevelSfx;
     turret_gizmotype_id = type_id;
     return &addtype;
+}
+
+// from lb1 gameapi/gizturret_unk.cpp
+void Unk_0063bb00(void) {
 }

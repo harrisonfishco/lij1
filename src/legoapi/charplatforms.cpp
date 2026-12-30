@@ -18,6 +18,30 @@ GAMEOBJECT *CharPlatform_FindObjFromPlatID(CHARPLATFORMSYS_s *platforms, i32 id)
     return NULL;
 }
 
+struct TagObjList {
+    char pad0[0xc];
+    i32 *entries;
+};
+
+struct TagObjDef {
+    u8 pad0[0xf8 - 0x0];
+    u32 flags;
+};
+
+struct TagObjInner {
+    char pad0[0x24];
+    TagObjDef *def;
+};
+
+struct TagObj {
+    char pad0[0x50];
+    TagObjList *list;
+    TagObjInner *inner;
+};
+
+extern i32 g_unk00933cac;
+extern i16 g_unk00934ad8;
+
 void Unk_0060ea50(void) {
 }
 

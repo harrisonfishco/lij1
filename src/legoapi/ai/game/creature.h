@@ -30,6 +30,7 @@ extern "C" {
     extern f32 spline_xoffset_speed_roll;
     extern const char AIScriptListFilename[11];
     void DeactivateGameObject(GAMEOBJECT *);
+    extern void (*SetPlayerControlFn)(GAMEOBJECT *object);
     extern f32 PlayerPadCurrentSpeed[2];
     extern f32 PlayerPadPreviousSpeed[2];
     extern u16 PlayerPadCurrentAngle[2];

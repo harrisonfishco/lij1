@@ -113,6 +113,116 @@ extern "C" {
     }
 }
 
+struct Unk5ccee0InstAnim {
+    u8 pad0[0x4c];
+    f32 ltime; // 0x4c
+    u32 flags; // 0x50, 1 playing
+};
+
+// Build-it anim pieces: the object list of a GIZBUILDIT's anim set.
+struct BuildItAnimData {
+    NUMTX start_mtx; // 0x00
+    NUMTX end_mtx;   // 0x40
+    NUMTX draw_mtx;  // 0x80
+    f32 wobble_time; // 0xc0
+    u8 wobble_axis;  // 0xc4
+    u8 pad_c5;
+    u8 was_drawn; // 0xc6
+    u8 pad_c7;
+};
+
+struct Unk5ccee0Part {
+    u8 pad0[0x10];
+    Unk5ccee0InstAnim *instance_animation; // 0x10
+    u8 pad14[4];
+    f32 start_frame; // 0x18
+    u8 pad1c[0x24 - 0x1c];
+    BuildItAnimData *data; // 0x24
+};
+
+struct Unk5ccee0Obj {
+    u8 pad0[0x10 - 0x0];
+    void *set;
+    Unk5ccee0Part **parts;
+    u32 p18;
+    u8 pad1c[0x44 - 0x1c];
+    f32 f44;
+    f32 f48;
+    u8 pad4c[0x6c - 0x4c];
+    u8 count;
+    u8 b6d;
+    u8 b6e;
+    u8 cur;
+    u8 pad70[0x7a - 0x70];
+    u16 flags;
+};
+
+struct APIDEBRISENTRY_s {
+    i32 effect;      // 0x00
+    char name[0x10]; // 0x04
+};
+
+struct APIDEBRISSYS_s {
+    i32 named_count;           // 0x00
+    i32 capacity;              // 0x04
+    APIDEBRISENTRY_s *entries; // 0x08
+};
+
+extern "C" i32 AddGameDebris(APIDEBRISSYS_s *system, i32 type, nuvec_s *position);
+extern i16 g_unk009383bc[];
+extern "C" int qrand(void);
+extern i32 g_unk009383b8;
+struct GAMEANIMSET_s;
+
+// from lb1 gameapi/unk_005caa40.cpp
+void GizBuildIt_SetToStart(Unk5ccee0Obj *obj, i32 a, i32 b) {
+    i32 restored_count;
+    i32 i;
+    f32 progress;
+    if (obj == NULL || obj->set == NULL) {
+        return;
+    }
+    if (b && obj->count != 0) {
+        progress = (f32)obj->cur / obj->count;
+        if (progress < 0.25f) {
+            restored_count = 0;
+        } else if (progress < 0.5f) {
+            restored_count = obj->count >> 2;
+        } else if (progress < 0.75f) {
+            restored_count = obj->count * 2 / 4;
+        } else {
+            restored_count = obj->count * 3 / 4;
+        }
+    } else {
+        restored_count = 0;
+    }
+    obj->flags |= 2;
+    for (i = 0; i < obj->count; ++i) {
+        BuildItAnimData *data = obj->parts[i]->data;
+        if (a && i < obj->cur) {
+            AddGameDebris((APIDEBRISSYS_s *)WORLD->game_debris_sys, g_unk009383bc[qrand() / (0xffff / g_unk009383b8 + 1)],
+                          (nuvec_s *)&data->end_mtx.m30);
+        }
+    }
+    if (obj->p18 != 0) {
+        for (i = restored_count; i < obj->count; ++i) {
+            BuildItAnimData *data = obj->parts[i]->data;
+            data->draw_mtx = data->start_mtx;
+        }
+    } else {
+        GameAnimSet_SetVisibility((GAMEANIMSET *)obj->set, 1);
+        for (i = restored_count; i < obj->count; ++i) {
+            obj->parts[i]->instance_animation->flags &= ~1;
+            obj->parts[i]->instance_animation->ltime = obj->parts[i]->start_frame;
+        }
+        obj->f44 = obj->f48 = 0.3f;
+    }
+    obj->flags &= ~4;
+    obj->cur = (u8)restored_count;
+    obj->b6e = 0;
+    obj->b6d = 0;
+}
+
 extern "C" void GizBuildIt_SetToEnd(GIZBUILDIT *buildit) {
     if (buildit == NULL) {
         return;

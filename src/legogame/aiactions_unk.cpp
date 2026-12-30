@@ -192,6 +192,159 @@ void GameAIScriptAddLevelSfx(i32 a, NULISTHDR *list) {
     }
 }
 
+extern i32 (*AIActionParseSpeedFn)(char *str, u8 *out);
+
+struct GRAPPLE_s {
+    u8 pad0[0x10];
+    nuvec_s pos; // 0x10
+    u8 pad1c[0x1d - 0x1c];
+    u8 b1d; // 0x1d
+    u8 pad1e[0x54 - 0x1e];
+    void *p54; // 0x54
+};
+struct GRAPPLE_s *DynamicGrapple_FindByName(char *name);
+struct GRAPPLE_s *DynamicGrapple_FindNearest(i32 unused, nuvec_s *pos);
+extern "C" void FollowAPIObject(APIOBJECT_s *api, void *target_, u8 flags, f32 movement_parameter);
+void GameObjectSetCanUse(GameObject_s *obj, void *user, u8 a, u8 b, f32 time);
+extern "C" u32 GAMEPAD_SPECIAL;
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_AttachToDynamicGrapple(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags,
+                                  f32 time) {
+    WORLDINFO_s *world = WorldInfo_CurrentlyActive();
+    if (packet == NULL || packet->pd0 == NULL || packet->pd0->obj == NULL || sys == NULL || *(i32 *)((u8 *)sys + 0x1698) == 0) {
+        return 1;
+    }
+    GameObject_s *obj = packet->pd0->obj;
+    if (flags != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (AIActionParseSpeedFn != NULL && AIActionParseSpeedFn(args[i], &packet->goal_speed_mode) != 0) {
+                continue;
+            }
+            if (NuStrICmp(args[i], "ignore_radius") == 0) {
+                process->action_data_1 |= 2;
+            } else if (NuStrICmp(args[i], "nearest") != 0) {
+                char *s = NuStrIStr(args[i], "grapple");
+                if (s != NULL) {
+                    process->action_data_3 = DynamicGrapple_FindByName(s + 8);
+                } else if (NuStrICmp(args[i], "up") == 0) {
+                    process->action_data_6 = 1;
+                } else if (NuStrICmp(args[i], "up") == 0) {
+                    process->action_data_6 = 2;
+                }
+            }
+        }
+    }
+    GRAPPLE_s *grapple = DynamicGrapple_FindNearest((i32)world, &obj->v80);
+    process->action_data_3 = grapple;
+    if (grapple != NULL && grapple->p54 != NULL && grapple->b1d == 0 &&
+        ((obj->b9db != 0x46 && obj->b9db != 0x6b && obj->b9db != 0x6c) || process->action_data_6 != 0)) {
+        FollowAPIObject((APIOBJECT_s *)packet->pd0, grapple->p54, process->action_data_1, 0.1f);
+        if (NuVecXZDistSqr((nuvec_s *)((u8 *)packet->pd0 + 0x80), &grapple->pos, NULL) < 1.0f) {
+            GameObjectSetCanUse(obj, grapple, 1, 0, 1.0f);
+            obj->p112c->buttons_pressed |= GAMEPAD_SPECIAL;
+            *(u32 *)((u8 *)obj->p112c + 4) |= GAMEPAD_SPECIAL;
+        }
+        if (process->action_data_6 != 0) {
+            *((u8 *)obj + 0x151a) = (u8)process->action_data_6;
+        }
+        return 0;
+    }
+    return 1;
+}
+
+typedef Unk_AIPacketObj APIOBJECT;
+
+static inline GameObject_s *GetNamedGameObjectInl(AISYS_s *sys, char *name) {
+    APIOBJECT *api;
+    if (GetNamedAPIObjectFn && (api = GetNamedAPIObjectFn(sys, name))) {
+        return api->obj;
+    }
+    return 0;
+}
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_SetDeflectBolts(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    GameObject_s *obj = 0;
+    i32 on = 1;
+    if (flags != 0) {
+        if (packet != 0 && packet->pd0 != 0 && packet->pd0->obj != 0) {
+            obj = packet->pd0->obj;
+        }
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            } else if (NuStrICmp("FALSE", args[0]) == 0) {
+                on = 0;
+            }
+        }
+        if (obj != 0) {
+            obj->deflect_bolts = on;
+        }
+    }
+    return 1;
+}
+
+struct PLAYERITEMTYPE_s {
+    u8 pad0[0x40];
+    f32 f40; // 0x40
+};
+
+PLAYERITEMTYPE_s *PlayerItemType_Get005d2350(i32 ix);
+i16 PlayerItemType_FindIXFromName(char *name);
+NULISTLNK *NuLinkedListGetHead(NULISTHDR *list);
+extern "C" NULISTLNK *NuLinkedListGetNext(NULISTHDR *list, NULISTLNK *node);
+PLAYERITEM_s *PlayerItems_AddItem(GameObject_s *obj, PLAYERITEMTYPE_s *type, GIZMOBLOWUP_s *blowup, i32 held, i32 current, i32 def, f32 f);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_AddItem(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    i32 set_current = 1;
+    i32 set_default = 1;
+    i32 set_held = 1;
+    GameObject_s *obj = 0;
+    PLAYERITEMTYPE_s *type = 0;
+    if (flags != 0) {
+        if (packet != 0 && packet->pd0 != 0 && packet->pd0->obj != 0) {
+            obj = packet->pd0->obj;
+        }
+        if (argc != 0) {
+            for (i32 i = 0; i < argc; i++) {
+                char *s = NuStrIStr(args[i], "character=");
+                if (s != 0) {
+                    obj = GetNamedGameObjectInl(sys, s + 10);
+                } else if (NuStrICmp(args[i], "set_as_current_item=FALSE") == 0) {
+                    set_current = 0;
+                } else if (NuStrICmp(args[i], "set_as_default_item=FALSE") == 0) {
+                    set_default = 0;
+                } else if (NuStrICmp(args[i], "set_item_as_held=FALSE") == 0) {
+                    set_held = 0;
+                } else if ((s = NuStrIStr(args[i], "item=")) != 0) {
+                    type = PlayerItemType_Get005d2350(PlayerItemType_FindIXFromName(s + 5));
+                }
+            }
+        }
+        if (obj != 0 && type != 0) {
+            NULISTHDR *items = (NULISTHDR *)((u8 *)obj + 0xb00);
+            PLAYERITEM_s *item;
+            for (item = (PLAYERITEM_s *)NuLinkedListGetHead(items); item != 0;
+                 item = (PLAYERITEM_s *)NuLinkedListGetNext(items, &item->link)) {
+                if (item->type == type) {
+                    if (set_default != 0) {
+                        item->flags25 |= 1;
+                    }
+                    return 1;
+                }
+            }
+            item = PlayerItems_AddItem(obj, type, 0, set_held, set_current, set_default, type->f40);
+            if (item != 0) {
+                item->flags25 |= 2;
+            }
+        }
+    }
+    return 1;
+}
+
 i32 Action_StunOpponent(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
     i32 stun_flags = 0;
     f32 stun_time = 5.0f;
@@ -215,6 +368,30 @@ i32 Action_StunOpponent(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *pa
     return 1;
 }
 
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_SetWoozy(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    GameObject_s *obj = 0;
+    i32 woozy;
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            }
+            if (NuStrIStr(args[i], "true") != 0) {
+                woozy = 1;
+            } else if (NuStrIStr(args[i], "false") != 0) {
+                woozy = 0;
+            }
+        }
+    }
+    if (obj == 0) {
+        return 0;
+    }
+    obj->woozy = woozy;
+    return 1;
+}
+
 void SuperCarry_Release(GameObject_s *object);
 
 i32 Action_ForceDropSuperCarryItems(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags,
@@ -222,6 +399,18 @@ i32 Action_ForceDropSuperCarryItems(AISYS_s *sys, AISCRIPTPROCESS_s *process, AI
     for (i32 i = 0; i < 2; i++) {
         if (Player[i] != 0 && (((u8 *)Player[i])[0x1fc] & 0x80) && SuperCarry_Carrying(Player[i]) != 0) {
             SuperCarry_Release(Player[i]);
+        }
+    }
+    return 1;
+}
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_ResetContextAIAnimation(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags,
+                                   f32 time) {
+    if (flags != 0 && packet != 0 && packet->pd0 != 0 && packet->pd0->obj != 0) {
+        GameObject_s *object = packet->pd0->obj;
+        if (object != 0 && object->b9db == 0x73) {
+            object->b9db = -1;
         }
     }
     return 1;
@@ -349,6 +538,47 @@ i32 Action_CanUseSupercarry(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s
     return 1;
 }
 
+extern u8 (*LevelCharacterTypeIDFn)(char *name);
+extern i32 (*LevelCharacterGlobalIDFn)(i32 id);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_IgnorePhobia(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    GameObject_s *obj = 0;
+    i32 on = 1;
+    i32 type = 0xff;
+    if (flags != 0) {
+        if (packet != 0 && packet->pd0 != 0 && packet->pd0->obj != 0) {
+            obj = packet->pd0->obj;
+        }
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character=");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            } else if (NuStrICmp(args[i], "FALSE") == 0) {
+                on = 0;
+            } else if ((s = NuStrIStr(args[i], "type=")) != 0) {
+                if (LevelCharacterTypeIDFn != 0 && LevelCharacterGlobalIDFn != 0) {
+                    type = LevelCharacterTypeIDFn(s + 5);
+                    if (type != 0xff) {
+                        type = LevelCharacterGlobalIDFn(type);
+                    }
+                }
+            }
+        }
+        if (type != 0xff) {
+            GameObject_s *o = Obj;
+            for (i32 j = 0; j < HIGHGAMEOBJECT; j++, o++) {
+                if ((o->flags1fc & 1) != 0 && (o->flags1fc & 0x1000) != 0 && o->type15b0 == type) {
+                    o->ignore_phobia = on;
+                }
+            }
+        } else if (obj != 0) {
+            obj->ignore_phobia = on;
+        }
+    }
+    return 1;
+}
+
 struct AIPATHNODE_s {
     char *name;  // 0x00
     nuvec_s pos; // 0x04
@@ -399,6 +629,27 @@ i32 Action_MoveNode(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet
     return 1;
 }
 
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_SetCanBeMindControlled(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags,
+                                  f32 time) {
+    i32 on = 1;
+    if (flags != 0) {
+        GameObject_s *obj = packet != 0 && packet->pd0 != 0 && packet->pd0->obj != 0 ? packet->pd0->obj : 0;
+        if (obj == 0) {
+            return 1;
+        }
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrICmp("True", args[i]) == 0) {
+                on = 1;
+            } else if (NuStrIStr(args[i], "false") != 0) {
+                on = 0;
+            }
+        }
+        obj->can_be_mind_controlled = on;
+    }
+    return 1;
+}
+
 extern "C" numtx_s *NuSpecialGetMtx(nuhspecial_s *special);
 
 i32 Action_AttachNodeToPlatform(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
@@ -435,6 +686,153 @@ i32 Action_AttachNodeToPlatform(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACK
                     node->on_platform = 0;
                 }
             }
+        }
+    }
+    return 1;
+}
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_PlayerItemIgnoreLOS(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    i32 on = 1;
+    if (packet == 0 || packet->pd0 == 0) {
+        return on;
+    }
+    GameObject_s *obj = packet->pd0->obj;
+    if (flags != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrIStr(args[i], "FALSE") != 0) {
+                on = 0;
+            }
+        }
+    }
+    obj->item_ignore_los = on;
+    return 1;
+}
+
+extern i32 g_unk00acc978;
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_NoFightingZone(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    if (flags != 0) {
+        g_unk00acc978 = 1;
+        for (i32 i = 0; i < argc; i++) {
+            if (NuStrIStr(args[i], "FALSE") != 0) {
+                g_unk00acc978 = 0;
+            }
+        }
+    }
+    return 1;
+}
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_SetDontDrawNumFrames(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    i32 frames = 1;
+    if (packet == 0 || packet->pd0 == 0) {
+        return 1;
+    }
+    GameObject_s *obj = packet->pd0->obj;
+    for (i32 i = 0; i < argc; i++) {
+        char *s = NuStrIStr(args[i], "num_frames");
+        if (s != 0) {
+            s = s + NuStrLen("num_frames") + 1;
+            frames = (i32)AIParamToFloatEx(packet, process, s);
+        }
+    }
+    obj->dont_draw_frames = frames;
+    return 1;
+}
+
+unsigned __int64 PlayerItems_GetAllCarriedItemFlags(GameObject_s *obj);
+void PlayerItems_RemoveItems(GameObject_s *obj, i32 a, i32 b, i32 drop, unsigned __int64 mask, i32 e);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_DisableWhip(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    GameObject_s *obj = 0;
+    i32 disabled;
+    if (packet != 0 && packet->pd0 != 0 && packet->pd0->obj != 0) {
+        obj = packet->pd0->obj;
+    }
+    if (argc != 0) {
+        for (i32 i = 0; i < argc; i++) {
+            char *s = NuStrIStr(args[i], "character");
+            if (s != 0) {
+                obj = GetNamedGameObjectInl(sys, s + 10);
+            }
+            if (NuStrIStr(args[i], "true") != 0) {
+                disabled = 1;
+            } else if (NuStrIStr(args[i], "false") != 0) {
+                disabled = 0;
+                if ((PlayerItems_GetAllCarriedItemFlags(obj) & 0x200000) != 0) {
+                    ((void (*)(GameObject_s *, i32, i32, i32, unsigned __int64))PlayerItems_RemoveItems)(obj, 1, 1, 0, 0x200000);
+                }
+                if ((PlayerItems_GetAllCarriedItemFlags(obj) & 0x80) != 0) {
+                    ((void (*)(GameObject_s *, i32, i32, i32, unsigned __int64))PlayerItems_RemoveItems)(obj, 1, 1, 0, 0x80);
+                }
+            }
+        }
+    }
+    if (obj == 0) {
+        return 0;
+    }
+    obj->whip_disabled = disabled;
+    return 1;
+}
+
+extern i32 g_unk00933d0c;
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_GetOutRideObject(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    GameObject_s *object = 0;
+    if (packet != 0 && packet->pd0 != 0 && packet->pd0->obj != 0) {
+        object = packet->pd0->obj;
+    }
+    if (object == 0) {
+        return 0;
+    }
+    char context = g_unk00933d0c;
+    *(f32 *)((u8 *)object + 0x980) = 0.0f;
+    object->b9db = context;
+    object->b9d9 = 3;
+    object->s9d0 = -1;
+    return 1;
+}
+
+struct RIDEOBJECT_s {
+    struct TECHNO_s *techno; // 0x00
+    u8 pad4[8 - 4];
+    GameObject_s *rider; // 0x08
+    u8 padc[0x10 - 0xc];
+    f32 radius_sqr;        // 0x10
+    nuhspecial_s *special; // 0x14
+    u8 pad18[0x2c - 0x18];
+    nuvec_s offset; // 0x2c
+};
+
+RIDEOBJECT_s *RideObject_FindAvailable(GameObject_s *obj, i32 a);
+extern "C" numtx_s *NuSpecialGetDrawMtx(nuhspecial_s *special);
+extern i32 g_unk00933d0c;
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_GetInRideObject(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    nuvec_s pos;
+    nuvec_s d;
+    GameObject_s *obj = packet != 0 && packet->pd0 != 0 && packet->pd0->obj != 0 ? packet->pd0->obj : 0;
+    if (obj == 0) {
+        return 0;
+    }
+    RIDEOBJECT_s *ride = RideObject_FindAvailable(obj, 0);
+    if (ride != 0) {
+        numtx_s *mtx = NuSpecialGetDrawMtx(ride->special);
+        pos.x = mtx->m30 + ride->offset.x;
+        pos.y = mtx->m31 + ride->offset.y;
+        pos.z = mtx->m32 + ride->offset.z;
+        f32 dist = NuVecDistSqr(&pos, &obj->v80, &d);
+        if (dist < ride->radius_sqr) {
+            obj->b9db = g_unk00933d0c;
+            obj->techno = ride->techno;
+            obj->f98c = 0.0f;
+            obj->b9d9 = 0;
+            ride->rider = obj;
         }
     }
     return 1;

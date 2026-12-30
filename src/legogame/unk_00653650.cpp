@@ -1,6 +1,9 @@
 // legogame/unk_00653650.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern i32 g_nuWindArg;
 extern i32 g_nuWindCount;

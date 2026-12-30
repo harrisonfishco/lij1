@@ -86,15 +86,17 @@
 #include "legoapi/actions/movement/carrying.h"
 #include "legoapi/characters/motion/camera.h"
 #include "legoapi/gizmos/transport/grapples.h"
-#include "nu2api/nucore/nuvuvec.h"
-
-SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct SPECIAL_LAYER_s {
     i16 *character_id;
     const char *name;
     u32 mask;
 } SPECIAL_LAYER;
+
+// from lb1 legogame/unk_0041d1c0.cpp
+i32 Unk0041a800(void) {
+    return (*(i32 *)&characterbuffer_end) - (*(i32 *)&characterbuffer_base);
+}
 
 void DeactivateGameObject(GAMEOBJECT *object) {
     if (object == NULL) {
@@ -137,6 +139,35 @@ void SetGameObjectCharacterData(GAMEOBJECT *object) {
     ScaleGameObject(object);
 }
 
+struct GameObject_s {
+    u8 pad0[0x1522 - 0x0];
+    u8 hitpoints;  // 0x1522
+    i8 current_hp; // 0x1523
+    u8 pad1524[0x15b0 - 0x1524];
+};
+
+// from lb1 gameapi/unk_005c1280.cpp
+void SetHitPoints(GameObject_s *obj, i32 hp) {
+    obj->current_hp = (u8)hp;
+    if ((i8)hp > (i32)(u32)obj->hitpoints) {
+        obj->current_hp = obj->hitpoints;
+    }
+}
+
+// from lb1 legogame/unk_0041d1c0.cpp
+void FUN_0041b2c0(char *from, char *to) {
+    *(u32 *)(to + 0x1114) = *(u32 *)(from + 0x1114);
+    *(u32 *)(to + 0xb70) = *(u32 *)(from + 0xb70);
+    *(u32 *)(to + 0xb74) = *(u32 *)(from + 0xb74);
+    *(u32 *)(to + 0xb7c) = *(u32 *)(from + 0xb7c);
+    *(u32 *)(to + 0x1130) = *(u32 *)(from + 0x1130);
+    *(u32 *)(to + 0x1134) = *(u32 *)(from + 0x1134);
+    *(u32 *)(to + 0x1118) = *(u32 *)(from + 0x1118);
+    *(u8 *)(to + 0x1522) = *(u8 *)(from + 0x1522);
+    *(u32 *)(to + 0x1328) = *(u32 *)(from + 0x1328);
+    *(u32 *)(to + 0x1f8) = *(u32 *)(from + 0x1f8);
+}
+
 void ClearAICreatures() {
     i32 i;
     GAMEOBJECT *object = Obj;
@@ -166,6 +197,233 @@ void StoreProgressAICharacter(LEVEL_PROGRESS *progress) {
             saved->disabled_ai_object_mask[0] |= (u32)bit;
             saved->disabled_ai_object_mask[1] |= (u32)(bit >> 32);
         }
+    }
+}
+
+struct AIPATHCNX_s {                 // size 0x28
+    u32 traversal_flags[2];          // 0x00
+    u32 original_traversal_flags[2]; // 0x08
+    u8 node_indices[2];              // 0x10
+    i16 rotation;                    // 0x12
+    u16 route_mask;                  // 0x14
+    u8 open;                         // 0x16
+    u8 last_search_checksum;         // 0x17
+    f32 distance;                    // 0x18
+    f32 horizontal_distance;         // 0x1c
+    f32 max_horizontal_distance;     // 0x20
+    u32 unknown_24;                  // 0x24
+};
+
+struct AIPATHNODE_s {            // size 0x5c
+    char *name;                  // 0x00
+    NUVEC position;              // 0x04
+    f32 radius;                  // 0x10
+    f32 radius_squared;          // 0x14
+    f32 min_height;              // 0x18
+    f32 min_height_offset;       // 0x1c
+    f32 max_height;              // 0x20
+    f32 max_height_offset;       // 0x24
+    u8 connection_count;         // 0x28
+    u8 flags;                    // 0x29
+    u8 has_special;              // 0x2a
+    u8 runtime_flags;            // 0x2b
+    i16 path_flags;              // 0x2c
+    u8 distance_cache_nodes[2];  // 0x2e
+    u8 special_route_index;      // 0x30
+    u8 pad_31[3];                // 0x31
+    AIPATHCNX_s **connections;   // 0x34
+    f32 distance_cache[2];       // 0x38
+    nuhspecial_s special_handle; // 0x40
+    NUVEC special_position;      // 0x4c
+    u16 route_membership_mask;   // 0x58
+    u16 route_boundary_mask;     // 0x5a
+};
+
+struct AIPATHROUTE_s {     // size 0x28
+    char *name;            // 0x00
+    u8 *node_routes;       // 0x04
+    u8 *node_directions;   // 0x08
+    u8 *exit_nodes;        // 0x0c
+    u8 route_count;        // 0x10
+    u8 exit_node_count;    // 0x11
+    u8 pad_12[2];          // 0x12
+    u8 **route_nodes;      // 0x14
+    u32 character_mask[4]; // 0x18
+};
+
+// TCS layouts (saga-pc gameapi/ai/aisys/aisys.h), grown to LB1's sizes.
+struct AIPATHNODELINK_s {    // size 0x4
+    u8 node_index;           // 0x0
+    u8 unknown_1;            // 0x1
+    i16 special_route_index; // 0x2
+};
+
+struct AIPATH_s {                     // size 0xa8
+    char name[0x10];                  // 0x00
+    u8 node_count;                    // 0x10
+    u8 flags;                         // 0x11
+    u16 connection_count;             // 0x12
+    u8 route_count;                   // 0x14
+    u8 index;                         // 0x15
+    u8 unknown_16[2];                 // 0x16
+    u8 updated_node_bits[0x20];       // 0x18
+    u8 previous_inside_node_bits[32]; // 0x38
+    u8 inside_node_bits[0x20];        // 0x58
+    u8 search_checksum;               // 0x78
+    u8 search_reset_node;             // 0x79
+    u8 special_route_count;           // 0x7a
+    u8 unknown_7b;                    // 0x7b
+    AIPATHNODE_s *nodes;              // 0x7c
+    AIPATHCNX_s *connections;         // 0x80
+    u8 **route_matrix;                // 0x84
+    AIPATHROUTE_s *routes;            // 0x88
+    AIPATHNODELINK_s *special_routes; // 0x8c
+    NUVEC bounds_min;                 // 0x90
+    NUVEC bounds_max;                 // 0x9c
+};
+
+struct AIPATHSPECIALROUTE_s { // size 0x8
+    u8 path_count;            // 0x0
+    u8 pad01[3];
+    AIPATH_s **paths; // 0x4
+};
+
+struct AIPATHSYS_s {                      // size 0x10
+    u8 path_count;                        // 0x00
+    u8 pad01;                             // 0x01
+    u16 special_route_count;              // 0x02
+    AIPATH_s **paths;                     // 0x04
+    AIPATH_s *active_path;                // 0x08
+    AIPATHSPECIALROUTE_s *special_routes; // 0x0c
+};
+
+struct AICREATURE_s {
+    u8 pad0[0xa8 - 0x0];
+};
+
+struct AILOCATOR_s {      // size 0x44
+    char name[0x10];      // 0x00
+    nuvec_s position;     // 0x10
+    i32 rotation;         // 0x1c
+    AIPATHINFO path_info; // 0x20
+    i32 rotation_offset;  // 0x3c
+    u8 pad40[4];          // 0x40
+};
+
+struct AILOCATORSET_s {
+    u8 pad0[0x1c - 0x0];
+};
+
+struct AIAREA_s {
+    u8 pad0[0x40 - 0x0];
+};
+
+struct Unk_AIPacketObj {
+    GameObject_s *obj;            // 0x0
+    struct AISCRIPTPROCESS_s *ai; // 0x4
+    u8 pad8[0x25c - 0x8];
+};
+
+typedef Unk_AIPacketObj APIOBJECT_s;
+
+struct AIROW_s {                  // size 0x38
+    AIPATHINFO path_info;         // 0x00
+    nuvec_s position;             // 0x1c
+    i32 rotation;                 // 0x28
+    AIPATHCNX_s *next_connection; // 0x2c
+    u8 next_direction;            // 0x30
+    u8 is_alive;                  // 0x31
+    u8 pad32[2];
+
+    union {
+        u32 flags; // 0x34
+
+        struct {
+            u32 is_clockwise : 1;
+            u32 is_turning : 1;
+        };
+    };
+};
+
+struct AIGROUP_s {       // size 0x144
+    APIOBJECT_s *leader; // 0x000
+    i16 rotation_speed;  // 0x004
+    u8 row_count;        // 0x006
+    u8 member_count;     // 0x007
+    u8 count_across;     // 0x008
+    u8 pad09[3];
+    APIOBJECT_s *members[16]; // 0x00c
+    i32 member_is_alive;      // 0x04c
+
+    union {
+        u32 flags; // 0x050
+
+        struct {
+            u32 flags_bits_0_1 : 2;
+            u32 is_reversed : 1;
+            u32 is_in_formation : 1;
+            u32 is_row_turning : 1;
+        };
+    };
+
+    AIROW_s rows[4]; // 0x054
+    f32 radius;      // 0x134
+    f32 x_spacing;   // 0x138
+    f32 z_spacing;   // 0x13c
+    f32 max_speed;   // 0x140
+};
+
+struct nugscn_s {
+    u8 pad0[0x114 - 0x0];
+};
+
+struct AISYS_s {                  // size 0x16a4
+    void *storage;                // 0x00
+    VARIPTR storage_end;          // 0x04
+    VARIPTR storage_cursor;       // 0x08
+    i32 storage_size;             // 0x0c
+    u8 pad10[0x21c - 0x10];       // 0x10
+    AIPATHSYS_s *path_sys;        // 0x21c
+    i32 creature_count;           // 0x220
+    AICREATURE_s *creatures;      // 0x224
+    NULISTHDR scripts;            // 0x228
+    i32 locator_count;            // 0x230
+    AILOCATOR_s *locators;        // 0x234
+    i32 locator_set_count;        // 0x238
+    AILOCATORSET_s *locator_sets; // 0x23c
+    i32 area_count;               // 0x240
+    AIAREA_s *areas;              // 0x244
+    AIGROUP_s groups[16];         // 0x248
+    i32 antinode_count;           // 0x1688
+    AIANTINODE *antinodes;        // 0x168c
+    u8 pad1690[0x1698 - 0x1690];
+    APIOBJECT_s *player_1; // 0x1698
+    APIOBJECT_s *player_2; // 0x169c
+    nugscn_s *scene;       // 0x16a0
+};
+
+struct World0041e4f0 {
+    u8 gap0[0x2bc4 - 0x0];
+    void *ai;
+};
+
+struct AIPACKET_s {
+    u8 pad0[0x200 - 0x0];
+};
+
+// from lb1 legogame/unk_0041d1c0.cpp
+void FUN_0041b480(char *obj) {
+    void **slot = (void **)(obj + 0x290);
+    void *p = *slot;
+    if (p != 0) {
+        if (*(unsigned *)(obj + 0x1fc) & 0x1000) {
+            AIScriptProcessorInit((AISYS *)(((World0041e4f0 *)WORLD)->ai), (AIPACKET *)slot, (AISCRIPTPROCESS *)slot, 0, 0, 0, 0,
+                                  (AISCRIPT *)p, (AISTATE *)(*(int *)((char *)p + 0x3c)));
+        } else {
+            AIScriptProcessorInit((AISYS *)(((World0041e4f0 *)WORLD)->ai), (AIPACKET *)slot, (AISCRIPTPROCESS *)slot, 0, 0, "InActive", 0,
+                                  (AISCRIPT *)p, 0);
+        }
+        *(int *)(obj + 0x2f4) = 0;
     }
 }
 

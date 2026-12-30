@@ -1,15 +1,18 @@
 // gameapi/unk_00636440.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include <stddef.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct GCData00631be0 {
-    char pad0[0x13c];
+    u8 pad0[0xf0 - 0x0];
     u32 flags13c;
-    char pad1[0x14c - 0x140];
+    u8 padf4[0x100 - 0xf4];
     u32 flags14c;
-    char pad2[0x1b6 - 0x150];
+    u8 pad104[0x164 - 0x104];
     u16 sfx;
-    char pad3[0x240 - 0x1b8];
+    u8 pad166[0x1ee - 0x166];
 };
 
 struct Unk636440Inner {
@@ -61,7 +64,7 @@ void Unk636440(Unk636440Obj *obj, f32 *m, nuvec_s *out) {
 struct nupad_s;
 
 struct Unk631120Cls {
-    char pad0[0x14c];
+    u8 pad0[0x100 - 0x0];
     u32 flags14c; // 8 = rides, 0x2000/0x4000 = vehicle kinds
 };
 

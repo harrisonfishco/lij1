@@ -1,5 +1,9 @@
 // gameapi/unk_00609630.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/gameapi/timer_unk.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unklb1x0062bf50 {
     unsigned char pad[0xb68];
@@ -24,6 +28,500 @@ void Unk00609630_Init(Unk00609630 *p) {
     p->f24 = 0.0f;
     p->d = 0;
     p->f1c = 0.2f;
+}
+
+struct Unk00609660 {
+    u8 pad0[0xb50 - 0x0];
+    int field_b68;
+};
+
+// from lb1 gameapi/unk_00609660.cpp
+bool IsUnk0062bf50Clear(Unk00609660 *p, i32 item) {
+    return p->field_b68 == 0;
+}
+
+struct Unk00609670Target {
+    u8 pad0[0x1fc - 0x0];
+    u32 flags;
+    u8 pad200[0x257 - 0x200];
+    u8 b257;
+    u8 pad258[0x14a8 - 0x258];
+    f32 f14a8;
+};
+
+struct Unk00609670Obj {
+    u8 pad0[0xb4c - 0x0];
+    Unk00609670Target *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    u8 padb60[0xb64 - 0xb60];
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+struct Unk_0062c5b0Entry {
+    i32 v[3];
+};
+
+struct Unk0062c340Entry {
+    i32 a;
+    i32 b;
+    i32 c;
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+
+// from lb1 gameapi/unk_0062bf50.cpp
+struct MoveGlowTarget *FUN_00609670(struct MoveObj *object) {
+    Unk00609670Obj *o = (Unk00609670Obj *)object;
+    Unk00609670Target *t = o->target;
+    if (t != 0 && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[o->index].v[0] == 1) {
+        if ((t->flags & 1) && (t->flags & 0x1000) && t->b257 == 0 && !(t->f14a8 > 0.0f)) {
+            return (struct MoveGlowTarget *)t;
+        }
+        o->fb6c = 0.0f;
+        o->target = 0;
+        o->fb70 = 0.0f;
+        o->fb68 = 0;
+        o->fb7c = 0.0f;
+        o->fb74 = 0.2f;
+    }
+    return 0;
+}
+
+struct Unk00609700Target {
+    char pad0[0xa0];
+    u32 flags;
+};
+
+struct Unk00609700Obj {
+    u8 pad0[0xb4c - 0x0];
+    Unk00609700Target *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    u8 padb60[0xb64 - 0xb60];
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+
+// from lb1 gameapi/unk_0062bf50.cpp
+Unk00609700Target *FUN_00609700(Unk00609700Obj *o) {
+    Unk00609700Target *t = o->target;
+    if (t != 0 && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[o->index].v[0] == 2) {
+        u32 f = t->flags;
+        if ((f & 1) != 0 || (f & 0x4000) == 0 || (f & 0x800000) == 0 || (f & 0x20000000) != 0) {
+            o->target = 0;
+            o->fb6c = 0.0f;
+            o->fb68 = 0;
+            o->fb70 = 0.0f;
+            o->fb7c = 0.0f;
+            o->fb74 = 0.2f;
+            return 0;
+        }
+        return t;
+    }
+    return 0;
+}
+
+struct Unk00609780Target {
+    char pad0[0x148];
+    u32 flags;
+};
+
+struct Unk00609780Obj {
+    u8 pad0[0xb4c - 0x0];
+    Unk00609780Target *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    u8 padb60[0xb64 - 0xb60];
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+
+// from lb1 gameapi/unk_0062bf50.cpp
+Unk00609780Target *FUN_00609780(Unk00609780Obj *o) {
+    Unk00609780Target *t = o->target;
+    if (t != 0 && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[o->index].v[0] == 4) {
+        u32 f = t->flags;
+        if ((f & 1) == 0 || (f & 2) == 0) {
+            o->target = 0;
+            o->fb6c = 0.0f;
+            o->fb68 = 0;
+            o->fb70 = 0.0f;
+            o->fb7c = 0.0f;
+            o->fb74 = 0.2f;
+            return 0;
+        }
+        return t;
+    }
+    return 0;
+}
+
+struct Unk006097f0Target {
+    char pad0[0x26];
+    u8 flags;
+    char pad27[5];
+    u16 f2c;
+};
+
+struct Unk006097f0Obj {
+    u8 pad0[0xb4c - 0x0];
+    Unk006097f0Target *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    u8 padb60[0xb64 - 0xb60];
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+
+// from lb1 gameapi/unk_0062bf50.cpp
+Unk006097f0Target *FUN_006097f0(Unk006097f0Obj *o) {
+    Unk006097f0Target *t = o->target;
+    if (t != 0 && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[o->index].v[0] == 3) {
+        u8 f = t->flags;
+        if ((f & 1) == 0 || (f & 2) == 0 || t->f2c != 0) {
+            o->target = 0;
+            o->fb6c = 0.0f;
+            o->fb68 = 0;
+            o->fb70 = 0.0f;
+            o->fb7c = 0.0f;
+            o->fb74 = 0.2f;
+            return 0;
+        }
+        return t;
+    }
+    return 0;
+}
+
+struct Unk00609860Target {
+    char pad0[0x6f];
+    u8 flags;
+};
+
+struct Unk00609860Obj {
+    u8 pad0[0xb4c - 0x0];
+    Unk00609860Target *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    u8 padb60[0xb64 - 0xb60];
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+
+// from lb1 gameapi/unk_0062bf50.cpp
+Unk00609860Target *FUN_00609860(Unk00609860Obj *o) {
+    Unk00609860Target *t = o->target;
+    if (t != 0 && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[o->index].v[0] == 7) {
+        u8 f = t->flags;
+        if ((f & 1) == 0 || (f & 2) == 0 || (f & 0xc) != 0) {
+            o->target = 0;
+            o->fb6c = 0.0f;
+            o->fb68 = 0;
+            o->fb70 = 0.0f;
+            o->fb7c = 0.0f;
+            o->fb74 = 0.2f;
+            return 0;
+        }
+        return t;
+    }
+    return 0;
+}
+
+struct Unk006098d0Target {
+    u8 pad0[0x6d - 0x0];
+    u8 f6d;
+    u8 pad6e[0x7a - 0x6e];
+    u16 flags;
+};
+
+struct Unk006098d0Obj {
+    u8 pad0[0xb4c - 0x0];
+    Unk006098d0Target *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    u8 padb60[0xb64 - 0xb60];
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+extern "C" i32 LEGOCONTEXT_BUILDIT;
+extern "C" i32 PLAYERCOUNT;
+
+struct Unk006098d0Player {
+    u8 pad0[0x1fc - 0x0];
+    u32 flags;
+    u8 pad200[0x257 - 0x200];
+    u8 b257;
+    u8 pad258[0x9a8 - 0x258];
+    Unk006098d0Target *p9a8;
+    u8 pad9ac[0x9c5 - 0x9ac];
+    i8 b9c5;
+    u8 pad9c6[0x14a8 - 0x9c6];
+    f32 f14a8;
+};
+
+extern "C" GameObject_s *Player[8];
+
+// from lb1 gameapi/unk_0062bf50.cpp
+struct GIZBUILDIT_s *FUN_006098d0(Unk006098d0Obj *o) {
+    if (o->target && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[o->index].v[0] == 8) {
+        Unk006098d0Target *r = o->target;
+        if ((r->flags & 1) && (r->flags & 2) && r->f6d == 0) {
+            i32 b = LEGOCONTEXT_BUILDIT;
+            if (b != -1) {
+                i32 n = PLAYERCOUNT;
+                for (i32 i = 0; i < n; i++) {
+                    Unk006098d0Player *p = (Unk006098d0Player *)Player[i];
+                    if (p != 0 && (p->flags & 1) && (p->flags & 0x1000) && p->b257 == 0 && !(p->f14a8 > 0.0f) && p->b9c5 == b &&
+                        p->p9a8 == r) {
+                        r = 0;
+                        break;
+                    }
+                }
+            }
+            return (struct GIZBUILDIT_s *)r;
+        }
+        o->target = 0;
+        o->fb6c = 0.0f;
+        o->fb68 = 0;
+        o->fb70 = 0.0f;
+        o->fb7c = 0.0f;
+        o->fb74 = 0.2f;
+    }
+    return 0;
+}
+
+struct Unk006099d0Target {
+    char pad0[0x78];
+    f32 f78;
+    char pad7c[0x18];
+    u16 flags;
+};
+
+struct Unk006099d0 {
+    u8 pad0[0xb4c - 0x0];
+    Unk006099d0Target *target;
+    i32 f68;
+    f32 f6c;
+    f32 f70;
+    f32 f74;
+    f32 f78;
+    f32 f7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 idx;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+
+// from lb1 gameapi/unk_0062bf50.cpp
+struct LEVER_s *Unk006099d0_Func(Unk006099d0 *p) {
+    Unk006099d0Target *t = p->target;
+    f32 zero = 0.0f;
+    if (t != 0 && g_unk00937c84Table[p->idx].a == 9) {
+        u16 fl = t->flags;
+        if ((fl & 0x80) && (fl & 0x10) != 0 && (fl & 3) == 0 && t->f78 == zero) {
+            return (struct LEVER_s *)t;
+        }
+        p->f6c = zero;
+        p->target = 0;
+        p->f70 = zero;
+        p->f68 = 0;
+        p->f7c = zero;
+        p->f74 = 0.2f;
+    }
+    return 0;
+}
+
+struct Unk00609a50Target {
+    char pad0[0x3c];
+    i32 f3c;
+    i32 f40;
+    char pad44[0x2c];
+    u16 f70;
+    char pad72[0x2a];
+    u32 flags;
+};
+
+struct Unk00609a50Obj {
+    u8 pad0[0xb4c - 0x0];
+    Unk00609a50Target *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    f32 fb78;
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+i32 GizDig_ObjAnimComplete(struct DigUserView_s *obj);
+
+struct Unk00609ae0Target {
+    char pad0[0x54];
+    u16 flags;
+};
+
+struct Unk00609ae0Obj {
+    u8 pad0[0xb4c - 0x0];
+    Unk00609ae0Target *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    u8 padb60[0xb64 - 0xb60];
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+
+// from lb1 gameapi/unk_0062bf50.cpp
+Unk00609ae0Target *FUN_00609ae0(Unk00609ae0Obj *o) {
+    Unk00609ae0Target *t = o->target;
+    if (t != 0 && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[o->index].v[0] == 0xb) {
+        u16 f = t->flags;
+        if ((f & 1) == 0 || (f & 2) == 0 || (f & 4) != 0) {
+            o->target = 0;
+            o->fb6c = 0.0f;
+            o->fb68 = 0;
+            o->fb70 = 0.0f;
+            o->fb7c = 0.0f;
+            o->fb74 = 0.2f;
+            return 0;
+        }
+        return t;
+    }
+    return 0;
+}
+
+struct Unk00609b50Target {
+    u8 pad0[0x87 - 0x0];
+    u8 flags;
+};
+
+struct Unk00609b50Obj {
+    u8 pad0[0xb4c - 0x0];
+    Unk00609b50Target *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    u8 padb60[0xb64 - 0xb60];
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+i32 Unk5a7b30(struct Unk5a7b30Obj *obj);
+
+// from lb1 gameapi/unk_0062bf50.cpp
+Unk00609b50Target *FUN_00609b50(Unk00609b50Obj *o) {
+    Unk00609b50Target *t = o->target;
+    if (t != 0 && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[o->index].v[0] == 0xc) {
+        u8 f = t->flags;
+        if ((f & 1) == 0 || (f & 2) == 0 || Unk5a7b30((struct Unk5a7b30Obj *)t) == 0) {
+            o->target = 0;
+            o->fb6c = 0.0f;
+            o->fb68 = 0;
+            o->fb70 = 0.0f;
+            o->fb7c = 0.0f;
+            o->fb74 = 0.2f;
+            return 0;
+        }
+        return t;
+    }
+    return 0;
+}
+
+struct Unk00609bd0Target {
+    char pad0[0xb0];
+    u8 flags;
+};
+
+struct Unk00609bd0Obj {
+    u8 pad0[0xb4c - 0x0];
+    Unk00609bd0Target *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    u8 padb60[0xb64 - 0xb60];
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+
+// from lb1 gameapi/unk_0062bf50.cpp
+Unk00609bd0Target *FUN_00609bd0(Unk00609bd0Obj *o) {
+    Unk00609bd0Target *t = o->target;
+    if (t != 0 && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[o->index].v[0] == 0xd) {
+        u8 f = t->flags;
+        if ((f & 2) == 0 || (f & 4) != 0) {
+            o->target = 0;
+            o->fb6c = 0.0f;
+            o->fb68 = 0;
+            o->fb70 = 0.0f;
+            o->fb7c = 0.0f;
+            o->fb74 = 0.2f;
+            return 0;
+        }
+        return t;
+    }
+    return 0;
+}
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+
+// from lb1 gameapi/unk_0062bf50.cpp
+i32 Unk_00609c40(char *obj) {
+    if (*(i32 *)(obj + 0xb4c) != 0 && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[*(u8 *)(obj + 0xb6a)].v[0] == 0) {
+        return 1;
+    }
+    return 0;
 }
 
 typedef struct MISSIONDATA_s MISSIONDATA;
@@ -62,10 +560,6 @@ struct SHADOWMTL_s {
     u16 w76; // 0x76
     u8 pad78[0x270 - 0x78];
     u32 flags270; // 0x270
-};
-
-struct Unk_0062c5b0Entry {
-    i32 v[3];
 };
 
 struct Unklb1x0062c0f0Target {
@@ -223,12 +717,6 @@ struct Unklb1x0062c340 {
     f32 f7c;
     char pad80[2];
     u8 idx;
-};
-
-struct Unk0062c340Entry {
-    i32 a;
-    i32 b;
-    i32 c;
 };
 
 struct Unklb1x0062c240Target {
@@ -409,14 +897,15 @@ void CharShadows_Reset(CHARACTER_SHADOW_PACKET *packet) {
 }
 
 struct Unk0062d160Data {
-    u8 pad0[0x120];
-    f32 shadow_radius; // 0x120
-    u8 pad124[0x13c - 0x124];
-    u32 flags; // 0x13c
-    u8 pad140[0x174 - 0x140];
-    i32 shadow_locators; // 0x174
-    u8 pad178[0x1da - 0x178];
-    u8 blob_shadow_alpha; // 0x1da
+    u8 pad0[0xc8 - 0x0];
+    f32 shadow_radius; // 0xc8
+    u8 padcc[0xe4 - 0xcc];
+    u32 flags; // 0xe4
+    u8 pade8[0x124 - 0xe8];
+    i32 shadow_locators; // 0x124
+    u8 pad128[0x18a - 0x128];
+    u8 blob_shadow_alpha; // 0x18a
+    u8 pad18b[0x18c - 0x18b];
 };
 
 struct Unk0062d160Char {

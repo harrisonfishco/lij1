@@ -104,6 +104,56 @@ void GetTopBot(GAMEOBJECT *object) {
     }
 }
 
+struct GameObject_s {
+    u8 pad0[0x5c - 0x0];
+    nuvec_s position; // 0x5c
+    u8 pad68[0x8c - 0x68];
+    nuvec_s v8c; // 0x8c
+    u8 pad98[0x1b4 - 0x98];
+    nuvec_s last_safe_position; // 0x1b4
+    u8 pad1c0[0x1e0 - 0x1c0];
+    f32 height; // 0x1e0
+    u8 gap1e4[0x1fc - 0x1e4];
+    u32 flags1fc;
+    u8 gap200[0x257 - 0x200];
+    char b257;
+    u8 pad258[0x9c5 - 0x258];
+    char b9db;
+    u8 pad9c6[0x1288 - 0x9c6];
+    u32 flags130c;
+    u8 gap128c[0x1370 - 0x128c];
+    u32 flags140c;
+    u8 pad1374[0x152e - 0x1374];
+    i16 safe_platform_id; // 0x152e
+    u8 pad1530[0x1560 - 0x1530];
+    nuvec_s saved_position; // 0x1560
+    u8 pad156c[0x15b0 - 0x156c];
+};
+
+extern "C" void TerrainPlatGetMtx(i32 index, numtx_s **previous, numtx_s **current);
+extern "C" f32 GameShadow(GameObject_s *object, nuvec_s *position, f32 probe_height, i32 terrain_mask);
+extern f32 g_unklb1x009ca98c;
+
+// from lb1 legogame/unk_005be5b0.cpp
+void SetToLastSafePos(GameObject_s *object) {
+    nuvec_s position;
+    if (object->safe_platform_id != -1) {
+        numtx_s *previous = NULL;
+        numtx_s *current = NULL;
+        TerrainPlatGetMtx(object->safe_platform_id, &previous, &current);
+        position = *(nuvec_s *)&current->m30;
+        position.y += 5.0f;
+        f32 height = GameShadow(NULL, &position, g_unklb1x009ca98c, -1);
+        if (height != 2000000.0f) {
+            position.y = height;
+        }
+    } else {
+        position = object->last_safe_position;
+    }
+    object->v8c = position;
+    object->saved_position = object->position = object->v8c;
+}
+
 i32 UnderPlayerControl(GAMEOBJECT *object) {
     if ((object->flags_1fc_word & APIOBJECT_FLAG_PLAYER_ACTIVE) != 0) {
         return 1;
@@ -211,6 +261,24 @@ GAMEOBJECT *FindNearestGameObject(NUVEC *position, GAMEOBJECT *exclude, u32 requ
     }
     if (nearest && distance_squared) {
         *distance_squared = nearest_distance;
+    }
+    return nearest;
+}
+
+// from lb1 legogame/unk_005be5b0.cpp
+GameObject_s *FindNearestBoss(nuvec_s *position, f32 range, GameObject_s *exclude) {
+    range *= range;
+    GameObject_s *nearest = NULL;
+    GameObject_s *object = (GameObject_s *)Obj;
+    for (i32 i = 0; i < HIGHGAMEOBJECT; i++, object++) {
+        if ((object->flags1fc & 1) && (object->flags1fc & 0x1000) && object->b257 == 0 && !(object->flags130c & 0x20) &&
+            object != exclude && (object->flags140c & 0x20000000) && !(CInfo[object->b9db].flags & 0x8000)) {
+            f32 distance = NuVecXZDistSqr(&object->position, position, NULL);
+            if (distance < range) {
+                range = distance;
+                nearest = object;
+            }
+        }
     }
     return nearest;
 }

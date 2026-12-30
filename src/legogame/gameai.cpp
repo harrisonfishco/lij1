@@ -94,6 +94,68 @@ f32 GetCharacterGoalSpeed(APIOBJECT *object) {
     }
 }
 
+struct CharModelView {
+    char pad0[4];
+    void *hierarchy;
+    char pad8[0x6c - 8];
+};
+
+struct CharRangeView {
+    u8 pad0[0xa0 - 0x0];
+    f32 view_range;
+    f32 hear_distance;
+    f32 max_view_height;
+    f32 min_view_height;
+};
+
+struct CharNameView {
+    char pad0[0xc];
+    char *name;
+    char pad10[0x24 - 0x10];
+    CharRangeView *range; // 0x24
+    char pad28[0x48 - 0x28];
+};
+
+struct CharSysNameView {
+    i32 count;
+    char pad4[0x18 - 4];
+    CharModelView *models; // 0x18
+    i16 *model_index;      // 0x1c
+    CharNameView *chars;   // 0x20
+};
+
+// from lb1 legogame/gameai_unk.cpp
+f32 FUN_00443360(i32 id) {
+    if (id == -1) {
+        return 0.0f;
+    }
+    return ((CharSysNameView *)apicharsys)->chars[id].range->view_range;
+}
+
+// from lb1 legogame/gameai_unk.cpp
+f32 FUN_00443390(i32 id) {
+    if (id == -1) {
+        return 0.0f;
+    }
+    return ((CharSysNameView *)apicharsys)->chars[id].range->hear_distance;
+}
+
+// from lb1 legogame/gameai_unk.cpp
+f32 FUN_004433c0(i32 id) {
+    if (id == -1) {
+        return 0.0f;
+    }
+    return ((CharSysNameView *)apicharsys)->chars[id].range->max_view_height;
+}
+
+// from lb1 legogame/gameai_unk.cpp
+f32 FUN_004433f0(i32 id) {
+    if (id == -1) {
+        return 0.0f;
+    }
+    return ((CharSysNameView *)apicharsys)->chars[id].range->min_view_height;
+}
+
 APIOBJECT *GetNamedAPIObject(void *system_pointer, char *name) {
     AISYS *system;
     GAMEOBJECT *object;
@@ -204,6 +266,31 @@ void FUN_00443710(char *obj, i32 version) {
     }
 }
 
+struct GameObject_s {
+    u8 pad0[0x15b0 - 0x0];
+};
+
+extern "C++" i32 StartBigJump(GameObject_s *, nuvec_s *, i32, f32, f32, i32, i32);
+void ResetPlayerMoves(GameObject_s *object_);
+
+// from lb1 legogame/gameai_unk.cpp
+i32 AIBigJumpToDestination(char *ai, nuvec_s *destination) {
+    if (destination != NULL && ai != NULL && *(char **)ai != NULL && *(u8 *)(ai + 0x257) == 0 && *(u8 *)(*(char **)ai + 0x9c5) != 0x2b) {
+        if (*(u32 *)(*(char **)ai + 0x1140) != 0) {
+            SnapCreaturePos((GAMEOBJECT *)(*(GameObject_s **)ai), destination, 0, NULL, 0);
+        } else if (!(*(u32 *)(*(char **)(ai + 0x54) + 4) & 0x200000)) {
+            StartBigJump(*(GameObject_s **)ai, destination, 0, 0.5f, 1.0f, 0, 0);
+        } else {
+            *(nuvec_s *)(ai + 0x8c) = *destination;
+            *(nuvec_s *)(ai + 0x5c) = *destination;
+            *(nuvec_s *)(ai + 0x68) = v000;
+            ResetPlayerMoves((GameObject_s *)(*(void **)ai));
+            *(f32 *)(ai + 0x1d8) = 0.0f;
+        }
+    }
+    return 1;
+}
+
 extern "C" i32 GameFindAlternativeSpecialObject(AISYS *system, nuhspecial_s *special) {
     return EquivalentObject_Find(WorldInfo_CurrentlyActive(), special);
 }
@@ -245,6 +332,26 @@ void SetSpecialMove(GAMEOBJECT *object, AIPATHNODE *node, AIPATHNODE *source, i8
     object->helper_type = (u8)type;
     object->helper_wait = 0;
     object->special_move_source = source;
+}
+
+struct UnkAIResetView {
+    u8 pad0[0x418 - 0x0];
+    u32 f418;
+    u8 pad41c[0x152a - 0x41c];
+    u8 b152a;
+    u8 b152b;
+    u8 pad152c[0x1534 - 0x152c];
+    f32 f1534;
+    u32 f1538;
+};
+
+// from lb1 legogame/gameai_unk.cpp
+void ClearSpecialMove(UnkAIResetView *o) {
+    o->f1534 = 1.0f;
+    o->f418 = 0;
+    o->b152a = 0;
+    o->b152b = 0;
+    o->f1538 = 0;
 }
 
 void AIPathCnxControlSysReset(AI_CONTROL_SYSTEM *system) {

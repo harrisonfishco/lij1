@@ -1,6 +1,9 @@
 // nu2api/nucore/unk_006b86d0.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/nucore/common.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // Empty debug hooks (allocation failure / bad size reports).
 void NuAllocBadPointer(...) {

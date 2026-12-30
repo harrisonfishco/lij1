@@ -11,9 +11,10 @@
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/numath/numtx.h"
 
 typedef struct SIGNAL_s {
-    u8 pad0[0x30];
+    u8 pad0[0x30 - 0x0];
     nuvec_s v30; // 0x30
     u32 pad3c;
     char name[0x10];  // 0x40
@@ -25,25 +26,23 @@ typedef struct SIGNAL_s {
     u16 s6e, s70, s72;
     char b74; // 0x74
     char b75; // 0x75
-    u8 pad76;
-    u8 visible : 1;                                    // 0x77
-    u8 active : 1;                                     // 0x77 bit 1
-    u8 b77_2 : 1;                                      // 0x77 bit 2
-    u8 has_platform : 1;                               // 0x77 bit 3
-    u8 cnt : 2;                                        // 0x77 bits 4-5
-    u8 b77_6 : 1;                                      // 0x77 bit 6
-    f32 f78, f7c;                                      // 0x78
-    nuvec_s v80;                                       // 0x80
-    char *item8c;                                      // 0x8c
-    nuvec_s v90;                                       // 0x90
-    nuvec_s v9c;                                       // 0x9c
-    i16 platform_id;                                   // 0xa8
-    u16 saa;                                           // 0xaa
-    u16 sac;                                           // 0xac
-    i16 sae;                                           // 0xae
-    struct GIZMOBLOWUP_s *blowups[(0x3d0 - 0xb0) / 4]; // 0xb0
-    f32 f3d0;                                          // 0x3d0
-    f32 f3d4;                                          // 0x3d4
+    u8 pad76[0x77 - 0x76];
+    u8 visible : 1;
+    u8 active : 1;
+    u8 b77_2 : 1;
+    u8 has_platform : 1;
+    u8 cnt : 2;
+    u8 b77_6 : 1;
+    f32 f78, f7c;    // 0x7c
+    nuvec_s v80;     // 0x80
+    char *item8c;    // 0x8c
+    nuvec_s v90;     // 0x90
+    nuvec_s v9c;     // 0x9c
+    i16 platform_id; // 0xa8
+    u16 saa;         // 0xaa
+    u16 sac;         // 0xac
+    i16 sae;         // 0xae
+    struct GIZMOBLOWUP_s *blowups[(0x3d0 - 0xb0) / 4];
 } SIGNAL;
 
 typedef struct SIGNALPROGRESS_s {
@@ -55,7 +54,7 @@ typedef struct SIGNALPROGRESS_s {
 extern "C" void *GizmoBufferAlloc(VARIPTR *buf, VARIPTR *buf_end, i32 size);
 
 struct PickupHolder_s {
-    char pad0[0x51d4];
+    u8 pad0[0x5164 - 0x0];
     char *items;
     i32 count;
 };
@@ -104,6 +103,21 @@ nuvec_s *Signal_GetPos(GIZMO *gizmo) {
         return &((SIGNAL *)gizmo->object)->position;
     }
     return NULL;
+}
+
+struct Unk004f6b10View {
+    u8 pad0[0x40 - 0x0];
+    nuvec_s pos;
+    u8 pad4c[0x50 - 0x4c];
+    nuvec_s pos2;
+};
+
+// from lb1 legogame/unk_004efef0.cpp
+void Unk_004f6b10(Unk004f6b10View *view, const nuvec_s *pos) {
+    if (view != NULL && pos != NULL) {
+        view->pos2 = *pos;
+        view->pos = *pos;
+    }
 }
 
 struct Unklb1x004f0650View {
@@ -240,58 +254,6 @@ struct zipup_s;
 struct GIZMOPICKUP;
 struct gizaimessage_s;
 
-typedef struct NUVEC4 { // size 0x10
-
-    union { // size 0xc
-
-        struct {   // size 0xc
-            f32 x; // 0x0
-            f32 y; // 0x4
-            f32 z; // 0x8
-        };
-
-        NUVEC xyz;
-    }; // 0x0
-
-    f32 w; // 0xc
-} NUVEC4;
-
-typedef struct numtx_s { // size 0x40
-
-    union { // size 0x40
-
-        struct {     // size 0x40
-            f32 m00; // 0x00
-            f32 m01; // 0x04
-            f32 m02; // 0x08
-            f32 m03; // 0x0c
-            f32 m10; // 0x10
-            f32 m11; // 0x14
-            f32 m12; // 0x18
-            f32 m13; // 0x1c
-            f32 m20; // 0x20
-            f32 m21; // 0x24
-            f32 m22; // 0x28
-            f32 m23; // 0x2c
-
-            union { // size 0xc
-
-                struct {     // size 0xc
-                    f32 m30; // 0x30
-                    f32 m31; // 0x34
-                    f32 m32; // 0x38
-                };
-
-                NUVEC translation;
-            }; // 0x30
-
-            f32 m33; // 0x3c
-        };
-
-        NUVEC4 rows[4];
-    }; // 0x00
-} NUMTX;
-
 struct SIGNAL_s_4f7ce0 {   // size 0x94
     char name[16];         // 0x00
     NUMTX matrix;          // 0x10
@@ -405,10 +367,105 @@ void Signals_ClearProgress(void *world, void *progress_data) {
 }
 
 struct SignalWorldView {
-    char pad0[0x51d4];
+    u8 pad0[0x5164 - 0x0];
     char *signals;
     i32 signal_count;
 };
+
+struct Unk4f2070Progress {
+    char state[0x20];
+    i32 m20[1];
+    i32 m24[1];
+};
+
+struct Unk4f2070Signal {
+    u8 pad0[0x77 - 0x0];
+    u8 f77;
+    u8 pad78[0x8c - 0x78];
+    char *p8c;
+    u8 pad90[0x3d0 - 0x90];
+};
+
+// from lb1 legogame/unk_004efef0.cpp
+void Signals_StoreProgress(void *world, void *unused, void *progress) {
+    SignalWorldView *w = (SignalWorldView *)world;
+    Unk4f2070Progress *p = (Unk4f2070Progress *)progress;
+    if (p == NULL) {
+        return;
+    }
+    memset(p->state, 0, sizeof(p->state));
+    p->m20[0] = -1;
+    p->m24[0] = -1;
+    if (w == NULL || w->signals == NULL) {
+        return;
+    }
+    Unk4f2070Signal *s = (Unk4f2070Signal *)w->signals;
+    for (i32 i = 0; i < w->signal_count && i < 32; i++, s++) {
+        i32 word = i / 32;
+        i32 bit = 1 << (i & 0x1f);
+        p->state[i] = ((Unk4f2070Signal *)w->signals)[i].p8c[0x11];
+        if ((s->f77 & 1) == 0) {
+            p->m24[word] &= ~bit;
+        }
+        if ((s->f77 & 2) == 0) {
+            p->m20[word] &= ~bit;
+        }
+    }
+}
+
+struct Unk004f8470Target {
+    char pad0[0x90];
+    f32 x;
+    f32 y;
+    f32 z;
+};
+
+struct Unk004f8470 {
+    u8 pad0[0x80 - 0x0];
+    f32 px;
+    f32 py;
+    f32 pz;
+    u8 pad8c[0x9a8 - 0x8c];
+    Unk004f8470Target *target;
+    u8 pad9ac[0x13a4 - 0x9ac];
+    f32 vx;
+    f32 vy;
+    f32 vz;
+};
+
+// from lb1 legogame/unk_004efef0.cpp
+i32 FUN_004f8470(Unk004f8470 *p) {
+    Unk004f8470Target *t = p->target;
+    p->vx = (t->x - p->px) * 5.0;
+    p->vy = (t->y - p->py) * 5.0;
+    p->vz = (t->z - p->pz) * 5.0;
+    return 1;
+}
+
+extern i32 g_unk00ac9394;
+extern "C" GameObject_s *Player[8];
+extern i32 g_unk00933c3c;
+
+// from lb1 legogame/unk_004f28c0.cpp
+i32 FUN_004f9910(void) {
+    if (g_unk00ac9394 == 0) {
+        return 0;
+    }
+    for (i32 i = 0; i < 8; i++) {
+        char *obj = (char *)Player[i];
+        if (obj != NULL && (*(u8 *)(obj + 0x1fc) & 0x80) && *(i32 *)(obj + 0x1140) == 0 &&
+            (g_unk00933c3c == -1 || *(i8 *)(obj + 0x9c5) != g_unk00933c3c)) {
+            if (*(u32 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0xfc) & 0x2000) {
+                return 1;
+            }
+            char *part = *(char **)(obj + 0x112c);
+            if (part != NULL && (*(u8 *)(part + 0xc) & 8)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 struct Unklb1x_4f2_070Signal {
     char pad0[0x77];
@@ -448,9 +505,9 @@ struct PlayerCheckB {
 struct nupad_s;
 
 struct SignalSuit {
-    u8 pad0[0x44];
-    u32 character_flags; // 0x44
-    u8 pad48[0x50 - 0x48];
+    u8 pad0[0x3c - 0x0];
+    u32 character_flags; // 0x3c
+    u8 pad40[0x48 - 0x40];
 };
 
 struct SignalSuitTable {

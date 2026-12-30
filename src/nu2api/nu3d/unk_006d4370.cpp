@@ -98,6 +98,15 @@ i32 Unk006d3c00(i32 count, ...) {
     return Unk006d3a70(count, args);
 }
 
+i32 Unk006d3a70(i32 count, va_list shaders);
+
+// from lb1 nu2api/nu3d/unk_006e8ec0.cpp
+i32 Unk006d3c20(i32 count, ...) {
+    va_list args;
+    va_start(args, count);
+    return Unk006d3a70(count, args);
+}
+
 extern u8 g_unk0083d668[];
 extern u8 g_unk0083d7b0[];
 extern u8 g_unk0083d8f8[];

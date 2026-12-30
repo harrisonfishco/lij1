@@ -1113,8 +1113,6 @@ struct Unk6f8890Special {
     Unk720f40Disp *disp;
 };
 
-extern "C" void NuVecMtxTransform(nuvec_s *out, nuvec_s *v, numtx_s *m);
-
 void FUN_006c86a0(Unk6f8890Special *special, NUMTX *m);
 
 static __declspec(noinline) void NuVec4AbsPrivate(NUVEC4 *destination, NUVEC4 *source) {
@@ -1123,10 +1121,6 @@ static __declspec(noinline) void NuVec4AbsPrivate(NUVEC4 *destination, NUVEC4 *s
     NU_FABS_STORE(destination->z, source->z);
     NU_FABS_STORE(destination->w, source->w);
 }
-
-extern "C" void NuVecMin(nuvec_s *dst, nuvec_s *a, nuvec_s *b);
-
-extern "C" void NuVecMax(nuvec_s *dst, nuvec_s *a, nuvec_s *b);
 
 // from saga nu2api/nu3d_includes.cpp
 void xxxNuDisplayListUpdateSpecial(Unk6f8890Special *special) {

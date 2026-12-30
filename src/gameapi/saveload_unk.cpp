@@ -1117,6 +1117,7 @@ struct Fnt0069bd40 {
 
 #include "lb1/nu2api/numath/numtx_api.h"
 #include "lb1/gameapi/menu_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 extern "C" void NuQFntPushCoordinateSystem(i32 mode);
 
@@ -1275,6 +1276,15 @@ extern "C" char HubButtonStringBuffer[];
 extern "C" char *TextInputActionLabel(i32 device, i32 action, i32, i32);
 
 extern "C" i32 NuPadGetPort(i32 player);
+
+void Unk_0069be10(void) {
+}
+
+void Unk_0069be20(void) {
+}
+
+void Unk_0069be30(void) {
+}
 
 extern "C" char *TextButtonString(i32 action, const char *player0, const char *player1) {
     char first[32] = "";
@@ -1514,6 +1524,76 @@ void MenuText3DEx(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz, u32 a
 
 void DrawMenuButtonPrompts(i32 confirm, i32 cancel, i32 enabled, u8 red, u8 green, u8 blue, u8 alpha) {
     DrawMenuButtonPromptsEx(confirm, cancel, 0, enabled, red, green, blue, alpha);
+}
+
+extern i32 g_saveUnk00ad8370;
+extern i32 GameMenuLevel;
+extern GAMEMENU_s GameMenu[10];
+extern i32 MenuValidated;
+extern void (*predrawfn)(MENU *menu);
+typedef void (*MENUFN)(struct menu_s *menu);
+
+// What the menu with this id does. MenuInfo holds these.
+typedef struct MENUFNINFO {
+    i32 id;
+    MENUFN enter_fn;
+    MENUFN draw_fn;
+    MENUFN update_fn;
+    MENUFN exit_fn;
+    i16 memory_x;
+    i16 memory_y;
+    u8 wrap_rows;
+    i8 confirm_prompt;
+    i8 cancel_prompt;
+} MENUFNINFO;
+
+extern MENUFNINFO MenuInfo[0x64];
+extern void (*headerdrawfn)(void);
+extern f32 g_menuPromptAlphaMin;
+extern i32 g_enableButtonPrompts;
+
+// from lb1 gameapi/saveload_unk.cpp
+void DrawMenu(i32 paused) {
+    MENU *menu;
+    f32 centre;
+    if (memcard_autosavestarted != 0 || memcard_autosavepostdelay > 0.0f || memcard_autosavepredelay > 0.0f) {
+        if (g_saveUnk00ad8370 != 0) {
+            ((void (*)(void))g_saveUnk00ad8370)();
+        }
+        return;
+    }
+    if (GameMenuLevel < 0) {
+        return;
+    }
+    menu = &((MENU *)GameMenu)[GameMenuLevel];
+    if (menu->menu == -1) {
+        return;
+    }
+    menu->item_scale = 1.0f;
+    menu->draw_offset = 0.0f;
+    menu->draw_item = menu->first_row;
+    MenuValidated = 1;
+    centre = (f32)((f64)(menu->last_row - menu->first_row) * MENUDY * 0.5);
+    menu->paused = paused;
+    MenuHeader[0] = 0;
+    menu->centre_offset = centre;
+    menu->draw_x = 0.0f;
+    menu->draw_y = -centre;
+    menu->draw_z = 1.0f;
+    if (predrawfn != 0) {
+        predrawfn(menu);
+    }
+    if (MenuInfo[menu->menu].draw_fn != 0) {
+        MenuInfo[menu->menu].draw_fn(menu);
+    }
+    if (headerdrawfn != 0) {
+        headerdrawfn();
+    }
+    if (MenuAlpha >= g_menuPromptAlphaMin && g_enableButtonPrompts != 0) {
+        DrawMenuButtonPrompts(
+            MenuInfo[menu->menu].confirm_prompt, MenuInfo[menu->menu].cancel_prompt, 1, MENUNORMALR, MENUNORMALG, MENUNORMALB,
+            (i32)(NuSinApprox((i32)((MenuAlpha - g_menuPromptAlphaMin) / (1.0f - g_menuPromptAlphaMin) * 16384.0)) * 128.0) & 0xff);
+    }
 }
 
 char *apitxt_NEWSAVE = "New Save";
@@ -2149,6 +2229,46 @@ extern "C" void SmartText(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 s
     SmartTextEx(text, x, y, z, sx, sy, sz, align, red, green, blue, max_width, center, NULL, 0, 128);
 }
 
+extern f32 g_unk0097050c;
+extern void *g_unk00ad83a0;
+
+struct FntGlyph006c3f10 {
+    char pad0[8];
+    f32 f8;
+};
+
+struct FntEnt006c3f10 {
+    u16 id;
+    u16 idx;
+};
+
+struct Fnt006c3f10 {
+    char pad0[0xc];
+    i32 count;
+    char pad10[4];
+    f32 f14;
+    char pad18[0x34 - 0x18];
+    FntGlyph006c3f10 *tab34;
+    FntEnt006c3f10 *list38;
+};
+
+void FUN_0069bd40(Fnt006c3f10 *dst, Fnt006c3f10 *src);
+
+// from lb1 gameapi/saveload_unk.cpp
+VUFNT *FUN_0069e860(char *path, char *name, variptr_u *buf, variptr_u *buf_end, i32 render_plane, f32 scale) {
+    g_unk0097050c = scale;
+    VUFNT *r = (VUFNT *)g_unk00ad83a0;
+    if (r == NULL) {
+        r = NuQFntLoadPtr(path, name, 4, render_plane, buf, buf_end);
+        g_unk00ad83a0 = r;
+        if (r != NULL) {
+            FUN_0069bd40((Fnt006c3f10 *)(*(void **)&QFont2D), (Fnt006c3f10 *)r);
+            r = (VUFNT *)g_unk00ad83a0;
+        }
+    }
+    return r;
+}
+
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc gameapi/gamemenuall.cpp
 extern "C" void DrawMenuEntry(MENU *menu, char *text) {
@@ -2428,6 +2548,9 @@ void MenuDrawQuit(MENU *menu) {
 }
 
 void FUN_0069fd60(char *unused) {
+}
+
+void Unk_0069fd70(void) {
 }
 
 void FUN_0069fd80(void) {

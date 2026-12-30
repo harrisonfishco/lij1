@@ -151,6 +151,40 @@ GIZAIMESSAGESYS *CreateGizAIMessageSys(VARIPTR *buffer, VARIPTR *buffer_end, i32
     return sys;
 }
 
+struct GIZAIMESSAGE_s {
+    NULISTLNK links;     // 0x00
+    char name[0x20];     // 0x08
+    f32 value;           // 0x28
+    i8 output_values[8]; // 0x2c
+    i8 output_count;     // 0x34
+    u8 field_0x35;
+    u16 flags; // 0x36, bit 0 add as gizmo, bit 1 gizmo added
+};
+
+struct GIZAIMESSAGESYS_s {
+    i32 count;                // 0x00
+    GIZAIMESSAGE_s *messages; // 0x04
+    NULISTHDR free_list;      // 0x08
+    NULISTHDR active_list;    // 0x10
+};
+
+// from lb1 gameapi/unk_006632e0.cpp
+f32 GetGizAIMessageValue(GIZAIMESSAGESYS_s *sys, char const *name, GIZAIMESSAGE_s *out) {
+    GIZAIMESSAGE_s *msg = (GIZAIMESSAGE_s *)(CheckGizAIMessage((GIZAIMESSAGESYS *)sys, name, (GIZAIMESSAGE *)out));
+    if (msg != 0) {
+        return msg->value;
+    }
+    return 0.0f;
+}
+
+// from lb1 gameapi/unk_006632e0.cpp
+void SetGizAIMessage(GIZAIMESSAGESYS_s *sys, char const *name, f32 value, GIZAIMESSAGE_s *out) {
+    GIZAIMESSAGE_s *msg = (GIZAIMESSAGE_s *)(CheckGizAIMessage((GIZAIMESSAGESYS *)sys, name, (GIZAIMESSAGE *)out));
+    if (msg != 0) {
+        msg->value = value;
+    }
+}
+
 void Unk_006261f0(void) {
 }
 

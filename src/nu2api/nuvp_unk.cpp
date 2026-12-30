@@ -1421,12 +1421,10 @@ void FUN_006f57e0(i32 material) {
 }
 struct NuAngVecUnk;
 
-extern "C" void NuMtxSetRotateXYZ(numtx_s *m, NuAngVecUnk *a);
-
 extern "C" void NuRndrSphereTRS(nuvec_s *translation, NuAngVecUnk *rotation, nuvec_s *scale, u32 colour, i32 segments, void *material) {
     numtx_s matrix;
     if (rotation != NULL) {
-        NuMtxSetRotateXYZ(&matrix, rotation);
+        NuMtxSetRotateXYZ(&matrix, (NUANGVEC *)rotation);
     } else {
         matrix = numtx_identity;
     }
@@ -1567,7 +1565,6 @@ static u8 _AddCurvePoint(CurveV4 *a, u8 draw, CurveV4 *c, f32 w, f32 *acc, f32 h
     return 1;
 }
 
-extern "C" void NuVec4MtxTransformVU0(CurveV4 *out, CurveV4 *in, void *m);
 extern u8 vpc_vport_mtx[64];
 extern i32 PS2_VREZ_W;
 extern i32 NuPrimCoordSystemStack[];
@@ -1610,14 +1607,14 @@ extern "C" void NuRndrCurve(CurveV4 *pts, i32 count, i32 sub, f32 width, f32 h, 
     pos.y = pts[0].y;
     pos.z = pts[0].z;
     pos.w = 1.0f;
-    NuVec4MtxTransformVU0(&spos, &pos, vpc_vport_mtx);
+    NuVec4MtxTransformVU0((NUVEC4 *)&spos, (NUVEC4 *)&pos, (numtx_s *)vpc_vport_mtx);
     len = NuFdiv(1.0f, NuFabs(spos.w));
     NuVecScale((nuvec_s *)&spos, (nuvec_s *)&spos, len);
     mid.x = (pts[1].x - pts[0].x) * 0.5 + pts[0].x;
     mid.y = (pts[1].y - pts[0].y) * 0.5 + pts[0].y;
     mid.z = (pts[1].z - pts[0].z) * 0.5 + pts[0].z;
     mid.w = 1.0f;
-    NuVec4MtxTransformVU0(&smid, &mid, vpc_vport_mtx);
+    NuVec4MtxTransformVU0((NUVEC4 *)&smid, (NUVEC4 *)&mid, (numtx_s *)vpc_vport_mtx);
     len = NuFdiv(1.0f, NuFabs(smid.w));
     NuVecScale((nuvec_s *)&smid, (nuvec_s *)&smid, len);
     NuVecSubInline(&diff.x, &pos.x, &mid.x);
@@ -1639,14 +1636,14 @@ extern "C" void NuRndrCurve(CurveV4 *pts, i32 count, i32 sub, f32 width, f32 h, 
         ctl.y = pts[i].y;
         ctl.z = pts[i].z;
         ctl.w = 1.0f;
-        NuVec4MtxTransformVU0(&sctl, &ctl, vpc_vport_mtx);
+        NuVec4MtxTransformVU0((NUVEC4 *)&sctl, (NUVEC4 *)&ctl, (numtx_s *)vpc_vport_mtx);
         len = NuFdiv(1.0f, NuFabs(sctl.w));
         NuVecScale((nuvec_s *)&sctl, (nuvec_s *)&sctl, len);
         next.x = (pts[i + 1].x - pts[i].x) * 0.5 + pts[i].x;
         next.y = (pts[i + 1].y - pts[i].y) * 0.5 + pts[i].y;
         next.z = (pts[i + 1].z - pts[i].z) * 0.5 + pts[i].z;
         next.w = 1.0f;
-        NuVec4MtxTransformVU0(&snext, &next, vpc_vport_mtx);
+        NuVec4MtxTransformVU0((NUVEC4 *)&snext, (NUVEC4 *)&next, (numtx_s *)vpc_vport_mtx);
         len = NuFdiv(1.0f, NuFabs(snext.w));
         NuVecScale((nuvec_s *)&snext, (nuvec_s *)&snext, len);
         NuVecSubInline(&diff.x, &mid.x, &next.x);
@@ -1675,7 +1672,7 @@ extern "C" void NuRndrCurve(CurveV4 *pts, i32 count, i32 sub, f32 width, f32 h, 
     pos.y = pts[count - 1].y;
     pos.z = pts[count - 1].z;
     pos.w = 1.0f;
-    NuVec4MtxTransformVU0(&spos, &pos, vpc_vport_mtx);
+    NuVec4MtxTransformVU0((NUVEC4 *)&spos, (NUVEC4 *)&pos, (numtx_s *)vpc_vport_mtx);
     len = NuFdiv(1.0f, NuFabs(spos.w));
     NuVecScale((nuvec_s *)&spos, (nuvec_s *)&spos, len);
     NuVecSubInline(&diff.x, &mid.x, &pos.x);

@@ -67,6 +67,16 @@ void VuVec::SetUnitZ() {
     w = 1.0f;
 }
 
+struct Unk0076b550 {
+    f32 x, y, z;
+    f32 Dot(const Unk0076b550 *o);
+};
+
+// from lb1 gameapi/unk_005e4dd0.cpp
+f32 Unk0076b550::Dot(const Unk0076b550 *o) {
+    return x * o->x + y * o->y + z * o->z;
+}
+
 VuVec &VuVec::operator/=(i32 scale) {
     return *this *= 1.0f / scale;
 }
@@ -76,6 +86,16 @@ struct Unk_0076b590_s {
     u8 entries[1][0x10];
     u8 *Get(i32 i);
 };
+
+struct Unk_0076b580_s {
+    u8 unk_00[0x30];
+    i32 value; // 0x30
+    i32 *Get();
+};
+
+i32 *Unk_0076b580_s::Get() {
+    return &value;
+}
 
 u8 *Unk_0076b590_s::Get(i32 i) {
     return entries[i];

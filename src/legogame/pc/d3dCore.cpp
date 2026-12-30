@@ -1,4 +1,6 @@
 // legogame/pc/d3dCore.cpp: ported from lb1 (tools/mapping/port.py).
+#include <d3d9.h>
+
 #include "lb1/nu2api/nucore/numem.h"
 #include <math.h>
 #include <stddef.h>
@@ -11,7 +13,9 @@
 #include "lb1/nu2api/numath/numtx_inline_unk.h"
 #include "lb1/legogame/game_types.h"
 #include "lb1/legogame/windowoptions_unk.h"
-#include <d3d9.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void NuFree(void *ptr, const char *file, int line);
 extern "C" CD3DCoreGrabView PCDeviceBackend;
@@ -26,12 +30,28 @@ void NudxFw_GrabThumbnailScreenshotAsBMP(int width, int height) {
     PcApiCallBufferCount = PCDeviceBackend.SaveBackBufferAsBMPInMemory(width, height, &PcApiCallBuffer);
 }
 
+// from lb1 legogame/unk_004efef0.cpp
+f32 FUN_005222f0(f32 x) {
+    x = fabsf(x);
+    return x;
+}
+
 f32 FUN_00522300(f32 x) {
     return cosf(x);
 }
 
 f32 FUN_00522320(f32 x) {
     return sinf(x);
+}
+
+// from lb1 legogame/unk_004efef0.cpp
+f32 FUN_00522340(f32 x) {
+    x = fabsf(x);
+    return x;
+}
+
+// from lb1 legogame/pc/d3dCore.cpp
+void Unk_00522350(...) {
 }
 
 static void Unk_lb1x00529de0(...) {
@@ -159,23 +179,23 @@ class CD3DCore {
 
 extern "C" CNuConsole PCNativeWarningDebugState;
 
-struct NUVEC4 {
+struct VuVec_522430 {
     f32 x, y, z, w;
     void SetXYZW(f32 nx, f32 ny, f32 nz, f32 nw);
 
-    void Set(const NUVEC4 &v) {
+    void Set(const VuVec_522430 &v) {
         NuVec4Copy(&x, (f32 *)&v.x);
     }
 };
 
 // Leaves w unwritten, and Set copies that word too.
-static inline NUVEC4 operator*(f32 scale, const NUVEC4 &v) {
-    NUVEC4 result;
+static inline VuVec_522430 operator*(f32 scale, const VuVec_522430 &v) {
+    VuVec_522430 result;
     NuVecScaleInline(&result.x, (f32 *)&v.x, scale);
     return result;
 }
 
-void NUVEC4::SetXYZW(f32 nx, f32 ny, f32 nz, f32 nw) {
+void VuVec_522430::SetXYZW(f32 nx, f32 ny, f32 nz, f32 nw) {
     x = nx;
     y = ny;
     z = nz;
@@ -288,8 +308,28 @@ struct Unk_00522630_s {
     i32 Get();
 };
 
+struct Unk_005225e0_s {
+    u8 unk_00[0x452];
+    u8 value; // 0x452
+    u8 Get();
+};
+
+u8 Unk_005225e0_s::Get() {
+    return value;
+}
+
 u8 PC_WINDOW_OPTIONS::GetUnknown455() {
     return unknown_455;
+}
+
+struct Unk_00522620_s {
+    u8 unk_00[0x458];
+    i32 value; // 0x458
+    i32 Get();
+};
+
+i32 Unk_00522620_s::Get() {
+    return value;
 }
 
 i32 Unk_00522630_s::Get() {
@@ -308,6 +348,16 @@ struct Unk_00522650_s {
     i32 Get();
 };
 
+struct Unk_00522640_s {
+    u8 unk_00[0x464];
+    i32 value; // 0x464
+    i32 Get();
+};
+
+i32 Unk_00522640_s::Get() {
+    return value;
+}
+
 i32 Unk_00522650_s::Get() {
     return value;
 }
@@ -323,6 +373,26 @@ struct Unk_00522680_s {
     u8 value; // 0x471
     u8 Get();
 };
+
+struct Unk_00522660_s {
+    u8 unk_00[0x46d];
+    u8 value; // 0x46d
+    u8 Get();
+};
+
+u8 Unk_00522660_s::Get() {
+    return value;
+}
+
+struct Unk_00522670_s {
+    u8 unk_00[0x46f];
+    u8 value; // 0x46f
+    u8 Get();
+};
+
+u8 Unk_00522670_s::Get() {
+    return value;
+}
 
 u8 Unk_00522680_s::Get() {
     return value;
@@ -373,6 +443,16 @@ struct Unk_lb1x0052a120_s {
     i32 value; // 0x48c
     i32 Get();
 };
+
+struct Unk_005226a0_s {
+    u8 unk_00[0x474];
+    u8 value; // 0x474
+    u8 Get();
+};
+
+u8 Unk_005226a0_s::Get() {
+    return value;
+}
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/pc_options.cpp
@@ -478,6 +558,56 @@ struct Unk_00522770_s {
     u8 value; // 0x471
     void Set(u8 v);
 };
+
+struct Unk_00522720_s {
+    u8 unk_00[0x458];
+    i32 value; // 0x458
+    void Set(i32 v);
+};
+
+void Unk_00522720_s::Set(i32 v) {
+    value = v;
+}
+
+struct Unk_00522730_s {
+    u8 unk_00[0x464];
+    i32 value; // 0x464
+    void Set(i32 v);
+};
+
+void Unk_00522730_s::Set(i32 v) {
+    value = v;
+}
+
+struct Unk_00522740_s {
+    u8 unk_00[0x46c];
+    u8 value; // 0x46c
+    void Set(u8 v);
+};
+
+void Unk_00522740_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_00522750_s {
+    u8 unk_00[0x46d];
+    u8 value; // 0x46d
+    void Set(u8 v);
+};
+
+void Unk_00522750_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_00522760_s {
+    u8 unk_00[0x46f];
+    u8 value; // 0x46f
+    void Set(u8 v);
+};
+
+void Unk_00522760_s::Set(u8 v) {
+    value = v;
+}
 
 void Unk_00522770_s::Set(u8 v) {
     value = v;
@@ -1233,18 +1363,18 @@ void CD3DCore::FUN_00523860(f32 *mtx, f32 fov, f32 width, f32 depth, f32 farDept
         lock = 0;
         FUN_005295a0(0, 0, (i32)&lock, 0x2000, *(Unk_VtObj2 **)((u8 *)this + 0x6b8));
         v = lock;
-        ((NUVEC4 *)v)[0].SetXYZW(-w, -half, depth, 1.0f);
-        ((NUVEC4 *)v)[1].SetXYZW(-w, half, depth, 1.0f);
-        ((NUVEC4 *)v)[2].SetXYZW(w, half, depth, 1.0f);
-        ((NUVEC4 *)v)[3].SetXYZW(w, -half, depth, 1.0f);
-        NUVEC4 far_0 = r * ((NUVEC4 *)v)[0];
-        ((NUVEC4 *)v)[4].Set(far_0);
-        NUVEC4 far_1 = r * ((NUVEC4 *)v)[1];
-        ((NUVEC4 *)v)[5].Set(far_1);
-        NUVEC4 far_2 = r * ((NUVEC4 *)v)[2];
-        ((NUVEC4 *)v)[6].Set(far_2);
-        NUVEC4 far_3 = r * ((NUVEC4 *)v)[3];
-        ((NUVEC4 *)v)[7].Set(far_3);
+        ((VuVec_522430 *)v)[0].SetXYZW(-w, -half, depth, 1.0f);
+        ((VuVec_522430 *)v)[1].SetXYZW(-w, half, depth, 1.0f);
+        ((VuVec_522430 *)v)[2].SetXYZW(w, half, depth, 1.0f);
+        ((VuVec_522430 *)v)[3].SetXYZW(w, -half, depth, 1.0f);
+        VuVec_522430 far_0 = r * ((VuVec_522430 *)v)[0];
+        ((VuVec_522430 *)v)[4].Set(far_0);
+        VuVec_522430 far_1 = r * ((VuVec_522430 *)v)[1];
+        ((VuVec_522430 *)v)[5].Set(far_1);
+        VuVec_522430 far_2 = r * ((VuVec_522430 *)v)[2];
+        ((VuVec_522430 *)v)[6].Set(far_2);
+        VuVec_522430 far_3 = r * ((VuVec_522430 *)v)[3];
+        ((VuVec_522430 *)v)[7].Set(far_3);
         p = v;
         n = 8;
         do {
@@ -1810,10 +1940,26 @@ struct Unk_lb1x0052e4d0_s {
     Unk_lb1x0052e4d0_s(f32 x_, f32 y_, f32 z_, f32 w_);
 };
 
+struct Unk_00526570_s {
+    Unk_00526570_s *Get();
+};
+
+Unk_00526570_s *Unk_00526570_s::Get() {
+    return this;
+}
+
 extern "C" void PCNativeErrorHook(char *unused) {
 }
 
 extern "C" void NuFileClose(int file);
+
+struct Unk_005265e0_s {
+    Unk_005265e0_s *Get();
+};
+
+Unk_005265e0_s *Unk_005265e0_s::Get() {
+    return this;
+}
 
 void CNuConsole::CloseOutputUnk005265f0() {
     if (active) {
@@ -1822,4 +1968,19 @@ void CNuConsole::CloseOutputUnk005265f0() {
             NuFileClose((int)output);
         }
     }
+}
+
+struct Unk_00526610_s {
+    u8 unk_00[0x1];
+    u8 value; // 0x1
+    void Set(u8 v);
+};
+
+// from lb1 legogame/cnuconsole_unk.cpp
+void Unk_00526610_s::Set(u8 v) {
+    value = v;
+}
+
+// from lb1 legogame/cnuconsole_unk.cpp
+void Unk_00526620(void) {
 }

@@ -7,6 +7,9 @@
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include "lb1/gameapi/gameanim_unk.h"
 #include "lb1/gameapi/gizmo_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void *memset(void *dst, int value, unsigned int size);
 
@@ -80,6 +83,19 @@ extern "C" char *NuSpecialGetName(nuhspecial_s *sp);
 extern "C" i32 GetSfxId(char *name);
 extern i32 GizDigSFX_load_version;
 extern GIZDIG_s *GizDigSFX_dig;
+
+struct Unk486120View {
+    u8 pad0[0xb78 - 0x0];
+    void *buf;
+};
+
+// from lb1 legogame/gizactions_unk.cpp
+void FUN_00480b70(GameObject_s *p_) {
+    Unk486120View *p = (Unk486120View *)p_;
+    if (p->buf != 0) {
+        memset(p->buf, 0, 0x630);
+    }
+}
 
 void GizDigSFX_processsfx(NUFPAR *parser) {
     if (GizDigSFX_dig != 0 && NuFParGetWord(parser) && GizDigSFX_dig->sfx_process == -1) {
@@ -418,7 +434,7 @@ void GizDigs_Reset(void *unused, FUN_00481690_hdr *hdr, u32 *bits) {
 }
 
 struct Unk0063b970Ctx {
-    char pad0[0x47c0];
+    u8 pad0[0x478c - 0x0];
     struct Unklb1x0063b970Sys *sys;
 };
 
@@ -476,6 +492,73 @@ void GizDigs_EarlyUpdate(void *world_ptr, void *unused, f32 dt) {
     }
 }
 
+extern "C" void ResetShadowMapRendering();
+extern "C" void EnableShadowMapRendering(i32 enable);
+
+// from lb1 gameapi/gizdig_unk.cpp
+void GizDigs_Draw(void *world_ptr, void *data, f32 time) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    GIZDIGSYS_s *sys = (GIZDIGSYS_s *)data;
+    if (sys == NULL) {
+        return;
+    }
+    GIZDIG_s *dig = sys->digs;
+    for (i32 i = 0; i < sys->count; i++, dig++) {
+        if ((dig->flags & 2) && (dig->flags & 0x100) && (*(i16 *)&dig->pad78 < 0 || world->p2ad8[*(i16 *)&dig->pad78])) {
+            ResetShadowMapRendering();
+            if (!(dig->flags58 & 0x1000)) {
+                EnableShadowMapRendering(0);
+            }
+        }
+    }
+    ResetShadowMapRendering();
+}
+
+struct UnkIdData {
+    u8 pad0[2];
+    u16 id; // 0x02
+};
+
+struct UnkIdNode {
+    UnkIdNode *next; // 0x00
+    u8 pad4[0x24 - 4];
+    UnkIdData *data; // 0x24
+};
+
+struct UnkIdOwner {
+    u8 pad0[0x24];
+    UnkIdNode *head; // 0x24
+};
+
+struct UnkIdObj {
+    u8 pad0[0x34 - 0x0];
+    UnkIdOwner *owner;
+    u8 pad38[0x9c - 0x38];
+    u32 flags;
+};
+
+struct UnkIdSrc {
+    u8 pad0[0x1514 - 0x0];
+    u16 id;
+};
+
+// from lb1 legogame/gizactions_unk.cpp
+i32 Unk_HasMatchingListId(UnkIdObj *obj, UnkIdSrc *src) {
+    if ((obj->flags & 0x200) != 0) {
+        u16 id = src->id;
+        if ((i16)id != -1) {
+            UnkIdNode *node = obj->owner->head;
+            while (node != NULL) {
+                if (node->data->id == id) {
+                    return 1;
+                }
+                node = node->next;
+            }
+        }
+    }
+    return 0;
+}
+
 struct DigDebrisEntry {
     i32 effect; // 0x00
     u8 pad4[0x14 - 4];
@@ -518,7 +601,7 @@ struct Unk0063c2e0A {
 };
 
 struct Unk0063c2e0B {
-    char pad0[0x15b8];
+    u8 pad0[0x1514 - 0x0];
     u16 id;
 };
 
@@ -572,6 +655,16 @@ i32 GizDig_ObjAnimComplete(DigUserView_s *obj) {
         }
     }
     return 1;
+}
+
+extern i32 g_unk00933c48;
+
+// from lb1 gameapi/gizdig_unk.cpp
+i32 GizDig_GameObjUsingdig(GameObject_s *obj, GIZDIG_s *dig) {
+    if (dig != NULL && obj != NULL && obj->b9db == g_unk00933c48 && obj->dig == dig) {
+        return 1;
+    }
+    return 0;
 }
 
 i32 GizDigs_GetMaxGizmos(void *world_ptr) {
@@ -689,6 +782,35 @@ void GizDigs_StoreProgress(void *world, void *sys_ptr, void *progress_ptr) {
     }
 }
 
+struct Unk00482810Table {
+    char *entries;
+    u8 pad4[0xe - 0x4];
+    u16 count;
+    u8 pad10[0x12 - 0x10];
+};
+
+struct Unk00482810Obj {
+    u8 pad0[0x478c - 0x0];
+    Unk00482810Table *table;
+};
+
+// from lb1 gameapi/unk_005caa40.cpp
+char *FUN_00482810(Unk00482810Obj *obj, const char *name) {
+    Unk00482810Table *t = obj->table;
+    if (t != NULL) {
+        char *p = t->entries;
+        i32 i;
+        for (i = 0; i < t->count; i++) {
+            if (!NuStrICmp(p, name)) {
+                return p;
+            }
+            t = obj->table;
+            p += 0xa0;
+        }
+    }
+    return NULL;
+}
+
 void GizDigs_Reset(void *world, void *sys, void *progress);
 
 void GizDigs_LateUpdate(void *world, void *sys, f32 dt);
@@ -737,12 +859,29 @@ struct DigPlayerData {
     i16 mode;
 };
 
+extern GameObject_s *player;
+
 struct DigObjView {
-    char pad0[0x1fc];
+    u8 pad0[0x1fc - 0x0];
     u8 flags;
-    char pad1[0x9bc - 0x1fd];
+    u8 pad1fd[0x9a8 - 0x1fd];
     DigPlayerData *player;
 };
+
+i32 Player_HasFastDig(GameObject_s *object);
+i32 Player_HasFastMech(GameObject_s *object);
+extern f32 g_unk009bd2f0;
+
+// from lb1 gameapi/gizdig_unk.cpp
+f32 GizDig_GetSpeed(DigObjView *obj) {
+    if ((obj->flags & 0x80) && Player_HasFastDig((GameObject_s *)obj) && obj->player->mode == 0) {
+        return 3.0f;
+    }
+    if ((obj->flags & 0x80) && Player_HasFastMech((GameObject_s *)obj) && obj->player->mode == 1) {
+        return 3.0f;
+    }
+    return g_unk009bd2f0 + 1.0;
+}
 
 struct Unklb1x_63c_870Tbl {
     char pad0[0xc];
@@ -881,7 +1020,6 @@ struct Unklb1x0063d1f0Target {
     i32 index;           // 0x0c
 };
 struct AREADATA_s;
-extern "C" void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
 
 extern "C" void NuVecRotateY(nuvec_s *v, nuvec_s *v0, i32 a);
 
@@ -907,6 +1045,15 @@ static void FUN_00482bb0(Unklb1x_63c_a10Obj *o, i32 debris, i32 part) {
         AddPartDebris((partdebrissys_s *)(((Unk482bb0World *)WORLD)->part_debris), part, &v);
     }
 }
+
+// from lb1 gameapi/unk_00639330.cpp
+void Unk_00483f70(void) {
+}
+
+struct Unk00484090Obj {
+    u8 pad0[0xb74 - 0x0];
+    void *fb90;
+};
 
 void Unk_InlineUser_00482bb0(Unklb1x_63c_a10Obj *o, i32 debris, i32 part) {
     FUN_00482bb0(o, debris, part);

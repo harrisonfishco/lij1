@@ -5,6 +5,9 @@
 #include <windows.h>
 #include "nu2api/nuwin32/pcapi.h"
 #include <shellapi.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void *NuDatSet(void *value);
 extern i32 StartupDatCount;
@@ -262,6 +265,26 @@ void StartupDats_SelectSecond(void) {
     if (PcWindowOptions.usehires != 0 && StartupDatCount > 0 && StartupDatList[0] != NULL) {
         NuDatSet(StartupDatList[1]);
     }
+}
+
+struct Unk_0051e9a0_s {
+    u8 unk_00[0x414];
+    i32 value; // 0x414
+    i32 Get();
+};
+
+i32 Unk_0051e9a0_s::Get() {
+    return value;
+}
+
+struct Unk_0051e9b0_s {
+    u8 unk_00[0x418];
+    i32 value; // 0x418
+    i32 Get();
+};
+
+i32 Unk_0051e9b0_s::Get() {
+    return value;
 }
 
 i32 PC_WINDOW_OPTIONS::GetWindowX() {

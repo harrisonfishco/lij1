@@ -92,6 +92,97 @@ extern "C" void GizBuildIt_SetHeadTarget(GIZBUILDIT *buildit, GAMEOBJECT *player
     }
 }
 
+struct GameObject_s {
+    u8 pad0[0x5c - 0x0];
+    nuvec_s position; // 0x5c
+    u8 pad68[0x1dc - 0x68];
+    f32 radius; // 0x1dc
+    u8 pad1e0[0x9a8 - 0x1e0];
+    struct TECHNO_s *techno; // 0x9a8
+    u8 pad9ac[0x15b0 - 0x9ac];
+};
+
+// Build-it anim pieces: the object list of a GIZBUILDIT's anim set.
+struct BuildItAnimData {
+    NUMTX start_mtx; // 0x00
+    NUMTX end_mtx;   // 0x40
+    NUMTX draw_mtx;  // 0x80
+    f32 wobble_time; // 0xc0
+    u8 wobble_axis;  // 0xc4
+    u8 pad_c5;
+    u8 was_drawn; // 0xc6
+    u8 pad_c7;
+};
+
+#define BUILDIT_OF(o) ((GIZBUILDIT *)(o)->techno)
+
+struct BuildItPiece {
+    BuildItPiece *next; // 0x00
+    u32 special;        // 0x04, nuhspecial_s starts here
+    u8 pad8[0x24 - 8];
+    BuildItAnimData *data; // 0x24
+};
+
+#define BUILDIT_DATA(o, i) (((BuildItPiece **)BUILDIT_OF(o)->anim_objects)[i]->data)
+
+// from lb1 gameapi/unk_005caa40.cpp
+void GizGetBuildItPlayerPos(GameObject_s *player, nuvec_s *position, nuvec_s *target) {
+    BuildItAnimData *data;
+    i32 count;
+    i32 index;
+    i32 batch_count;
+    i32 end;
+    nuvec_s total;
+    nuvec_s *end_position;
+    f32 dx;
+    f32 dz;
+    f32 inverse_distance;
+    if (BUILDIT_OF(player) == NULL || BUILDIT_OF(player)->anim_set == NULL || BUILDIT_OF(player)->anim_object_count == 0) {
+        return;
+    }
+    count = BUILDIT_OF(player)->anim_object_count;
+    index = BUILDIT_OF(player)->built_object_count;
+    if (index >= count) {
+        index = count - 1;
+    }
+    if (position != NULL) {
+        index = (index / BUILDIT_OF(player)->batch_size) * BUILDIT_OF(player)->batch_size;
+        batch_count = 0;
+        end = index;
+        while (batch_count < BUILDIT_OF(player)->batch_size && end < count) {
+            ++batch_count;
+            ++end;
+        }
+        total = v000;
+        for (; index < end; ++index) {
+            data = BUILDIT_DATA(player, index);
+            NuVecAdd(&total, &total, (nuvec_s *)&data->start_mtx.m30);
+        }
+        if (batch_count > 1) {
+            NuVecScale(position, &total, 1.0f / batch_count);
+        } else {
+            *position = total;
+        }
+        position->x = (BUILDIT_OF(player)->start_position.x + position->x) * 0.5;
+        position->z = (BUILDIT_OF(player)->start_position.z + position->z) * 0.5;
+        batch_count = BUILDIT_OF(player)->built_object_count;
+        if (batch_count >= BUILDIT_OF(player)->anim_object_count) {
+            batch_count = BUILDIT_OF(player)->anim_object_count - 1;
+        }
+        data = BUILDIT_DATA(player, batch_count);
+        end_position = (nuvec_s *)&data->end_mtx.m30;
+        dx = position->x - end_position->x;
+        dz = position->z - end_position->z;
+        inverse_distance = 1.0f / NuFsqrt(dx * dx + dz * dz);
+        position->x += inverse_distance * dx * player->radius;
+        position->z += inverse_distance * dz * player->radius;
+    }
+    if (target != NULL) {
+        data = BUILDIT_DATA(player, index);
+        *target = *(nuvec_s *)&data->end_mtx.m30;
+    }
+}
+
 extern "C" {
     void GizBuildItPushAwayFromStart(GAMEOBJECT *player, GIZBUILDIT *buildit) {
         GIZBUILDITANIMDATA_s *data;

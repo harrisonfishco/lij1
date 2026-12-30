@@ -9,6 +9,17 @@
 #include <stddef.h>
 
 #include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/nu2api/numath/nuvec_api.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/nu2api/nufile/nufpar.h"
+#include "lb1/nu2api/nu3d/nuspecial.h"
+#include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc legoapi/actions/character/tagging.h
 typedef struct tag_transfer_s { // size 0x38
@@ -50,6 +61,100 @@ void Tag_SetDone(char *obj) {
     }
 }
 
+extern i32 g_unk00ad1090;
+
+struct Unk637a70Info {
+    i32 pad0[2];
+    u64 f8;
+};
+
+extern "C" CHARCONTEXTINFO_s *CInfo;
+extern f32 g_unk00ad108c;
+extern i32 g_unk00933cc0;
+
+// from lb1 gameapi/unk_00637650.cpp
+// Returns the cached target slot in obj+0x9d7 (and clears it), otherwise scans
+// the object table round-robin from obj+0x259 for the next valid target and
+// returns its obj+0x24c; -1 when none qualifies.
+i32 Tag_FindGameObject_TOGGLE(char *obj) {
+    i32 n = HIGHGAMEOBJECT - 1;
+    i32 idx = *(u8 *)(obj + 0x259);
+    if (*(i8 *)(obj + 0x9d7) != -1) {
+        u16 r = *(i8 *)(obj + 0x9d7);
+        *(i8 *)(obj + 0x9d7) = -1;
+        return (i16)r;
+    }
+    if (n > 0) {
+        do {
+            idx++;
+            if (idx == HIGHGAMEOBJECT) {
+                idx = 0;
+            }
+            n--;
+            char *o = ((char *)Obj) + idx * 0x15b0;
+            if (o == 0 || o == obj) {
+                continue;
+            }
+            u32 flags = *(u32 *)(o + 0x1fc);
+            if (!(flags & 1) || !(flags & 0x1000)) {
+                continue;
+            }
+            if (*(u8 *)(o + 0x257) != 0 || *(u8 *)(o + 0x24c) == 0xff || (flags & 0x80)) {
+                continue;
+            }
+            if ((g_unk00ad1090 & 1) && *(u8 *)(o + 0x254) == 0) {
+                continue;
+            }
+            if ((*(u8 *)(o + 0x9d5) & 2) || (*(u8 *)(o + 0x1378) & 0x4)) {
+                continue;
+            }
+            if (((Unk637a70Info *)CInfo)[*(i8 *)(o + 0x9c5)].f8 & 0x8800ULL) {
+                continue;
+            }
+            if (g_unk00ad108c > 0.0f) {
+                f64 range = g_unk00ad108c;
+                if (NuVecDistSqr((NUVEC *)(o + 0x5c), (NUVEC *)(obj + 0x5c), 0) > range * range) {
+                    continue;
+                }
+            }
+            if (g_unk00933cc0 == -1 || *(i8 *)(o + 0x9c5) != g_unk00933cc0) {
+                return *(i8 *)(o + 0x24c);
+            }
+        } while (n > 0);
+    }
+    return -1;
+}
+
+extern i32 g_unk00933d04;
+extern i32 g_unk00933d08;
+extern "C" i32 Collection_Got(i32 id);
+extern char *g_unk00ad109c;
+
+// from lb1 gameapi/unk_00637650.cpp
+char *Tag_FindGameObject_HUBTOGGLE(char *src) {
+    char *best = 0;
+    i32 n = HIGHGAMEOBJECT;
+    for (i32 i = 0; i < n; i++) {
+        char *o = (char *)Obj + i * 0x15b0;
+        if (o != 0 && (*(u32 *)(o + 0x1fc) & 1) && (*(u32 *)(o + 0x1fc) & 0x1000) && o != src && *(u8 *)(o + 0x257) == 0 &&
+            !(*(u8 *)(o + 0x9d5) & 2) && (g_unk00933d04 == -1 || *(i8 *)(o + 0x9c5) != g_unk00933d04) &&
+            (g_unk00933d08 == -1 || *(i8 *)(o + 0x9c5) != g_unk00933d08) &&
+            !(((Unk637a70Info *)CInfo)[*(i8 *)(o + 0x9c5)].f8 & 0x8800ULL) && !(*(u8 *)(o + 0x1378) & 0x4) &&
+            Collection_Got(*(i16 *)(o + 0x150c))) {
+            NUVEC d;
+            if (NuVecDistSqr((NUVEC *)(src + 0x5c), (NUVEC *)(o + 0x5c), &d) < 1.2f) {
+                best = o;
+                if (g_unk00ad109c == 0 || *(i16 *)(o + 0x150c) != *(i16 *)(g_unk00ad109c + 0x150c)) {
+                    g_unk00ad109c = src;
+                    return o;
+                }
+            }
+        }
+    }
+    g_unk00ad109c = src;
+    return best;
+}
+
 struct TagEntry0060d9b0 {
     char *obj;
     char pad4[0x14 - 4];
@@ -88,10 +193,7 @@ void ClearTakeOverObjectSys(void) {
     g_unk00ad1088 = 0;
 }
 
-struct Unk00637cf0Area {
-    char pad0[0x108];
-    u64 mask;
-};
+extern i32 g_unk00ad1088;
 
 // g_unk00ad0eb8 as the take-over store and restore passes see it.
 struct TakeOverlb1x00637e50 {
@@ -107,6 +209,52 @@ struct TakeOverlb1x00637e50 {
     u8 contact_index;     // 0x2a
     u8 pad2b;
 };
+
+#define takeoverobjects ((TakeOverlb1x00637e50 *)g_unk00ad0eb8)
+extern i32 g_unk00933c3c;
+
+struct Unk00637cf0Area {
+    char pad0[0x108];
+    u64 mask;
+};
+struct DOOR_s;
+extern DOOR_s *Door_Last;
+extern u64 CharacterMaskAll;
+extern "C" i8 Area_CharIDInCurrentList(i32 character_id);
+
+// from lb1 gameapi/unk_00637650.cpp
+void FUN_0060daa0(void) {
+    i32 index;
+    i32 level;
+    u8 character_index;
+    GameObject_s *object;
+    if (netclient != 0) {
+        return;
+    }
+    level = ((TagWorld00637c00 *)WORLD)->p12c->b_d8;
+    for (index = 0; index < g_unk00ad1088; ++index) {
+        object = takeoverobjects[index].object;
+        if (object == NULL) {
+            continue;
+        }
+        takeoverobjects[index].position = object->last_safe_position;
+        takeoverobjects[index].heading = object->u246;
+        if (object->p1158 != NULL && g_unk00933c3c != -1 && object->p1158->b9db == g_unk00933c3c && object->b24c != -1 &&
+            (Unk00637cf0Area *)Door_Last != NULL && ((Unk00637cf0Area *)Door_Last)->mask != 0 &&
+            (((Unk00637cf0Area *)Door_Last)->mask == CharacterMaskAll ||
+             ((character_index = (u8)Area_CharIDInCurrentList((i16)object->type15b0)) < 63 &&
+              (((Unk00637cf0Area *)Door_Last)->mask & ((u64)1 << character_index)) != 0))) {
+            takeoverobjects[index].contact_index = takeoverobjects[index].object->b24c;
+        } else {
+            takeoverobjects[index].contact_index = 0xff;
+        }
+        takeoverobjects[index].hitpoints = takeoverobjects[index].object->current_hp;
+        if (takeoverobjects[index].hitpoints == 0 && takeoverobjects[index].object->hitpoints != 0) {
+            takeoverobjects[index].hitpoints = takeoverobjects[index].object->hitpoints;
+        }
+        takeoverobjects[index].current_level = (u8)level;
+    }
+}
 
 #define takeoverobjects ((TakeOverlb1x00637e50 *)g_unk00ad0eb8)
 struct GameObject_s;
@@ -127,7 +275,7 @@ void Tag_ResetTransfers(void) {
 }
 
 struct TagObjDef {
-    char pad0[0x144];
+    u8 pad0[0xf8 - 0x0];
     u32 flags;
 };
 
@@ -242,6 +390,250 @@ void FUN_0060df70(i32 effect0, i32 effect1, i32 count) {
             }
             AddVariableShotDebrisEffectTimed1(player == 0 ? effect0 : effect1, &to, count, FRAMETIME, 0, 0, 0);
             transfer->previous[particle] = to;
+        }
+    }
+}
+
+void FUN_005b5f40(char *obj, i32 type, i32 sfx);
+extern i32 g_unk00933cac;
+extern f32 g_unk00938258;
+void PlayGruntSfx(GameObject_s *object);
+
+struct Unk0060e1d0Inner {
+    u8 pad0[0x60 - 0x0];
+    f32 f60;
+    u8 pad64[0x70 - 0x64];
+    f32 f70;
+};
+
+// from lb1 gameapi/unk_00637650.cpp
+void FUN_0060e1d0(char *obj, char *target) {
+    u16 a = qrand();
+    f32 s = (f32)((f64)qrand() * 1.5259021893143654e-05 * 0.09f + 0.01f);
+    *(f32 *)(obj + 0x68) = NuSinApprox(a) * s;
+    *(f32 *)(obj + 0x70) = NuCosApprox(a) * s;
+    FUN_005b5f40(obj, 0, -1);
+    *(f32 *)(obj + 0x68) = 0.0f;
+    *(u8 *)(obj + 0x9d5) |= 1;
+    *(f32 *)(obj + 0x70) = 0.0f;
+    *(char **)(obj + 0x1184) = target;
+    *(i32 *)(*(char **)(obj + 0x1114) + 4) = 0;
+    *(i32 *)(*(char **)(obj + 0x1114) + 8) = 0;
+    f32 h = *(f32 *)(target + 0x194);
+    if ((*(u32 *)(*(char **)(*(char **)(target + 0x54) + 0x24) + 0xf8) & 0x80000) && g_unk00933cac != -1 &&
+        *(i8 *)(target + 0x9c5) == g_unk00933cac) {
+        h += g_unk00938258;
+        PlayGruntSfx((GameObject_s *)target);
+    }
+    h -= *(f32 *)(obj + 0x1a0);
+    h += 0.1f;
+    Unk0060e1d0Inner *c = *(Unk0060e1d0Inner **)(*(char **)(obj + 0x54) + 0x24);
+    if (h > c->f70) {
+        *(f32 *)(obj + 0x6c) = NuFsqrt((f32)(c->f60 * -2.0 * h));
+    }
+}
+
+extern i32 g_unk00933cac;
+extern i16 g_unk00934ad8;
+
+// from lb1 gameapi/unk_00637650.cpp
+i32 TagHasEntry(TagObj *obj) {
+    if (g_unk00933cac != -1 && (obj->inner->def->flags & 0x80000) && g_unk00934ad8 != -1 && obj->list->entries[g_unk00934ad8] != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+extern i32 g_unk00933cac;
+extern "C" void ReleaseTakeOver(GameObject_s *obj, i32 a);
+extern "C" i32 LEGOCONTEXT_JUMP;
+extern "C" void Hint_SetComplete(i32 id);
+extern i32 g_unk009369ec;
+i32 FUN_0060e3d0(char *obj, char *player);
+
+// from lb1 gameapi/unk_00637650.cpp
+void FUN_0060e4a0(char *obj, i32 flag) {
+    if (g_unk00933cac != -1 && *(i8 *)(obj + 0x9c5) == g_unk00933cac) {
+        i32 playing = 0;
+        f32 *p = AnimPlaying((ANIMPACKET_s *)(obj + 8), *(i16 *)(obj + 0x9ba), 1, 0);
+        if (p != 0) {
+            f64 d = *p;
+            if (AnimListFrame(*(CHARACTERMODEL_s **)(obj + 0x50), *(i16 *)(obj + 0x9ba), 0) <= d) {
+                playing = 1;
+            }
+        }
+        f32 t = FRAMETIME + *(f32 *)(obj + 0x980);
+        *(f32 *)(obj + 0x980) = t;
+        if ((t >= *(f32 *)(obj + 0x988) && (*(i8 *)(obj + 0x9c5) = -1, !(*(u32 *)(obj + 0x9cc) & 0x40))) || playing) {
+            i32 idx = *(i8 *)(obj + 0x24c);
+            *(u32 *)(obj + 0x9cc) |= 0x40;
+            ReleaseTakeOver((GameObject_s *)obj, 1);
+            if (idx != -1) {
+                char *pl = (char *)Player[idx];
+                if (pl != 0 && LEGOCONTEXT_JUMP != -1 && *(i8 *)(pl + 0x9c5) == LEGOCONTEXT_JUMP) {
+                    i32 a = *(u16 *)(pl + 0x5a);
+                    char *q = *(char **)(pl + 0x54);
+                    *(f32 *)(pl + 0x68) = NuSinApprox(a) * *(f32 *)(*(char **)(q + 0x24) + 0x58);
+                    *(f32 *)(pl + 0x70) = NuCosApprox(a) * *(f32 *)(*(char **)(q + 0x24) + 0x58);
+                    *(f32 *)(pl + 0x12b4) = 0.0f;
+                    Hint_SetComplete(g_unk009369ec);
+                }
+            }
+        }
+    } else if (*(u8 *)(obj + 0x9c5) == 0xff && flag != 0) {
+        FUN_0060e3d0(obj, *(char **)(obj + 0x1140));
+    }
+}
+
+extern i32 g_unk009369ec;
+extern i32 g_unk009369e4;
+extern i32 g_unk009369e8;
+
+// from lb1 gameapi/unk_00637650.cpp
+// Whether a player on a takeover can use the sound effect *sfx.
+i32 FUN_0060e600(i16 *sfx) {
+    for (i32 i = 0; i < 8; i++) {
+        char *obj = (char *)Player[i];
+        if (obj != 0 && (*(u8 *)(obj + 0x1fc) & 0x80) && *(i32 *)(obj + 0x1140) != 0) {
+            char *info = *(char **)(obj + 0x54);
+            if (*(u32 *)(info + 4) & 0x40000000) {
+                char *data = *(char **)(info + 0x24);
+                if ((*(u32 *)(data + 0xf8) & 0x80000) && *sfx == g_unk009369ec) {
+                    return 1;
+                }
+                if ((*(u32 *)(data + 0xfc) & 0x4) &&
+                    (*sfx == g_unk009369e4 || (*sfx == g_unk009369e8 && (*(u32 *)(data + 0xf0) & 0x4000000)))) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+extern "C" NUFPAR *NuFParCreateMem(char *name, char *buffer, i32 bufferSize);
+
+struct CHARPLATFORM_s {
+    nuhspecial_s special; // 0x00
+    i16 object_id;        // 0x0c
+    i16 platform_id;      // 0x0e
+    GameObject_s *object; // 0x10
+};
+
+struct CHARPLATFORMSYS_s {
+    nugscn_s *scene; // 0x00
+    i32 platform_count;
+    CHARPLATFORM_s platforms[1];
+};
+
+extern "C" i32 NuFParGetLine(NUFPAR *parser);
+extern "C" i32 NuFParGetWord(NUFPAR *parser);
+extern "C" i32 CharIDFromName(char *name);
+extern "C" void NuFParDestroy(NUFPAR *parser);
+
+// from lb1 gameapi/unk_00638f70.cpp
+void CharPlatforms_Configure(WORLDINFO_s *world, char *config) {
+    world->char_platform_sys = NULL;
+    if (world->scn140 == NULL) {
+        return;
+    }
+
+    NUFPAR *parser = NuFParCreateMem("CharPlatforms", config, 0xffff);
+    if (parser == NULL) {
+        return;
+    }
+
+    world->buf104.addr = (world->buf104.addr + 3) & ~3;
+    CHARPLATFORMSYS_s *system = (CHARPLATFORMSYS_s *)world->buf104.void_ptr;
+    world->char_platform_sys = system;
+    system->scene = world->scn140;
+    world->char_platform_sys->platform_count = 0;
+
+    while (NuFParGetLine(parser) != 0) {
+        if (NuFParGetWord(parser) == 0) {
+            break;
+        }
+        if (NuStrICmp(parser->word_buf, "char_platform") != 0 || NuFParGetWord(parser) == 0) {
+            continue;
+        }
+
+        system = world->char_platform_sys;
+        CHARPLATFORM_s *platform = &system->platforms[system->platform_count];
+        platform->object_id = CharIDFromName(parser->word_buf);
+        if (platform->object_id == -1 || NuFParGetWord(parser) == 0) {
+            continue;
+        }
+        if (NuSpecialFind(world->scn140, &platform->special, parser->word_buf, 1) == 0) {
+            continue;
+        }
+
+        platform->platform_id = -1;
+        platform->object = NULL;
+        world->char_platform_sys->platform_count++;
+    }
+
+    NuFParDestroy(parser);
+    if (world->char_platform_sys->platform_count > 0) {
+        world->buf104.addr =
+            (world->buf104.addr + sizeof(CHARPLATFORMSYS_s) + (world->char_platform_sys->platform_count - 1) * sizeof(CHARPLATFORM_s) + 3) &
+            ~3;
+    } else {
+        world->char_platform_sys = NULL;
+    }
+}
+
+struct Unk639100Entry {
+    char pad0[0xc];
+    i16 id;
+    i16 plat;
+    GameObject_s *object;
+};
+
+struct Unk639100Sys {
+    char pad0[4];
+    i32 count;
+    Unk639100Entry entries[1];
+};
+
+struct Unk639100Obj {
+    u8 pad0[0x1fc - 0x0];
+    u32 flags;
+    u8 pad200[0x1518 - 0x200];
+    i16 plat;
+    u8 pad151a[0x15b0 - 0x151a];
+};
+
+extern "C" void NuSpecialSetVisibility(void *special_ptr, i32 visible);
+extern "C" i32 FindPlatInst(i32 instance);
+extern "C" i32 NuSpecialGetInstanceix(nuhspecial_s *handle);
+extern "C" GameObject_s *FindGameObject(i32 character_id, u32 required_flags, i32 alive_only, i32 vehicle_only, i32 non_level_only);
+
+// from lb1 gameapi/unk_00638f70.cpp
+void FUN_0060e820(Unk639100Sys *sys) {
+    if (sys != 0) {
+        Unk639100Obj *o = (Unk639100Obj *)Obj;
+        for (i32 i = 0; i < HIGHGAMEOBJECT; i++, o++) {
+            if ((o->flags & 1) != 0) {
+                o->plat = -1;
+            }
+        }
+        i32 i = 0;
+        if (i < sys->count) {
+            Unk639100Entry *e = sys->entries;
+            do {
+                NuSpecialSetVisibility(e, 0);
+                e->plat = (i16)FindPlatInst(NuSpecialGetInstanceix((nuhspecial_s *)e));
+                e->object = 0;
+                if (e->plat != -1) {
+                    GameObject_s *g = FindGameObject(e->id, 0, 0, 0, 1);
+                    if (g != 0) {
+                        *(i16 *)((char *)g + 0x1518) = e->plat;
+                        e->object = g;
+                    }
+                }
+                i++;
+                e++;
+            } while (i < sys->count);
         }
     }
 }

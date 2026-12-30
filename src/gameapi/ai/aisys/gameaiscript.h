@@ -4,6 +4,7 @@
 
 #include "gameapi/ai/aisys/aipath.h"
 #include "gameapi/ai/aisys/aisys.h"
+#include "legoapi/items/base/apiobject.h"
 #include "nu2api/numath/nuvec.h"
 
 struct AIPACKET;
@@ -28,6 +29,9 @@ extern "C" {
     extern const char AIActionIgnoreDoneFlagName[17];
     extern f32 party_follow_offsets[8];
     extern f32 aitol;
+    extern f32 g_unk0090d67c;
+    extern f32 g_unk0090d680;
+    extern i32 g_unk009bc53c;
     extern f32 direction_scale;
     extern const char AIGameStateName[7];
     extern const char AIGameJediGoodieAttackName[18];
@@ -72,6 +76,7 @@ extern "C" {
     extern i16 id_CLONEEP3SAND;
     extern const char AIActionTorpedoPrefix[9];
 
+    extern i16 id_UBOATCANNON;
     extern i16 id_JOKER_GOON;
     extern i16 id_JOKER_GOON_GUN;
     extern i16 id_PENGUIN_GOON;
@@ -174,6 +179,8 @@ extern "C" {
     extern u32 LEGO_AIPATHCNX_DONT_JUMP_NOW;
     extern u32 LEGO_AIPATHCNX_JUMP_NOW;
     extern u32 LEGO_AIPATHCNX_NO_DESTINATION_CHECK;
+    extern u32 LEGO_AIPATHCNX_FORGOODIES;
+    extern u32 LEGO_AIPATHCNX_FORBADDIES;
     extern u32 LEGO_AIPATHCNX_REQUIRESPERMISSION;
     extern i32 turret_gizmotype_id;
     extern u32 LEGO_AIPATHCNX_DONT_JUMP_NOW;
@@ -181,5 +188,20 @@ extern "C" {
     extern u32 LEGO_AIPATHCNX_NO_DESTINATION_CHECK;
     extern u32 LEGO_AIPATHCNX_REQUIRESPERMISSION;
 #ifdef __cplusplus
+}
+#endif
+
+#ifdef __cplusplus
+extern i32 g_unk00935184;
+i64 FUN_005d5180(struct gameobject_s *object);
+u64 PlayerItems_GetAllCarriedItemFlags(struct gameobject_s *object);
+
+/* Most actions have this inlined; a few call GetNamedGameObject instead. */
+static inline struct gameobject_s *GetNamedGameObjectInl(AISYS *sys, char *name) {
+    APIOBJECT *object;
+    if (GetNamedGameObjectCallback != NULL && (object = GetNamedGameObjectCallback(sys, name)) != NULL) {
+        return object->owner;
+    }
+    return NULL;
 }
 #endif

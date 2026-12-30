@@ -10,6 +10,10 @@
 #include "lb1/gameapi/gameanim_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "lb1/nu2api/nucore/nustring.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct GIZSPECIAL_s {
     char name[0x20];    // 0x00
@@ -32,10 +36,75 @@ i32 GizSpecial_GetMaxGizmos(void *special) {
     return world->current_level->max_gizspecials;
 }
 
+extern "C" GIZMO *AddGizmo(GIZMOSYS_s *gizmo_sys, i32 type_id, char *name, void *object);
+
+typedef struct GIZSPECIALSYS_s {
+    GIZSPECIAL *specials; // 0x00
+    i32 count;            // 0x04
+    void *pool;           // 0x08
+} GIZSPECIALSYS;
+
+// from lb1 gameapi/unk_00662a10.cpp
+void GizSpecial_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    if (world != NULL) {
+        for (i32 i = 0; i < world->giz_special_sys->count; i++) {
+            if (NuStrLen(world->giz_special_sys->specials[i].name) != 0) {
+                AddGizmo(gizmo_sys, type_id, NULL, &world->giz_special_sys->specials[i]);
+            }
+        }
+    }
+}
+
+extern "C" WORLDINFO_s *WorldInfo_CurrentlyLoading(void);
+extern "C" char gizSpec_prefix[];
+i32 NuStrNCat(char *dst, const char *src, i32 n);
+extern "C" int NuSpecialExistsFn(nuhspecial_s *sp);
+extern "C" i32 gizspecial_gizmotype_id;
+GAMEANIMOBJ *GameAnimSet_AddObject(GAMEANIMSET *set, nuhspecial_s *sp, f32 start, f32 end, i32 append, i32 update_range);
+
+// from lb1 gameapi/unk_00662a10.cpp
+GIZMO_s *createGizSpecial(void *unused, char *name) {
+    WORLDINFO_s *world = WorldInfo_CurrentlyLoading();
+    nuhspecial_s special;
+    char gizmo_name[0x20];
+    if (world != NULL && name != NULL) {
+        NuSpecialFind(world->scn140, &special, name, 0);
+        NuStrCpy(gizmo_name, gizSpec_prefix);
+        NuStrNCat(gizmo_name, name, 0x20 - NuStrLen(gizSpec_prefix));
+        if (NuSpecialExistsFn(&special)) {
+            GIZMO_s *gizmo = GizmoFindByName(world->gizmoSys2b0c, gizspecial_gizmotype_id, gizmo_name);
+            if (gizmo != NULL) {
+                return gizmo;
+            }
+            if (world->giz_special_sys->count < world->current_level->max_gizspecials) {
+                GIZSPECIAL *entry = &world->giz_special_sys->specials[world->giz_special_sys->count];
+                GameAnimSet_AddObject((GAMEANIMSET_s *)entry->anim_set, &special, 1.0f, 1e9f, 0, 1);
+                world->giz_special_sys->count++;
+                NuStrCpy(entry->name, gizSpec_prefix);
+                NuStrNCat(entry->name, name, 0x20 - NuStrLen(gizSpec_prefix));
+                return AddGizmo(world->gizmoSys2b0c, gizspecial_gizmotype_id, NULL, entry);
+            }
+        }
+    }
+    return NULL;
+}
+
 extern "C" int NuSpecialExistsFn(nuhspecial_s *sp);
 
 char *GizSpecial_GetName(GIZSPECIAL *special) {
     return special->name;
+}
+
+// from lb1 gameapi/unk_00662a10.cpp
+GIZSPECIAL *GizSpecial_FindByName(char *name, WORLDINFO_s *world) {
+    i32 index;
+    for (index = 0; index < world->giz_special_sys->count; ++index) {
+        if (NuStrICmp(GizSpecial_GetName(&world->giz_special_sys->specials[index]), name) == 0) {
+            return &world->giz_special_sys->specials[index];
+        }
+    }
+    return NULL;
 }
 
 char *GizSpecial_GetGizmoName(GIZMO *gizmo) {

@@ -1,6 +1,9 @@
 // nu2api/nu3d/unk_0058b090.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/nu3d/nucamera.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void NuHeapDestroy(void *heap);
 

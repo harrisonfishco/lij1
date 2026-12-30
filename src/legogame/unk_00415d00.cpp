@@ -1,6 +1,9 @@
 // legogame/unk_00415d00.cpp: ported from lb1 (tools/mapping/port.py).
 
 #include "lb1/nu2api/numath/nuvec.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk00416600Player {
     u8 pad0[0x80];
@@ -14,6 +17,16 @@ extern i32 g_unk009084e0;
 struct nuvec_s;
 
 #define U418_RAW(T, p, off) (*(T *)((u8 *)(p) + (off)))
+
+struct Unk_00415e10_s {
+    u8 unk_00[0x4];
+    f32 value; // 0x4
+    f32 Get();
+};
+
+f32 Unk_00415e10_s::Get() {
+    return value;
+}
 
 void ViewCamSetActive(void *cam, i32 flag) {
     if (player == 0) {
@@ -52,7 +65,6 @@ struct Unk4166b0Player {
 struct nuvec_s;
 
 #include "lb1/nu2api/numath/numtx_api.h"
-#include "lb1/nu2api/numath/nuvec.h"
 
 struct Unklb1x_41a_080Spline {
     u8 pad0[8];
@@ -401,6 +413,18 @@ static void FUN_004166b0(i32 arg, nuvec_s *out) {
     if (count > 0) {
         ((void (*)(void *, void *, f32 s))NuVecScale)(out, out, 1.0f / (f32)count);
     }
+}
+
+// from lb1 legogame/unk_00418d80.cpp
+void Unk_00419fa0(void) {
+}
+
+// from lb1 legogame/unk_00418d80.cpp
+void Unk_00419fb0(void) {
+}
+
+// from lb1 legogame/unk_00418d80.cpp
+void Unk_00419fc0(void) {
 }
 
 void Unk_InlineUser_004166b0(i32 a, nuvec_s *out) {

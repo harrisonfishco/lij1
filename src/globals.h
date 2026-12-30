@@ -83,7 +83,6 @@ extern "C" {
     extern i32 LevSafePlatID[2];
     extern i32 CUTSKIPLOCK;
     extern i32 BonusArea;
-    extern u8 aicreature_sets_alive[16];
     extern f32 drop_back_in_timer;
     extern f32 OFFSCREEN_CATCHUP_TIME;
     extern f32 DEFAULT_MOVE_RANGE;
@@ -197,6 +196,9 @@ extern "C" {
     extern i32 global_frame_count_paused;
 #ifdef __cplusplus
 }
+#endif
+#ifdef __cplusplus
+extern u8 aicreature_sets_alive[16];
 #endif
 #ifdef __cplusplus
 extern "C" {

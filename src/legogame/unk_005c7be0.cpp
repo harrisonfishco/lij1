@@ -7,6 +7,9 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct TUBE_s {
     char name[0x10];  // 0x00
@@ -18,15 +21,14 @@ typedef struct TUBE_s {
     f32 f34;          // 0x34
     f32 top;          // 0x38
     f32 radius_sq;    // 0x3c
-    f32 f40;          // 0x40
-    u8 active : 1;    // 0x44
-    u8 visible : 1;   // 0x44 bit 1
+    u8 active : 1;    // 0x40
+    u8 visible : 1;   // 0x40 bit 1
     u8 b2 : 1;
-    u8 reversed : 1; // 0x44 bit 3
-    u8 b4 : 1;       // 0x44 bit 4
-    u8 b5 : 1;       // 0x44 bit 5
-    u8 pad45[0x48 - 0x45];
-    u32 occupied_object_masks[2]; // 0x48
+    u8 reversed : 1; // 0x40 bit 3
+    u8 b4 : 1;       // 0x40 bit 4
+    u8 b5 : 1;       // 0x40 bit 5
+    u8 pad41[0x44 - 0x41];
+    u32 occupied_object_masks[2]; // 0x44
 } TUBE;
 
 typedef struct TUBEPROGRESS_s {
@@ -150,19 +152,71 @@ nuvec_s *Tube_GetPos(GIZMO *gizmo) {
     return &((TUBE *)gizmo->object)->position;
 }
 
+struct Unk5e5570P24 {
+    char pad0[0x13c];
+    u32 flags; // 0x13c
+};
+
+struct Unk5e5570P54 {
+    char pad0[0x24];
+    Unk5e5570P24 *p24; // 0x24
+};
+
+struct Unk5e5570Obj {
+    char pad0[0x54];
+    Unk5e5570P54 *p54; // 0x54
+    char pad58[0x80 - 0x58];
+    f32 x80;
+    f32 y80;
+    f32 z80;
+    char pad8c[0x17c - 0x8c];
+    f32 f17c;
+    char pad180[0x188 - 0x180];
+    f32 f188;
+    char pad18c[0x1dc - 0x18c];
+    f32 radius;
+};
+
+i32 FUN_005c7d90(Unk5e5570Obj *player, TUBE *tube, f32 *out, i32 force);
+
+// from lb1 gameapi/unk_005e4dd0.cpp
+TUBE *FUN_005c7e40(WORLDINFO_s *world, Unk5e5570Obj *object, i32 ignore_height) {
+    TUBE *tube = world->tubes;
+    i32 index;
+
+    if (tube != NULL) {
+        for (index = 0; index < world->tube_count; ++index, ++tube) {
+            if (tube->visible && tube->active && !tube->b2 && FUN_005c7d90(object, tube, NULL, ignore_height) != 0) {
+                return tube;
+            }
+        }
+    }
+    return NULL;
+}
+
+struct BitsObj005c7ea0 {
+    u8 pad0[0x44 - 0x0];
+    u32 bits[1];
+};
+
+// from lb1 gameapi/unk_005e4dd0.cpp
+void BitsObj005c7ea0Set(BitsObj005c7ea0 *o, i32 idx) {
+    o->bits[idx / 32] |= 1 << (idx & 0x1f);
+}
+
+struct BitsObj005e57f0 {
+    u8 pad0[0x44 - 0x0];
+    u32 bits[1];
+};
+
+// from lb1 gameapi/unk_005e4dd0.cpp
+i32 BitsObj005e57f0Test(BitsObj005e57f0 *o, i32 idx) {
+    return (o->bits[idx / 32] & (1 << (idx & 0x1f))) != 0;
+}
+
 i32 Tubes_Load(void *world, void *unused);
 
 void Tubes_Update(void *world, void *unused, f32 dt);
-
-struct __declspec(align(16)) NUVEC4 {
-    f32 x, y, z, w;
-
-    NUVEC4() {
-    }
-
-    f32 Length() const;
-    NUVEC4 operator-(const NUVEC4 &o) const;
-};
 
 inline NUVEC4 operator*(f32 s, const NUVEC4 &v) {
     NUVEC4 r;
@@ -226,20 +280,21 @@ struct HeadModel {
 };
 
 struct HeadGameChar {
-    u32 pad0[0x39];
-    f32 head_yaw_limit;   // 0xe4
-    f32 head_pitch_limit; // 0xe8
-    f32 head_turn_rate;   // 0xec
-    f32 lean_max;         // 0xf0
-    f32 lean_min;         // 0xf4
-    u32 padf8[20];
-    u32 flags148; // 0x148
-    u32 pad14c[50];
-    i8 head_locator; // 0x214
-    i8 pad215[8];
-    i8 head_joint;    // 0x21d
-    i8 cloak_joint;   // 0x21e
-    i8 cloak_joint_2; // 0x21f
+    u8 pad0[0x8c - 0x0];
+    f32 head_yaw_limit;   // 0x8c
+    f32 head_pitch_limit; // 0x90
+    f32 head_turn_rate;   // 0x94
+    f32 lean_max;         // 0x98
+    f32 lean_min;         // 0x9c
+    u32 pada0[20];
+    u8 padf0[0xfc - 0xf0];
+    u32 flags148; // 0xfc
+    u8 pad100[0x196 - 0x100];
+    i8 head_locator; // 0x196
+    u8 pad197[0x1a2 - 0x197];
+    i8 head_joint;    // 0x1a2
+    i8 cloak_joint;   // 0x1a3
+    i8 cloak_joint_2; // 0x1a4
 };
 
 struct HeadCharData {

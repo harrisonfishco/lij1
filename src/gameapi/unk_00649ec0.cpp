@@ -113,3 +113,7 @@ ADDGIZMOTYPE *GizTimer_RegisterGizmo(i32 type_id) {
     giztimer_gizmotype_id = type_id;
     return &addtype;
 }
+
+// from lb1 gameapi/unk_0066fe30.cpp
+void Unk_00649fc0(void) {
+}

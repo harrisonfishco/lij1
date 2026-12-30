@@ -4,6 +4,10 @@
 #include "lb1/nu2api/numath/nutrig_unk.h"
 
 #include "lb1/gameapi/timer_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 i32 Arcade;
 static f32 Arcade_NeedTwoPlayers_Scale = 1.0f;
 TIMER GameTimer;
@@ -57,6 +61,21 @@ void Arcade_ResetPanel() {
     Arcade_NeedTwoPlayers_Scale = 1.0f;
 }
 
+extern "C" float SeekLinearF(float current, float target, float step);
+extern "C" f32 FRAMETIME;
+
+// from lb1 gameapi/arcade_unk.cpp
+void Arcade_UpdatePanel(i32 paused) {
+    if (Arcade == 0 || paused != 0 || Players_BothActive()) {
+        Arcade_NeedTwoPlayers_Scale = 1.0f;
+    } else {
+        Arcade_NeedTwoPlayers_Scale = SeekLinearF(Arcade_NeedTwoPlayers_Scale, 1.0f, FRAMETIME);
+        if (static_cast<i32>(GameTimer.time_elapsed * 2.0f) != static_cast<i32>(GameTimer.last_time_elapsed * 2.0f)) {
+            GameAudio_PlaySfx(0x3e, NULL, 0, 0); // saga (TCS) plays 0x35
+        }
+    }
+}
+
 extern "C" char **TTab;
 extern i16 *g_unk00ad1d54;
 
@@ -86,4 +105,9 @@ void Arcade_PlayerKilled(i32 player_index, i32 extra) {
             Arcade_AwardPoint(player_index, 0, 0);
         }
     }
+}
+
+// from lb1 gameapi/unk_00648950.cpp
+// The empty report function: variadic, and its callers keep ecx across it.
+void Unk_0061f8e0(...) {
 }

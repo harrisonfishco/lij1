@@ -1,5 +1,6 @@
 // legogame/worldmap_unk.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/numath/nuinline_unk.h"
+#include "lb1/nu2api/numath/numtx_inline_unk.h"
 struct WORLDINFO_s;
 struct nugscn_s;
 
@@ -241,6 +242,17 @@ VuVec VuVec::DividedBy(f32 s) const {
     return r;
 }
 
+struct Mtx0064f7c0 {
+    f32 m[16];
+    Mtx0064f7c0 *FUN_0064f7c0(f32 *src);
+};
+
+// from lb1 gameapi/unk_00671b30.cpp
+Mtx0064f7c0 *Mtx0064f7c0::FUN_0064f7c0(f32 *src) {
+    NuMtxCopyInline(m, src);
+    return this;
+}
+
 VuVec &VuVec::operator-=(const VuVec &v) {
     x -= v.x;
     y -= v.y;
@@ -366,9 +378,38 @@ static __forceinline u32 Unk_Pack(i32 r, i32 g, i32 b, i32 a) {
     return ((((a & 0xff) << 8 | (b & 0xff)) << 8 | (g & 0xff)) << 8) | (r & 0xff);
 }
 
+void Unk_0064f7f0(void) {
+}
+
+struct Unk_0064f920_s {
+    u8 unk_00[0x10];
+    i32 value; // 0x10
+    i32 *Get();
+};
+
+i32 *Unk_0064f920_s::Get() {
+    return &value;
+}
+
+struct Unk_0064f930_s {
+    u8 unk_00[0x38];
+    f32 value; // 0x38
+    f32 Get();
+};
+
+f32 Unk_0064f930_s::Get() {
+    return value;
+}
+
 u32 __stdcall Unk_0064f970(f32 r, f32 g, f32 b, u8 a) {
     return Unk_Pack((i32)(r * 255.0), (i32)(g * 255.0), (i32)(b * 255.0), a);
 }
+
+struct Depth_0064fb80 {
+    char pad0[0x6dc];
+    f32 depth;
+    void StepDepth();
+};
 
 struct Color_lb1x005186c0 {
     char pad0[0x89c];

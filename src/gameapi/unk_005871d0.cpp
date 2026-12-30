@@ -6,6 +6,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <new>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 #pragma optimize("", off)
 #pragma optimize("", on)
@@ -3020,4 +3023,14 @@ i32 Unk00588d10Obj::Load(char *path) {
         NuFileClose(file);
     }
     return file;
+}
+
+struct Unk_005893c0_s {
+    u8 flag; // 0x0
+    void Clear();
+};
+
+// from lb1 nu2api/nu3d/unk_00593480.cpp
+void Unk_005893c0_s::Clear() {
+    flag = 0;
 }

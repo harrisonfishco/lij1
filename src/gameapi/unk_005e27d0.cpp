@@ -7,6 +7,9 @@
 #include "lb1/nu2api/numath/nutrig.h"
 #include "lb1/gameapi/gizmo_unk.h"
 #include <stdlib.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern f32 g_unk0093b7f0[8];
 
@@ -244,12 +247,13 @@ struct Unklb1x_5fe_ad0Obj {
 };
 
 struct Unk5fd7a0Ent {
-    char pad0[0x24 * 4];
+    u8 pad0[0x10 - 0x0];
     f32 pos[9];
-    char pad_b4[0xe8 - 0xb4];
+    u8 pad34[0x68 - 0x34];
     u16 flags;
+    u8 pad6a[0x6c - 0x6a];
     f32 lim[2];
-    char pad_f4[0x104 - 0xf4];
+    u8 pad74[0x104 - 0x74];
 };
 
 struct Unklb1x_5fd_7a0Mid {
@@ -274,23 +278,23 @@ struct Unklb1x_5fd_7a0World {
 
 // ZipUp_MoveCode's view of the player.
 struct ZipUpMoveObj {
-    u8 pad0[8];
+    u8 pad0[0x8 - 0x0];
     u8 anim_packet[0x50 - 8]; // 0x08
     Unk_GameObject50 *model;  // 0x50
 
     struct {
         u8 pad0[4];
-        u32 model_flags; // 0x04
+        u32 model_flags;
         u8 pad8[0x24 - 8];
 
         struct {
             u8 pad0[0xc4];
-            f32 jump_duration; // 0xc4
+            f32 jump_duration;
             u8 padc8[0x144 - 0xc8];
             u32 flags144;
             u32 flags148;
-        } *game_character; // 0x24
-    } *character_data;     // 0x54
+        } *game_character;
+    } *character_data;
 
     u16 yaw58;        // 0x58
     u16 facing_angle; // 0x5a
@@ -308,7 +312,7 @@ struct ZipUpMoveObj {
     nuvec_s lower_position; // 0x19c
     u8 pad1a8[0x1fc - 0x1a8];
     u32 b1fc_0 : 7;
-    u32 player_active : 1; // 0x1fc bit 7
+    u32 player_active : 1;
     u32 b1fc_8 : 24;
     u8 pad200[0x246 - 0x200];
     u16 movement_angle; // 0x246
@@ -319,51 +323,50 @@ struct ZipUpMoveObj {
     nuvec_s start;   // 0x958
     nuvec_s swing;   // 0x964
     nuvec_s landing; // 0x970
-    u8 pad97c[0x98c - 0x97c];
-    f32 context_timer; // 0x98c
-    u8 pad990[0x998 - 0x990];
-    f32 context_duration; // 0x998
-    u8 pad99c[0x9a0 - 0x99c];
-    f32 airborne_action_timer; // 0x9a0
-    u8 pad9a4[0x9bc - 0x9a4];
-    ZIPUP *zipup; // 0x9bc
-    u8 pad9c0[0x9c8 - 0x9c0];
-    i16 saved_pitch; // 0x9c8
-    u8 pad9ca[0x9d0 - 0x9ca];
-    i16 context_animation; // 0x9d0
-    u8 pad9d2[0x9d9 - 0x9d2];
-    u8 context_phase; // 0x9d9
-    u8 pad9da;
-    i8 character_context; // 0x9db
-    u8 pad9dc[0x9df - 0x9dc];
-    u8 action_movement_state; // 0x9df
-    u8 pad9e0[0x9e4 - 0x9e0];
+    u8 pad97c[0x980 - 0x97c];
+    f32 context_timer; // 0x980
+    u8 pad984[0x988 - 0x984];
+    f32 context_duration;      // 0x988
+    f32 airborne_action_timer; // 0x98c
+    u8 pad990[0x9a8 - 0x990];
+    ZIPUP *zipup; // 0x9a8
+    u8 pad9ac[0x9b4 - 0x9ac];
+    i16 saved_pitch; // 0x9b4
+    u8 pad9b6[0x9ba - 0x9b6];
+    i16 context_animation; // 0x9ba
+    u8 pad9bc[0x9c3 - 0x9bc];
+    u8 context_phase; // 0x9c3
+    u8 pad9c4[0x9c5 - 0x9c4];
+    i8 character_context; // 0x9c5
+    u8 pad9c6[0x9c8 - 0x9c6];
+    u8 action_movement_state; // 0x9c8
+    u8 pad9c9[0x9cc - 0x9c9];
     u32 b9e4_0 : 5;
-    u32 on_zipup : 1; // 0x9e4 bit 5
-    u32 b9e4_6 : 1;   // 0x9e4 bit 6
+    u32 on_zipup : 1;
+    u32 b9e4_6 : 1;
     u32 b9e4_7 : 2;
-    u32 b9e4_9 : 1; // 0x9e4 bit 9
+    u32 b9e4_9 : 1;
     u32 b9e4_10 : 22;
-    u8 pad9e8[0x112c - 0x9e8];
-    Unk_GameObject112c *input; // 0x112c
-    u8 pad1130[0x11c4 - 0x1130];
-    f32 f11c4; // 0x11c4
-    u8 pad1da0[0x123c - 0x11c8];
-    f32 fall_animation_timer; // 0x123c
-    u8 pad1240[0x131c - 0x1240];
-    u8 jump_variant_state; // 0x131c
-    u8 pad131d[0x1418 - 0x131d];
+    u8 pad9d0[0x1114 - 0x9d0];
+    Unk_GameObject112c *input; // 0x1114
+    u8 pad1118[0x1190 - 0x1118];
+    f32 f1190; // 0x1190
+    u8 pad1194[0x11fc - 0x1194];
+    f32 fall_animation_timer; // 0x11fc
+    u8 pad1200[0x1298 - 0x1200];
+    u8 jump_variant_state; // 0x1298
+    u8 pad1299[0x137c - 0x1299];
     u32 b1418_0 : 22;
-    u32 b1418_22 : 1; // 0x1418 bit 22
+    u32 b1418_22 : 1;
     u32 b1418_23 : 9;
-    u8 pad141c[0x1420 - 0x141c];
-    u8 use_action; // 0x1420
-    u8 pad1421[0x1440 - 0x1421];
-    nuvec_s target_velocity; // 0x1440
-    u8 pad144c[0x15b0 - 0x144c];
-    i16 id; // 0x15b0
-    u8 pad15b2[0x1642 - 0x15b2];
-    i16 land_animation; // 0x1642
+    u8 pad1380[0x1384 - 0x1380];
+    u8 use_action; // 0x1384
+    u8 pad1385[0x13a4 - 0x1385];
+    nuvec_s target_velocity; // 0x13a4
+    u8 pad13b0[0x150c - 0x13b0];
+    i16 id; // 0x150c
+    u8 pad150e[0x15ae - 0x150e];
+    i16 land_animation; // 0x15ae
 };
 
 void ZipUps_Update(void *world_ptr, void *unused, f32 dt) {
@@ -397,9 +400,9 @@ struct HINT_s {
 void ZipUps_Draw(void *world, void *unused, f32 dt);
 
 struct ZipDrawView {
-    char pad0[0x90];
+    u8 pad0[0x10 - 0x0];
     nuvec_s pos[2];
-    char pad1[0xec - 0xa8];
+    u8 pad28[0x6c - 0x28];
     f32 y[2];
     u16 rotx[2];
     u16 rotz[2];
@@ -820,4 +823,8 @@ void FUN_005e2c10(nuvec_s *start, nuvec_s *end, f32 scale, void *mtl, f32 t, f32
     NuMtxRotateXInline(m, ax);
     NuMtxTranslate((numtx_s *)m, start);
     NuRndrTriStrip3dClip(vtx, 10, m, mtl);
+}
+
+// from lb1 gameapi/grabber_unk.cpp
+void Unk_005e3250(void) {
 }

@@ -207,6 +207,9 @@ extern "C" {
 
     void Hub_UpdateKit(void);
 
+    void Unk_004b4060(void) {
+    }
+
     // from lb1 legogame/unk_004b1dc0.cpp
     void Unk_004b5110(void) {
         Hub_UpdateKit();
@@ -334,9 +337,9 @@ void MenuDrawPauseRestart(MENU *menu) {
 extern "C" i32 GAMEPAD_JUMP;
 extern "C" i32 GAMEPAD_ACTION;
 extern "C" i32 GAMEPAD_SPECIAL;
-extern i32 g_unk00933134;
+extern "C" i32 GAMEPAD_TAG;
 // The pad buttons of a cheat sequence; nothing reads it.
 u32 g_unk009c43e8[15] = {
-    g_unk00933134,  GAMEPAD_SPECIAL, GAMEPAD_SPECIAL, GAMEPAD_JUMP,  GAMEPAD_JUMP,  GAMEPAD_JUMP,  GAMEPAD_ACTION, GAMEPAD_ACTION,
-    GAMEPAD_ACTION, GAMEPAD_ACTION,  g_unk00933134,   g_unk00933134, g_unk00933134, g_unk00933134, g_unk00933134,
+    GAMEPAD_TAG,    GAMEPAD_SPECIAL, GAMEPAD_SPECIAL, GAMEPAD_JUMP, GAMEPAD_JUMP, GAMEPAD_JUMP, GAMEPAD_ACTION, GAMEPAD_ACTION,
+    GAMEPAD_ACTION, GAMEPAD_ACTION,  GAMEPAD_TAG,     GAMEPAD_TAG,  GAMEPAD_TAG,  GAMEPAD_TAG,  GAMEPAD_TAG,
 };

@@ -5,6 +5,11 @@
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include <string.h>
+#include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "lb1/nu2api/nu3d/nuspecial.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 void Arcade_ResetPanel();
 extern f32 goldbricktime;
@@ -25,6 +30,21 @@ extern f32 g_unk00acc918;
 extern f32 g_unk00918a18;
 extern f32 g_unk00918a1c;
 extern f32 g_unk009c1f34[];
+
+extern variptr_u characterbuffer_ptr;
+extern VARIPTR characterbuffer_base;
+
+// from lb1 legogame/unk_004dbbc0.cpp
+i32 Unk_004dcc20(void) {
+    return (*(i32 *)&characterbuffer_ptr) - (*(i32 *)&characterbuffer_base);
+}
+
+extern variptr_u characterbuffer_end;
+
+// from lb1 legogame/unk_004dbbc0.cpp
+i32 Unk_004dcc30(void) {
+    return (*(i32 *)&characterbuffer_end) - (*(i32 *)&characterbuffer_base);
+}
 
 f32 FUN_004dcc60(i32 index) {
     if (index == -1) {
@@ -143,6 +163,67 @@ void DrawSuperStoryTime(f32 y, f32 timer, f32 target, i32 target_above, i32 show
     }
 }
 
+extern i32 g_unk00918adc;
+extern TIMER g_unk00a90c38;
+extern f32 g_unk00918ae0;
+extern f32 g_unk00918ae8;
+extern f32 g_unk00918ae4;
+i32 DrawPanel3DObject(f32 x, f32 y, f32 z, f32 scale_x, f32 scale_y, f32 scale_z, u16 rotate_x, u16 rotate_y, u16 rotate_z,
+                      nuhspecial_s *special, i32 rotate_order, f32 alpha);
+
+struct WorldView04de700 {
+    u8 pad0[0x124 - 0x0];
+    i32 area_index;
+    u8 pad128[0x12c - 0x128];
+
+    struct {
+        char pad[0x64];
+        u32 flags;
+    } *f12c;
+
+    struct {
+        char pad[0x7c];
+        u32 flags;
+        char pad2[0x98 - 0x80];
+        u32 true_hero_targets[2];
+    } *f130;
+
+    u8 pad134[0x2ad0 - 0x134];
+    char *level_objects;
+
+    struct SplineSet {
+        NUGSPLINE *camera_splines[24];
+    } *splines;
+};
+
+// from lb1 legogame/unk_004dbbc0.cpp
+void FUN_004deae0(f32 x, f32 y, i32 count, i32 total, f32 scale_x, f32 scale_y, f32 alpha, u16 angle) {
+    f32 fraction = (f32)(g_unk00918adc * count) / (f32)total;
+    const i32 filled = (i32)fraction;
+    fraction = NuFmod(fraction, 1.0f);
+    i32 object = 220 - (i32)(g_unk00a90c38.time_elapsed_mod_seconds * 10.0);
+    const f32 spacing = g_unk00918ae0 * g_unk00918ae8 * scale_y * NuSinApprox(angle + 16384);
+    f32 cursor = (f32)(x - (g_unk00918adc - 1) * spacing * .5);
+    for (i32 i = 0; i < g_unk00918adc; ++i) {
+        if (count == total) {
+            ++object;
+            if (object > 220) {
+                object = 211;
+            }
+        } else if (i < filled) {
+            object = 220;
+        } else if (i == filled) {
+            object = (i32)(fraction * 9.0 + 211.0);
+        } else {
+            object = 211;
+        }
+        const f32 size = g_unk00918ae4 * g_unk00918ae8 * scale_x * scale_y;
+        DrawPanel3DObject(cursor, y, (f32)((g_unk00918adc - i - 1) * .0010000000474974513 + 1.0), size, size, size, 0, 0, 0,
+                          (nuhspecial_s *)(((WorldView04de700 *)WORLD)->level_objects + object * 16), 0, alpha);
+        cursor += spacing;
+    }
+}
+
 void FUN_004df250(f32 y, i32 active0, i32 active1, f32 alpha, i32 *scores) {
     i32 in_arcade =
         Arcade != 0 && (((WorldViewlb1x_04d_e700 *)WORLD)->f130 == 0 || (((WorldViewlb1x_04d_e700 *)WORLD)->f130->flags & 0x40) == 0);
@@ -161,6 +242,24 @@ void FUN_004df250(f32 y, i32 active0, i32 active1, f32 alpha, i32 *scores) {
         NuSPrintf(text, "(%i)", goal);
         Text3DEx(text, 0.0f, (f32)(y - .125), 1.0f, .5f, .5f, .5f, 0, 255, 255, 255, 64);
     }
+}
+
+extern "C" i32 OutSideSplineArea(nuvec_s *position, nugspline_s *spline, nuvec_s *edge_end, nuvec_s *a, i32 b);
+
+// from lb1 legogame/unk_004dbbc0.cpp
+i32 FUN_004df5e0(char *obj) {
+    if (((WorldView04de700 *)WORLD)->f12c->flags & 0x800) {
+        return 1;
+    }
+    for (i32 i = 19; i <= 23; ++i) {
+        if (((WorldView04de700 *)WORLD)->splines->camera_splines[i] != 0) {
+            if (OutSideSplineArea((NUVEC *)(obj + 0x80), (nugspline_s *)((WorldView04de700 *)WORLD)->splines->camera_splines[i], 0, 0, 0) ==
+                0) {
+                return 1;
+            }
+        }
+    }
+    return 0;
 }
 
 extern f32 g_unk00918a0c, g_unk00918a10;

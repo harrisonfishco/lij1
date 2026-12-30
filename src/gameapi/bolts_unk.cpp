@@ -48,20 +48,20 @@ struct BoltObj_s;
 typedef i32 NUANG;
 
 struct BoltModel_s {
-    u8 pad0[0x14];
-    void *points_of_interest[1]; // 0x14
+    u8 pad0[0x10 - 0x0];
+    void *points_of_interest[1]; // 0x10
 };
 
 struct BoltGameChar_s {
-    u8 pad0[0x13c];
-    u32 flags_13c; // 0x13c
-    u8 pad140[0x148 - 0x140];
-    u32 flags_148; // 0x148
-    u8 pad14c[0x1aa - 0x14c];
-    i16 sfx_shoot; // 0x1aa
-    u8 pad1ac[0x1ec - 0x1ac];
-    i8 weapon_joints[4];       // 0x1ec
-    i8 weapon_shoot_joints[4]; // 0x1f0
+    u8 pad0[0xf0 - 0x0];
+    u32 flags_13c; // 0xf0
+    u8 padf4[0xf8 - 0xf4];
+    u32 flags_148; // 0xf8
+    u8 padfc[0x15a - 0xfc];
+    i16 sfx_shoot; // 0x15a
+    u8 pad15c[0x19c - 0x15c];
+    i8 weapon_joints[4];       // 0x19c
+    i8 weapon_shoot_joints[4]; // 0x1a0
 };
 
 struct BoltCharData_s {
@@ -103,64 +103,64 @@ struct BoltObj_s {
     u8 dead; // 0x257
     u8 pad258[0x964 - 0x258];
     f32 f964; // 0x964
-    u8 pad968[0x9d0 - 0x968];
-    u16 context_animation; // 0x9d0
-    u8 pad9d2[0x9db - 0x9d2];
-    u8 character_context; // 0x9db
-    u8 pad9dc[0xb2c - 0x9dc];
-    NUVEC hand_position; // 0xb2c
-    u8 padb38[0xb98 - 0xb38];
-    NUMTX locator_matrices[16]; // 0xb98
-    u8 padf98[0x1108 - 0xf98];
-    NUVEC attack_target_position; // 0x1108
-    NUVEC attack_target_velocity; // 0x1114
-    u8 pad1120[0x1158 - 0x1120];
-    struct BoltObj_s *parent; // 0x1158
+    u8 pad968[0x9ba - 0x968];
+    u16 context_animation; // 0x9ba
+    u8 pad9bc[0x9c5 - 0x9bc];
+    u8 character_context; // 0x9c5
+    u8 pad9c6[0xb14 - 0x9c6];
+    NUVEC hand_position; // 0xb14
+    u8 padb20[0xb80 - 0xb20];
+    NUMTX locator_matrices[16]; // 0xb80
+    u8 padf80[0x10f0 - 0xf80];
+    NUVEC attack_target_position; // 0x10f0
+    NUVEC attack_target_velocity; // 0x10fc
+    u8 pad1108[0x1140 - 0x1108];
+    struct BoltObj_s *parent; // 0x1140
     u8 plb1x_ad1_15c[4];
-    struct BoltObj_s *f1160; // 0x1160
+    struct BoltObj_s *f1148; // 0x1148
     u8 plb1x_ad1_164[0x11f4 - 0x1164];
-    f32 hit_cooldown[5]; // 0x11f4
-    u8 pad1208[0x130c - 0x1208];
-    u32 flags_130c; // 0x130c
-    u32 flags_1310; // 0x1310
-    u8 pad1314[0x131b - 0x1314];
-    u8 shot_flags; // 0x131b
-    u8 pad131c[0x1329 - 0x131c];
-    i8 item_ix; // 0x1329
-    u8 pad132a[0x1364 - 0x132a];
-    NUVEC script_target_position;          // 0x1364
-    NUVEC previous_script_target_position; // 0x1370
-    u8 pad137c[0x13b8 - 0x137c];
-    struct BoltObj_s *aim_target; // 0x13b8
-    u8 pad13bc[0x140c - 0x13bc];
-    u32 portal_flags; // 0x140c
-    u32 flags_1410;   // 0x1410
-    u8 pad1414[0x1420 - 0x1414];
-    u8 use_action; // 0x1420
-    u8 pad1421[0x1464 - 0x1421];
-    NUVEC facing_direction; // 0x1464
-    u8 pad1470[0x1548 - 0x1470];
-    f32 reflection_height; // 0x1548
-    u8 pad154c[0x159e - 0x154c];
-    u16 shadow_pitch; // 0x159e
-    u16 shadow_roll;  // 0x15a0
-    u8 pad15a2[0x15bc - 0x15a2];
-    i16 level_object_index; // 0x15bc
-    u8 pad15be[0x15c2 - 0x15be];
-    u8 movement_mode;      // 0x15c2
-    u8 reflection_enabled; // 0x15c3
-    u8 pad15c4[0x1648 - 0x15c4];
+    f32 hit_cooldown[5]; // 0x11dc
+    u8 pad11f0[0x1288 - 0x11f0];
+    u32 flags_130c; // 0x1288
+    u32 flags_1310; // 0x128c
+    u8 pad1290[0x1297 - 0x1290];
+    u8 shot_flags; // 0x1297
+    u8 pad1298[0x12a5 - 0x1298];
+    i8 item_ix; // 0x12a5
+    u8 pad12a6[0x12e0 - 0x12a6];
+    NUVEC script_target_position;          // 0x12e0
+    NUVEC previous_script_target_position; // 0x12ec
+    u8 pad12f8[0x1334 - 0x12f8];
+    struct BoltObj_s *aim_target; // 0x1334
+    u8 pad1338[0x136c - 0x1338];
+    u32 portal_flags; // 0x136c
+    u32 flags_1410;   // 0x1370
+    u8 pad1374[0x1384 - 0x1374];
+    u8 use_action; // 0x1384
+    u8 pad1385[0x13c8 - 0x1385];
+    NUVEC facing_direction; // 0x13c8
+    u8 pad13d4[0x14ac - 0x13d4];
+    f32 reflection_height; // 0x14ac
+    u8 pad14b0[0x14fa - 0x14b0];
+    u16 shadow_pitch; // 0x14fa
+    u16 shadow_roll;  // 0x14fc
+    u8 pad14fe[0x1518 - 0x14fe];
+    i16 level_object_index; // 0x1518
+    u8 pad151a[0x151e - 0x151a];
+    u8 movement_mode;      // 0x151e
+    u8 reflection_enabled; // 0x151f
+    u8 pad1520[0x15b0 - 0x1520];
 };
 
 struct BoltSlotFind {
-    char pad0[4];
+    u8 pad0[0x4 - 0x0];
     void *owner;
-    char pad8[0x88 - 8];
+    u8 pad8[0x88 - 0x8];
     nuvec_s pos;
-    char pad94[0x102 - 0x94];
+    u8 pad94[0x106 - 0x94];
     u8 active;
     u8 type;
-    char pad104[0x138 - 0x104];
+    u8 pad108[0x140 - 0x108];
 };
 
 struct Unk5cd8f0Inner {
@@ -318,19 +318,19 @@ u8 *NETMESSAGE_DATA::GetBytes() {
 }
 
 struct BoltPart_s {
-    u8 pad0[0x30];
+    u8 pad0[0x30 - 0x0];
     NUVEC position; // 0x30
     u8 pad3c[0x80 - 0x3c];
     NUVEC velocity;      // 0x80
     NUVEC collision_min; // 0x8c
     NUVEC collision_max; // 0x98
-    u8 padA4[0xe4 - 0xa4];
+    u8 pada4[0xe4 - 0xa4];
     f32 collision_radius; // 0xe4
-    u8 pade8[0x10c - 0xe8];
-    u32 flags; // 0x10c
-    u8 pad110[0x148 - 0x110];
-    u8 active; // 0x148
-    u8 pad149[0x250 - 0x149];
+    u8 pade8[0x110 - 0xe8];
+    u32 flags; // 0x110
+    u8 pad114[0x14c - 0x114];
+    u8 active; // 0x14c
+    u8 pad14d[0x250 - 0x14d];
 };
 struct nupad_s;
 
@@ -339,8 +339,8 @@ struct BoltPad_s {
 };
 
 struct BoltPlayerRef_s {
-    u8 pad0[0x112c];
-    BoltPad_s *pad112c; // 0x112c
+    u8 pad0[0x1114 - 0x0];
+    BoltPad_s *pad1114; // 0x1114
 };
 
 struct BoltTerSurface_s {
@@ -356,10 +356,10 @@ struct BoltBlowup_s {
 };
 
 struct BoltOwner_s {
-    u8 pad0[0x112c];
-    BoltPad_s *pad112c; // 0x112c
-    u8 pad1130[0x1158 - 0x1130];
-    i32 f1158; // 0x1158
+    u8 pad0[0x1114 - 0x0];
+    BoltPad_s *pad1114; // 0x1114
+    u8 pad1118[0x1140 - 0x1118];
+    i32 f1140; // 0x1140
 };
 
 struct BoltLevel_s {
@@ -380,10 +380,11 @@ struct nupad_s;
 
 // View of the struck object.
 struct BoltHitChar_s {
-    u8 pad0[0xac];
-    f32 walk_speed; // 0xac
-    u8 padb0[0x148 - 0xb0];
-    u8 flags_148; // 0x148
+    u8 pad0[0x54 - 0x0];
+    f32 walk_speed; // 0x54
+    u8 pad58[0xf8 - 0x58];
+    u8 flags_148; // 0xf8
+    u8 padf9[0xfc - 0xf9];
 };
 
 struct BoltHitData_s {
@@ -399,7 +400,7 @@ struct BoltHitModel_s {
 };
 
 struct BoltHitObj_s {
-    u8 pad0[0x50];
+    u8 pad0[0x50 - 0x0];
     BoltHitModel_s *model;    // 0x50
     BoltHitData_s *char_data; // 0x54
     u8 pad58[0x68 - 0x58];
@@ -413,24 +414,24 @@ struct BoltHitObj_s {
     u32 flags_1fc; // 0x1fc
     u8 pad200[0x257 - 0x200];
     u8 dead; // 0x257
-    u8 pad258[0x9db - 0x258];
-    i8 character_context; // 0x9db
-    u8 pad9dc[0x9e6 - 0x9dc];
-    u8 jump_flags; // 0x9e6
-    u8 pad9e7[0x112c - 0x9e7];
-    nupad_s **pad; // 0x112c
-    u8 pad1130[0x1158 - 0x1130];
-    void *rider; // 0x1158
+    u8 pad258[0x9c5 - 0x258];
+    i8 character_context; // 0x9c5
+    u8 pad9c6[0x9d0 - 0x9c6];
+    u8 jump_flags; // 0x9d0
+    u8 pad9d1[0x1114 - 0x9d1];
+    nupad_s **pad; // 0x1114
+    u8 pad1118[0x1140 - 0x1118];
+    void *rider; // 0x1140
     u8 plb1x_ad1_15c[0x1160 - 0x115c];
-    BoltObj_s *ignored_owner; // 0x1160
+    BoltObj_s *ignored_owner; // 0x1148
     u8 plb1x_ad1_164[0x11cc - 0x1164];
-    f32 shield_scale; // 0x11cc
+    f32 shield_scale; // 0x11b4
     u8 plb1x_ad1_1d0[0x1418 - 0x11d0];
-    u32 flags_1418; // 0x1418
-    u8 pad141c[0x1580 - 0x141c];
-    u8 flags_1580; // 0x1580
-    u8 pad1581[0x15c7 - 0x1581];
-    u8 current_hp; // 0x15c7
+    u32 flags_1418; // 0x1400
+    u8 pad1404[0x1568 - 0x1404];
+    u8 flags_1580; // 0x1568
+    u8 pad1569[0x15af - 0x1569];
+    u8 current_hp; // 0x15af
 };
 
 struct BoltCtxEntry_s {
@@ -493,8 +494,34 @@ void NETMESSAGE::ReadS16(i16 &value) {
     }
 }
 
+struct Unk_005cdda0_s {
+    Unk_005cdda0_s *Get();
+};
+
+Unk_005cdda0_s *Unk_005cdda0_s::Get() {
+    return this;
+}
+
+struct Unk_005cddb0_s {
+    u8 unk_00[0x12d0];
+    i32 value; // 0x12d0
+    i32 *Get();
+};
+
+i32 *Unk_005cddb0_s::Get() {
+    return &value;
+}
+
 i32 NETMESSAGE_DATA::IsReferenced() const {
     return references > 0;
+}
+
+struct Unk_005cddd0_s {
+    Unk_005cddd0_s *Get();
+};
+
+Unk_005cddd0_s *Unk_005cddd0_s::Get() {
+    return this;
 }
 
 NETMESSAGE_DATA::~NETMESSAGE_DATA() {

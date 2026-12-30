@@ -1,6 +1,10 @@
 // nu2api/nu3d/unk_0058b2c0.cpp: ported from lb1 (tools/mapping/port.py).
-#include "lb1/nu2api/numath/nutrig_unk.h"
 #include <d3d9.h>
+
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct Unk595Obj;
 
 struct Unk595Vtbl {
@@ -39,8 +43,6 @@ struct Unk595Buffer {
     virtual void *__stdcall GetBufferPointer();
 };
 
-extern "C" long __stdcall D3DXCompileShader(const char *source, u32 length, const void *defines, void *include, const char *function_name,
-                                            const char *profile, u32 flags, Unk595Buffer **shader, Unk595Buffer **errors, void **constants);
 extern D3DVERTEXELEMENT9 g_unk00932aa0[];
 static const char g_binkPixelShader[] = " sampler tex0   : register( s0 );       "
                                         "sampler tex1   : register( s1 );       "
@@ -107,7 +109,8 @@ i32 Create_Bink_shaders(IDirect3DDevice9 *device) {
         }
     }
     if (g_unk00a8f198 == 0) {
-        if (SUCCEEDED(D3DXCompileShader(g_binkPixelShader, sizeof(g_binkPixelShader), 0, 0, "main", "ps_2_0", 0, &code, 0, 0))) {
+        if (SUCCEEDED(
+                D3DXCompileShader(g_binkPixelShader, sizeof(g_binkPixelShader), 0, 0, "main", "ps_2_0", 0, (ID3DXBuffer **)&code, 0, 0))) {
             HRESULT hr = device->CreatePixelShader((const DWORD *)code->GetBufferPointer(), (IDirect3DPixelShader9 **)&g_unk00a8f198);
             code->Release();
             if (FAILED(hr)) {
@@ -117,7 +120,8 @@ i32 Create_Bink_shaders(IDirect3DDevice9 *device) {
         }
     }
     if (g_unk00a8f19c == 0) {
-        if (SUCCEEDED(D3DXCompileShader(g_binkPixelShaderAlpha, sizeof(g_binkPixelShaderAlpha), 0, 0, "main", "ps_2_0", 0, &code, 0, 0))) {
+        if (SUCCEEDED(D3DXCompileShader(g_binkPixelShaderAlpha, sizeof(g_binkPixelShaderAlpha), 0, 0, "main", "ps_2_0", 0,
+                                        (ID3DXBuffer **)&code, 0, 0))) {
             HRESULT hr = device->CreatePixelShader((const DWORD *)code->GetBufferPointer(), (IDirect3DPixelShader9 **)&g_unk00a8f19c);
             code->Release();
             if (FAILED(hr)) {
@@ -523,4 +527,8 @@ void FUN_0058bac0(IDirect3DDevice9 *d, char *obj, i32 a, i32 b, f32 x, f32 y, f3
 }
 
 void Unk_0058bda0(void) {
+}
+
+// from lb1 nu2api/nu3d/unk_00595380.cpp
+void Unk_0058bdb0(void) {
 }

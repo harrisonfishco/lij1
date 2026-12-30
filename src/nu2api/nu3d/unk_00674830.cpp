@@ -4,6 +4,9 @@
 #include <stddef.h>
 #include <string.h>
 #include <string>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 void Unk_00674830(char *dst, const char *src) {
     *dst = *src;

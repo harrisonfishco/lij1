@@ -72,6 +72,9 @@ void NuDeferredFilterGen::initResources() {
     resetAll();
 }
 
+void Unk_006df920(void) {
+}
+
 void NuDeferredFilterGen::destroyTextureResources() {
     for (i32 i = 0; i < 2; i++) {
         if (tex28[i] != 0) {
@@ -138,16 +141,16 @@ struct DeferredItemList {
 };
 
 struct DeferredFilterView {
-    char pad0[8];
+    u8 pad0[0x8 - 0x0];
     i32 program; // 0x08
-    char pad1[8];
+    u8 padc[0x14 - 0xc];
     UnkRenderTexFilter *filter14; // 0x14
-    char pad2[4];
+    u8 pad18[0x1c - 0x18];
     char b1c; // 0x1c
-    char pad3[0x1f];
+    u8 pad1d[0x34 - 0x1d];
+    f32 f34; // 0x34
+    f32 f38; // 0x38
     f32 f3c; // 0x3c
-    f32 f40; // 0x40
-    f32 f44; // 0x44
 };
 
 static __declspec(noinline) u32 Unk_006e0550(u32 value, u32 align) {
@@ -654,4 +657,33 @@ void Unk_006e1770(i32 value) {
     g_unk009738ec = 1;
     g_unk009738f0 = 1;
     g_unk009738f8 = g_unk009738f4 = value != 0;
+}
+
+extern i32 g_nuInstSurfGeomUnk009738e4;
+
+// from lb1 nu2api/nu3d/nudeferredfilter_gen_unk.cpp
+void Unk_006e17a0(i32 value) {
+    g_nuInstSurfGeomUnk009738e4 = value;
+}
+
+extern i32 g_unk009738e0;
+
+// from lb1 nu2api/nu3d/nudeferredfilter_gen_unk.cpp
+i32 Unk_006e17b0(void) {
+    return g_unk009738e0;
+}
+
+extern i32 g_nuInstSurfGeomUnk009738e4;
+
+// from lb1 nu2api/nu3d/nuinstsurfgeom_gen.cpp
+i32 NuInstSurfGeom_GetUnk009a2464(void) {
+    return g_nuInstSurfGeomUnk009738e4;
+}
+
+extern i32 g_nuInstSurfGeomUnk029f3b18;
+i32 FUN_006ca930(void);
+
+// from lb1 nu2api/nu3d/nuinstsurfgeom_gen.cpp
+void Unk_006e17d0(void) {
+    g_nuInstSurfGeomUnk029f3b18 = FUN_006ca930();
 }

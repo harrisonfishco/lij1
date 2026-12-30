@@ -3,6 +3,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include "lb1/gameapi/timer_unk.h"
 #include "lb1/nu2api/numath/nuinline_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct MISSIONSYS {
     u8 pad00[0x1c];

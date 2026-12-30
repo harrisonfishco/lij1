@@ -4,6 +4,9 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <stdlib.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct nupad_s;
 struct GameObject_s;
 // JOBJ-BEGIN
@@ -401,17 +404,17 @@ struct JObj {
     u8 pad1645;
 };
 
-struct __declspec(align(16)) NUVEC4 {
+struct __declspec(align(16)) VuVec_4b7b30 {
     f32 x, y, z, w;
 
-    NUVEC4() {
+    VuVec_4b7b30() {
     }
 
-    NUVEC4(const nuvec_s &v);
+    VuVec_4b7b30(const nuvec_s &v);
     f32 Length() const;
-    f32 Dot(const NUVEC4 &o) const;
-    NUVEC4 operator-(const NUVEC4 &o) const;
-    NUVEC4 operator*(f32 s) const;
+    f32 Dot(const VuVec_4b7b30 &o) const;
+    VuVec_4b7b30 operator-(const VuVec_4b7b30 &o) const;
+    VuVec_4b7b30 operator*(f32 s) const;
     void NormaliseXYZ();
 };
 
@@ -431,7 +434,7 @@ inline Vec4Rot_lb1x_492_b00 *Vec4Rot_lb1x_492_b00::Rot(const Vec4Rot_lb1x_492_b0
     return this;
 }
 
-inline NUVEC4::NUVEC4(const nuvec_s &v) {
+inline VuVec_4b7b30::VuVec_4b7b30(const nuvec_s &v) {
     f32 vy = v.y;
     f32 vz = v.z;
     x = v.x;
@@ -440,19 +443,19 @@ inline NUVEC4::NUVEC4(const nuvec_s &v) {
     w = 1.0f;
 }
 
-inline f32 NUVEC4::Length() const {
+inline f32 VuVec_4b7b30::Length() const {
     return NuFsqrt(x * x + y * y + z * z);
 }
 
-inline NUVEC4 NUVEC4::operator-(const NUVEC4 &o) const {
-    NUVEC4 out;
+inline VuVec_4b7b30 VuVec_4b7b30::operator-(const VuVec_4b7b30 &o) const {
+    VuVec_4b7b30 out;
     out.x = x - o.x;
     out.y = y - o.y;
     out.z = z - o.z;
     return out;
 }
 
-inline void NUVEC4::NormaliseXYZ() {
+inline void VuVec_4b7b30::NormaliseXYZ() {
     NuVec4NormInline(&x, &x);
 }
 
@@ -480,10 +483,10 @@ struct JumpLinkView {
 struct TurnView;
 
 struct AvgView {
-    char pad0[0x1fc];
+    u8 pad0[0x1fc - 0x0];
     u8 b1fc;
-    char pad1fd[0x10d8 - 0x1fd];
-    f32 f10d8;
+    u8 pad1fd[0x10c0 - 0x1fd];
+    f32 f10c0;
 };
 
 struct JumpScaleInner {
@@ -741,51 +744,18 @@ struct VehicleSplines {
 };
 
 struct VehicleWorld {
-    u8 pad0[0x120];
+    u8 pad0[0x120 - 0x0];
     i32 level_idx; // 0x120
     u8 pad124[0x12c - 0x124];
     LEVELDATA_s *current_level; // 0x12c
     void *area;                 // 0x130
-    u8 pad134[0x29cc - 0x134];
-    void *sock_sys; // 0x29cc
-    u8 pad29d0[0x2b08 - 0x29d0];
-    VehicleSplines *splines; // 0x2b08
+    u8 pad134[0x299c - 0x134];
+    void *sock_sys; // 0x299c
+    u8 pad29a0[0x2ad4 - 0x29a0];
+    VehicleSplines *splines; // 0x2ad4
 };
 
 // Mac: class VuVec (16 bytes, 16-aligned), as far as it is used here.
-struct __declspec(align(16)) VuVec {
-    f32 x, y, z, w;
-
-    VuVec() {
-    }
-
-    VuVec(const nuvec_s &v, f32 w) : x(v.x), y(v.y), z(v.z), w(w) {
-    }
-
-    VuVec(f32 ax, f32 ay, f32 az) {
-        x = ax;
-        y = ay;
-        z = az;
-        w = 1.0f;
-    }
-
-    void Norm() {
-        NuVecNorm((nuvec_s *)this, (nuvec_s *)this);
-        w = 1.0f;
-    }
-
-    VuVec operator*(f32 s) const {
-        return VuVec(x * s, y * s, z * s);
-    }
-
-    VuVec &operator=(const VuVec &v) {
-        x = v.x;
-        y = v.y;
-        z = v.z;
-        w = v.w;
-        return *this;
-    }
-};
 
 #define VEHICLE_WORLD ((VehicleWorld *)WORLD)
 #undef VEHICLE_WORLD
@@ -859,21 +829,22 @@ struct JumpLinkA {
 };
 
 struct JumpLinkB {
-    char pad0[0x58];
+    u8 pad0[0x58 - 0x0];
     i16 s58;
-    char pad5a[0x80 - 0x5a];
+    u8 pad5a[0x80 - 0x5a];
     nuvec_s pos80;
-    char pad8c[0x246 - 0x8c];
+    u8 pad8c[0x246 - 0x8c];
     i16 s246;
-    char pad248[0xb98 - 0x248];
+    u8 pad248[0xb98 - 0x248];
     char mtx[0x1160 - 0xb98];
     void *link;
     i32 state;
     i32 f1168;
     i32 f116c;
     nuvec_s v1170;
-    char pad1d54[0x15b0 - 0x117c];
-    i16 s15b0;
+    u8 pad117c[0x150c - 0x117c];
+    i16 s150c;
+    u8 pad150e[0x1510 - 0x150e];
 };
 
 struct V3I {
@@ -881,16 +852,14 @@ struct V3I {
 };
 
 struct SetupView {
-    char pad0[0x5c];
+    u8 pad0[0x5c - 0x0];
     V3I pos;
-    char pad68[0x958 - 0x68];
+    u8 pad68[0x958 - 0x68];
     V3I v958;
-    char pad964[0x9d9 - 0x964];
-    u8 b9d9;
-    char pad9da;
-    u8 b9db;
-    char pad9dc[0x1608 - 0x9dc];
-    V3I v1608;
+    u8 pad964[0x9c3 - 0x964];
+    u8 b9c3;
+    u8 pad9c4[0x9c5 - 0x9c4];
+    u8 b9c5;
 };
 
 struct SfxView {
@@ -934,8 +903,8 @@ struct TurnAreaSplines {
 };
 
 struct TurnWorldView {
-    char pad0[0x2b08];
-    TurnAreaSplines *splines; // 0x2b08
+    u8 pad0[0x2ad4 - 0x0];
+    TurnAreaSplines *splines; // 0x2ad4
 };
 
 struct JHeld {
@@ -1150,9 +1119,9 @@ struct Unk4be150Obj {
 };
 
 struct JumpAnimData {
-    char pad0[0xc0];
+    u8 pad0[0x68 - 0x0];
     f32 jump_speed;
-    char pad1[0x22b - 0xc4];
+    u8 pad6c[0x1a0 - 0x6c];
     u8 mode;
 };
 
@@ -1162,16 +1131,17 @@ struct JumpAnim {
 };
 
 struct JumpObj {
-    char pad0[0x54];
+    u8 pad0[0x54 - 0x0];
     JumpAnim *anim;
-    char pad1[0x6c - 0x58];
+    u8 pad58[0x6c - 0x58];
     f32 speed;
-    char pad2[0x9db - 0x70];
+    u8 pad70[0x9c5 - 0x70];
     u8 state;
-    char pad3[0x1210 - 0x9dc];
+    u8 pad9c6[0x11cc - 0x9c6];
     f32 timer;
-    char pad4[0x131c - 0x1214];
+    u8 pad11d0[0x1298 - 0x11d0];
     u8 jumping;
+    u8 pad1299[0x129c - 0x1299];
 };
 
 struct Unklb1x_4c0_dc0View {
@@ -1461,7 +1431,7 @@ struct JumpAnimView {
 };
 
 struct SpdView {
-    char pad0[0x54];
+    u8 pad0[0x54 - 0x0];
 
     struct {
         char pad0[0x24];
@@ -1472,8 +1442,9 @@ struct SpdView {
         } *p24;
     } *p54;
 
-    char pad58[0x15b0 - 0x58];
-    u16 s15b0;
+    u8 pad58[0x150c - 0x58];
+    u16 s150c;
+    u8 pad150e[0x1510 - 0x150e];
 };
 
 struct J2340Opp {
@@ -1500,9 +1471,9 @@ struct PunchWorld {
 };
 
 struct PunchType {
-    char pad0[0x13c - 0x0];
-    u32 flags13c; // 0x13c
-    char pad140[0x148 - 0x140];
+    u8 pad0[0xf0 - 0x0];
+    u32 flags13c; // 0xf0
+    u8 padf4[0xfc - 0xf4];
 
     union {
         u32 flags148;
@@ -1513,7 +1484,7 @@ struct PunchType {
         };
     };
 
-    u32 flags14c; // 0x14c
+    u32 flags14c; // 0x100
 };
 
 struct PunchData {
@@ -1574,15 +1545,15 @@ struct PunchMove {
 };
 
 struct PunchObj {
-    char pad0[0x8 - 0x0];
+    u8 pad0[0x8 - 0x0];
     u8 anim_packet[0x39 - 8]; // 0x08
     u8 anim_blending;         // 0x39
-    char pad3a[0x50 - 0x3a];
+    u8 pad3a[0x50 - 0x3a];
     PunchModel *model; // 0x50
     PunchData *data;   // 0x54
-    char pad58[0x5a - 0x58];
+    u8 pad58[0x5a - 0x58];
     u16 movement_angle; // 0x5a
-    char pad5c[0x1fc - 0x5c];
+    u8 pad5c[0x1fc - 0x5c];
 
     union {
         u32 flags1fc;
@@ -1593,31 +1564,31 @@ struct PunchObj {
         };
     };
 
-    char pad200[0x24d - 0x200];
+    u8 pad200[0x24d - 0x200];
     u8 ground_flags; // 0x24d
-    char pad24e[0x254 - 0x24e];
+    u8 pad24e[0x254 - 0x24e];
     u8 draw_result; // 0x254
-    char pad255[0x94c - 0x255];
+    u8 pad255[0x94c - 0x255];
 
     union {
-        PunchMove move; // 0x94c
+        PunchMove move;
 
         struct {
             char pad94c[0x9db - 0x94c];
-            i8 context; // 0x9db
+            i8 context;
         };
     };
 
-    char pad9e8[0x10f8 - 0x9e8];
+    u8 pad9e8[0x10f8 - 0x9e8];
     f32 f10f8; // 0x10f8
-    char pad10fc[0x112c - 0x10fc];
-    PunchPad *pad; // 0x112c
-    char pad1130[0x1148 - 0x1130];
-    char *p1148; // 0x1148
-    char pad114c[0x11f0 - 0x114c];
-    f32 quick_shoot_timer; // 0x11f0
-    char pad11f4[0x130c - 0x11f4];
-    u32 flags130c; // 0x130c
+    u8 pad10fc[0x1114 - 0x10fc];
+    PunchPad *pad; // 0x1114
+    u8 pad1118[0x1130 - 0x1118];
+    char *p1130; // 0x1130
+    u8 pad1134[0x11c0 - 0x1134];
+    f32 quick_shoot_timer; // 0x11c0
+    u8 pad11c4[0x1288 - 0x11c4];
+    u32 flags130c; // 0x1288
 
     union {
         u32 flags1310;
@@ -1627,20 +1598,21 @@ struct PunchObj {
         };
     };
 
-    char pad1314[0x131d - 0x1314];
-    u8 b131d; // 0x131d
-    char pad131e[0x132b - 0x131e];
-    i8 combo_style; // 0x132b
-    char pad132c[0x1418 - 0x132c];
-    u32 flags1418; // 0x1418
-    char pad141c[0x1420 - 0x141c];
-    u8 use_action; // 0x1420
-    char pad1421[0x15b0 - 0x1421];
-    i16 character; // 0x15b0
-    char pad15b2[0x15c1 - 0x15b2];
-    u8 b15c1; // 0x15c1
-    char pad15c2[0x15c9 - 0x15c2];
-    u8 attack_override; // 0x15c9
+    u8 pad1290[0x1299 - 0x1290];
+    u8 b1299; // 0x1299
+    u8 pad129a[0x12a7 - 0x129a];
+    i8 combo_style; // 0x12a7
+    u8 pad12a8[0x137c - 0x12a8];
+    u32 flags1418; // 0x137c
+    u8 pad1380[0x1384 - 0x1380];
+    u8 use_action; // 0x1384
+    u8 pad1385[0x150c - 0x1385];
+    i16 character; // 0x150c
+    u8 pad150e[0x151d - 0x150e];
+    u8 b151d; // 0x151d
+    u8 pad151e[0x1529 - 0x151e];
+    u8 attack_override; // 0x1529
+    u8 pad152a[0x152c - 0x152a];
 };
 
 #undef O
@@ -1673,12 +1645,12 @@ struct StreakModel {
 };
 
 struct StreakData {
-    u8 pad0[0xac];
-    f32 walk_speed; // 0xac
-    f32 run_speed;  // 0xb0
-    u8 padb4[0x13c - 0xb4];
-    u32 flags_13c; // 0x13c
-    u8 pad140[0x200 - 0x140];
+    u8 pad0[0x54 - 0x0];
+    f32 walk_speed; // 0x54
+    f32 run_speed;  // 0x58
+    u8 pad5c[0xf0 - 0x5c];
+    u32 flags_13c; // 0xf0
+    u8 padf4[0x200 - 0xf4];
     u8 streak_time[0x2b]; // 0x200
     u8 variant;           // 0x22b
 };
@@ -1699,7 +1671,7 @@ struct StreakPad {
 };
 
 struct StreakObj {
-    u8 pad0[0x39];
+    u8 pad0[0x39 - 0x0];
     u8 anim_blending; // 0x39
     u8 pad3a[0x50 - 0x3a];
     StreakModel *character_model;   // 0x50
@@ -1718,7 +1690,7 @@ struct StreakObj {
     f32 bounds_radius;      // 0x1dc
     f32 bounds_half_height; // 0x1e0
     u8 pad1e4[0x1fc - 0x1e4];
-    u32 in_use : 1; // 0x1fc
+    u32 in_use : 1;
     u32 push_immune : 1;
     u32 flag_bits_2 : 5;
     u32 player_active : 1;
@@ -1736,47 +1708,47 @@ struct StreakObj {
     u8 model_draw_result; // 0x254
     u8 pad255[0x257 - 0x255];
     u8 dead; // 0x257
-    u8 pad258[0x9ac - 0x258];
-    void *blowup_target; // 0x9ac
-    u8 pad9b0[0x9d0 - 0x9b0];
-    i16 context_animation; // 0x9d0
-    u8 pad9d2[0x9d8 - 0x9d2];
-    u8 combo_stage;   // 0x9d8
-    u8 context_phase; // 0x9d9
-    u8 pad9da;
-    i8 character_context; // 0x9db
-    u8 pad9dc[0x9df - 0x9dc];
-    u8 action_movement_state; // 0x9df
-    u8 pad9e0[0xb98 - 0x9e0];
-    StreakMatrix locator_matrices[0x15]; // 0xb98
-    u8 pad1cb8[0x112c - 0x10d8];
-    StreakPad *pad; // 0x112c
-    u8 pad1130[0x117c - 0x1130];
-    struct Unklb1x_5d7_ee0Node *streaks[4][2]; // 0x117c
-    u8 plb1x_ad1_19c[0x11d8 - 0x119c];
-    f32 weapon_scale; // 0x11d8
-    f32 pad11dc;
-    f32 sabre_collision_radius; // 0x11e0
-    u8 pad11e4[0x131e - 0x11e4];
-    u8 sabre_flags;  // 0x131e
-    u8 sabre_damage; // 0x131f
-    u8 pad1320[0x1330 - 0x1320];
-    i8 blade_states[4]; // 0x1330
-    u8 pad1334[0x140c - 0x1334];
-    u32 flags_140c; // 0x140c
-    u8 pad1410[0x1414 - 0x1410];
-    u32 flags_1414; // 0x1414
-    u8 pad1418[0x1420 - 0x1418];
-    u8 use_action; // 0x1420
-    u8 pad1421[0x1548 - 0x1421];
-    f32 reflection_height; // 0x1548
-    u8 pad154c[0x15b0 - 0x154c];
-    i16 id; // 0x15b0
-    u8 pad15b2[0x15c1 - 0x15b2];
-    u8 use_model_origin; // 0x15c1
-    u8 pad15c2;
-    u8 reflection_enabled; // 0x15c3
-    u8 pad15c4[0x1648 - 0x15c4];
+    u8 pad258[0x998 - 0x258];
+    void *blowup_target; // 0x998
+    u8 pad99c[0x9ba - 0x99c];
+    i16 context_animation; // 0x9ba
+    u8 pad9bc[0x9c2 - 0x9bc];
+    u8 combo_stage;   // 0x9c2
+    u8 context_phase; // 0x9c3
+    u8 pad9c4[0x9c5 - 0x9c4];
+    i8 character_context; // 0x9c5
+    u8 pad9c6[0x9c8 - 0x9c6];
+    u8 action_movement_state; // 0x9c8
+    u8 pad9c9[0xb80 - 0x9c9];
+    StreakMatrix locator_matrices[0x15]; // 0xb80
+    u8 pad10c0[0x1114 - 0x10c0];
+    StreakPad *pad; // 0x1114
+    u8 pad1118[0x1164 - 0x1118];
+    struct Unklb1x_5d7_ee0Node *streaks[4][2]; // 0x1164
+    u8 pad1184[0x11a4 - 0x1184];
+    f32 weapon_scale; // 0x11a4
+    f32 pad11a8;
+    f32 sabre_collision_radius; // 0x11ac
+    u8 pad11b0[0x129a - 0x11b0];
+    u8 sabre_flags;  // 0x129a
+    u8 sabre_damage; // 0x129b
+    u8 pad129c[0x12ac - 0x129c];
+    i8 blade_states[4]; // 0x12ac
+    u8 pad12b0[0x1370 - 0x12b0];
+    u32 flags_140c; // 0x1370
+    u8 pad1374[0x1378 - 0x1374];
+    u32 flags_1414; // 0x1378
+    u8 pad137c[0x1384 - 0x137c];
+    u8 use_action; // 0x1384
+    u8 pad1385[0x14ac - 0x1385];
+    f32 reflection_height; // 0x14ac
+    u8 pad14b0[0x150c - 0x14b0];
+    i16 id; // 0x150c
+    u8 pad150e[0x151d - 0x150e];
+    u8 use_model_origin; // 0x151d
+    u8 pad151e[0x151f - 0x151e];
+    u8 reflection_enabled; // 0x151f
+    u8 pad1520[0x15b0 - 0x1520];
 };
 
 struct StreakClass {
@@ -1794,8 +1766,8 @@ struct BladeInfo {
 };
 
 struct SoundOwnerInfo {
-    u8 pad0[0xf4];
-    i16 sfx; // 0xf4
+    u8 pad0[0xe8 - 0x0];
+    i16 sfx; // 0xe8
 };
 struct Unklb1x_5d7_ee0Node;
 struct PART_s;
@@ -1807,7 +1779,7 @@ struct BladeColour {
 };
 
 struct StreakConfig {
-    u8 pad0[0x1f8];
+    u8 pad0[0x188 - 0x0];
     i8 streak_joints[4][2];
 };
 
@@ -2000,15 +1972,11 @@ struct Unklb1x_4c6_fa0Obj {
     Unklb1x_4c6_fa0Tgt *p1140;
 };
 
-#include <stddef.h>
-#include "lb1/legogame/game_types.h"
-#include "lb1/legogame/worldinfo_unk.h"
-
 struct MvInner {
-    char pad0[0x13c];
-    u8 b13c;
-    char pad13d[0x144 - 0x13d];
-    u32 f144;
+    u8 pad0[0xf0 - 0x0];
+    u8 b0f0;
+    u8 padf1[0xf8 - 0xf1];
+    u32 f0f8;
 };
 
 struct MvLink {
@@ -2019,16 +1987,16 @@ struct MvLink {
 };
 
 struct MvObj {
-    char pad0[0x54];
+    u8 pad0[0x54 - 0x0];
     MvLink *p54;
-    char pad58[0x1fc - 0x58];
+    u8 pad58[0x1fc - 0x58];
     u32 f1fc;
-    char pad200[0x24c - 0x200];
+    u8 pad200[0x24c - 0x200];
     u8 b24c;
-    char pad24d[0x257 - 0x24d];
+    u8 pad24d[0x257 - 0x24d];
     u8 b257;
-    char pad258[0x140c - 0x258];
-    u32 f140c;
+    u8 pad258[0x1370 - 0x258];
+    u32 f1370;
 };
 
 struct MvFaceTarget {
@@ -2039,25 +2007,25 @@ struct MvFaceTarget {
 };
 
 struct MvFaceObj {
-    char pad0[0x5a];
+    u8 pad0[0x5a - 0x0];
     u16 f5a;
-    char pad5c[0x68 - 0x5c];
+    u8 pad5c[0x68 - 0x5c];
     f32 f68;
-    char pad6c[4];
+    u8 pad6c[0x70 - 0x6c];
     f32 f70;
-    char pad74[0x9a8 - 0x74];
-    MvFaceTarget *p9a8;
-    char pad9ac[0x9df - 0x9ac];
-    u8 b9df;
+    u8 pad74[0x994 - 0x74];
+    MvFaceTarget *p994;
+    u8 pad998[0x9c8 - 0x998];
+    u8 b9c8;
 };
 
 struct MvPair {
-    char pad0[0x9a8];
-    MvFaceTarget *p9a8;
-    char pad9ac[0x9db - 0x9ac];
-    u8 b9db;
-    char pad9dc[0x9df - 0x9dc];
-    u8 b9df;
+    u8 pad0[0x994 - 0x0];
+    MvFaceTarget *p994;
+    u8 pad998[0x9c5 - 0x998];
+    u8 b9c5;
+    u8 pad9c6[0x9c8 - 0x9c6];
+    u8 b9c8;
 };
 
 struct Unklb1x004cb750Src {
@@ -2175,17 +2143,18 @@ struct MoveCharData {
 };
 
 struct MoveCharConfig {
-    char pad0[0xbc];
-    f32 hover_height; // 0xbc
-    char padc0[0x13c - 0xc0];
-    u32 flags_13c; // 0x13c
-    char pad140[4];
-    u32 flags_144; // 0x144
-    u32 flags_148; // 0x148
-    char pad14c[0x1f0 - 0x14c];
-    i8 aim_locator; // 0x1f0
-    char pad1f1[0x212 - 0x1f1];
-    i8 rocket_locator; // 0x212
+    u8 pad0[0x64 - 0x0];
+    f32 hover_height; // 0x64
+    u8 pad68[0xf0 - 0x68];
+    u32 flags_13c; // 0xf0
+    u8 padf4[0xf8 - 0xf4];
+    u32 flags_144; // 0xf8
+    u32 flags_148; // 0xfc
+    u8 pad100[0x172 - 0x100];
+    i8 aim_locator; // 0x172
+    u8 pad173[0x194 - 0x173];
+    i8 rocket_locator; // 0x194
+    u8 pad195[0x196 - 0x195];
 };
 
 struct MoveCharacter {
@@ -2264,15 +2233,15 @@ struct MoveAnimPacket {
 };
 
 struct MoveObj {
-    char pad0[0x8];
+    u8 pad0[0x8 - 0x0];
     MoveAnimPacket anim_packet; // 0x08
     u8 anim_flags;              // 0x38
     u8 blending;                // 0x39
-    char pad3a[0x3e - 0x3a];
+    u8 pad3a[0x3e - 0x3a];
     u16 animation_index; // 0x3e
-    char pad40[0x42 - 0x40];
+    u8 pad40[0x42 - 0x40];
     i16 requested_animation; // 0x42
-    char pad44[0x50 - 0x44];
+    u8 pad44[0x50 - 0x44];
     MoveModel *model;              // 0x50
     MoveCharacter *character_data; // 0x54
     u16 facing_angle;              // 0x58
@@ -2281,173 +2250,172 @@ struct MoveObj {
     f32 velocity_x;                // 0x68
     f32 velocity_y;                // 0x6c
     f32 velocity_z;                // 0x70
-    char pad74[0x80 - 0x74];
+    u8 pad74[0x80 - 0x74];
     nuvec_s collision_position; // 0x80
-    char pad8c[0x17c - 0x8c];
+    u8 pad8c[0x17c - 0x8c];
     f32 f17c; // 0x17c
-    char pad180[0x188 - 0x180];
+    u8 pad180[0x188 - 0x180];
     f32 f188; // 0x188
-    char pad18c[0x194 - 0x18c];
+    u8 pad18c[0x194 - 0x18c];
     f32 upper_y; // 0x194
-    char pad198[0x1a0 - 0x198];
+    u8 pad198[0x1a0 - 0x198];
     f32 lower_y; // 0x1a0
-    char pad1a4[0x1e8 - 0x1a4];
+    u8 pad1a4[0x1e8 - 0x1a4];
     u64 collision_identity_mask; // 0x1e8
     u64 collision_contact_mask;  // 0x1f0
 
     union {
-        u8 flags_1f8; // 0x1f8
+        u8 flags_1f8;
         u32 flags_1f8_word;
     };
 
     union {
-        u32 flags_1fc; // 0x1fc
+        u32 flags_1fc;
 
         struct {
             u32 in_use : 1;
             u32 low : 6;
-            u32 player : 1; // 0x80
+            u32 player : 1;
             u32 mid : 4;
-            u32 character : 1; // 0x1000
+            u32 character : 1;
         } b1fc;
     };
 
-    char pad200[0x24c - 0x200];
+    u8 pad200[0x24c - 0x200];
     i8 player_index;          // 0x24c
     u8 ground_flags;          // 0x24d
     u8 previous_ground_flags; // 0x24e
-    char pad24f[0x254 - 0x24f];
+    u8 pad24f[0x254 - 0x24f];
     u8 model_draw_result; // 0x254
-    char pad255[2];
+    u8 pad255[0x257 - 0x255];
     u8 dead; // 0x257
-    char pad258[1];
+    u8 pad258[0x259 - 0x258];
     u8 object_id; // 0x259
-    char pad25a[0x8b8 - 0x25a];
+    u8 pad25a[0x8b8 - 0x25a];
     f32 contact_normal_y; // 0x8b8
-    char pad8bc[0x94c - 0x8bc];
+    u8 pad8bc[0x94c - 0x8bc];
     f32 external_force_x; // 0x94c
     f32 external_force_y; // 0x950
     f32 external_force_z; // 0x954
-    char pad958[0x988 - 0x958];
-    f32 context_hover_target_y; // 0x988
-    f32 context_timer;          // 0x98c
-    char pad990[0x998 - 0x990];
-    f32 context_duration; // 0x998
-    char pad99c[0x9a8 - 0x99c];
-    MoveObj *force_target; // 0x9a8
-    char pad9ac[0x9bc - 0x9ac];
-    MoveGlowPart *force_throw_part; // 0x9bc
-    char pad9c0[0x9d0 - 0x9c0];
-    i16 context_animation; // 0x9d0
-    char pad9d2[0x9d9 - 0x9d2];
-    u8 context_phase; // 0x9d9
-    char pad9da[0x9db - 0x9da];
+    u8 pad958[0x97c - 0x958];
+    f32 context_hover_target_y; // 0x97c
+    f32 context_timer;          // 0x980
+    u8 pad984[0x988 - 0x984];
+    f32 context_duration; // 0x988
+    u8 pad98c[0x994 - 0x98c];
+    MoveObj *force_target; // 0x994
+    u8 pad998[0x9a8 - 0x998];
+    MoveGlowPart *force_throw_part; // 0x9a8
+    u8 pad9ac[0x9ba - 0x9ac];
+    i16 context_animation; // 0x9ba
+    u8 pad9bc[0x9c3 - 0x9bc];
+    u8 context_phase; // 0x9c3
+    u8 pad9c4[0x9c5 - 0x9c4];
 
     union {
-        u8 character_context; // 0x9db
+        u8 character_context;
         i8 context_id;
     };
 
-    char pad9dc[0x9df - 0x9dc];
-    u8 action_movement_state; // 0x9df
-    char pad9e0[0x9e2 - 0x9e0];
-    i8 hit_variant; // 0x9e2
-    char pad9e3;
+    u8 pad9c6[0x9c8 - 0x9c6];
+    u8 action_movement_state; // 0x9c8
+    u8 pad9c9[0x9cb - 0x9c9];
+    i8 hit_variant; // 0x9cb
 
     union {
-        u32 context_variant_flags; // 0x9e4
+        u32 context_variant_flags;
 
         struct {
             u32 low : 9;
-            u32 b9 : 1; // 0x200
+            u32 b9 : 1;
         } v9e4;
     };
 
-    char pad9e8[0xb58 - 0x9e8];
-    MoveGlow glow; // 0xb58
-    char padb84[0x1108 - 0xb84];
-    nuvec_s attack_target_position; // 0x1108
-    u32 attack_target_velocity[3];  // 0x1114
-    char pad1120[0x112c - 0x1120];
-    MovePad *pad; // 0x112c
-    char pad1130[0x1160 - 0x1130];
-    MoveObj *parent_object; // 0x1160
-    i32 parent_mode;        // 0x1164
-    char pad1d40[0x11b4 - 0x1168];
-    MoveObj *force_throw_target; // 0x11b4
+    u8 pad9d0[0xb40 - 0x9d0];
+    MoveGlow glow; // 0xb40
+    u8 padb6c[0x10f0 - 0xb6c];
+    nuvec_s attack_target_position; // 0x10f0
+    u32 attack_target_velocity[3];  // 0x10fc
+    u8 pad1108[0x1114 - 0x1108];
+    MovePad *pad; // 0x1114
+    u8 pad1118[0x1148 - 0x1118];
+    MoveObj *parent_object; // 0x1148
+    i32 parent_mode;        // 0x114c
+    u8 pad1150[0x1180 - 0x1150];
+    MoveObj *force_throw_target; // 0x1180
     char plb1x_ad1_1b8[4];
-    MoveObj *force_action_target; // 0x11bc
-
-    f32 ground_contact_grace_timer; // 0x11c0
-    char pad1d9c[0x11c8 - 0x11c4];
-    f32 airborne_input_timer; // 0x11c8
-    char pad1da4[0x11d4 - 0x11cc];
-    f32 communicate_blend; // 0x11d4
-    char plb1x_ad1_1d8[0x1204 - 0x11d8];
-    f32 quick_shoot_timer; // 0x1204
-    char pad1208[0x120c - 0x1208];
-    f32 hud_icon_timer; // 0x120c
-    char pad1210[0x1230 - 0x1210];
-    f32 nearby_floor_distance; // 0x1230
-    char pad1234[0x123c - 0x1234];
-    f32 fall_animation_timer; // 0x123c
-    char pad1240[0x127c - 0x1240];
-    f32 f127c; // 0x127c
-    char plb1x_ad1_280[0x12f6 - 0x1280];
-    u16 force_heading; // 0x12f6
-    char pad12f8[0x130c - 0x12f8];
+    MoveObj *force_action_target;   // 0x1188
+    f32 ground_contact_grace_timer; // 0x118c
+    u8 pad1190[0x1194 - 0x1190];
+    f32 airborne_input_timer; // 0x1194
+    u8 pad1198[0x11a0 - 0x1198];
+    f32 communicate_blend; // 0x11a0
+    u8 pad11a4[0x11c0 - 0x11a4];
+    f32 quick_shoot_timer; // 0x11c0
+    u8 pad11c4[0x11c8 - 0x11c4];
+    f32 hud_icon_timer; // 0x11c8
+    u8 pad11cc[0x11f0 - 0x11cc];
+    f32 nearby_floor_distance; // 0x11f0
+    u8 pad11f4[0x11fc - 0x11f4];
+    f32 fall_animation_timer; // 0x11fc
+    u8 pad1200[0x1240 - 0x1200];
+    f32 f1240; // 0x1240
+    u8 pad1244[0x1272 - 0x1244];
+    u16 force_heading; // 0x1272
+    u8 pad1274[0x1288 - 0x1274];
 
     union {
-        u32 flags_e20; // 0x130c
+        u32 flags_e20;
 
         struct {
             u32 low : 7;
-            u32 choke : 1;          // 0x80
-            u32 lightning : 1;      // 0x100
-            u32 take_over : 1;      // 0x200
-            u32 highlight_only : 1; // 0x400
+            u32 choke : 1;
+            u32 lightning : 1;
+            u32 take_over : 1;
+            u32 highlight_only : 1;
             u32 mid : 9;
-            u32 glowing : 1; // 0x100000
+            u32 glowing : 1;
         } e20;
     };
 
-    u32 flags_e24; // 0x1310
-    char pad1314[0x131b - 0x1314];
-    char rocket_shot_fired; // 0x131b
-    u8 jump_variant_state;  // 0x131c
-    char pad131d[0x1323 - 0x131d];
-    u8 bolt_fire_phase; // 0x1323
-    char pad1324[0x140c - 0x1324];
-    u32 portal_flags; // 0x140c
-    u32 flags_1410;   // 0x1410
-    u32 flags_ef0;    // 0x1414
-    char pad1418[0x1440 - 0x1418];
-    f32 target_velocity_x; // 0x1440
-    char pad1444[4];
-    f32 target_velocity_z; // 0x1448
-    char pad144c[0x1464 - 0x144c];
-    f32 facing_x; // 0x1464
-    char pad1468[4];
-    f32 facing_z; // 0x146c
-    char pad1470[0x1548 - 0x1470];
-    f32 reflection_height; // 0x1548
-    char pad154c[0x15b0 - 0x154c];
-    i16 character_id; // 0x15b0
-    char pad15b2[0x15c0 - 0x15b2];
-    u8 contact_count; // 0x15c0
-    char pad15c1;
-    u8 movement_mode;      // 0x15c2
-    u8 reflection_enabled; // 0x15c3
-    u8 reflection_active;  // 0x15c4
-    char pad15c5;
-    u8 max_hitpoints; // 0x15c6
-    i8 current_hp;    // 0x15c7
-    char pad15c8[0x1618 - 0x15c8];
-    MoveThrowForce *gizforce_target; // 0x1618
-    char pad161c[0x1624 - 0x161c];
-    void *gizforce_target_object; // 0x1624
-    char pad1628[0x162c - 0x1628];
-    u16 default_idle; // 0x162c
+    u32 flags_e24; // 0x128c
+    u8 pad1290[0x1297 - 0x1290];
+    char rocket_shot_fired; // 0x1297
+    u8 jump_variant_state;  // 0x1298
+    u8 pad1299[0x129f - 0x1299];
+    u8 bolt_fire_phase; // 0x129f
+    u8 pad12a0[0x1370 - 0x12a0];
+    u32 portal_flags; // 0x1370
+    u32 flags_1410;   // 0x1374
+    u32 flags_ef0;    // 0x1378
+    u8 pad137c[0x13a4 - 0x137c];
+    f32 target_velocity_x; // 0x13a4
+    u8 pad13a8[0x13ac - 0x13a8];
+    f32 target_velocity_z; // 0x13ac
+    u8 pad13b0[0x13c8 - 0x13b0];
+    f32 facing_x; // 0x13c8
+    u8 pad13cc[0x13d0 - 0x13cc];
+    f32 facing_z; // 0x13d0
+    u8 pad13d4[0x14ac - 0x13d4];
+    f32 reflection_height; // 0x14ac
+    u8 pad14b0[0x150c - 0x14b0];
+    i16 character_id; // 0x150c
+    u8 pad150e[0x151c - 0x150e];
+    u8 contact_count; // 0x151c
+    u8 pad151d[0x151e - 0x151d];
+    u8 movement_mode;      // 0x151e
+    u8 reflection_enabled; // 0x151f
+    u8 reflection_active;  // 0x1520
+    u8 pad1521[0x1522 - 0x1521];
+    u8 max_hitpoints; // 0x1522
+    i8 current_hp;    // 0x1523
+    u8 pad1524[0x1570 - 0x1524];
+    MoveThrowForce *gizforce_target; // 0x1570
+    u8 pad1574[0x157c - 0x1574];
+    void *gizforce_target_object; // 0x157c
+    u8 pad1580[0x1598 - 0x1580];
+    u16 default_idle; // 0x1598
+    u8 pad159a[0x159c - 0x159a];
 };
 
 struct MoveGlowForce {
@@ -2474,22 +2442,22 @@ struct MoveGlowAnim {
 };
 
 struct MoveGlowTarget {
-    char pad0[0x30];
+    u8 pad0[0x30 - 0x0];
     nuvec_s position; // 0x30 (y at 0x34)
-    char pad3c[0x60 - 0x3c];
+    u8 pad3c[0x60 - 0x3c];
     f32 position_y; // 0x60
-    char pad64[0x80 - 0x64];
+    u8 pad64[0x80 - 0x64];
     f32 collision_x; // 0x80
-    char pad84[0x88 - 0x84];
+    u8 pad84[0x88 - 0x84];
     f32 collision_z; // 0x88
-    char pad8c[0xa8 - 0x8c];
+    u8 pad8c[0xa8 - 0x8c];
     f32 origin_scale; // 0xa8
-    char padac[0x1dc - 0xac];
+    u8 padac[0x1dc - 0xac];
     f32 bounds_radius;      // 0x1dc
     f32 bounds_half_height; // 0x1e0
-    char pad1e4[0x1524 - 0x1e4];
-    f32 character_bottom; // 0x1524
-    f32 character_top;    // 0x1528
+    u8 pad1e4[0x1488 - 0x1e4];
+    f32 character_bottom; // 0x1488
+    f32 character_top;    // 0x148c
 };
 
 struct MoveGlowPart {
@@ -2588,16 +2556,11 @@ struct MoveUnklb1x_4cc_880Obj {
     void Update();
 };
 
-#include "lb1/nu2api/numath/nuinline_unk.h"
-#include "lb1/legogame/game_types.h"
-#include <stddef.h>
-#include <stdlib.h>
-
 struct Unk4cd9a0Ent {
-    char pad0[0x12c];
-    i32 f12c;
-    char pad130[0x528 - 0x130];
-    i32 f528; // 0x528, tractor beam debris effect
+    u8 pad0[0x1e0 - 0x0];
+    i32 f1e0;
+    u8 pad1e4[0xa3c - 0x1e4];
+    i32 fa3c; // 0xa3c, tractor beam debris effect
 };
 
 struct Unklb1x_4cd_9a0Sys {
@@ -2712,16 +2675,16 @@ struct PooAddPart {
 };
 
 struct BeastView {
-    u8 pad0[0x42];
+    u8 pad0[0x42 - 0x0];
     i16 anim; // 0x42
-    u8 pad1[0x50 - 0x44];
+    u8 pad44[0x50 - 0x44];
     u8 *p50;
     u8 *p54;
-    u8 pad2[0x112c - 0x58];
-    u8 *p112c;
-    u8 pad3[0x1630 - 0x1130];
-    u16 a1630;
-    u16 a1632;
+    u8 pad58[0x1114 - 0x58];
+    u8 *p1114;
+    u8 pad1118[0x159c - 0x1118];
+    u16 a159c;
+    u16 a159e;
 };
 
 struct Unk4cdfd0Anim {
@@ -2847,18 +2810,18 @@ struct GravityLevel {
 };
 
 struct GravityType {
-    char pad0[0xb8 - 0x0];
-    f32 gravity; // 0xb8
-    char padbc[0xdc - 0xbc];
-    f32 jump_hold_duration; // 0xdc
-    char pade0[0x13c - 0xe0];
-    u32 flags13c; // 0x13c
-    char pad140[0x144 - 0x140];
-    u32 flags144; // 0x144
-    char pad148[0x14c - 0x148];
-    u32 flags14c; // 0x14c
-    char pad150[0x22b - 0x150];
-    i8 hover_fall_mode; // 0x22b
+    u8 pad0[0x60 - 0x0];
+    f32 gravity; // 0x60
+    u8 pad64[0x84 - 0x64];
+    f32 jump_hold_duration; // 0x84
+    u8 pad88[0xf0 - 0x88];
+    u32 flags13c; // 0xf0
+    u8 padf4[0xf8 - 0xf4];
+    u32 flags144; // 0xf8
+    u8 padfc[0x100 - 0xfc];
+    u32 flags14c; // 0x100
+    u8 pad104[0x1df - 0x104];
+    i8 hover_fall_mode; // 0x1df
 };
 
 struct GravityData {
@@ -2874,101 +2837,101 @@ struct GravityModel {
 };
 
 struct GravityObj {
-    char pad0[0x39 - 0x0];
+    u8 pad0[0x39 - 0x0];
     u8 anim_blending; // 0x39
-    char pad3a[0x3e - 0x3a];
+    u8 pad3a[0x3e - 0x3a];
     i16 animation; // 0x3e
-    char pad40[0x50 - 0x40];
+    u8 pad40[0x50 - 0x40];
     GravityModel *model; // 0x50
     GravityData *data;   // 0x54
-    char pad58[0x5c - 0x58];
+    u8 pad58[0x5c - 0x58];
     nuvec_s position; // 0x5c
     nuvec_s velocity; // 0x68
-    char pad74[0x84 - 0x74];
+    u8 pad74[0x84 - 0x74];
     f32 collision_y; // 0x84
-    char pad88[0xa8 - 0x88];
+    u8 pad88[0xa8 - 0x88];
     f32 scale; // 0xa8
-    char padac[0x194 - 0xac];
+    u8 padac[0x194 - 0xac];
     f32 upper_y; // 0x194
-    char pad198[0x1a0 - 0x198];
+    u8 pad198[0x1a0 - 0x198];
     f32 lower_y; // 0x1a0
-    char pad1a4[0x1ac - 0x1a4];
+    u8 pad1a4[0x1ac - 0x1a4];
     f32 origin_y; // 0x1ac
-    char pad1b0[0x1fc - 0x1b0];
+    u8 pad1b0[0x1fc - 0x1b0];
     u32 flags1fc; // 0x1fc
-    char pad200[0x21c - 0x200];
+    u8 pad200[0x21c - 0x200];
     f32 floor_height; // 0x21c
     f32 water_height; // 0x220
-    char pad224[0x24c - 0x224];
+    u8 pad224[0x24c - 0x224];
     u8 b24c;         // 0x24c
     u8 ground_flags; // 0x24d
-    char pad24e[0x24f - 0x24e];
+    u8 pad24e[0x24f - 0x24e];
     u8 ground_layer; // 0x24f
-    char pad250[0x251 - 0x250];
+    u8 pad250[0x251 - 0x250];
     i8 surface; // 0x251
-    char pad252[0x254 - 0x252];
+    u8 pad252[0x254 - 0x252];
     u8 draw_result; // 0x254
-    char pad255[0x8ac - 0x255];
+    u8 pad255[0x8ac - 0x255];
     f32 contact_y; // 0x8ac
-    char pad8b0[0x988 - 0x8b0];
-    f32 hover_target_y; // 0x988
-    f32 f98c;           // 0x98c
-    char pad990[0x9a8 - 0x990];
-    GravityObj *force_target; // 0x9a8
-    char pad9ac[0x9d0 - 0x9ac];
-    u16 action; // 0x9d0
-    char pad9d2[0x9d9 - 0x9d2];
-    u8 context_phase; // 0x9d9
-    char pad9da[0x9db - 0x9da];
-    i8 context; // 0x9db
-    char pad9dc[0x9df - 0x9dc];
-    u8 jump_kind; // 0x9df
-    char pad9e0[0x9e4 - 0x9e0];
-    u32 flags9e4; // 0x9e4
-    char pad9e8[0x112c - 0x9e8];
-    SmartBombPads *pad; // 0x112c
-    char pad1130[0x1158 - 0x1130];
-    i32 takeover_source; // 0x1158
+    u8 pad8b0[0x97c - 0x8b0];
+    f32 hover_target_y; // 0x97c
+    f32 f980;           // 0x980
+    u8 pad984[0x994 - 0x984];
+    GravityObj *force_target; // 0x994
+    u8 pad998[0x9ba - 0x998];
+    u16 action; // 0x9ba
+    u8 pad9bc[0x9c3 - 0x9bc];
+    u8 context_phase; // 0x9c3
+    u8 pad9c4[0x9c5 - 0x9c4];
+    i8 context; // 0x9c5
+    u8 pad9c6[0x9c8 - 0x9c6];
+    u8 jump_kind; // 0x9c8
+    u8 pad9c9[0x9cc - 0x9c9];
+    u32 flags9e4; // 0x9cc
+    u8 pad9d0[0x1114 - 0x9d0];
+    SmartBombPads *pad; // 0x1114
+    u8 pad1118[0x1140 - 0x1118];
+    i32 takeover_source; // 0x1140
     char plb1x_ad1_15c[0x1160 - 0x115c];
-    GravityObj *p1160; // 0x1160
-    i32 i1164;         // 0x1164
-    char pad1d40[0x1210 - 0x1168];
-    f32 jump_timer; // 0x1210
-    char pad1214[0x1224 - 0x1214];
-    f32 terrain_offset; // 0x1224
-    char pad1228[0x122c - 0x1228];
-    f32 fall_recovery_timer; // 0x122c
-    char pad1230[0x1244 - 0x1230];
-    f32 fall_hover_height; // 0x1244
-    char pad1248[0x127c - 0x1248];
-    f32 f127c; // 0x127c
-    char plb1x_ad1_280[0x130c - 0x1280];
-    u32 flags130c; // 0x130c
-    char pad1310[0x131c - 0x1310];
-    u8 jump_state; // 0x131c
-    char pad131d[0x137c - 0x131d];
-    i32 i137c; // 0x137c
-    char pad1380[0x1410 - 0x1380];
-    u8 b1410; // 0x1410
-    char pad1411[0x1418 - 0x1411];
-    u32 flags1418; // 0x1418
-    char pad141c[0x1450 - 0x141c];
-    f32 surface_normal_y; // 0x1450
-    char pad1454[0x1524 - 0x1454];
-    f32 bottom; // 0x1524
-    f32 top;    // 0x1528
-    char pad152c[0x155c - 0x152c];
-    f32 hover_override; // 0x155c
-    char pad1560[0x1570 - 0x1560];
-    f32 fall_timer; // 0x1570
-    char pad1574[0x15b0 - 0x1574];
-    u16 character; // 0x15b0
-    char pad15b2[0x15c0 - 0x15b2];
-    u8 contact_count; // 0x15c0
-    char pad15c1[0x15c2 - 0x15c1];
-    u8 movement_mode; // 0x15c2
-    char pad15c3[0x15f4 - 0x15c3];
-    i32 i15f4; // 0x15f4
+    GravityObj *p1148; // 0x1148
+    i32 i114c;         // 0x114c
+    u8 pad1150[0x11cc - 0x1150];
+    f32 jump_timer; // 0x11cc
+    u8 pad11d0[0x11e4 - 0x11d0];
+    f32 terrain_offset; // 0x11e4
+    u8 pad11e8[0x11ec - 0x11e8];
+    f32 fall_recovery_timer; // 0x11ec
+    u8 pad11f0[0x1204 - 0x11f0];
+    f32 fall_hover_height; // 0x1204
+    u8 pad1208[0x1240 - 0x1208];
+    f32 f1240; // 0x1240
+    u8 pad1244[0x1288 - 0x1244];
+    u32 flags130c; // 0x1288
+    u8 pad128c[0x1298 - 0x128c];
+    u8 jump_state; // 0x1298
+    u8 pad1299[0x12f8 - 0x1299];
+    i32 i12f8; // 0x12f8
+    u8 pad12fc[0x1374 - 0x12fc];
+    u8 b1374; // 0x1374
+    u8 pad1375[0x137c - 0x1375];
+    u32 flags1418; // 0x137c
+    u8 pad1380[0x13b4 - 0x1380];
+    f32 surface_normal_y; // 0x13b4
+    u8 pad13b8[0x1488 - 0x13b8];
+    f32 bottom; // 0x1488
+    f32 top;    // 0x148c
+    u8 pad1490[0x14c0 - 0x1490];
+    f32 hover_override; // 0x14c0
+    u8 pad14c4[0x14d4 - 0x14c4];
+    f32 fall_timer; // 0x14d4
+    u8 pad14d8[0x150c - 0x14d8];
+    u16 character; // 0x150c
+    u8 pad150e[0x151c - 0x150e];
+    u8 contact_count; // 0x151c
+    u8 pad151d[0x151e - 0x151d];
+    u8 movement_mode; // 0x151e
+    u8 pad151f[0x1554 - 0x151f];
+    i32 i1554; // 0x1554
 };
 
 struct __declspec(align(16)) Unklb1x_4d1_100VuVec {
@@ -3092,10 +3055,11 @@ union Unk4d1100Attached {
 };
 
 struct Unk4d1100Bolt {
-    u8 pad00[0x88];
+    u8 pad0[0x88 - 0x0];
     nuvec_s position; // 0x88
-    u8 pad94[0x102 - 0x94];
-    u8 active; // 0x102
+    u8 pad94[0x106 - 0x94];
+    u8 active; // 0x106
+    u8 pad107[0x108 - 0x107];
 };
 
 struct Unklb1x_4d1_100Part {
@@ -3106,8 +3070,8 @@ struct Unklb1x_4d1_100Part {
 };
 
 struct Unk4d1100Climb {
-    u8 pad00[0x14];
-    u8 flags14; // 0x14
+    u8 pad0[0xc - 0x0];
+    u8 flags14; // 0x0c
 };
 
 struct Unklb1x_4d1_100Push {
@@ -3302,10 +3266,10 @@ struct Unklb1x_4d1_100Obj {
 struct Unklb1x_5d7_ee0Node;
 
 struct BeastWalkChar {
-    u8 pad00[0xa8];
-    f32 tiptoe_speed; // 0xa8
-    f32 walk_speed;   // 0xac
-    f32 run_speed;    // 0xb0
+    u8 pad0[0x50 - 0x0];
+    f32 tiptoe_speed; // 0x50
+    f32 walk_speed;   // 0x54
+    f32 run_speed;    // 0x58
 };
 
 struct BeastWalkCharData {
@@ -3314,16 +3278,13 @@ struct BeastWalkCharData {
 };
 
 struct BeastWalkView {
-    u8 pad00[0x54];
+    u8 pad0[0x54 - 0x0];
     BeastWalkCharData *character_data; // 0x54
-    u8 pad58[0x112c - 0x58];
-    Unklb1x_4d1_100Pad *pad; // 0x112c
+    u8 pad58[0x1114 - 0x58];
+    Unklb1x_4d1_100Pad *pad; // 0x1114
 };
 
 #define WORLD_4D1100 ((Unklb1x_4d1_100World *)WORLD)
-#include "lb1/nu2api/numath/nuinline_unk.h"
-#include <stddef.h>
-#include <stdlib.h>
 struct GameObject_s;
 struct GameObject_s;
 
@@ -3433,9 +3394,9 @@ struct PlayerPad {
 };
 
 struct VehCharData {
-    char pad0[0x13c];
-    u32 flags; // 0x13c
-    char pad140[0x240 - 0x140];
+    u8 pad0[0xf0 - 0x0];
+    u32 flags; // 0xf0
+    u8 padf4[0x1f4 - 0xf4];
 };
 
 struct VehJoint {
@@ -3454,10 +3415,10 @@ struct EXPLOSION;
 #undef VEH_DATA
 
 struct Unk4d9290Cfg {
-    char pad0[0x1ae];
-    i16 f1ae;
-    char pad1[0x233 - 0x1b0];
-    u8 f233;
+    u8 pad0[0x15c - 0x0];
+    i16 f15c;
+    u8 pad15e[0x1c7 - 0x15e];
+    u8 f1c7;
 };
 
 struct Unk4d9290A {

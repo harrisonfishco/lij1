@@ -21,7 +21,20 @@ struct AICREATURE_s {
     AIPATHINFO path_info;
     u8 pad_0x4c[0x4];
     i16 type;
-    u8 pad_0x52[0x42];
+    u8 pad52[0x54 - 0x52];
+    u8 count;        // 0x54
+    u8 count_across; // 0x55
+    u8 set;          // 0x56
+    u8 pad57[0x58 - 0x57];
+    i32 active_mask; // 0x58
+    f32 x_spacing;   // 0x5c
+    f32 z_spacing;   // 0x60
+    u8 pad64[0x78 - 0x64];
+    AIAREA_s *area;               // 0x78
+    AILOCATOR_s *locator;         // 0x7c
+    AILOCATOR_s *respawn_locator; // 0x80
+    u8 pad84[0x90 - 0x84];
+    f32 start_stagger; // 0x90
     f32 view_distance;
     f32 hear_distance;
     f32 max_view_height;

@@ -45,6 +45,18 @@ extern "C" {
                                         CUT_LOAD_LOCATOR *locator, f32 frame, NUMTX *parent, i32);
 }
 extern "C" {
+
+    struct Unk_005fab30_s {
+        u8 unk_00[0x34];
+        i32 value; // 0x34
+        void Set(i32 v);
+    };
+
+    // from lb1 gameapi/cutscene_unk.cpp
+    void Unk_005fab30_s::Set(i32 v) {
+        value = v;
+    }
+
     void CutScenes_ConfigureList(char *filename, VARIPTR *buffer, VARIPTR end) {
         CUT_LOAD_LIST_ENTRY entries[1000];
         char file[128];
@@ -127,6 +139,87 @@ extern "C" {
             buffer->addr += size;
         }
     }
+
+    struct CUTSCENEPLAYEROBJ_s {
+        nuhspecial_s special; // 0x00
+        u8 flags;             // 0x0c: 1 show, 2 hide, 4 anim end
+        u8 padd[3];
+    };
+
+    struct CUTINFO_s {
+        void *scene;                        // 0x00
+        struct instnugcutscene_s *instance; // 0x04
+        char name[0x40];                    // 0x08
+        CUTSCENEPLAYEROBJ_s *state_entries; // 0x48
+        u8 state_count;                     // 0x4c
+        u8 pad4d[0x4f - 0x4d];
+        u8 end_flags;          // 0x4f
+        u32 flags;             // 0x50
+        f32 instance_frame;    // 0x54: the instance's frame at the last update
+        f32 previous_frame;    // 0x58
+        f32 current_frame;     // 0x5c
+        f32 frames_per_second; // 0x60
+        f32 burnout_threshold; // 0x64
+        f32 burnout_intensity; // 0x68
+        f32 burnout_flare;     // 0x6c
+        f32 near_clip;         // 0x70
+
+        struct {
+            i16 id;
+            u8 flags;
+            u8 pad3;
+            f32 frame;
+            f32 x, y, z;
+        } sfx[6];
+
+        u16 far_clip;          // 0xec
+        u16 map_overlay_count; // 0xee
+
+        struct CUTSCENEMAPOVERLAY_s {
+            f32 start_time;
+            f32 end_time;
+            i32 start_location;
+            i32 end_location;
+            f32 fade_time;
+            f32 max_alpha;
+        } *map_overlays;
+
+        i16 goto_level;           // 0xf4
+        u8 linked_audio;          // 0xf6
+        u8 blob_shadow_alpha;     // 0xf7
+        u8 blob_shadow_fadenear;  // 0xf8
+        u8 blob_shadow_fadefar;   // 0xf9
+        u8 reflect_range;         // 0xfa
+        i8 render_group;          // 0xfb
+        char door_name[0x10];     // 0xfc
+        char next_cutscene[0x40]; // 0x10c
+
+        struct CUTINFO_texanim_s {
+            f32 frame;
+            i32 index;
+        } texture_animations[4];
+
+        struct {
+            f32 time, r, g, b;
+        } fades[2];
+
+        u8 fade_type[2];     // 0x18c
+        u16 subtitle_count;  // 0x18e
+        void *subtitle_data; // 0x190
+        i32 music_handle;    // 0x194
+        f32 fade_down_time;  // 0x198
+    };
+
+    extern CUTINFO_s *CS_CutInfo;
+
+    // from lb1 gameapi/cutscene_unk.cpp
+    void CS_fpsec(NUFPAR *parser) {
+        CS_CutInfo->frames_per_second = NuFParGetFloat(parser);
+    }
+
+    extern CUTINFO_s *CS_CutInfo;
+
+    extern CUTINFO_s *CS_CutInfo;
 
     extern CUT_DRAW_SETTINGS CutSceneDrawSettings;
     extern CUT_DRAW_SETTINGS *CutSceneSys;

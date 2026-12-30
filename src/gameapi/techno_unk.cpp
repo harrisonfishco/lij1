@@ -7,6 +7,9 @@
 #include "lb1/gameapi/timer_unk.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct nupad_s;
 struct nuvec_s;
 
@@ -54,7 +57,7 @@ extern "C" WORLDINFO_s *WorldInfo_CurrentlyActive(void);
 struct nuhspecial_s;
 
 struct TechnoWorldView {
-    char pad0[0x2b0c];
+    u8 pad0[0x2ad8 - 0x0];
     GIZMOSYS_s *gizmo_sys;
 };
 
@@ -68,7 +71,7 @@ struct TechnoType_lb1x005a7e40 {
 };
 
 struct TECHNO_s {
-    u8 pad0[0x68];
+    u8 pad0[0x68 - 0x0];
     f32 f68; // 0x68
     u8 pad6c[0x74 - 0x6c];
     f32 f74;                       // 0x74
@@ -78,13 +81,13 @@ struct TECHNO_s {
     u8 flags84;     // 0x84
     u8 pad85[0x88 - 0x85];
     u16 angle88; // 0x88
-    u8 pad8a;
+    u8 pad8a[0x8b - 0x8a];
     u8 flags8b; // 0x8b
-    u8 pad8c[0xb8 - 0x8c];
-    void *controlled_object; // 0xb8
+    u8 pad8c[0xb4 - 0x8c];
+    void *controlled_object; // 0xb4
+    f32 fb8;                 // 0xb8
     f32 fbc;                 // 0xbc
-    f32 fc0;                 // 0xc0
-    u8 padc4[0xcc - 0xc4];
+    u8 padc0[0xc4 - 0xc0];
 };
 
 struct TechnoArrayWorld_lb1x005a7e40 {
@@ -176,7 +179,7 @@ struct Unk59be40Obj {
 extern i32 g_unklb1x009604e0;
 extern i32 g_unklb1x009604e4;
 extern i32 g_unklb1x009604e8;
-extern i32 HIGHGAMEOBJECT;
+extern "C" i32 HIGHGAMEOBJECT;
 extern char *g_unklb1x00ab364c;
 
 char *FindGameObjectByOwner(i32 a, char *skip, i32 c) {
@@ -219,6 +222,37 @@ struct Unk5a9b80Ent {
     f32 f38;
     u8 pad3c[0x19c - 0x3c];
 };
+
+struct Unk5a9b80Obj {
+    u8 pad0[0x5184 - 0x0];
+    Unk5a9b80Ent *ents;
+    i32 count;
+};
+
+// from lb1 gameapi/techno_unk.cpp
+Unk5a9b80Ent *FUN_0059c210(Unk5a9b80Obj *obj, nuvec_s *pos) {
+    nuvec_s center;
+    Unk5a9b80Ent *found = 0;
+    f32 best = 1e9f;
+    Unk5a9b80Ent *e = obj->ents;
+    i32 i;
+    if (e == 0) {
+        return 0;
+    }
+    for (i = 0; i < obj->count; i++, e++) {
+        f32 d;
+        f64 h = 0.5;
+        center.x = (e->f30 + e->f24) * h;
+        center.y = (e->f34 + e->f28) * h;
+        center.z = (e->f38 + e->f2c) * h;
+        d = NuVecDistSqr(&center, pos, 0);
+        if (d < best) {
+            best = d;
+            found = e;
+        }
+    }
+    return found;
+}
 
 struct Unklb1x_5a9_b80Obj {
     u8 pad0[0x51f4];
@@ -686,11 +720,12 @@ extern "C" void EnableShadowMapRendering(i32 enable);
 
 extern "C" void ResetShadowMapRendering();
 
+// from lb1 gameapi/techno_unk.cpp
 void Grapples_Draw(void *world, void *unused, f32 dt) {
     NuFmod(GameTimer.time_elapsed, 5.0f);
     NuFmod(GameTimer.time_elapsed_mod_seconds, 0.5f);
     EnableShadowMapRendering(0);
-    Grapples_DrawList((char *)world, *(GRAPPLE **)((char *)world + 0x51f4), *(i32 *)((char *)world + 0x51f8));
+    Grapples_DrawList((char *)world, *(GRAPPLE **)((char *)world + 0x5184), *(i32 *)((char *)world + 0x5188));
     Grapples_DrawList((char *)world, DynamicGrapple, 4);
     ResetShadowMapRendering();
 }
@@ -774,41 +809,6 @@ struct Unklb1x_5aa_370Vtx {
 #define UNK5AA370_GRAPPLE(object) (*(GRAPPLE **)((object) + 0x9bc))
 
 // A 16-byte aligned nuvec_s with operators.
-struct __declspec(align(16)) VuVec {
-    f32 x, y, z;
-
-    VuVec(f32 ax, f32 ay, f32 az) {
-        x = ax;
-        y = ay;
-        z = az;
-    }
-
-    VuVec(const nuvec_s &v) {
-        x = v.x;
-        y = v.y;
-        z = v.z;
-    }
-
-    VuVec operator+(const VuVec &v) const {
-        return VuVec(x + v.x, y + v.y, z + v.z);
-    }
-
-    VuVec operator-(const VuVec &v) const {
-        return VuVec(x - v.x, y - v.y, z - v.z);
-    }
-
-    VuVec operator*(f32 s) const {
-        return VuVec(x * s, y * s, z * s);
-    }
-
-    f32 Length() const {
-        return NuFsqrt(x * x + y * y + z * z);
-    }
-
-    nuvec_s &Vec() {
-        return *(nuvec_s *)this;
-    }
-};
 
 void Grapple_Activate(GIZMO *gizmo, i32 active) {
     if (gizmo != NULL) {
@@ -1004,6 +1004,52 @@ GRAPPLE *DynamicGrapple_Detach(void *object) {
     return NULL;
 }
 
+struct Unk5aba20Inner {
+    u8 pad0[0x1e];
+    u8 flags1e;
+    u8 pad1f[0x28 - 0x1f];
+    f32 f28;
+    u8 pad2c[0x40 - 0x2c];
+    f32 f40;
+    u8 pad44[0x50 - 0x44];
+    f32 f50;
+};
+
+struct Unk5aba20 {
+    u8 pad0[0x17c];
+    f32 f17c;
+    u8 pad180[0x188 - 0x180];
+    f32 f188;
+    u8 pad18c[0x194 - 0x18c];
+    f32 f194;
+    u8 pad198[0x1a0 - 0x198];
+    f32 f1a0;
+    u8 pad1a4[0x9a8 - 0x1a4];
+    Unk5aba20Inner *p9bc;
+    f32 Calc();
+};
+
+// from lb1 gameapi/techno_unk.cpp
+f32 Unk5aba20::Calc() {
+    f32 t = f188 - f17c + p9bc->f28 + 0.10000000149011612;
+    f32 r;
+    if (p9bc->f28 != 2000000.0) {
+        r = p9bc->f40 - t;
+        if (r < 0.0f) {
+            r = 0.0f;
+        }
+    } else {
+        r = 6.0 - t;
+    }
+    if (p9bc->flags1e & 4) {
+        f32 v = p9bc->f50 - (0.10000000149011612 + (f194 - f1a0) * 0.5);
+        if (v < r) {
+            r = v;
+        }
+    }
+    return r;
+}
+
 struct Unklb1x_5ab_a20Inner {
     u8 pad0[0x1e];
     u8 flags1e;
@@ -1030,9 +1076,9 @@ struct Unklb1x_5ab_a20 {
 };
 
 struct GrappleSelView {
-    char pad0[0x9bc];
+    u8 pad0[0x9a8 - 0x0];
     struct GrappleSelA *a;
-    char pad1[0x112c - 0x9c0];
+    u8 pad9ac[0x1114 - 0x9ac];
     struct GrappleSelB *b;
 };
 
@@ -1248,58 +1294,57 @@ struct GrappleMoveModel {
 };
 
 struct GrappleMoveObj {
-    char pad0[8];
+    u8 pad0[0x8 - 0x0];
     char packet_start[4]; // 0x08, the animation packet
-    char padc[0x50 - 0xc];
+    u8 padc[0x50 - 0xc];
     GrappleMoveModel *model;         // 0x50
     GrappleMoveCharacter *character; // 0x54
     u16 angle58;                     // 0x58
     u16 angle5a;                     // 0x5a
-    char pad5c[0x68 - 0x5c];
+    u8 pad5c[0x68 - 0x5c];
     f32 velocity_x; // 0x68
-    char pad6c[4];
+    u8 pad6c[0x70 - 0x6c];
     f32 velocity_z; // 0x70
-    char pad74[0x80 - 0x74];
+    u8 pad74[0x80 - 0x74];
     nuvec_s position80; // 0x80
-    char pad8c[0x17c - 0x8c];
+    u8 pad8c[0x17c - 0x8c];
     f32 unk17c;
-    char pad180[0x188 - 0x180];
+    u8 pad180[0x188 - 0x180];
     f32 unk188;
-    char pad18c[0x190 - 0x18c];
+    u8 pad18c[0x190 - 0x18c];
     nuvec_s position190; // 0x190
-    char pad19c[0x1dc - 0x19c];
+    u8 pad19c[0x1dc - 0x19c];
     f32 unk1dc;
-    char pad1e0[0x1fc - 0x1e0];
-    u8 flags1fc; // 0x80: a player
-    char pad1fd[0x246 - 0x1fd];
+    u8 pad1e0[0x1fc - 0x1e0];
+    u8 flags1fc; // 0x1fc: a player
+    u8 pad1fd[0x246 - 0x1fd];
     u16 angle246;
-    char pad248[0x24d - 0x248];
+    u8 pad248[0x24d - 0x248];
     u8 in_air24d;
-    char pad24e[0x94c - 0x24e];
+    u8 pad24e[0x94c - 0x24e];
     nuvec_s rope_end; // 0x94c
-    char pad958[0x96c - 0x958];
+    u8 pad958[0x96c - 0x958];
     f32 grunt_timer; // 0x96c
-    char pad970[0x978 - 0x970];
-    f32 turn_delay; // 0x978
-    char pad97c[0x988 - 0x97c];
-    f32 rope_length; // 0x988
-    f32 throw_timer; // 0x98c
-    char pad990[0x998 - 0x990];
+    u8 pad970[0x978 - 0x970];
+    f32 turn_delay;  // 0x978
+    f32 rope_length; // 0x97c
+    f32 throw_timer; // 0x980
+    u8 pad984[0x98c - 0x984];
     f32 timer998;
-    char pad99c[0x9bc - 0x99c];
-    GrappleMoveTarget *target; // 0x9bc
-    i32 unk9c0;
-    i32 unk9c4;
-    u16 unk9c8;
-    u16 facing;      // 0x9ca
-    u16 swing_phase; // 0x9cc
-    char pad9ce[2];
-    i16 animation; // 0x9d0
-    char pad9d2[0x9d9 - 0x9d2];
-    u8 state;   // 0x9d9
-    u8 swing;   // 0x9da, up to 60
-    i8 context; // 0x9db
-    char pad9dc[0x9e4 - 0x9dc];
+    u8 pad990[0x9a8 - 0x990];
+    GrappleMoveTarget *target; // 0x9a8
+    i32 unk9ac;
+    i32 unk9b0;
+    u16 unk9b4;
+    u16 facing;      // 0x9b6
+    u16 swing_phase; // 0x9b8
+    u8 pad9ba[0x9bc - 0x9ba];
+    i16 animation; // 0x9bc
+    u8 pad9be[0x9c5 - 0x9be];
+    u8 state;   // 0x9c5
+    u8 swing;   // 0x9c6, up to 60
+    i8 context; // 0x9c7
+    u8 pad9c8[0x9d0 - 0x9c8];
 
     union {
         u32 flags9e4;
@@ -1310,20 +1355,18 @@ struct GrappleMoveObj {
         };
     };
 
-    char pad9e8[0x112c - 0x9e8];
-    GrappleMovePad *pad; // 0x112c
-    char pad1130[0x1270 - 0x1130];
-    f32 unk1270;
-    char plb1x_ad1_274[0x1310 - 0x1274];
+    u8 pad9d4[0x1114 - 0x9d4];
+    GrappleMovePad *pad; // 0x1114
+    u8 pad1118[0x1258 - 0x1118];
+    f32 unk1258;
+    u8 pad125c[0x128c - 0x125c];
     u32 flags1310;
-    char pad1314[0x131c - 0x1314];
-    u8 unk131c;
-    char pad131d[0x141c - 0x131d];
-    GrappleMoveTarget *ai_target; // 0x141c
-    u8 ai_action;                 // 0x1420
-    char pad1421[0x15b0 - 0x1421];
-    i16 character_id; // 0x15b0
-    char pad15b2[0x15be - 0x15b2];
+    u8 pad1290[0x1398 - 0x1290];
+    GrappleMoveTarget *ai_target; // 0x1398
+    u8 ai_action;                 // 0x139c
+    u8 pad139d[0x152c - 0x139d];
+    i16 character_id; // 0x152c
+    u8 pad152e[0x153a - 0x152e];
 
     union {
         u8 unk15be;
@@ -1333,6 +1376,8 @@ struct GrappleMoveObj {
             u8 unk15be_bit1 : 1;
         };
     };
+
+    u8 pad153b[0x153c - 0x153b];
 };
 
 struct GrappleCameraView {
@@ -1366,6 +1411,20 @@ static u16 Grapple_QuantizeAngle(GrappleAngleObj *obj, u16 angle) {
         return obj->angle + 0x4000;
     }
     return obj->angle - 0x4000;
+}
+
+struct TechnoView_0059fd60 {
+    u8 pad0[0x9c3 - 0x0];
+    u8 a;
+    u8 pad9c4[0x151e - 0x9c4];
+    u8 b;
+};
+
+// from lb1 gameapi/techno_unk.cpp
+void Techno_SetUnk15c2(TechnoView_0059fd60 *t) {
+    if (t->a != 1) {
+        t->b = 2;
+    }
 }
 
 void Unk_InlineUser_0059ddb0(GrappleAngleObj *obj, u16 angle, u16 *out) {

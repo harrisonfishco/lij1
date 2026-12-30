@@ -18,6 +18,59 @@ extern "C" {
         PCNativeErrorPrint(&PCNativeWarningDebugState, "%s", text);
     }
 
+    // from lb1 nu2api/nucore/pc/nuonline_pc.cpp
+    int NuOnlineHasPlayerSignedInPS(int achievement, void *callback) {
+        return 1;
+    }
+
+    // from lb1 nu2api/nucore/pc/nuonline_pc.cpp
+    int NuOnlineInitPS(int player, int achievement, void *callback) {
+        return 1;
+    }
+
+    // from lb1 nu2api/nucore/pc/nuonline_pc.cpp
+    void NuOnlineAchievementAchievedPS(void) {
+    }
+
+    // from lb1 nu2api/nucore/pc/nuonline_pc.cpp
+    int NuOnlineSignInPlayerPS(int player) {
+        return 0;
+    }
+
+    // from lb1 nu2api/nucore/pc/nuonline_pc.cpp
+    int NuOnlineAchievementAchievedExPS(int player) {
+        return 0;
+    }
+
+    // from lb1 nu2api/nucore/pc/nuonline_pc.cpp
+    int NuOnlineHasPlayerDownloadedPS(int player) {
+        return 0;
+    }
+
+    // from lb1 nu2api/nucore/nuerror.cpp
+    void NuSetErrorMsgHandler(void (*handler)(char *)) {
+        nuerror_handler = handler;
+    }
+
+    // from lb1 nu2api/nucore/nuerror.cpp
+    void NuSetWarningMsgHandler(void (*handler)(char *)) {
+        nuwarning_handler = handler;
+    }
+
+    extern void (*nusevere_warning_handler)(char *);
+
+    // from lb1 nu2api/nucore/nuerror.cpp
+    void NuSetSevereWarningMsgHandler(void (*handler)(char *)) {
+        nusevere_warning_handler = handler;
+    }
+
+    extern void (*nudebug_handler)(char *);
+
+    // from lb1 nu2api/nucore/nuerror.cpp
+    void NuSetDebugMsgHandler(void (*handler)(char *)) {
+        nudebug_handler = handler;
+    }
+
     void NuErrorFunction(char *format, ...) {
         va_list args;
         sprintf(captxt, "NuError - %s(%d) : ", nufile, nuline);
@@ -30,5 +83,23 @@ extern "C" {
             nuerror_handler(captxt);
         }
         NuErrorPrint(captxt);
+    }
+
+    typedef void (*NuErrorFunctionPtr)(char *, ...);
+
+    // from lb1 nu2api/nucore/nuerror.cpp
+    NuErrorFunctionPtr NuErrorProlog(char *file, i32 line) {
+        nufile = file;
+        nuline = line;
+        return NuErrorFunction;
+    }
+
+    void NuSevereWarningFunction(char *format, ...);
+
+    // from lb1 nu2api/nucore/nuerror.cpp
+    NuErrorFunctionPtr NuSevereWarningProlog(char *file, i32 line) {
+        nufile = file;
+        nuline = line;
+        return NuSevereWarningFunction;
     }
 }

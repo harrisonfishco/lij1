@@ -148,6 +148,39 @@ i32 Action_SetPath(AISYS *sys, AISCRIPTPROCESS *processor, AIPACKET *packet, cha
     return 1;
 }
 
+// from lb1 batman/aiactions_unk.cpp
+extern "C" i32 Action_GoToLevelPath(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags, f32 time) {
+    if (packet == 0 || packet->owner == 0) {
+        return 1;
+    }
+    if (flags != 0) {
+        if (sys != 0 && packet->path_info.path != 0 && packet->path_info.connection != 0) {
+            AIPATH *active = sys->path_sys->active_path;
+            if (packet->path_info.path != active) {
+                AISysCharacterSetPath(packet, active);
+                AISysGetCharacterPathPos(WORLD->ai_sys, (APIOBJECT *)packet->owner, packet, 0xff, 1);
+            }
+            return 1;
+        }
+    } else {
+        AIPATHNODE *node = (AIPATHNODE *)process->action_data_3;
+        if (node != 0) {
+            NUVEC d;
+            f32 dist = NuVecXZDistSqr(&packet->owner->position, &node->position, &d);
+            if (dist < node->radius_squared) {
+                memset(&packet->path_info.path, 0, 0x1c);
+                AISysCharacterSetPath(packet, sys->path_sys->active_path);
+                if ((node->runtime_flags & 1) != 0) {
+                    AISysCharacterSetPathCnx(packet, &packet->owner->position, &packet->path_info.path->connections[node->path_flags], 0);
+                }
+                return 1;
+            }
+            AIMoveInstruction(packet, &node->position, 0.0f, &process->path_info, 1, packet->movement_instruction_parameter);
+        }
+    }
+    return 0;
+}
+
 i32 Action_MoveAwayFromLastAttacker(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 param_count,
                                     i32 first_time, f32 elapsed) {
     i32 index;

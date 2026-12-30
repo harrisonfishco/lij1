@@ -12,6 +12,12 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/gamelib/sock_unk.h"
+#include "lb1/gameapi/gameanim_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct GIZTURRET_s {
     u32 pad0[2];
@@ -138,13 +144,50 @@ i32 GizmoFileReadName(char *name);
 
 extern "C" i32 BoltType_FindIDByName(char *name, void *world);
 
-extern "C" void NuMtxSetRotationXYVU0(numtx_s *m, i32 *a);
+struct Unk65efe0Vtx {
+    u32 x, y, z;
+    u32 pad0c[3];
+    u32 color;
+    u32 pad1c[2];
+};
+
+extern i32 g_unk00ad2c80;
+
+struct Unk65f0d0Hdr {
+    short count;
+    short off;
+    i32 pad4;
+    char *data;
+};
+
+struct Unk65f0d0Elem {
+    Unk65f0d0Hdr *hdr;
+    u8 pad4[0x14];
+};
+
+extern "C" i32 NuRndrLine3d(struct RndrVtx3d_s *vertices, void *material, void *matrix);
+extern i32 g_unk009c41d8;
+
+struct Unk65efe0Entry {
+    short count;
+    short off;
+    i32 pad4;
+    char *data;
+};
+
+struct Unk65efe0Obj {
+    char pad0[0x30];
+    i32 count;
+    Unk65efe0Entry *entries;
+};
+
+void FUN_006385e0(Unk65efe0Obj *obj);
 
 static void Unk_lb1x0065fa80(numtx_s *m, i32 x, i32 y) {
     i32 a[3];
     a[0] = x;
     a[1] = y;
-    NuMtxSetRotationXYVU0(m, a);
+    NuMtxSetRotationXYVU0(m, (NUANGVEC *)a);
 }
 
 static void GizTurret_ClearUnk00638c80(GIZTURRET_s *turret) {
@@ -313,6 +356,24 @@ void GizTurrets_AddLevelSfx(void *, void *system_ptr, i32 *sfx_ids, i32 *sfx_cou
             }
         }
     }
+}
+
+extern "C" void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
+extern "C" GAMEANIMOBJPOOL_s *GameAnimSet_CreateObjectPool(variptr_u *buf, variptr_u *end, i32 object_data_size, i32 capacity);
+extern "C" GAMEANIMSET_s *GameAnimSet_Create(variptr_u *buf, variptr_u *buf_end, GAMEANIMOBJPOOL_s *object_pool, GAMEANIMSYS_s *system);
+
+// from lb1 gameapi/gizturret_unk.cpp
+void *GizTurrets_ReserveBufferSpace(WORLDINFO_s *world) {
+    GIZTURRETSYS_s *system = (GIZTURRETSYS_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, sizeof(GIZTURRETSYS_s));
+    system->max = world->current_level->max_turrets;
+    system->turrets = (GIZTURRET_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, system->max * sizeof(GIZTURRET_s));
+    system->pool = GameAnimSet_CreateObjectPool(&world->buf104, &world->bufEnd108, 4, system->max * 2);
+    for (i32 i = 0; i < system->max; ++i) {
+        system->turrets[i].parts =
+            GameAnimSet_Create(&world->buf104, &world->bufEnd108, (GAMEANIMOBJPOOL_s *)system->pool, world->game_anim_sys);
+    }
+    *(GIZTURRETSYS_s **)((char *)world + 0x4798) = system;
+    return system;
 }
 
 // from saga-pc legoapi/gizturret.cpp
@@ -519,6 +580,46 @@ void GizTurrets_ResetAll(TurretResetWorld *world, GIZTURRETSYS_s *system, void *
     }
 }
 
+extern i32 g_unk00939f6c;
+
+// from lb1 gameapi/gizturret_unk.cpp
+char *GizTurret_FindTargetObject(void *unused, char *turret) {
+    f32 best = 1e9f;
+    nuvec_s v;
+    nuvec_s d;
+    char *result = 0;
+    char *o;
+    i32 i;
+    v.x = 0.0f;
+    v.y = 0.0f;
+    v.z = -1.0f;
+    NuVecMtxRotate(&v, &v, (numtx_s *)turret);
+    o = (char *)Obj;
+    for (i = 0; i < HIGHGAMEOBJECT; i++, o += 0x15b0) {
+        u32 flags = *(u32 *)(o + 0x1fc);
+        if ((flags & 1) && (flags & 0x1000) && *(u8 *)(o + 0x257) == 0 && (*(u8 *)(o + 0x1f8) & 1) && *(u8 *)(o + 0x254) != 0) {
+            f32 dist2 = NuVecDistSqr((nuvec_s *)(o + 0x80), (nuvec_s *)(turret + 0x30), &d);
+            if (dist2 < best) {
+                f32 inv = NuFsqrt(dist2);
+                if (inv > 0.0f) {
+                    inv = 1.0f / inv;
+                } else {
+                    inv = 0.0f;
+                }
+                d.x = d.x * inv;
+                d.y = d.y * inv;
+                d.z = d.z * inv;
+                f32 dot = NuVecDot(&d, &v);
+                if (dot > NuCosApprox(g_unk00939f6c)) {
+                    best = dist2;
+                    result = o;
+                }
+            }
+        }
+    }
+    return result;
+}
+
 char *GizTurret_FindTargetObject(void *unused, char *turret);
 
 void GizTurret_CalculateInterceptVector(nuvec_s *origin, numtx_s *matrix, nuvec_s *target, nuvec_s *velocity, f32 speed,
@@ -559,6 +660,119 @@ void GizTurret_CalculateInterceptVector(nuvec_s *origin, numtx_s *matrix, nuvec_
             *velocity_out = *origin;
         }
     }
+}
+
+extern "C" i32 VehicleArea;
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+typedef struct GAMECAMERA_s {
+    SOCKPOSITION sock_position;       // 0x00
+    NUMTX mtx;                        // 0x38
+    NUMTX target_mtx;                 // 0x78
+    NUMTX render_mtx;                 // 0xb8
+    NUVEC shaken_right;               // 0xf8
+    NUVEC shaken_up;                  // 0x104
+    NUVEC dir;                        // 0x110
+    NUVEC position;                   // 0x11c
+    NUVEC target;                     // 0x128
+    NUVEC blend_start_position;       // 0x134
+    NUVEC desired_position;           // 0x140
+    NUVEC blend_end_position;         // 0x14c
+    NUVEC blend_destination_position; // 0x158
+    NUVEC blend_start_target;         // 0x164
+    u8 pad170[0x17c - 0x170];
+    NUVEC blend_end_target;         // 0x17c
+    NUVEC blend_destination_target; // 0x188
+    NUVEC shake_offset;             // 0x194
+    NUVEC shake_direction;          // 0x1a0
+    NUVEC shake_target;             // 0x1ac
+    i32 seek_override;              // 0x1b8
+    f32 blend_time;                 // 0x1bc
+    f32 blend_duration;             // 0x1c0
+    f32 blend_curve;                // 0x1c4
+    f32 judder_time;                // 0x1c8
+    f32 judder_duration;            // 0x1cc
+    f32 shake_amplitude;            // 0x1d0
+    f32 shake_intensity;            // 0x1d4
+    f32 shake_decay;                // 0x1d8
+    f32 shake_freq;                 // 0x1dc
+    f32 position_seek;              // 0x1e0
+    f32 angle_seek;                 // 0x1e4
+    f32 pullback_target;            // 0x1e8
+    f32 pullback;                   // 0x1ec
+    f32 lateral_target;             // 0x1f0
+    f32 lateral;                    // 0x1f4
+    i32 pitch;                      // 0x1f8
+
+    union {
+        i32 yaw;
+        i32 input_yaw;
+    };
+
+    i32 roll; // 0x200
+    u8 pad204[0x21c - 0x204];
+    u16 blend_start_pitch;   // 0x21c
+    u16 desired_pitch;       // 0x21e
+    u16 blend_start_yaw;     // 0x220
+    u16 desired_yaw;         // 0x222
+    u16 blend_start_roll;    // 0x224
+    u16 desired_roll;        // 0x226
+    u8 judder_reverse;       // 0x228
+    u8 judder_axis;          // 0x229
+    u8 reset_blend;          // 0x22a
+    u8 blend_mode;           // 0x22b
+    i8 mode;                 // 0x22c
+    i8 previous_mode;        // 0x22d
+    i8 previous_camera_mode; // 0x22e
+    u8 pad22f[0x230 - 0x22f];
+    f32 unknown_218[4];        // 0x230, reset to 0, 0, 0, 1
+    f32 look_pitch_target;     // 0x240
+    f32 look_yaw_target;       // 0x244
+    f32 look_pitch;            // 0x248
+    f32 look_yaw;              // 0x24c
+    f32 adjusted_pitch_offset; // 0x250
+    f32 adjusted_yaw_offset;   // 0x254
+} GAMECAMERA;
+
+extern "C" GAMECAMERA_s *GameCam;
+
+// from lb1 gameapi/gizturret_unk.cpp
+i32 GizTurrets_UpdateHint(void *hint) {
+    WORLDINFO_s *world = WorldInfo_CurrentlyActive();
+    GIZTURRETSYS_s *system = *(GIZTURRETSYS_s **)((char *)world + 0x4798);
+    if (world->area != NULL && (*((u8 *)world->area + 0x7c) & 0x40) != 0) {
+        return 0;
+    }
+    if (VehicleArea != 0) {
+        return 0;
+    }
+    if (system != NULL) {
+        GIZTURRET_s *turret = system->turrets;
+        for (i32 index = 0; index < system->count; ++index, ++turret) {
+            if (turret->active && turret->visible && (turret->flags108 & 0x4000) != 0 && (turret->flags108 & 0x10) == 0 &&
+                turret->opponent != NULL && NuVecDistSqr(&GameCam->position, &turret->position, NULL) < 36.0f) {
+                return 1;
+            }
+        }
+    }
+    return 0;
 }
 
 struct TurretPad {
@@ -1103,7 +1317,6 @@ void GizTurrets_OpponentSelection(GIZTURRETSYS_s *system, i32 goody_count, Turre
 }
 
 #include "lb1/nu2api/nucore/nulist.h"
-#include "lb1/nu2api/numath/nutrig_unk.h"
 struct BTWorld_s;
 struct BoltTypeKw_s;
 struct bolt_s;

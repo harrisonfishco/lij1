@@ -3,6 +3,19 @@
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include "lb1/legogame/game_types.h"
 #include "lb1/legogame/windowoptions_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
+
+struct Unk_004b1eb0_s {
+    u8 unk_00[0x43c];
+    i32 value; // 0x43c
+    void Set(i32 v);
+};
+
+void Unk_004b1eb0_s::Set(i32 v) {
+    value = v;
+}
 
 // from saga-pc nu2api/pc_options.cpp
 void PC_WINDOW_OPTIONS::SetMusicVolume(i32 value) {
@@ -103,12 +116,9 @@ typedef void (*Unk004b21f0TextFn)(char *, f32, f32, f32, f32, f32, f32, u32, u8,
 
 struct OPTIONSSAVE_s {
     i32 field_0;
-    u8 sfx_volume;    // 0x4
-    u8 music_volume;  // 0x5
-    u8 master_volume; // 0x6
-    u8 music_enabled; // 0x7
-    i32 field_8;
-    i32 field_c;
+    u8 music_volume;  // 0x04
+    u8 master_volume; // 0x05
+    u8 music_enabled; // 0x06
 };
 
 struct PcCfgLoadView {
@@ -184,9 +194,9 @@ struct Unklb1x00ad11c0 {
 };
 
 struct Unk00aca554Area {
-    char pad0[0x78];
+    u8 pad0[0x78 - 0x0];
     i16 name; // 0x78
-    char pad7a[0xbc - 0x7a];
+    u8 pad7a[0xac - 0x7a];
 };
 
 struct Unklb1x004b3560Player {

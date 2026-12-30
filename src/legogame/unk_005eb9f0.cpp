@@ -15,6 +15,10 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "lb1/nu2api/nu3d/nuspecial.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct PUSHBOUNDS {
     nuvec_s min;
@@ -31,7 +35,7 @@ typedef struct PUSHBLOCK_s {
     union {
         i8 bytes[4];
         u32 word;
-    } extra_terrain_info; // 0x14
+    } extra_terrain_info;
 
     u32 previous_extra_terrain_info;               // 0x18
     struct PUSHBLOCK_s *supporting_block;          // 0x1c
@@ -55,30 +59,30 @@ typedef struct PUSHBLOCK_s {
     f32 fe0;                 // 0xe0
 
     union {
-        u32 flags; // 0xe4
+        u32 flags;
 
         struct {
-            u32 b0 : 1; // 0xe4 bit 0, pushed this frame
-            u32 b1 : 1; // pushed last frame
+            u32 b0 : 1;
+            u32 b1 : 1;
             u32 b2 : 1;
-            u32 b3 : 1; // falling
+            u32 b3 : 1;
             u32 b4 : 1;
             u32 b5 : 1;
             u32 b6 : 1;
             u32 b7 : 1;
             u32 b8 : 1;
-            u32 b9 : 1;         // snapping
-            u32 b10 : 1;        // back to snap_origin
-            u32 b11 : 1;        // landed
-            u32 anim_count : 3; // 0xe4 bits 12-14
-            u32 snap_index : 3; // 0xe4 bits 15-17
-            u32 visible : 1;    // 0xe4 bit 18
+            u32 b9 : 1;
+            u32 b10 : 1;
+            u32 b11 : 1;
+            u32 anim_count : 3;
+            u32 snap_index : 3;
+            u32 visible : 1;
             u32 b19 : 1;
             u32 b20 : 1;
             u32 b21 : 1;
             u32 b22 : 1;
             u32 b23 : 1;
-            u32 active : 1; // 0xe4 bit 24
+            u32 active : 1;
             u32 b25 : 1;
             u32 b26 : 1;
             u32 b27 : 1;
@@ -89,14 +93,14 @@ typedef struct PUSHBLOCK_s {
         };
     };
 
-    u32 c0 : 1; // 0xe8
+    u32 c0 : 1;
     u32 c1 : 1;
     u32 c2 : 1;
     u32 c3 : 1;
     u8 complete;    // 0xec, bit n = target n reached
     u8 num_parts;   // 0xed
     u8 num_outputs; // 0xee
-    u8 padef[0xf4 - 0xef];
+    u8 padef[0xf0 - 0xef];
 } PUSHBLOCK;
 
 void PushBlock_ActivateUnk005eba40(WORLDINFO_s *world, PUSHBLOCK *block, i32 index);
@@ -171,5 +175,75 @@ void PushBlock_ActivateUnk005eba40(WORLDINFO_s *world, PUSHBLOCK *block, i32 ind
         b->min = g_unk00acc800;
         b->max = g_unk00acc800;
         b->p58 = (f32 *)&g_unk00acc800;
+    }
+}
+
+typedef struct PUSHBLOCKPROGRESS_s {
+    u8 a0[0x10];        // 0x00, complete per block
+    u32 f10[1];         // 0x10, visible bits
+    u32 f14[1];         // 0x14, b25 bits
+    u32 f18[1];         // 0x18, stored bits
+    nuvec_s pos[3][16]; // 0x1c, block then its parts
+} PUSHBLOCKPROGRESS;
+
+extern "C" void NuSpecialSetVisibility(nuhspecial_s *sp, i32 visible);
+struct nuinstanim_s *NuSpecialGetInstAnim(struct nuhspecial_s *sp);
+extern "C" void EvalAnim(nuhspecial_s *special, f32 frame, numtx_s *matrix, i32 flags);
+extern "C" void NuSpecialUpdate(nuhspecial_s *special);
+
+// from lb1 legogame/unk_00608b00.cpp
+void PushBlocks_ResetUnk005ebb30(void *world_ptr, void *progress_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    PUSHBLOCK *block = world->pushblocks;
+    if (block == NULL) {
+        return;
+    }
+    PUSHBLOCKPROGRESS *progress = (PUSHBLOCKPROGRESS *)progress_ptr;
+    for (i32 index = 0; index < world->pushblock_count; ++index, ++block) {
+        if (progress != NULL && index < 16) {
+            const i32 word = index / 32;
+            const u32 bit = 1u << (index & 31);
+            block->b25 = (progress->f14[word] & bit) != 0;
+            block->visible = (progress->f10[word] & bit) != 0;
+            if (block->visible == 0) {
+                NuSpecialSetVisibility(&block->special, 0);
+                block->visible = 0;
+                for (i32 part = 0; part < block->num_parts; ++part) {
+                    NuSpecialSetVisibility(&block->parts[part], 0);
+                }
+            }
+            if ((progress->f18[word] & bit) != 0) {
+                void *animation = NuSpecialGetInstAnim(&block->special);
+                if (block->visible == 0 && animation != NULL) {
+                    NUMTX evaluated;
+                    NUMTX *matrix = NuSpecialGetInstanceMtx(&block->special);
+                    EvalAnim(&block->special, 1.0f, &evaluated, 0);
+                    *(nuvec_s *)&matrix->m30 = *(nuvec_s *)&evaluated.m30;
+                    NuSpecialUpdate(&block->special);
+                    for (i32 part = 0; part < block->num_parts; ++part) {
+                        nuhspecial_s *special = &block->parts[part];
+                        if (special != NULL) {
+                            matrix = NuSpecialGetInstanceMtx(special);
+                            EvalAnim(special, 1.0f, &evaluated, 0);
+                            *(nuvec_s *)&matrix->m30 = *(nuvec_s *)&evaluated.m30;
+                            NuSpecialUpdate(special);
+                        }
+                    }
+                } else {
+                    NUMTX *matrix = NuSpecialGetInstanceMtx(&block->special);
+                    *(nuvec_s *)&matrix->m30 = progress->pos[0][index];
+                    NuSpecialUpdate(&block->special);
+                    for (i32 part = 0; part < block->num_parts; ++part) {
+                        nuhspecial_s *special = &block->parts[part];
+                        if (special != NULL) {
+                            matrix = NuSpecialGetInstanceMtx(special);
+                            *(nuvec_s *)&matrix->m30 = progress->pos[part + 1][index];
+                            NuSpecialUpdate(special);
+                        }
+                    }
+                }
+            }
+            block->complete = progress->a0[index];
+        }
     }
 }

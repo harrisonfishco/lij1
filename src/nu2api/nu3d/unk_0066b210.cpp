@@ -2,6 +2,9 @@
 
 #include "lb1/nu2api/nucore/numem.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc nu2api/nu3d/ShaderObjectKey.h: the parts the key
 // reads.
@@ -288,6 +291,19 @@ void PC_SHADER_PARAMETER_LOCAL::SetTransposedMatrixValues(i32 first_element, i32
         PCDeviceSetPixelShaderConstantsF(register_index + first_element * 4, values, vector_count);
     }
 }
+
+typedef struct nushaderobject_s NUSHADEROBJECT;
+void NuShaderObjectCreate(NUSHADEROBJECT *shader);
+
+// from lb1 nu2api/nu3d/unk_00693bf0.cpp
+void FUN_0066b860(char *shader) {
+    NuShaderObjectCreate((NUSHADEROBJECT *)shader);
+    *(int *)(shader + 0x5b0) = 0;
+    *(int *)(shader + 0x5b4) = 0;
+    for (int i = 0; i < 0x77; i++) {
+        *(char *)(shader + 0x22 + i * 0xc) = (char)i;
+    }
+}
 class NuShaderObject;
 
 void NuShaderObjectDestroy(NuShaderObject *shader);
@@ -298,6 +314,10 @@ void FUN_0066b890(void *shader) {
 
 extern "C" PC_SHADER_PARAMETER_LOCAL *PCShaderAllocateParameter(PC_SHADER_PARAMETER_LOCAL *base, i32 index) {
     return (PC_SHADER_PARAMETER_LOCAL *)((u8 *)base + index * 0xc + 0x1c);
+}
+
+// from lb1 nu2api/nu3d/unk_00694a00.cpp
+void Unk_0066b940(void) {
 }
 
 // A COM object, as far as these four release it.

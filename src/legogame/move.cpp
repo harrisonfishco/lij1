@@ -366,6 +366,10 @@ f32 GetVehicleAreaRememberSpeed(void) {
     return speed;
 }
 
+i32 Unk_004ba1a0(void) {
+    return 0;
+}
+
 void AveragePlayerCurrentSpeedMul(void) {
     i32 count = 0;
     avg_currentspeed_mul = 0.0f;
@@ -397,6 +401,76 @@ extern "C" f32 ForceAlongSock(GAMEOBJECT *object) {
     return speed;
 }
 
+struct GameObject_s;
+
+struct Unk4bc530Obj {
+    u8 pad0[0x68 - 0x0];
+    nuvec_s v68;
+    u8 pad74[0x246 - 0x74];
+    u16 s246;
+    u8 pad248[0x480 - 0x248];
+    u32 f480;
+    u8 pad484[0x871 - 0x484];
+    i8 b871;
+    u8 pad872[0x894 - 0x872];
+    u16 s894;
+    u16 s896;
+    u8 pad898[0x10c0 - 0x898];
+    f32 f10c0;
+    u8 pad10c4[0x10c8 - 0x10c4];
+    f32 f10c8;
+    u8 pad10cc[0x1348 - 0x10cc];
+    f32 f1348;
+    u8 pad134c[0x1378 - 0x134c];
+    u32 f1378;
+    u8 pad137c[0x13a4 - 0x137c];
+    nuvec_s pos;
+};
+
+struct Unk4bc530Ent {
+    char pad0[0x70];
+    f32 f70;
+    char pad74[0x184 - 0x74];
+};
+
+struct Unk4bc530Tab {
+    Unk4bc530Ent *ents;
+};
+
+struct Unk4bc530World {
+    u8 pad0[0x299c - 0x0];
+    Unk4bc530Tab *p299c;
+};
+
+// from lb1 legogame/move_unk.cpp
+void CurrentStart(GameObject_s *o_, i32 a, i32 b) {
+    Unk4bc530Obj *o = (Unk4bc530Obj *)o_;
+    void *w = (void *)WorldInfo_CurrentlyActive();
+    f32 zero = 0.0f;
+    o->f10c8 = zero;
+    i32 idx = o->b871;
+    if (idx != -1) {
+        Unk4bc530Tab *tab = ((Unk4bc530World *)w)->p299c;
+        if (tab != 0) {
+            if (tab->ents[idx].f70 != zero && a != 0) {
+                nuvec_s v;
+                o->f10c8 = tab->ents[o->b871].f70;
+                v.y = zero;
+                v.x = zero;
+                v.z = (f32)((o->f1378 & 0x200000 ? (f64)o->f1348 : (f64)o->f10c0) * o->f10c8);
+                if (b != 0) {
+                    NuVecRotateX(&o->v68, &v, o->s894);
+                    NuVecRotateY(&o->v68, &o->v68, o->s896);
+                } else {
+                    NuVecRotateY(&o->v68, &o->v68, o->s246);
+                }
+                o->f480 &= 0xfffbffff;
+                o->pos = o->v68;
+            }
+        }
+    }
+}
+
 i32 VehicleGunshipAngleADefault = 8;
 i32 VehicleGunshipAngleAPlayer1 = 10;
 i32 VehicleGunshipAngleAPlayer2 = 5;
@@ -418,6 +492,55 @@ struct EntryList004baf10 {
     char pad0[2];
     i16 count;
 };
+
+i32 Unk_004ba480(void) {
+    return 0;
+}
+
+i32 Unk_004ba490(void) {
+    return 0;
+}
+
+i32 Unk_004ba4a0(void) {
+    return 0;
+}
+
+struct FUN_004ba890_sys {
+    char *forces;
+    short count;
+    short pad6;
+};
+
+struct FUN_004ba890_ctx {
+    u8 pad0[0x104 - 0x0];
+    char buffer_ptr[4];
+    char buf108[4];
+    u8 pad10c[0x12c - 0x10c];
+    char *info;
+    u8 pad130[0x521c - 0x130];
+    FUN_004ba890_sys *sys;
+};
+
+extern "C" void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
+
+// from lb1 gameapi/unk_006320d0.cpp
+void FUN_004ba890(FUN_004ba890_ctx *w) {
+    w->sys = 0;
+    if ((u8)w->info[0x11b] > 0) {
+        w->sys = (FUN_004ba890_sys *)GameBufferAlloc((variptr_u *)w->buffer_ptr, (variptr_u *)w->buf108, 8);
+        w->sys->pad6 = 0;
+        w->sys->count = (u8)w->info[0x11b];
+        w->sys->forces = (char *)GameBufferAlloc((variptr_u *)w->buffer_ptr, (variptr_u *)w->buf108, w->sys->count * 0xa84);
+        for (i32 i = 0; i < w->sys->count; i++) {
+            *(i32 *)(w->sys->forces + i * 0xa84 + 0xa64) = -1;
+            *(i32 *)(w->sys->forces + i * 0xa84 + 0xa68) = -1;
+            *(i32 *)(w->sys->forces + i * 0xa84 + 0xa6c) = -1;
+            *(i32 *)(w->sys->forces + i * 0xa84 + 0xa64) = -1;
+            *(i32 *)(w->sys->forces + i * 0xa84 + 0xa68) = -1;
+            *(i32 *)(w->sys->forces + i * 0xa84 + 0xa6c) = -1;
+        }
+    }
+}
 
 void Rail_ClearRailSpecials(EntryList004baf10 *list, i32 index) {
     if (list && index > 0 && index < list->count) {
@@ -756,6 +879,50 @@ void ReleaseEat(GAMEOBJECT *object) {
         object->player.character_context = CHARACTER_CONTEXT_NONE;
     }
     object->player.flags_e24 &= ~APIOBJECT_GOT_VICTIM;
+}
+
+struct Unk4bfe50Cls {
+    char pad0[0x138];
+    i32 f138;
+};
+
+struct Unk4bfe50Mid {
+    char pad0[0xc];
+    Unk4bfe50Cls *p0c;
+};
+
+struct Unk4bfe50Obj {
+    u8 pad0[0x50 - 0x0];
+    Unk4bfe50Mid *p50;
+    u8 pad54[0x980 - 0x54];
+    f32 f980;
+    u8 pad984[0x994 - 0x984];
+    void *f994;
+    u8 pad998[0x9ba - 0x998];
+    i16 s9ba;
+    u8 pad9bc[0x9c5 - 0x9bc];
+    u8 b9c5;
+    u8 pad9c6[0x9cc - 0x9c6];
+    u32 f9cc;
+    u8 pad9d0[0x128c - 0x9d0];
+    u32 f128c;
+    u8 pad1290[0x150c - 0x1290];
+    i16 s150c;
+    u8 pad150e[0x1510 - 0x150e];
+};
+
+// from lb1 legogame/move_unk.cpp
+void EatVictim(GameObject_s *o_) {
+    Unk4bfe50Obj *o = (Unk4bfe50Obj *)o_;
+    o->b9c5 = 0xff;
+    if (o->f994 && (o->f128c & 2)) {
+        o->s9ba = 0x4e;
+        if (o->p50->p0c->f138) {
+            o->b9c5 = 0x3f;
+            o->f980 = AnimDuration(o->s150c, 0x4e, 0.0f, 0.0f, 1);
+            o->f9cc &= ~0x40;
+        }
+    }
 }
 
 static void ShootThisFrame(GAMEOBJECT *object, i32 bolt_id, i32 flags) {

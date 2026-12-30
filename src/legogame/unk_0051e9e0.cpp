@@ -47,6 +47,16 @@ struct Unk_0051ea10_s {
     i32 IsOne() const;
 };
 
+struct Unk_0051ea00_s {
+    u8 unk_00[0x480];
+    i32 value; // 0x480
+    void Set(i32 v);
+};
+
+void Unk_0051ea00_s::Set(i32 v) {
+    value = v;
+}
+
 i32 Unk_0051ea10_s::IsOne() const {
     return value == 1;
 }

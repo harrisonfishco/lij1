@@ -4,6 +4,8 @@
 #include "legoapi/world/world_shared.h"
 #include "nu2api/nuanimation_gen.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "legoapi/world/level.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -22,6 +24,33 @@ TECHNO *Technos_FindControllingTechno(GAMEOBJECT *object) {
         }
     }
     return NULL;
+}
+
+typedef struct TECHNOTYPE {
+    char *name;
+    i32 i04;
+    i32 i08;
+    i32 i0c;
+    char b15;
+} TECHNOTYPE;
+
+// from lb1 gameapi/unk_005a63c0.cpp
+void *Technos_ReserveBufferSpace(WORLDINFO_s *world) {
+    world->technos = NULL;
+    world->techno_count = 0;
+    if (world->current_level->max_technos > 0) {
+        world->giz_buffer.addr = (world->giz_buffer.addr + 0xf) & ~0xfu;
+        world->technos = (TECHNO *)world->giz_buffer.addr;
+        world->giz_buffer.addr += world->current_level->max_technos * sizeof(TECHNO);
+    }
+    return world->technos;
+}
+
+// from lb1 gameapi/unk_005a63c0.cpp
+void Techno_Activate(GIZMO *gizmo, i32 active) {
+    if (gizmo != NULL) {
+        ((TECHNO *)gizmo->object)->active = active != 0;
+    }
 }
 
 extern "C" TECHNO *Techno_FindNearest(WORLDINFO *world, NUVEC *position, GAMEOBJECT *object, f32 *distance) {

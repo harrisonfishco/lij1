@@ -15,3 +15,50 @@ static u16 g_unk009ad3c4 = 0;
 i32 MakeSaveHash(void) {
     return g_unk009ad3c4;
 }
+
+struct Unk432200Data {
+    u8 pad0[0xc - 0x0];
+    u32 flags14;
+};
+
+struct Unk432200Obj {
+    u8 pad0[0x112c - 0x0];
+    Unk432200Data *data1144;
+};
+
+// from lb1 legogame/unk_00431950.cpp
+i32 Unk_0042d070(Unk432200Obj *obj) {
+    if (obj->data1144 != 0 && (obj->data1144->flags14 & 0x40) != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+struct Unk432290Data {
+    u8 pad0[0xf0 - 0x0];
+    u32 flags;
+};
+
+struct Unk432290Char {
+    char pad0[0x24];
+    Unk432290Data *data;
+};
+
+struct Unk432290Obj {
+    char pad0[0x54];
+    Unk432290Char *chr;
+};
+
+extern "C" i32 StartupGameFlag0;
+extern "C" i32 StartupGameFlag1;
+
+// from lb1 legogame/unk_00431950.cpp
+u32 FUN_0042d120(Unk432290Obj *obj) {
+    if (StartupGameFlag0 != 0) {
+        return 1;
+    }
+    if (StartupGameFlag1 != 0) {
+        return 1;
+    }
+    return (obj->chr->data->flags & 0x800000) != 0;
+}

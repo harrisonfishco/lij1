@@ -5,6 +5,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <stdio.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct MENUFNINFO_s {
     u32 data[5];
@@ -113,6 +116,46 @@ struct PC_DEVICE_BACKEND {
 
 // name is a pairing hint (saga-pc-guess): verify
 
+struct Unk_006960d0_s {
+    u8 unk_00[0x434];
+    i32 value; // 0x434
+    i32 Get();
+};
+
+i32 Unk_006960d0_s::Get() {
+    return value;
+}
+
+struct Unk_006960e0_s {
+    u8 unk_00[0x452];
+    u8 a; // 0x452
+    u8 b; // 0x453
+    i32 Get();
+};
+
+// from lb1 legogame/pc/unk_00532960.cpp
+i32 Unk_006960e0_s::Get() {
+    if (b && a) {
+        return 1;
+    }
+    return 0;
+}
+
+struct Unk_00696100 {
+    i32 FUN_00696100();
+    char pad[0x46d];
+    u8 a;
+    u8 b;
+};
+
+// from lb1 legogame/pc/unk_00532960.cpp
+i32 Unk_00696100::FUN_00696100() {
+    if (b && a) {
+        return 1;
+    }
+    return 0;
+}
+
 int MenuFlagsView::Check() {
     return b && a;
 }
@@ -122,6 +165,26 @@ struct Unk_00696160_s {
     i32 value; // 0x434
     void Set(i32 v);
 };
+
+struct Unk_00696140_s {
+    u8 unk_00[0x476];
+    u8 value; // 0x476
+    u8 Get();
+};
+
+u8 Unk_00696140_s::Get() {
+    return value;
+}
+
+struct Unk_00696150_s {
+    u8 unk_00[0x477];
+    u8 value; // 0x477
+    u8 Get();
+};
+
+u8 Unk_00696150_s::Get() {
+    return value;
+}
 
 void Unk_00696160_s::Set(i32 v) {
     value = v;
@@ -133,7 +196,27 @@ struct Unk_00696180_s {
     void Set(u8 v);
 };
 
+struct Unk_00696170_s {
+    u8 unk_00[0x472];
+    u8 value; // 0x472
+    void Set(u8 v);
+};
+
+void Unk_00696170_s::Set(u8 v) {
+    value = v;
+}
+
 void Unk_00696180_s::Set(u8 v) {
+    value = v;
+}
+
+struct Unk_00696190_s {
+    u8 unk_00[0x47c];
+    i32 value; // 0x47c
+    void Set(i32 v);
+};
+
+void Unk_00696190_s::Set(i32 v) {
     value = v;
 }
 

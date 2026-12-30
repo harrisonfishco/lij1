@@ -336,7 +336,7 @@ extern "C" void PCDeviceCreateTextureFromMemoryEx(const void *data, u32 size, u3
 
 extern "C" void PCDeviceCreateVertexBuffer(u32 size, u32 usage, u32 vertex_format, i32 pool, void **resource);
 
-extern "C" void PCDeviceCreateIndexBuffer(u32 size, u32 usage, i32 format, i32 pool, void **resource, struct HANDLE *shared_handle);
+extern "C" void PCDeviceCreateIndexBuffer(u32 size, u32 usage, i32 format, i32 pool, void **resource, HANDLE *shared_handle);
 
 // Table counts and pointers of the scene being uploaded, cleared as one block.
 struct SceneVideoResources {

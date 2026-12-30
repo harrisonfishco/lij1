@@ -3,6 +3,9 @@
 
 #include "lb1/nu2api/nu3d/shader_alloc_unk.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct Unk_00671770 {
     u32 FUN_006715e0();

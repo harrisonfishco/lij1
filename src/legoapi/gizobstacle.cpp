@@ -202,3 +202,7 @@ void GizObstacleUpdate_AutoStart(GIZOBSTACLE *obstacle) {
         GizObstacle_PlayForwards(obstacle);
     }
 }
+
+// from lb1 gameapi/unk_005b6c50.cpp
+void Unk_005aac90(void) {
+}

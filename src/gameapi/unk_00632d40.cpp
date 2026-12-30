@@ -9,6 +9,9 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct PLUG_s {
     char name[0x10];  // 0x00
@@ -22,12 +25,11 @@ typedef struct PLUG_s {
     u8 visible : 1;   // 0x26 bit 1
     u8 plugged : 1;   // 0x26 bit 2
     u8 b3 : 1;        // 0x26 bit 3
-    u8 pad27;
+    u8 pad27[0x28 - 0x27];
     i32 i28; // 0x28
     u16 w2c; // 0x2c
     u8 pad2e[0x3c - 0x2e];
     f32 f3c; // 0x3c
-    f32 f40; // 0x40
 } PLUG;
 
 typedef struct PLUGSYS_s {
@@ -157,6 +159,112 @@ void Plug_MakeDrawMtx(CARRY_PLUG *plug, NUMTX *matrix) {
     NuMtxRotateZ(matrix, plug->rotation_z);
     NuMtxRotateX(matrix, plug->rotation_x);
     NuMtxTranslate(matrix, &plug->position);
+}
+
+struct Unk66e9c0Plug {
+    u8 pad0[0x10 - 0x0];
+    nuvec_s position;
+    u8 pad1c[0x22 - 0x1c];
+    u16 s22;
+    u8 pad24[0x26 - 0x24];
+    u8 active : 1;
+    u8 visible : 1;
+    u8 plugged : 1;
+    u8 pad27[0x2c - 0x27];
+    u16 w2c;
+    u8 pad2e[0x3c - 0x2e];
+    f32 f3c;
+};
+
+struct Unk66e9c0Sys {
+    Unk66e9c0Plug *plugs;
+    i32 count;
+};
+
+struct Unk66e9c0World {
+    u8 pad0[0x5280 - 0x0];
+    Unk66e9c0Sys *plugs;
+};
+
+i32 NuCameraClipTestExtents(nuvec_s *min, nuvec_s *max, numtx_s *mtx, f32 r, i32 z);
+extern i32 LEGOCONTEXT_SUPERCARRY;
+extern "C" GameObject_s *Player[8];
+
+struct Unk66e9c0Techno {
+    u8 pad0[0xaa];
+    u16 mask;
+};
+struct Unk5f1810View;
+u16 GetUnk5f1810(Unk5f1810View *p);
+extern "C" f32 SeekLinearF(f32 current, f32 target, f32 step);
+extern "C" f32 FRAMETIME;
+void *AddPulseGameMsg(void *position, f32 intensity);
+
+// from lb1 gameapi/unk_0066e490.cpp
+void Plugs_Update(Unk66e9c0World *world, void *unused0, f32 unused1) {
+    Unk66e9c0Plug *plug;
+    Unk66e9c0Sys *sys;
+    GameObject_s **pp;
+    GameObject_s *p;
+    i32 i;
+    f32 target;
+    f32 r;
+    f32 lo[3];
+    f32 hi[3];
+    f32 mtx[16];
+
+    if (world != 0 && (sys = world->plugs) != 0) {
+        i = 0;
+        plug = sys->plugs;
+        if (0 < sys->count) {
+            do {
+                r = 0.2f;
+                lo[0] = plug->position.x - r;
+                lo[1] = plug->position.y - r;
+                lo[2] = plug->position.z - r;
+                hi[0] = plug->position.x + r;
+                hi[1] = plug->position.y + r;
+                hi[2] = r + plug->position.z;
+                NuMtxSetTranslation((NUMTX *)mtx, &plug->position);
+                plug->plugged = NuCameraClipTestExtents((nuvec_s *)lo, (nuvec_s *)hi, (numtx_s *)mtx, 0.0f, 0);
+                target = 0.0f;
+                if (plug->active && plug->w2c == 0 && LEGOCONTEXT_SUPERCARRY != -1) {
+                    pp = Player;
+                    do {
+                        if ((i32)pp >= (i32)&Player[8]) {
+                            break;
+                        }
+                        p = *pp;
+                        if (p != 0 && (p->flags1fc & 0x80) != 0) {
+                            if (p->b9db == LEGOCONTEXT_SUPERCARRY && (plug->s22 & ((Unk66e9c0Techno *)p->techno)->mask) != 0 &&
+                                (p->b9d9 == 2 || p->b9d9 == 3 || p->b9d9 == 6 || p->b9d9 == 7)) {
+                                if (*(void **)((u8 *)p + 0xb4c) == plug && *((u8 *)p + 0xb6a) == 0xd) {
+                                    target = 0.0f;
+                                } else {
+                                    target = 1.0f;
+                                }
+                            } else if ((plug->s22 & GetUnk5f1810((Unk5f1810View *)p)) != 0) {
+                                if (*(void **)((u8 *)*pp + 0xb4c) != plug || (*((u8 *)*pp + 0xb6a) != 0xc && *((u8 *)*pp + 0xb6a) != 0x8)) {
+                                    target = 1.0f;
+                                } else {
+                                    target = 0.0f;
+                                }
+                            }
+                        }
+                        pp++;
+                    } while (target == 0.0f);
+                }
+                if (plug->f3c != target) {
+                    plug->f3c = SeekLinearF(plug->f3c, target, FRAMETIME * 3.0);
+                }
+                if (plug->f3c > 0.0f) {
+                    AddPulseGameMsg(&plug->position, plug->f3c);
+                }
+                i++;
+                plug++;
+            } while (i < world->plugs->count);
+        }
+    }
 }
 
 struct Unk632f00Plug {

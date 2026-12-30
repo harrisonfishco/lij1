@@ -74,6 +74,18 @@ static GIZFORCE *FindForceForSfx(WORLDINFO *world, char *name) {
 static GIZFORCE *GizForceSFX_force = 0;
 static WORLDINFO *GizForceSFX_worldinfo = 0;
 
+struct Unk00484090Obj {
+    u8 pad0[0xb74 - 0x0];
+    void *fb90;
+};
+
+// from lb1 gameapi/gizdig_unk.cpp
+void Unk_00484090(Unk00484090Obj *obj) {
+    if (obj->fb90) {
+        memset(obj->fb90, 0, 0x630);
+    }
+}
+
 static void GizForceSFX_forcename(NUFPAR *parser) {
     GizForceSFX_force = NULL;
     if (NuFParGetWord(parser) != 0) {

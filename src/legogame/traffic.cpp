@@ -171,3 +171,79 @@ extern "C" void TrafficAnimSys_Draw(TRAFFICANIMSYS_s *system) {
         }
     }
 }
+
+struct Unk659c10Inner {
+    char pad0[0x84];
+    u32 flags;
+};
+
+struct Unk659c10Obj {
+    u8 pad0[0x5a - 0x0];
+    i16 f5a;
+    u8 pad5c[0x9a8 - 0x5c];
+    Unk659c10Inner *f9a8;
+    u8 pad9ac[0x9c5 - 0x9ac];
+    char b9c5;
+};
+
+i32 FUN_0062dad0(Unk659c10Obj *obj, i32 *out_angle, i32 *out_type, i32 *out_diff, i32 force);
+extern i32 g_unk00933c34;
+extern i32 g_unk009396d4;
+
+// from lb1 gameapi/unk_00659930.cpp
+void FUN_0062dca0(Unk659c10Obj *obj) {
+    i32 base;
+    if (FUN_0062dad0(obj, &base, 0, 0, 0)) {
+        i32 v = 0;
+        if (obj->f9a8 && g_unk00933c34 != -1 && obj->b9c5 == g_unk00933c34) {
+            u32 fl = obj->f9a8->flags;
+            if (fl & 0x40) {
+                v = g_unk009396d4;
+                if (fl & 1) {
+                    v = -v;
+                }
+            }
+        }
+        obj->f5a = base + ((v + 180) << 16) / 360;
+    }
+}
+
+// from lb1 gameapi/unk_00648950.cpp
+void Unk_0062f2d0(void) {
+}
+
+extern "C" i32 EdFileReadInt(void);
+extern "C" void EdFileRead(void *buf, i32 len);
+extern "C" void EdFileReadNuVec(nuvec_s *out);
+
+static void NuVecZeroInline(f32 *v) {
+    v[0] = v[1] = v[2] = 0.0f;
+}
+
+extern "C" u16 EdFileReadUnsignedShort(void);
+extern "C" u8 EdFileReadUnsignedChar(void);
+extern "C" char EdFileReadChar(void);
+
+typedef struct TIGHTROPE_s {
+    nuvec_s position; // 0x00
+    nuvec_s end;      // 0x0c
+    nuvec_s v18;      // 0x18
+    nuvec_s v24;      // 0x24
+    nuvec_s dir;      // 0x30
+    char name[0x10];  // 0x3c
+    u16 s4c;          // 0x4c
+    u16 s4e;          // 0x4e
+    u16 s50;          // 0x50
+    u16 s52;          // 0x52
+    u8 b54;           // 0x54
+    u8 b55;           // 0x55
+    i8 b56;           // 0x56
+    u8 pad57;
+    f32 length;     // 0x58
+    u16 angle;      // 0x5c
+    u8 visible : 1; // 0x5e
+    u8 active : 1;  // 0x5e bit 1
+    u8 steep : 1;   // 0x5e bit 2
+    u8 users;       // 0x5f
+    f32 appear;     // 0x60
+} TIGHTROPE;

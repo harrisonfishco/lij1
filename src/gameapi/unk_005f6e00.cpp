@@ -46,7 +46,7 @@ typedef struct DOOR_s {
 } DOOR_s;
 
 typedef struct WORLDINFO_s {
-    u8 pad0[0x104];
+    u8 pad0[0x104 - 0x0];
     VARIPTR buf104; // 0x104
     u8 pad108[0x120 - 0x108];
     i32 level_idx; // 0x120
@@ -56,16 +56,16 @@ typedef struct WORLDINFO_s {
     struct AREADATA_s *area;           // 0x130
     u8 pad134[0x140 - 0x134];
     struct nugscn_s *scn140; // 0x140
-    u8 pad144[0x2af0 - 0x144];
-    void *cutscene_sys; // 0x2af0
-    u8 plb1x_ad2_af4[0x2b0c - 0x2af4];
-    struct GIZMOSYS_s *gizmo_sys; // 0x2b0c
-    u8 pad2b10[0x2bf8 - 0x2b10];
-    struct AISYS_s *aisys; // 0x2bf8
-    u8 pad2bfc[0x47a8 - 0x2bfc];
-    DOOR_s *doors;      // 0x47a8
-    i32 door_count;     // 0x47ac
-    DOOR_s *start_door; // 0x47b0
+    u8 pad144[0x2ac0 - 0x144];
+    void *cutscene_sys; // 0x2ac0
+    u8 pad2ac4[0x2ad8 - 0x2ac4];
+    struct GIZMOSYS_s *gizmo_sys; // 0x2ad8
+    u8 pad2adc[0x2bc4 - 0x2adc];
+    struct AISYS_s *aisys; // 0x2bc4
+    u8 pad2bc8[0x4774 - 0x2bc8];
+    DOOR_s *doors;      // 0x4774
+    i32 door_count;     // 0x4778
+    DOOR_s *start_door; // 0x477c
 } WORLDINFO_s;
 
 #define DOOR_FLAG_USE_AS_START 0x8
@@ -136,6 +136,32 @@ static void *Door_UnplayedCutScene(DOOR_s *door) {
     }
     g_unk00accd5c = 0;
     return NULL;
+}
+
+extern "C" i32 InStory(void);
+extern "C" LEVELDATA *LDataList;
+
+struct Unk009ca958 {
+    u8 pad0[0x2800 - 0x0];
+    u8 flags2800;
+    u8 gap2801[0x2e40 - 0x2801];
+};
+struct GRVLevelEnt;
+extern "C" GRVLevelEnt *LevelProgressData;
+
+// from lb1 gameapi/doors_unk.cpp
+i32 Door_DestinationLevel(DOOR_s *door) {
+    if (InStory() == 0 && door->freeplay_level != -1) {
+        return door->freeplay_level;
+    }
+    if (door->level_f2 != -1) {
+        if (LDataList[door->level].area_index != -1 && LDataList[door->level_f2].area_index == LDataList[door->level].area_index &&
+            LDataList[door->level].area_level_index != -1 &&
+            (((Unk009ca958 *)LevelProgressData)[LDataList[door->level].area_level_index].flags2800 & 1)) {
+            return door->level_f2;
+        }
+    }
+    return door->level;
 }
 
 void *Unk_InlineUser_005f6e00(DOOR_s *a, DOOR_s *b) {

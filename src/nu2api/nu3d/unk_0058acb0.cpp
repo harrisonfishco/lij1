@@ -1,5 +1,8 @@
 // nu2api/nu3d/unk_0058acb0.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/numath/nutrig_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" int NuStrCpy(char *dst, const char *src);
 
@@ -160,4 +163,8 @@ void FUN_0058ae70(f32 dt) {
             g_unk00a8f11c = n > 0 ? p : p;
         }
     }
+}
+
+// from lb1 nu2api/nu3d/unk_00594d70.cpp
+void Unk_0058af90(void) {
 }

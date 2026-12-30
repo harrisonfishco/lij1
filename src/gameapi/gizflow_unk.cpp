@@ -4,6 +4,10 @@
 #include "lb1/nu2api/nufile/nufpar.h"
 #include "lb1/gameapi/gizmo_unk.h"
 #include <stddef.h>
+#include "lb1/gameapi/gameobject_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" i32 NuFParGetWord(NUFPAR *parser);
 
@@ -1372,4 +1376,8 @@ i32 ProcessActionFlowBox(GIZFLOW *system, FLOWBOX *box, u8 frame) {
     }
     PerformActionFlowBox(system, box);
     return 1;
+}
+
+// from lb1 gameapi/gizflow_unk.cpp
+void Unk_00628480(void) {
 }

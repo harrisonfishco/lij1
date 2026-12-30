@@ -5,7 +5,7 @@
 #include "nu2api/numath/nuvec.h"
 
 struct NUGSCN_s;
-struct NUVEC4;
+struct nuvec4_s;
 struct flight_spline_resource_s;
 struct nugspline_s;
 struct nuhspecial_s;
@@ -37,7 +37,7 @@ typedef struct SPLINEPOS_s {    // size 0x20
 #ifdef __cplusplus
 extern "C" {
 #endif
-    void CalcSplinePoint(struct flight_spline_resource_s *spline, struct NUVEC4 *result, f32 along);
+    void CalcSplinePoint(struct flight_spline_resource_s *spline, struct nuvec4_s *result, f32 along);
     i32 OutSideSplineArea(NUVEC *, struct nugspline_s *, NUVEC *, NUVEC *, i32);
     void PointAlongSpline(struct nugspline_s *spline, f32 along, NUVEC *result, u16 *yaw, u16 *pitch, i32 looping);
     void MoveSplinePosition(SPLINEPOS *position, f32 distance);
@@ -49,4 +49,8 @@ extern "C" {
     struct nugspline_s *edSpline_SplineFind(struct NUGSCN_s *, char *);
 #ifdef __cplusplus
 }
+#endif
+
+#ifdef __cplusplus
+void Unk005a22f0(NUVEC *origin, SPLINEPOS *result, struct nugspline_s *spline, i32 looping, i16 first_point, i16 last_point);
 #endif

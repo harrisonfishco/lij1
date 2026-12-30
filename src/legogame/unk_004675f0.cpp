@@ -224,6 +224,44 @@ i32 Action_SetAO_AttackersPerRow(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPAC
     return 1;
 }
 
+static inline GameObject_s *GetNamedGameObjectInl(AISYS_s *sys, char *name) {
+    Unk_AIPacketObj *api;
+    if (GetNamedAPIObjectFn && (api = GetNamedAPIObjectFn(sys, name))) {
+        return api->obj;
+    }
+    return 0;
+}
+
+// from lb1 batman/aiactions_unk.cpp
+i32 Action_SetUseOneAtOnce(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    GameObject_s *obj = NULL;
+    i32 enabled = 1;
+    if (flags != 0) {
+        if (packet != NULL) {
+            obj = packet->pd0->obj;
+        }
+        if (argc != 0) {
+            for (i32 i = 0; i < argc; i++) {
+                char *value = NuStrIStr(args[i], "character");
+                if (value != NULL) {
+                    value += 10;
+                    if (NuStrICmp(value, "myself") == 0 && packet != NULL) {
+                        obj = packet->pd0->obj;
+                    } else {
+                        obj = GetNamedGameObjectInl(WORLD->aiSys2bf8, value);
+                    }
+                } else if (NuStrICmp(args[i], "FALSE") == 0) {
+                    enabled = 0;
+                }
+            }
+        }
+        if (obj != NULL) {
+            obj->use_one_at_once = enabled;
+        }
+    }
+    return 1;
+}
+
 void oneAtOnce_SetNumAttackers(i32 count);
 
 i32 Action_SetAO_MaxAttackers(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {

@@ -115,7 +115,7 @@ GAMEANIMSET_s *GameAnimSet_Create(variptr_u *buf, variptr_u *buf_end, GAMEANIMOB
 i32 GizmoBlowupGetTypeFromNameTableId(WORLDINFO_s *world, i32 id);
 
 struct Byte71View {
-    char pad0[0x71];
+    u8 pad0[0x6d - 0x0];
     char v;
 };
 
@@ -1010,10 +1010,13 @@ ADDGIZMOTYPE *GizBuildIts_RegisterGizmo(i32 type_id) {
     return &addtype;
 }
 
+// from lb1 gameapi/gizdig_unk.cpp
+void Unk_00612890(void) {
+}
+
 struct BuildItMoveBoltSys {
-    char pad0[0xc];
-    void (*stop_targeting)(GameObject_s *player, nuvec_s *position,
-                           i32 flag); // 0x0c
+    u8 pad0[0x8 - 0x0];
+    void (*stop_targeting)(GameObject_s *player, nuvec_s *position, i32 flag);
 };
 
 #define BI_OFS(T, p, o) (*(T *)((u8 *)(p) + (o)))

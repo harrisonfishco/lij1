@@ -5,6 +5,7 @@
 #include "lb1/nu2api/nucore/numem.h"
 #include "lb1/nu2api/nucore/nustring.h"
 #include "lb1/nu2api/numath/nuvec_api.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
 
 extern char g_unk00935638[], g_unk009359b8[];
 static u8 *g_unk00acc31c = 0;
@@ -68,6 +69,15 @@ static i32 ClimbTypeAllowed(u32 type, void *obj) {
         return 1;
     }
     return 0;
+}
+
+// from lb1 gameapi/unk_005fa140.cpp
+void Unk_005e0080(void) {
+}
+
+// from lb1 gameapi/unk_005fcc40.cpp
+u16 FUN_005e0220(f32 cosine) {
+    return 0x4000 - NuASin(cosine);
 }
 
 i32 Unk_InlineUser_005df990(u32 type, void *obj) {

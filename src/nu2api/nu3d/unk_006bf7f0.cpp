@@ -500,7 +500,19 @@ void Unk6bf310Obj::FUN_006bf310(i32, i32) {
     }
 }
 
+void __stdcall Unk_006bf780(i32 a, i32 b) {
+}
+
+void Unk_006bf790(void) {
+}
+
 void __stdcall Unk_006bf7a0(int, int) {
+}
+
+void __stdcall Unk_006bf7c0(i32 a, i32 b) {
+}
+
+void Unk_006bf7d0(void) {
 }
 
 void __stdcall Unk_006bf7e0(int, int) {
@@ -544,4 +556,8 @@ void NuEdgeAAFilter::initTextureResources(i32 width, i32 height) {
 void NuEdgeAAFilter::destroyTextureResources() {
     NuEdgeAAFilterGen::destroyTextureResources();
     attachment.Unk006bf090();
+}
+
+// from lb1 nu2api/nu3d/unk_006e8ec0.cpp
+void __stdcall Unk_006bf840(i32 a, i32 b) {
 }

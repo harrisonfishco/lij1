@@ -479,39 +479,37 @@ typedef struct numtx_s_6c6a20 { // size 0x40
     }; // 0x00
 } NUMTX_6c6a20;
 
-/* The first 0x34 bytes hold the current ids in NURNDRLIBSTATE's layout; a display list's state is brought up
-   to date by comparing its ids with these. */
-typedef struct nuglobalrndrstate_s { // size 0x29c
-    u32 unknown_0000[2];             // 0x000
-    i32 mtl;                         // 0x008
-    u32 unknown_000c[2];             // 0x00c
-    i32 tex_id;                      // 0x014
-    i32 global_state_ptr;            // 0x018
-    u16 texture_slots;               // 0x01c
-    i16 konst_id;                    // 0x01e
-    i32 global_id;                   // 0x020
-    i16 lights_id;                   // 0x024
-    i16 lights_type;                 // 0x026
-    i16 lights_specular_id;          // 0x028
-    i16 lights_fx_id;                // 0x02a
-    i16 camera_id;                   // 0x02c
-    i16 fog_id;                      // 0x02e
-    i16 vertex_groups_id;            // 0x030
-    i16 reflection_id;               // 0x032
-    void *light_packet_cache;        // 0x034
-    NUVEC_6c6a20 ambient_intensity;  // 0x038
-    NUVEC_6c6a20 light_direction[3]; // 0x044
-    NUVEC_6c6a20 light_intensity[3]; // 0x068
-    f32 global_specular;             // 0x08c
-    NUMTX_6c6a20 specular_mtx;       // 0x090
-    NUVEC_6c6a20 specular_colour;    // 0x0d0
-    NUVEC_6c6a20 specular_direction; // 0x0dc
-    void *lights_state_diffuse;      // 0x0e8
-    void *lights_state_specular;     // 0x0ec
-    void *lights_state_fx;           // 0x0f0
-    i32 const_alpha_enabled;         // 0x0f4
-    f32 const_alpha;                 // 0x0f8
-    NUMTL *const_alpha_material;     // 0x0fc
+typedef struct nuglobalrndrstate_s {
+    u32 unknown_0000[2];             // 0x00
+    i32 mtl;                         // 0x08
+    u32 unknown_000c[2];             // 0x0c
+    i32 tex_id;                      // 0x14
+    i32 global_state_ptr;            // 0x18
+    u16 texture_slots;               // 0x1c
+    i16 konst_id;                    // 0x1e
+    i32 global_id;                   // 0x20
+    i16 lights_id;                   // 0x24
+    i16 lights_type;                 // 0x26
+    i16 lights_specular_id;          // 0x28
+    i16 lights_fx_id;                // 0x2a
+    i16 camera_id;                   // 0x2c
+    i16 fog_id;                      // 0x2e
+    i16 vertex_groups_id;            // 0x30
+    i16 reflection_id;               // 0x32
+    void *light_packet_cache;        // 0x34
+    NUVEC_6c6a20 ambient_intensity;  // 0x38
+    NUVEC_6c6a20 light_direction[3]; // 0x44
+    NUVEC_6c6a20 light_intensity[3]; // 0x68
+    f32 global_specular;             // 0x8c
+    NUMTX_6c6a20 specular_mtx;       // 0x90
+    NUVEC_6c6a20 specular_colour;    // 0xd0
+    NUVEC_6c6a20 specular_direction; // 0xdc
+    void *lights_state_diffuse;      // 0xe8
+    void *lights_state_specular;     // 0xec
+    void *lights_state_fx;           // 0xf0
+    i32 const_alpha_enabled;         // 0xf4
+    f32 const_alpha;                 // 0xf8
+    NUMTL *const_alpha_material;     // 0xfc
     i32 state_0100;                  // 0x100
     NUVEC_6c6a20 const_tint;         // 0x104
     void *camera_packet_cache;       // 0x110
@@ -521,22 +519,20 @@ typedef struct nuglobalrndrstate_s { // size 0x29c
     f32 projection_m22;              // 0x15c
     f32 projection_0160;             // 0x160
     f32 projection_0164;             // 0x164
-    u8 unknown_0168[0xf8];           // 0x168, LIJ1 has these bytes more than TCS
-    void *fog_packet_cache;          // 0x260
-    u32 fog_state_word;              // 0x264
-    f32 fog_value_0170;              // 0x268
-    f32 fog_value_0174;              // 0x26c
-    u32 fog_pointer_0178;            // 0x270
-    f32 fog_density;                 // 0x274
-    void *konst_packet_cache;        // 0x278
-    f32 viewport_x;                  // 0x27c
-    f32 viewport_y;                  // 0x280
-    f32 viewport_width;              // 0x284
-    f32 viewport_height;             // 0x288
-    u32 reflection_state;            // 0x28c
-    void *reflection_packet_cache;   // 0x290
-    f32 projection_m20;              // 0x294
-    f32 projection_m21;              // 0x298
+    u8 pad168[0x260 - 0x168];
+    void *fog_packet_cache;        // 0x260
+    u32 fog_state_word;            // 0x264
+    f32 fog_value_0170;            // 0x268
+    f32 fog_value_0174;            // 0x26c
+    u32 fog_pointer_0178;          // 0x270
+    f32 fog_density;               // 0x274
+    void *konst_packet_cache;      // 0x278
+    f32 viewport_x;                // 0x27c
+    f32 viewport_y;                // 0x280
+    f32 viewport_width;            // 0x284
+    f32 viewport_height;           // 0x288
+    u32 reflection_state;          // 0x28c
+    void *reflection_packet_cache; // 0x290
 } NUGLOBALRNDRSTATE;
 
 extern NUGLOBALRNDRSTATE render_state;
@@ -719,6 +715,12 @@ void NuLgtSetArcMatEx(i32 type, NUMTL *material, f32 u0, f32 v0, f32 u1, f32 v1)
 
 extern "C" i32 Unk_006c6fc0(void) {
     return 0;
+}
+
+void Unk_006c6fe0(void) {
+}
+
+void Unk_006c6ff0(void) {
 }
 
 i32 NuInitItemLinks(Unk006c7690Obj *obj, u32 *unused0, u32 unused1, char *unused2) {
@@ -1593,10 +1595,6 @@ void *FUN_006c83a0(SkinCursor *buffer, NUMTX *skin, SkinWeights *weights, SkinGe
     return matrix_count;
 }
 
-extern "C" f32 NuVecMagSqr(DLVec *v);
-
-extern "C" void NuMtxTranspose(DLMtx *m, DLMtx *m0);
-
 void FUN_00706740(f32 *m, DLVec *dir);
 
 DLMtx *FUN_006c8290(DLVari *buffer, DLMtx *matrix, DLVec *vec, i32 *flag) {
@@ -1606,16 +1604,16 @@ DLMtx *FUN_006c8290(DLVari *buffer, DLMtx *matrix, DLVec *vec, i32 *flag) {
     buffer->p = (DLMtx *)(((u32)buffer->p + 3) & ~3u);
     result = buffer->p;
     *result = *matrix;
-    sum = NuVecMagSqr((DLVec *)((u8 *)buffer->p + 0x10));
-    sum = NuVecMagSqr((DLVec *)buffer->p) + sum;
-    sum = NuVecMagSqr((DLVec *)((u8 *)buffer->p + 0x20)) + sum;
+    sum = NuVecMagSqr((NUVEC *)((DLVec *)((u8 *)buffer->p + 0x10)));
+    sum = NuVecMagSqr((NUVEC *)((DLVec *)buffer->p)) + sum;
+    sum = NuVecMagSqr((NUVEC *)((DLVec *)((u8 *)buffer->p + 0x20))) + sum;
     f32 radius = NuFsqrt((f32)(sum * 0.3333333432674408));
     buffer->p = (DLMtx *)((u8 *)buffer->p + 0x40);
     *(f32 *)buffer->p = radius;
     buffer->p = (DLMtx *)((u8 *)buffer->p + 4);
     if (*flag == 0) {
         dir.x = dir.y = dir.z = 0.0f;
-        NuMtxTranspose(buffer->p, NuCameraGetViewportMtx());
+        NuMtxTranspose((NUMTX *)buffer->p, (NUMTX *)(NuCameraGetViewportMtx()));
         ((f32 *)buffer->p)[3] = ((f32 *)buffer->p)[7] = ((f32 *)buffer->p)[0xb] = 0.0f;
         buffer->p = (DLMtx *)((u8 *)buffer->p + 0x40);
         return result;
@@ -3708,10 +3706,6 @@ struct Unk006caa10Job {
 extern Unk006caa10Out *g_unk029f3b28;
 
 extern "C" void NuVecScale(NUVEC *out, NUVEC *v, f32 s);
-
-extern "C" void NuVecAdd(NUVEC *out, NUVEC *a, NUVEC *b);
-
-extern "C" void NuVecMtxTransform(NUVEC *out, NUVEC *v, NUMTX *m);
 
 static inline NUMTX *Unk006f3fe0Bone(NUMTX *palette, NUMTX *identity, u8 bone) {
     return bone < 0xff ? &palette[bone] : identity;

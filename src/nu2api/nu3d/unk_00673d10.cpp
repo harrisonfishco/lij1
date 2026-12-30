@@ -6,6 +6,9 @@
 #include "lb1/nu2api/nucore/numem.h"
 #include <stdio.h>
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct ShaderMtlVertexBits {
     u32 unk0 : 8;
@@ -549,6 +552,12 @@ ShaderParserNode *ShaderBuilderGen::ParseFile(const char *filename, ShaderCompil
     ShaderCompilerParser parser;
     parser.SetIncludeDirectories(directory);
     return parser.Parse(input, offset, 1, memory);
+}
+
+// from lb1 nu2api/nu3d/unk_0069c7f0.cpp
+bool ShaderBuilderGen::LoadFile(const char *name) {
+    parsed_source = ParseFile(name, &source_buffer, 0xf000, (VirtualStackAllocator *)&parser_memory);
+    return parsed_source != NULL;
 }
 struct ShaderBlob;
 

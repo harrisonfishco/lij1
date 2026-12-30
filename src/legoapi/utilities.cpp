@@ -645,6 +645,30 @@ f32 RatioAlongLineXZ(nuvec_s *point, nuvec_s *start, nuvec_s *end) {
     return along / length;
 }
 
+extern i32 g_unk00933c5c;
+
+// from lb1 gameapi/techno_unk.cpp
+void FUN_0059fdc0(char *o, nuvec_s *out_) {
+    f32 *out = (f32 *)out_;
+    if (*(u8 *)(o + 0x9c3) == 1 && *(i8 *)(o + 0x9c5) == g_unk00933c5c) {
+        out[0] = *(f32 *)(o + 0x94c);
+        out[1] = *(f32 *)(o + 0x950) - (*(f32 *)(o + 0x188) - *(f32 *)(o + 0x17c));
+        out[2] = *(f32 *)(o + 0x954);
+    } else {
+        ((u32 *)out)[0] = *(u32 *)(o + 0x5c);
+        ((u32 *)out)[1] = *(u32 *)(o + 0x60);
+        ((u32 *)out)[2] = *(u32 *)(o + 0x64);
+    }
+}
+
+// from lb1 legogame/unk_005c3640.cpp
+void Unk_0059fea0(void) {
+}
+
+// from lb1 gameapi/techno_unk.cpp
+void NuTexAnimScriptMissing(void) {
+}
+
 static f32 NuFabs(f32 f) {
     u32 bits = *(u32 *)&f & 0x7fffffff;
     return *(f32 *)&bits;
@@ -1603,6 +1627,51 @@ void SetTexAnimSignals() {
     NuTexAnimSetSignals(texanimbits);
 }
 
+// from lb1 gameapi/utilities_unk.cpp
+i32 Draw3DObject(WORLDINFO_s *world, i32 object_index, nuvec_s *position, u16 x_rotation, u16 y_rotation, u16 z_rotation, f32 scale_x,
+                 f32 scale_y, f32 scale_z, i32 rotate_order) {
+    if (object_index == -1) {
+        return 1;
+    }
+    if (world == NULL) {
+        world = WorldInfo_CurrentlyActive();
+        if (world == NULL) {
+            return 1;
+        }
+    }
+    if (world->level_objects[object_index].active != 0 && (scale_x != 0.0f || scale_y != 0.0f || scale_z != 0.0f)) {
+        nuvec_s scale = {scale_x, scale_y, scale_z};
+        numtx_s matrix;
+        NuMtxSetScale(&matrix, &scale);
+        RotateGameMatrix(&matrix, rotate_order, x_rotation, y_rotation, z_rotation);
+        NuMtxTranslate(&matrix, position);
+        return NuSpecialDrawAt(&world->level_objects[object_index].special, &matrix);
+    }
+    return 0;
+}
+
+// from lb1 gameapi/utilities_unk.cpp
+i32 Draw3DObjectMtx(WORLDINFO_s *world, i32 object_index, numtx_s *mtx) {
+    numtx_s aligned;
+    if (object_index == -1) {
+        return 1;
+    }
+    if (world == NULL) {
+        world = WorldInfo_CurrentlyActive();
+        if (world == NULL) {
+            return 1;
+        }
+    }
+    if (world->level_objects[object_index].active != 0) {
+        if ((u32)mtx & 0xf) {
+            aligned = *mtx;
+            mtx = &aligned;
+        }
+        return NuSpecialDrawAt(&world->level_objects[object_index].special, mtx);
+    }
+    return 0;
+}
+
 i32 DrawPanel3DObject(f32 x, f32 y, f32 z, f32 scale_x, f32 scale_y, f32 scale_z, u16 rotate_x, u16 rotate_y, u16 rotate_z,
                       nuhspecial_s *special, i32 rotate_order, f32 alpha) {
     if (alpha > 0.0f && special != NULL && NuSpecialExistsFn(special) != 0 && (scale_x != 0.0f || scale_y != 0.0f || scale_z != 0.0f)) {
@@ -1803,6 +1872,46 @@ void FloorTarget_Init(char *name, f32 period, char *name2, f32 period2, f32 cycl
         FloorTarget.cycle = cycle;
     }
     FloorTarget.timer = 0.0f;
+}
+
+// from lb1 gameapi/utilities_unk.cpp
+void FloorTarget_Draw(WORLDINFO_s *world, nuvec_s *position, u16 x_rotation, u16 z_rotation, f32 alpha, f32 scale, i32 object0,
+                      i32 object1) {
+    if (position->y == 2000000.0f || scale <= 0.0f) {
+        return;
+    }
+    i32 objects[2];
+    numtx_s matrix;
+    objects[0] = object0;
+    objects[1] = object1;
+    f32 pulse = NuSinApprox((i32)(FloorTarget.timer / FloorTarget.cycle * 65536.0f)) * 0.2f + 0.8f;
+    pulse *= alpha;
+    for (i32 i = 0; i < 2; i++) {
+        nuhspecial_s *special;
+        if (objects[i] != -1) {
+            if (world->level_objects[objects[i]].active == 0) {
+                continue;
+            }
+            special = &world->level_objects[objects[i]].special;
+        } else {
+            special = (nuhspecial_s *)&FloorTarget.obj[i].special;
+            if (NuSpecialExistsFn(special) == 0) {
+                continue;
+            }
+        }
+        NuMtxSetRotationY(&matrix, FloorTarget.obj[i].angle);
+        if (z_rotation != 0) {
+            NuMtxRotateZ(&matrix, z_rotation);
+        }
+        if (x_rotation != 0) {
+            NuMtxRotateX(&matrix, x_rotation);
+        }
+        if (scale != 1.0f) {
+            NuMtxPreScaleU(&matrix, scale);
+        }
+        NuMtxTranslate(&matrix, position);
+        NuSpecialDrawAtAlpha(special, &matrix, pulse);
+    }
 }
 
 f32 FindReflectionNoPlatforms(nuvec_s *position) {

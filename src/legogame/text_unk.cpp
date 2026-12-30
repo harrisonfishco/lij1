@@ -44,7 +44,7 @@ void TextNoOp(void) {
 extern "C" i32 GAMEPAD_JUMP;
 extern "C" i32 GAMEPAD_ACTION;
 extern "C" i32 GAMEPAD_SPECIAL;
-extern i32 g_unk00933134;
+extern "C" i32 GAMEPAD_TAG;
 extern i32 g_unk00933178;
 extern i32 g_unk0093317c;
 
@@ -52,11 +52,19 @@ void FUN_00408ba0(void) {
     GAMEPAD_JUMP = 0x40;
     GAMEPAD_ACTION = 0x80;
     GAMEPAD_SPECIAL = 0x20;
-    g_unk00933134 = 0x10;
+    GAMEPAD_TAG = 0x10;
     GAMEPAD_SKIP = 0x840;
     g_unk0093317c = 0x120;
     g_unk00933178 = 0x20;
     if (Text_Language != 0) {
         g_unk00933178 = 0x40;
     }
+}
+
+// from lb1 legogame/text_unk.cpp
+void Unk_00408c10(void) {
+}
+
+// from lb1 legogame/pc/d3dCore.cpp
+void FUN_00408c20(...) {
 }

@@ -2,6 +2,10 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <stdio.h>
 #include <string.h>
+#include "lb1/nu2api/nucore/numem.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct SpVec3 {
     f32 x, y, z;
@@ -104,6 +108,34 @@ void Unk_0064e130(void) {
 
 void SfxThingManager_Create(void) {
     g_sfxThingManager = new SfxThingManager();
+}
+
+struct IdListInit {
+    u8 pad0[0x104 - 0x0];
+    unsigned int pos;
+    u8 pad108[0x47ac - 0x108];
+    int f47ac;
+    char *buf47b0;
+    int f47b4;
+    char *buf47b8;
+};
+
+// from lb1 gameapi/unk_00674d10.cpp
+int Unk_InitIdList(IdListInit *o) {
+    if (o == 0) {
+        return 0;
+    }
+    o->pos = (o->pos + 3) & ~3;
+    o->buf47b0 = (char *)o->pos;
+    o->pos += 0xf00;
+    o->f47ac = 0;
+    memset(o->buf47b0, 0, 0xf00);
+    o->pos = (o->pos + 0xf) & ~0xf;
+    o->buf47b8 = (char *)o->pos;
+    o->pos = (o->pos + 0xc03) & ~3;
+    o->f47b4 = 0;
+    memset(o->buf47b8, 0, 0xc00);
+    return 1;
 }
 
 void Unk_0064e2a0(void) {

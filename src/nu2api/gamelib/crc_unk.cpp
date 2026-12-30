@@ -2,6 +2,9 @@
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/numath/numtx_inline_unk.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" u32 NuRandIntSeeded(u32 *seed);
 
@@ -433,6 +436,29 @@ extern "C" {
                 }
             }
         }
+    }
+
+    typedef struct SOUNDINFO_0054f0c0 {
+        char pad0[0x14];
+        i16 group;
+        char pad1[0x2a];
+    } SOUNDINFO_0054f0c0;
+
+    extern i32 NuSound3GroupSampleCount;
+
+    // from lb1 nu2api/numusic/sfx_unk.c
+    i32 GroupBuffer_MakeGroup(i32 sound_index) {
+        i32 n = g_numGroups;
+        if (n != 0x80 && (SOUNDINFO_0054f0c0 *)g_soundInfo != 0 && NuSound3GroupSampleCount != 0x200) {
+            NuSound3Groups[n].first_sample = (i16)NuSound3GroupSampleCount;
+            NuSound3Groups[n].sample_count = 1;
+            NuSound3Groups[g_numGroups].cursor = 0;
+            ((SOUNDINFO_0054f0c0 *)g_soundInfo)[sound_index].group = (i16)n;
+            NuSound3GroupSampleIds[NuSound3GroupSampleCount] = (i16)sound_index;
+            NuSound3GroupSampleCount++;
+            return g_numGroups++;
+        }
+        return -1;
     }
 
     // from saga-pc gameapi/gameliball.cpp

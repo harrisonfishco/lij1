@@ -42,6 +42,30 @@ extern "C" {
     }
 }
 
+extern GAMEAUDIO *GameAudio;
+
+// from lb1 gameapi/unk_0059f140.cpp
+void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume) {
+    if ((u32)sfx <= 146) {
+        GameAudio_PlaySfxById(GameAudio->sfx_ids[sfx], position, flags, volume);
+    }
+}
+
+// from lb1 gameapi/unk_0059f140.cpp
+void GameAudio_PlaySfxAndSetVolume(i32 sfx, nuvec_s *position, f32 volume) {
+    if ((u32)sfx <= 146) {
+        PlaySfxByIdAndSetVolume(GameAudio->sfx_ids[sfx], position, volume);
+    }
+}
+
+// from lb1 gameapi/unk_0059f140.cpp
+i32 GameAudio_GetSfxId(i32 sfx) {
+    if ((u32)sfx <= 146) {
+        return GameAudio->sfx_ids[sfx];
+    }
+    return -1;
+}
+
 void legoSetMusicVolume(f32 volume) {
     music_man.SetClassVolume(0x23, volume);
 }
@@ -72,6 +96,14 @@ f32 GameSetSoundVolume(OPTIONSSAVE *options) {
     cut_volume = 0.85f * (f64)options->master_volume / 10.0;
     music_man.SetClassVolume(0x10, cut_volume);
     return volume;
+}
+
+// from lb1 gameapi/unk_0059f140.cpp
+void ResetLevSfx(WORLDINFO_s *world) {
+    for (i32 i = 0; i < 0x40; i++) {
+        world->level_sfx[i].id = -1;
+    }
+    world->level_sfx_count = 0;
 }
 
 extern "C" {

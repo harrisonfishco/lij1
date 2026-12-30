@@ -441,6 +441,66 @@ void TextCrawl_Init(TEXTCRAWL *crawl, i32 id, i32 reset) {
     }
 }
 
+struct MENU_s {
+    u8 pad0[0x0a];
+    i16 selected_row; // 0x0a
+    u8 pad0c[2];
+    i16 first_row; // 0x0e
+    u8 pad10[2];
+    i16 last_row; // 0x12
+    u8 pad14[0x34 - 0x14];
+    i32 selected_item; // 0x34
+    u8 pad38[0x68 - 0x38];
+    i32 cancel_pressed; // 0x68
+    i32 up_held;        // 0x6c
+    i32 down_held;      // 0x70
+    u8 pad74[0x90 - 0x74];
+    f32 item_scale; // 0x90
+    f32 draw_x;     // 0x94
+    f32 draw_y;     // 0x98
+    u8 pad9c[0xa4 - 0x9c];
+    f32 centre_offset; // 0xa4
+};
+struct GameObject_s;
+extern "C" GameObject_s *Player[8];
+
+struct TextViewPad {
+    u32 pad0;
+    u32 buttons_held; // 0x04
+};
+
+struct TextViewPlayer {
+    u8 pad0[0x1114 - 0x0];
+    TextViewPad *pad;
+};
+
+extern u32 g_unk00933178;
+
+// from lb1 legogame/unk_0059d680.cpp
+void MenuUpdateViewTextStrings(MENU_s *menu) {
+    if (menu->cancel_pressed != 0) {
+        BackupMenu();
+        return;
+    }
+    if ((Player[0] == NULL || (((TextViewPlayer *)Player[0])->pad->buttons_held & g_unk00933178) == 0) &&
+        (Player[1] == NULL || (((TextViewPlayer *)Player[1])->pad->buttons_held & g_unk00933178) == 0)) {
+        return;
+    }
+    if (menu->up_held != 0) {
+        menu->selected_row -= 5;
+        if (menu->selected_row < menu->first_row) {
+            menu->selected_row = menu->last_row;
+        }
+        menu->selected_item = menu->selected_row - menu->first_row;
+    } else if (menu->down_held != 0) {
+        menu->selected_row += 5;
+        if (menu->selected_row > menu->last_row) {
+            menu->selected_row = menu->first_row;
+        }
+        menu->selected_item = menu->selected_row - menu->first_row;
+    }
+}
+
 f32 MenuTextScale = 0.5f;
 f32 MENUDY = -0.10664f;
 
@@ -515,4 +575,76 @@ extern "C" void MenuDrawViewTextStrings(MENU *menu) {
             SmartTextEx(text, -0.74f, y, 1.0f, MenuTextScale, MenuTextScale, MenuTextScale, 2, red, green, blue, 1.59f, 2, NULL, 0, MenuA);
         }
     }
+}
+
+struct TextFontView {
+    u8 pad0[0x5328 - 0x0];
+    VUFNT *font;
+};
+
+void SetUnk00ad839c(i32 v);
+extern f32 g_unk00932cec;
+extern f32 g_unk00932cf0;
+extern i32 Unk00970550;
+extern i32 g_unk00970554;
+extern i32 Unk00970558;
+extern f32 g_unk00932cf4;
+extern f32 g_unk00932cf8;
+
+// from lb1 legogame/unk_0059d680.cpp
+i32 Text_SelectFont(TextFontView *t) {
+    if (t->font) {
+        NuQFntSet(t->font);
+        SetUnk00ad839c((i32)t->font);
+        NuQFntSetSpaceWidth(t->font, 24.0f);
+        g_unk00932cec = TextScaleX;
+        g_unk00932cf0 = TextScaleY;
+        Unk00970550 = 0xff;
+        g_unk00970554 = 0xff;
+        Unk00970558 = 0xff;
+        TextScaleX = TextScaleX * g_unk00932cf4;
+        TextScaleY = TextScaleY * g_unk00932cf8;
+        return 1;
+    }
+    return 0;
+}
+
+struct TextResetView {
+    u8 pad0[0x5328 - 0x0];
+    i32 enabled;
+};
+
+void SetUnk00ad839c(i32 v);
+extern f32 g_unk00932cec;
+extern i32 Unk00970550;
+extern f32 g_unk00932cf0;
+extern i32 g_unk00970554;
+extern i32 Unk00970558;
+
+// from lb1 legogame/unk_0059d680.cpp
+void TextResetState_00594b60(TextResetView *view) {
+    if (view->enabled != 0) {
+        SetUnk00ad839c((i32)QFont2D);
+        SetQFont2D();
+        TextScaleX = g_unk00932cec;
+        Unk00970550 = -1;
+        TextScaleY = g_unk00932cf0;
+        g_unk00970554 = -1;
+        Unk00970558 = -1;
+    }
+}
+
+extern variptr_u characterbuffer_end;
+extern VARIPTR characterbuffer_base;
+
+// from lb1 gameapi/unk_0059ef50.cpp
+u32 FUN_00594bd0(void) {
+    return (*(u32 *)&characterbuffer_end) - (*(u32 *)&characterbuffer_base);
+}
+
+extern i32 CHARACTERBUFFERSIZE;
+
+// from lb1 gameapi/unk_0059ef50.cpp
+i32 FUN_00594be0(void) {
+    return CHARACTERBUFFERSIZE;
 }

@@ -7,6 +7,7 @@
 #include "legoapi/world/level.h"
 #include "legoapi/gizmos/traps/attracto.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/gameobject_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -36,6 +37,19 @@ extern "C" i32 Shards_Load(WORLDINFO *world, void *unused) {
         return 1;
     }
     return 0;
+}
+
+// from lb1 gameapi/unk_005c9ac0.cpp
+void *Shards_ReserveBufferSpace(void *world_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    world->shards = NULL;
+    world->shard_count = 0;
+    if (world->current_level->max_spinneranim_objs > 0) {
+        world->giz_buffer.addr = (world->giz_buffer.addr + 3) & ~3;
+        world->shards = (SHARD_s *)world->giz_buffer.void_ptr;
+        world->giz_buffer.addr += world->current_level->max_spinneranim_objs * sizeof(SHARD_s);
+    }
+    return world->shards;
 }
 
 static void ShardInitRecord(WORLDINFO *world, SHARD_s *shard) {

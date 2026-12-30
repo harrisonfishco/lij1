@@ -1,15 +1,12 @@
 // nu2api/nuwin32/d3dCalls_unk.cpp: ported from lb1 (tools/mapping/port.py).
-#include "lb1/nu2api/nucore/nufile.h"
 #include <d3d9.h>
+
+#include "lb1/nu2api/nucore/nufile.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <windows.h>
 extern void *g_unk009cbcd8;
 extern "C" i32 PCDeviceLastResult;
-
-extern "C" i32 __stdcall D3DXCreateTextureFromFileInMemoryEx(void *device, const void *data, u32 size, u32 width, u32 height, u32 levels,
-                                                             u32 usage, i32 format, i32 pool, u32 filter, u32 mip_filter, u32 colour_key,
-                                                             void *information, void *palette, void **resource);
 
 extern "C" i32 __stdcall Unk_0073fa6c(void *device, u32 a, u32 b, u32 c);
 
@@ -36,35 +33,29 @@ extern "C" void PCDeviceLoadFileLockedUnk(char *path, u32 c) {
     NudxFw_D3DEndCriticalSection();
 }
 
-extern "C" i32 __stdcall D3DXCreateRenderToSurface(void *device, u32 width, u32 height, i32 format, i32 depth_stencil,
-                                                   i32 depth_stencil_format, void **render);
-
-extern "C" i32 __stdcall D3DXCreateFontA(void *device, i32 height, u32 width, u32 weight, u32 mip_levels, i32 italic, u32 char_set,
-                                         u32 output_precision, u32 quality, u32 pitch_and_family, const char *face_name, void **font);
-
-extern "C" i32 __stdcall D3DXCreateEffectFromFileA(void *device, const char *path, const void *defines, void *include, u32 flags,
-                                                   void *pool, void **effect, void **errors);
-
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nuwin32/d3dCalls.cpp
 extern "C" void PCDeviceCreateRenderToSurface(u32 width, u32 height, i32 format, i32 depth_stencil, i32 depth_stencil_format,
                                               void **render) {
-    PCDeviceLastResult = D3DXCreateRenderToSurface(g_unk009cbcd8, width, height, format, depth_stencil, depth_stencil_format, render);
+    PCDeviceLastResult = D3DXCreateRenderToSurface((IDirect3DDevice9 *)g_unk009cbcd8, width, height, (D3DFORMAT)format, depth_stencil,
+                                                   (D3DFORMAT)depth_stencil_format, (ID3DXRenderToSurface **)render);
 }
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nuwin32/d3dCalls.cpp
 extern "C" void PCDeviceCreateFont(i32 height, u32 width, u32 weight, u32 mip_levels, i32 italic, u32 char_set, u32 output_precision,
                                    u32 quality, u32 pitch_and_family, const char *face_name, void **font) {
-    PCDeviceLastResult = D3DXCreateFontA(g_unk009cbcd8, height, width, weight, mip_levels, italic, char_set, output_precision, quality,
-                                         pitch_and_family, face_name, font);
+    PCDeviceLastResult = D3DXCreateFontA((IDirect3DDevice9 *)g_unk009cbcd8, height, width, weight, mip_levels, italic, char_set,
+                                         output_precision, quality, pitch_and_family, face_name, (ID3DXFont **)font);
 }
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nuwin32/d3dCalls.cpp
 extern "C" void PCDeviceCreateEffectFromFile(const char *path, const void *defines, void *include, u32 flags, void *pool, void **effect,
                                              void **errors) {
-    PCDeviceLastResult = D3DXCreateEffectFromFileA(g_unk009cbcd8, path, defines, include, flags, pool, effect, errors);
+    PCDeviceLastResult =
+        D3DXCreateEffectFromFileA((IDirect3DDevice9 *)g_unk009cbcd8, path, (const D3DXMACRO *)defines, (ID3DXInclude *)include, flags,
+                                  (ID3DXEffectPool *)pool, (ID3DXEffect **)effect, (ID3DXBuffer **)errors);
 }
 
 extern "C" void d3dxCreateTextureFromFileInMemory(u32 a, u32 b, u32 c) {
@@ -78,8 +69,9 @@ extern "C" void PCDeviceUnk00529420(u32 a, u32 b, u32 c) {
 extern "C" void PCDeviceCreateTextureFromMemoryEx(const void *data, u32 size, u32 width, u32 height, u32 levels, u32 usage, i32 format,
                                                   i32 pool, u32 filter, u32 mip_filter, u32 colour_key, void *information, void *palette,
                                                   void **resource) {
-    PCDeviceLastResult = D3DXCreateTextureFromFileInMemoryEx(g_unk009cbcd8, data, size, width, height, levels, usage, format, pool, filter,
-                                                             mip_filter, colour_key, information, palette, resource);
+    PCDeviceLastResult = D3DXCreateTextureFromFileInMemoryEx(
+        (IDirect3DDevice9 *)g_unk009cbcd8, data, size, width, height, levels, usage, (D3DFORMAT)format, (D3DPOOL)pool, filter, mip_filter,
+        colour_key, (D3DXIMAGE_INFO *)information, (PALETTEENTRY *)palette, (IDirect3DTexture9 **)resource);
 }
 
 extern "C" i32 __stdcall Unk_0073fa8a(void *device, u32 a, u32 b, u32 c);
@@ -99,14 +91,13 @@ extern "C" void PCDeviceLoadFileUnk(char *path, u32 c) {
     }
 }
 
-extern "C" i32 __stdcall D3DXCreateEffect(void *device, const void *data, u32 size, const void *defines, void *include, u32 flags,
-                                          void *pool, void **effect, void **errors);
-
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nuwin32/d3dCalls.cpp
 extern "C" void PCDeviceCreateEffect(const void *data, u32 size, const void *defines, void *include, u32 flags, void *pool, void **effect,
                                      void **errors) {
-    PCDeviceLastResult = D3DXCreateEffect(g_unk009cbcd8, data, size, defines, include, flags, pool, effect, errors);
+    PCDeviceLastResult =
+        D3DXCreateEffect((IDirect3DDevice9 *)g_unk009cbcd8, data, size, (const D3DXMACRO *)defines, (ID3DXInclude *)include, flags,
+                         (ID3DXEffectPool *)pool, (ID3DXEffect **)effect, (ID3DXBuffer **)errors);
 }
 
 // name is a pairing hint (saga-pc-guess): verify
@@ -284,8 +275,257 @@ PC_DEVICE_STATE_CACHE::PC_DEVICE_STATE_CACHE() {
     Invalidate();
 }
 
+extern i32 CpuFeaturesDetected;
+extern "C" void CpuDetectFeatures(void);
+#define CPU_ENSURE_DETECTED()                                                                                                              \
+    if (!CpuFeaturesDetected) {                                                                                                            \
+        CpuDetectFeatures();                                                                                                               \
+        CpuFeaturesDetected = 1;                                                                                                           \
+    }
+extern i32 CpuHasCpuid;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+i32 Unk_00529ce0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasCpuid;
+}
+
+extern u32 CpuFamily;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529d00(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuFamily;
+}
+
+extern u32 CpuProcessorType;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529d20(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuProcessorType;
+}
+
+extern u32 CpuModel;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529d40(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuModel;
+}
+
+extern u32 CpuStepping;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529d60(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuStepping;
+}
+
+extern u32 CpuUnk9d6c78;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529d80(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6c78;
+}
+
+extern i32 CpuBasicLeafMax;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+i32 Unk_00529da0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuBasicLeafMax;
+}
+
+extern u32 CpuUnk9d6c98;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529dc0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6c98;
+}
+
+extern u32 CpuHasFpu;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529de0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasFpu;
+}
+
+extern u32 CpuHasMmx;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529e00(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasMmx;
+}
+
+extern u32 CpuHasTsc;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529e20(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasTsc;
+}
+
+extern u32 CpuHasDe;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529e40(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasDe;
+}
+
+extern u32 CpuHasApic;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529e60(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasApic;
+}
+
+extern u32 CpuHasCmov;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529e80(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasCmov;
+}
+
+extern u32 CpuHasVme;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529ea0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasVme;
+}
+
+extern u32 CpuHasPse;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529ec0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasPse;
+}
+
+extern u32 CpuHasMsr;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529ee0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasMsr;
+}
+
+extern u32 CpuHasPae;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529f00(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasPae;
+}
+
+extern u32 CpuHasMce;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529f20(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasMce;
+}
+
+extern u32 CpuHasCx8;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529f40(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasCx8;
+}
+
+extern u32 CpuHasMtrr;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529f60(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasMtrr;
+}
+
+extern u32 CpuHasPge;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529f80(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasPge;
+}
+
+extern u32 CpuHasMca;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529fa0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHasMca;
+}
+
+extern u32 CpuUnk9d6cd8;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529fc0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6cd8;
+}
+
+extern u32 CpuUnk9d6cdc;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_00529fe0(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6cdc;
+}
+
+extern u32 CpuUnk9d6ce0;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_0052a000(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6ce0;
+}
+
+extern u32 CpuUnk9d6ce4;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_0052a020(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuUnk9d6ce4;
+}
+
+extern u32 CpuHas3dNow;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_0052a040(void) {
+    CPU_ENSURE_DETECTED();
+    return CpuHas3dNow;
+}
+
+extern i32 PCClipUseSSE;
+
+// from lb1 nu2api/nuwin32/d3dCalls_unk.cpp
+u32 Unk_0052a060(void) {
+    CPU_ENSURE_DETECTED();
+    return PCClipUseSSE;
+}
+
+// from lb1 legogame/pc/openautomate_unk.cpp
+int NuSoundAbs(int value) {
+    return abs(value);
+}
+
 struct CpuVendorWords {
     i32 word0;
     i32 word1;
     i32 word2;
 };
+
+// from lb1 legogame/pc/openautomate_unk.cpp
+float Unk_0052a0d0(float value) {
+    return log10f(value);
+}

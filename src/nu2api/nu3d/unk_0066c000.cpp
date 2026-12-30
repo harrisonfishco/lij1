@@ -4,6 +4,10 @@
 
 #include "lb1/nu2api/nu2api_types.h"
 #include <string.h>
+#include "lb1/nu2api/nu3d/shader_alloc_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 struct nushadermtldesc_s;
 
 class PreInterpretor {
@@ -146,10 +150,6 @@ struct PCShaderObjectView {
     IDirect3DPixelShader9 *pixel_shader;   // 0x5a8
 };
 
-extern "C" long __stdcall D3DXCompileShader(const char *source, u32 length, const void *defines, void *include, const char *function_name,
-                                            const char *profile, u32 flags, D3dxBuffer **shader, D3dxBuffer **errors,
-                                            ID3DXConstantTable **constants);
-
 extern "C" __declspec(dllimport) void __stdcall Sleep(unsigned long ms);
 
 extern "C" void PCDeviceCreateVertexShader(const unsigned long *function, IDirect3DVertexShader9 **shader);
@@ -198,8 +198,8 @@ void PCShaderObjectInitHLSLPc(NUSHADEROBJECT *shader, const u32 *key, i32 index,
     if (version < 2) {
         flags = 0x10200;
     }
-    if (D3DXCompileShader(vertex_source, vertex_length, NULL, NULL, "vertexProgram", vertex_profile, flags, &vertex_code, &errors,
-                          &vertex_constants) != 0) {
+    if (D3DXCompileShader(vertex_source, vertex_length, NULL, NULL, "vertexProgram", vertex_profile, flags, (ID3DXBuffer **)&vertex_code,
+                          (ID3DXBuffer **)&errors, &vertex_constants) != 0) {
         if (vertex_code != NULL) {
             vertex_code->Release();
             vertex_code = NULL;
@@ -214,8 +214,8 @@ void PCShaderObjectInitHLSLPc(NUSHADEROBJECT *shader, const u32 *key, i32 index,
         return;
     }
     if (pixel_source != NULL) {
-        if (D3DXCompileShader(pixel_source, pixel_length, NULL, NULL, "fragmentProgram", pixel_profile, flags, &pixel_code, &errors,
-                              &pixel_constants) != 0) {
+        if (D3DXCompileShader(pixel_source, pixel_length, NULL, NULL, "fragmentProgram", pixel_profile, flags, (ID3DXBuffer **)&pixel_code,
+                              (ID3DXBuffer **)&errors, &pixel_constants) != 0) {
             errors->GetBufferPointer();
             if (vertex_code != NULL) {
                 vertex_code->Release();
@@ -486,14 +486,14 @@ void ShaderBuilderGen::buildHeader(nushadermtldesc_s const *desc, PreInterpretor
 
 void FUN_0066b860(char *shader);
 
-struct NuShaderObject { // size 0x5b0
+struct NuShaderObject {
+    i32 unk_00;
+    i32 refs; // 0x04
+    u8 pad8[0x5bc - 0x8];
     NuShaderObject();
     ~NuShaderObject();
     void InitHLSL(const u32 *key, i32 index, const char *vertex_source, i32 vertex_length, const char *pixel_source, i32 pixel_length,
                   i32 version);
-    i32 unk_00;
-    i32 refs; // 0x4
-    char pad[0x5b0 - 8];
 
     void AddRef() {
         refs++;
@@ -796,6 +796,205 @@ static i32 NuShaderObjectGetMarker(const NuShaderObject_66c1c0 *shader) {
 // from saga-pc nu2api/ShaderManagerHLSL.cpp
 i32 NuShaderObject_66c1c0::GetMarker() {
     return NuShaderObjectGetMarker(this);
+}
+
+extern i32 PCDeviceHardwareVertexProcessingPC;
+
+// from lb1 nu2api/nu3d/unk_006951b0.cpp
+i32 Unk_0066c1d0(void) {
+    return PCDeviceHardwareVertexProcessingPC;
+}
+
+void NuShaderObjectIncRef(NuShaderObject *shader);
+
+// The slots of the shader manager; the derived class compiles into them.
+template <class T> class ShaderManagerTemplate {
+  public:
+    T slots[1000];
+    i32 current;
+    i32 f163788;
+
+    ShaderManagerTemplate() {
+        f163788 = 0;
+        current = -1;
+        NuShaderObjectIncRef(&slots[0]);
+    }
+
+    virtual ~ShaderManagerTemplate() {
+    }
+
+    virtual bool CreateShader(ShaderMtlDescFilter *filter, bool c, T *slot, u32 key) {
+        return false;
+    }
+
+    virtual void AdaptDescriptor(nushadermtldesc_s *shader_desc, numtl_s *mtl) {
+    }
+};
+
+// from saga-pc nu3d/ShaderObjectKey.h: two words of the shader material
+// description from layer_flags on, passed by value.
+struct PC_SHADER_LAYER_WORD {
+    u32 flags;
+    u32 selectors;
+};
+
+struct ShaderManagerHLSL : ShaderManagerTemplate<NuShaderObject> {
+    HLSLShaderBuilder *compiler;
+    ShaderCompilerBufferAllocator a;
+    ShaderCompilerBufferAllocator b;
+    ShaderManagerHLSL(VirtualStackAllocator &allocator);
+    ~ShaderManagerHLSL();
+    bool CreateShader(ShaderMtlDescFilter *filter, bool c, NuShaderObject *slot, u32 key);
+    void AdaptDescriptor(nushadermtldesc_s *shader_desc, numtl_s *mtl);
+    void BuildPrecompiledShader(PC_SHADER_LAYER_WORD layers, const char *vertex_text, i32 vertex_length, const char *pixel_text,
+                                i32 pixel_length);
+    void FUN_006954e0(u32 idx, f32 *data);
+    void FUN_00695610(u32 idx, u32 off, f32 *data);
+    void FUN_00695760(u32 idx, u32 first, i32 count, f32 *data);
+    void FUN_00695920(u32 idx, u32 first, i32 count, f32 *data);
+};
+
+// from lb1 nu2api/nu3d/unk_006951b0.cpp
+// after saga-pc nu2api/ShaderObjectKey_pc.cpp
+void ShaderManagerHLSL::AdaptDescriptor(nushadermtldesc_s *shader_desc, numtl_s *mtl) {
+    AdaptDesc *desc = (AdaptDesc *)shader_desc;
+    AdaptMaterial *material = (AdaptMaterial *)mtl;
+    if ((desc->vertex_format & 0x4000000) != 0) {
+        desc->layer_flags |= 0x80000000;
+        desc->flags |= 0x200000;
+    }
+    desc->flags &= 0xffbfffff;
+    desc->layer_flags &= 0xfffdffff;
+    switch (*(i32 *)((char *)compiler + 0xc70)) {
+        case 3:
+            desc->flags &= 0xff77dffb;
+            desc->layer_flags &= 0xe7fadffb;
+            break;
+        case 2:
+            desc->flags &= 0xff7efffb;
+            desc->layer_flags &= 0xbffbfffb;
+            if ((desc->flags & 0x20) != 0) {
+                desc->flags &= ~8;
+                desc->layer_flags &= ~8;
+            }
+            if ((desc->flags & 0x20) != 0) {
+                desc->flags &= 0xfffdffff;
+                desc->layer_flags &= 0xffff7fff;
+            }
+            if ((desc->flags & 0x20) != 0) {
+                desc->flags &= ~3;
+                desc->layer_flags &= ~3;
+            }
+            if ((desc->flags & 0x20000) != 0 || (desc->layer_flags & 0x8000) != 0) {
+                desc->flags &= ~8;
+                desc->layer_flags &= ~8;
+            }
+            if ((desc->flags & 3) != 0) {
+                desc->flags &= 0xbfffffef;
+                desc->layer_flags &= 0xfdffffef;
+            }
+            if ((desc->flags & 2) != 0) {
+                desc->flags = (desc->flags & ~2) | 1;
+                desc->layer_flags = (desc->layer_flags & ~2) | 1;
+            }
+            if ((desc->flags & 0x60) == 0x60) {
+                desc->flags &= ~1;
+                desc->layer_flags &= ~1;
+            }
+            if ((desc->flags & 0x80) != 0) {
+                desc->flags &= ~1;
+                desc->layer_flags &= ~1;
+            }
+            if ((desc->flags & 0x25) == 0x25) {
+                desc->flags &= ~1;
+                desc->layer_flags &= ~1;
+            }
+            if ((desc->flags & 1) != 0 && desc->lightmap_tid1 != 0) {
+                desc->flags &= ~1;
+                desc->layer_flags &= ~1;
+            }
+            desc->flags &= 0xffff9bff;
+            desc->layer_flags &= 0xffff9bff;
+            if ((desc->layer_flags & 8) != 0 && (desc->layer_flags & 0x80000) != 0) {
+                desc->layer_flags &= ~3;
+            }
+            desc->flags &= 0xfdffffef;
+            desc->layer_flags &= 0xffefffef;
+            if ((desc->flags & 0x49) == 0x49) {
+                desc->flags &= ~1;
+                desc->layer_flags &= ~1;
+            }
+            if ((desc->flags & 0x100) != 0 && (desc->flags & 8) != 0) {
+                desc->flags &= ~8;
+                desc->layer_flags &= ~8;
+            }
+            if ((desc->flags & 0x80201000) == 0x80201000) {
+                desc->flags &= ~9;
+                desc->layer_flags &= ~9;
+            }
+            desc->flags &= 0xfff7ffff;
+            desc->layer_flags &= 0xe7feffff;
+            desc->layer_flags2 &= 0xffffffe7;
+            if ((desc->layer_flags2 & 0x1000) != 0) {
+                desc->layer_flags &= ~0x20;
+            }
+            if (desc->count1b4 > 0 || (desc->bit1b4 > 0) > 0) {
+                desc->flags &= ~8;
+                desc->layer_flags &= ~8;
+            }
+            break;
+        case 1: {
+            bool layer = (desc->layer_flags & 0x400) != 0;
+            if ((desc->layer_flags & 0x20000200) == 0) {
+                desc->flags &= ~0x400;
+                desc->layer_flags &= ~0x400;
+            }
+            if (layer && (desc->layer_flags & 0x400) == 0 && (material->attribs & 0x700000) != 0x100000) {
+                material->attribs &= 0x807fffff;
+            }
+            if ((desc->flags & 0x4000) != 0) {
+                desc->shininess = (f32)(desc->shininess * (f64)0.4f);
+            }
+            desc->layer_flags &= 0xffff9ffc;
+            desc->flags &= 0xffff9ffc;
+            if ((desc->flags & 0x10000) == 0) {
+                if ((desc->flags & 0x20) != 0) {
+                    desc->flags &= ~8;
+                    desc->layer_flags &= ~8;
+                }
+            } else {
+                desc->flags &= ~0x20;
+                desc->layer_flags &= ~0x20;
+            }
+            if ((desc->flags & 3) != 0) {
+                desc->flags &= ~8;
+                desc->layer_flags &= ~8;
+            }
+            desc->flags &= 0xf916fffb;
+            desc->layer_flags &= 0x27c8fffb;
+            if ((desc->layer_flags & 0x4000000) != 0) {
+                desc->flags &= ~0x28;
+                desc->layer_flags &= ~0x28;
+            }
+            break;
+        }
+    }
+    if (*((char *)compiler + 0xc6c) != 0) {
+        desc->flags &= 0xfffffbd7;
+        desc->layer_flags &= 0xfffffbd7;
+    }
+}
+
+struct Obj00694660;
+void FUN_0066bc60(Obj00694660 *o) throw();
+
+// from lb1 nu2api/nu3d/unk_006951b0.cpp
+ShaderManagerHLSL::~ShaderManagerHLSL() {
+    for (i32 i = 0; i < 1000; i++) {
+        if (slots[i].unk_00 >= 0) {
+            FUN_0066bc60((Obj00694660 *)&slots[i]);
+        }
+    }
 }
 
 template <class T> struct ShaderManagerTemplate_66c740 {

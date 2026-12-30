@@ -19,8 +19,8 @@ struct AISYS_s;
 struct MISSIONSYS_s;
 
 struct Unk0042Char24 {
-    char pad0[0xb0];
-    f32 run_speed; // 0xb0
+    u8 pad0[0x58 - 0x0];
+    f32 run_speed; // 0x58
 };
 
 struct Unk0042Char {
@@ -84,15 +84,15 @@ struct Unk0042Area {
 };
 
 struct Unk0042World {
-    char pad0[0x12c];
+    u8 pad0[0x12c - 0x0];
     void *level;       // 0x12c
     Unk0042Area *area; // 0x130
-    char pad134[4];
+    u8 pad134[0x138 - 0x134];
     void *debris; // 0x138
-    char pad13c[0x2af4 - 0x13c];
-    void *rtl_set; // 0x2af4
-    char p9c45e4[0x2bf8 - 0x2af8];
-    AISYS_s *ai_sys; // 0x2bf8
+    u8 pad13c[0x2ac4 - 0x13c];
+    void *rtl_set; // 0x2ac4
+    u8 pad2ac8[0x2bc4 - 0x2ac8];
+    AISYS_s *ai_sys; // 0x2bc4
 };
 struct WORLDINFO_s;
 extern WORLDINFO_s *WORLD;
@@ -386,14 +386,14 @@ struct Unk42def0A {
 };
 
 struct Unk42def0C {
-    char pad0[0x24d];
+    u8 pad0[0x24d - 0x0];
     u8 f24d;
-    char pad1[0x9ed - 0x24e];
-    u8 f9ed;
-    char pad2[0x131c - 0x9ee];
-    u8 f131c;
-    char pad3[0x140c - 0x131d];
-    u32 f140c;
+    u8 pad24e[0x9d5 - 0x24e];
+    u8 f9d5;
+    u8 pad9d6[0x1298 - 0x9d6];
+    u8 f1298;
+    u8 pad1299[0x1370 - 0x1299];
+    u32 f1370;
 };
 
 i32 GetNumLocalPlayers(void);
@@ -479,7 +479,7 @@ struct Unklb1x_42e_500Obj {
 };
 
 struct Unk42def0Fl148 {
-    char pad0[0x148];
+    u8 pad0[0xfc - 0x0];
     u32 flags148;
 };
 

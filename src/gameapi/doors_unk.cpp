@@ -8,6 +8,9 @@
 
 #include "lb1/nu2api/nufile/nufpar.h"
 #include "lb1/nu2api/numath/nuplane.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 typedef struct DOORSPLINE_s {
     i16 length; // 0x00
@@ -46,7 +49,7 @@ typedef struct DOOR_s {
 } DOOR_s;
 
 typedef struct WORLDINFO_s {
-    u8 pad0[0x104];
+    u8 pad0[0x104 - 0x0];
     VARIPTR buf104; // 0x104
     u8 pad108[0x120 - 0x108];
     i32 level_idx; // 0x120
@@ -56,20 +59,22 @@ typedef struct WORLDINFO_s {
     struct AREADATA_s *area;           // 0x130
     u8 pad134[0x140 - 0x134];
     struct nugscn_s *scn140; // 0x140
-    u8 pad144[0x2af0 - 0x144];
-    void *cutscene_sys; // 0x2af0
-    u8 plb1x_ad2_af4[0x2b0c - 0x2af4];
-    struct GIZMOSYS_s *gizmo_sys; // 0x2b0c
-    u8 pad2b10[0x2bf8 - 0x2b10];
-    struct AISYS_s *aisys; // 0x2bf8
-    u8 pad2bfc[0x47a8 - 0x2bfc];
-    DOOR_s *doors;      // 0x47a8
-    i32 door_count;     // 0x47ac
-    DOOR_s *start_door; // 0x47b0
+    u8 pad144[0x2ac0 - 0x144];
+    struct cutsys_s *cutscene_sys; // 0x2ac0
+    u8 pad2ac4[0x2ad8 - 0x2ac4];
+    struct GIZMOSYS_s *gizmo_sys; // 0x2ad8
+    u8 pad2adc[0x2bc4 - 0x2adc];
+    struct AISYS_s *aisys; // 0x2bc4
+    u8 pad2bc8[0x4774 - 0x2bc8];
+    DOOR_s *doors;      // 0x4774
+    i32 door_count;     // 0x4778
+    DOOR_s *start_door; // 0x477c
 } WORLDINFO_s;
 
 #define DOOR_FLAG_USE_AS_START 0x8
 struct GameObject_s;
+extern "C" WORLDINFO_s *WorldInfo_CurrentlyLoading(void);
+struct CUTINFO_s *CutScene_Find(struct cutsys_s *sys, char *name);
 
 extern "C" i32 NuFParGetWord(NUFPAR *parser);
 static WORLDINFO_s *D_worldinfo;
@@ -138,6 +143,11 @@ struct nugspline_s;
 
 extern "C" nugspline_s *NuSplineFind(nugscn_s *scene, char *name);
 
+extern u8 *g_unk00909c80;
+#define G9C (*(char **)&g_unk00909c80)
+u8 *Unk_005f2b40(i32 idx, i32 saved);
+void FUN_005f4b40(i32 a, i32 b);
+
 void D_level(NUFPAR *parser) {
     if (NuFParGetWord(parser) != 0) {
         i32 index;
@@ -158,11 +168,44 @@ void D_level_again(NUFPAR *parser) {
     }
 }
 
+extern "C" LEVELDATA *LDataList;
+
+void D_level_freeplay(NUFPAR *parser) {
+    if (NuFParGetWord(parser) != 0) {
+        i32 index;
+        Level_FindByName(parser->word_buf, &index);
+        if (index != -1 && (LDataList[index].flags & 0xe0) == 0) {
+            D_door->freeplay_level = (i16)index;
+        }
+    }
+}
+
+extern "C" u8 (*LevelCharacterTypeIDFn)(char *name);
+
+void D_vehicle(NUFPAR *parser) {
+    if (NuFParGetWord(parser) != 0) {
+        if (NuStrICmp(parser->word_buf, "all") == 0) {
+            D_door->takeover_character_mask = 0xffff;
+        } else {
+            i32 type = LevelCharacterTypeIDFn(parser->word_buf);
+            if (type < 64) {
+                D_door->takeover_character_mask |= (u64)1 << type;
+            }
+        }
+    }
+}
+
 static i32 D_ParseGround(NUFPAR *parser) {
     if (NuFParGetWord(parser) != 0 && NuStrICmp(parser->word_buf, "air") == 0) {
         return 0;
     }
     return 1;
+}
+
+void D_cut_scene(NUFPAR *parser) {
+    if (NuFParGetWord(parser) != 0) {
+        D_door->cutscene = CutScene_Find(WorldInfo_CurrentlyLoading()->cutscene_sys, parser->word_buf);
+    }
 }
 
 void D_teleport_player(NUFPAR *parser) {
@@ -175,6 +218,86 @@ void D_teleport_player(NUFPAR *parser) {
         } else if (NuStrICmp(parser->word_buf, "out") == 0) {
             D_door->teleport_out = D_ParseGround(parser);
         }
+    }
+}
+
+extern "C" NUFPAR *NuFParCreateMem(char *name, char *buffer, i32 bufferSize);
+extern "C" i32 NuFParPushCom(NUFPAR *parser, void *commands);
+
+typedef struct nufpcomjmp_s {
+    char *fn_name;
+    void (*fn)(NUFPAR *parser);
+} NUFPCOMJMP;
+
+extern NUFPCOMJMP Door_ConfigKeywords[];
+extern "C" i32 NuFParGetLine(NUFPAR *parser);
+extern "C" i32 NuFParInterpretWord(NUFPAR *parser);
+extern "C" nuvec_s v000;
+extern "C" nuvec_s v001;
+extern "C" void NuFParDestroy(NUFPAR *parser);
+
+// from lb1 gameapi/doors_unk.cpp
+void Doors_Configure(WORLDINFO_s *world, char *config) {
+    NUFPAR *parser;
+    DOOR_s *door;
+    i32 in_door;
+    world->doors = NULL;
+    if (world->scn140 == NULL) {
+        return;
+    }
+    parser = NuFParCreateMem("doors", config, 0xffff);
+    if (parser == NULL) {
+        return;
+    }
+    world->buf104.addr = (world->buf104.addr + 15) & ~15u;
+    world->doors = door = (DOOR_s *)world->buf104.addr;
+    NuFParPushCom(parser, Door_ConfigKeywords);
+    in_door = 0;
+    while (NuFParGetLine(parser) != 0) {
+        if (NuFParGetWord(parser) == 0) {
+            continue;
+        }
+        if (in_door) {
+            if (NuStrICmp(parser->word_buf, "door_end") == 0) {
+                in_door = 0;
+                if (door->spline != NULL && door->level != -1) {
+                    if (door->freeplay_level == -1) {
+                        door->freeplay_level = door->level;
+                    }
+                    ++door;
+                    ++world->door_count;
+                }
+            } else {
+                NuFParInterpretWord(parser);
+            }
+        } else if (NuStrICmp(parser->word_buf, "door_start") == 0) {
+            in_door = 1;
+            D_worldinfo = world;
+            D_door = door;
+            door->name[0] = '\0';
+            door->camera_spline_name[0] = '\0';
+            door->spline = NULL;
+            door->pos = v000;
+            door->radius = 1.0f;
+            door->normal = v001;
+            door->level = -1;
+            door->level_f2 = -1;
+            door->freeplay_level = -1;
+            door->next_sock = -1;
+            door->flags = 0;
+            door->vehicle = -1;
+            door->active = 0;
+            door->camera_spline = NULL;
+            door->camera_wait = 0.0f;
+            door->camera_blend_time = 1.0f;
+            door->takeover_character_mask = 0;
+        }
+    }
+    NuFParDestroy(parser);
+    if (world->door_count > 0) {
+        world->buf104.addr = ((u32)door + 15) & ~15u;
+    } else {
+        world->doors = NULL;
     }
 }
 

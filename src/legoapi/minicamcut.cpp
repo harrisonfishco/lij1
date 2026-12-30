@@ -338,3 +338,7 @@ void GameCameraMakeMiniCut(NUGSPLINE *spline, f32 start, f32 end, f32 blend_in, 
     Hint_CancelCurrent();
     ObstacleCamAlwaysSnapAngles = 0;
 }
+
+// from lb1 legogame/unk_004db8b0.cpp
+void Unk_005fa260(void) {
+}

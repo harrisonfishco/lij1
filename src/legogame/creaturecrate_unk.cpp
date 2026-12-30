@@ -1,6 +1,15 @@
 // legogame/creaturecrate_unk.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/legogame/worldinfo_unk.h"
 #include <string.h>
+#include "lb1/nu2api/nucore/numem.h"
+#include "lb1/nu2api/nu3d/nu3d_types.h"
+#include "lb1/nu2api/nu3d/nucamera.h"
+#include "lb1/nu2api/gamelib/sock_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct CC_Part_s {
     u8 pad0[0x1b4];
@@ -12,6 +21,127 @@ struct CC_Part_s {
     u8 pad220[0x228 - 0x220];
     u32 f228;
 };
+
+struct BurnParams00435430 {
+    i32 enabled;
+    i32 w1, w2, w3, w4;
+    f32 intensity;
+    i32 w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20;
+};
+
+struct CutStop00435430 {
+    char pad0[0x50];
+    u32 flags;
+};
+struct CutStopInfo_unk;
+extern CutStopInfo_unk *g_unk00ace880;
+
+struct BurnWorld00439fd0 {
+    u8 pad0[0x2abc - 0x0];
+    void *burnset;
+};
+struct BURN_SET;
+void edrtlCalculateBurnoutEx(struct BURN_SET *set, BURN_PARAMETERS *parameters, NUVEC *camera_position, f32 frame_time);
+extern "C" NUCAMERA global_camera;
+extern "C" f32 FRAMETIME;
+void Unk_SetPostBlock(void *unused, BURN_PARAMETERS *src);
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+i32 Players_AveragePos(struct nuvec_s *position, struct SOCKPOSITION_s *socket_position);
+
+struct Light00435430 {
+    char pad0[4];
+    u8 enabled;
+};
+struct nulight_s;
+extern "C" nulight_s *PCShadowCurrentLight;
+extern "C" void NuRndrSetShadowCoefficient(i32 index, f32 value);
+
+struct ShadowEd00439fd0 {
+    char pad0[0x28];
+    f32 c0, c1, c2;
+};
+
+struct ShadowLevel_s {
+    char pad0[0x64];
+    u32 flags; // 0x64
+    char pad68[0xd4 - 0x68];
+    i32 mode; // 0xd4
+};
+
+struct ShadowArea_s {
+    char pad0[0x7c];
+    u32 flags; // 0x7c
+};
+
+struct ShadowEditor_s {
+    nuvec_s direction;      // 0x00
+    f32 secondary_strength; // 0x0c
+    f32 spread;             // 0x10
+    f32 falloff;            // 0x14
+    f32 bias;               // 0x18
+    f32 softness;           // 0x1c
+    f32 distance20;         // 0x20
+    f32 distance24;         // 0x24
+    char pad28[0x34 - 0x28];
+    f32 height_offset; // 0x34
+};
+
+struct ShadowWorld_s {
+    u8 pad0[0x12c - 0x0];
+    ShadowLevel_s *current_level;
+    ShadowArea_s *area;
+    u8 pad134[0x5214 - 0x134];
+    ShadowEditor_s *shadow_editor;
+};
+
+void UpdateShadowFlag(void);
+
+extern "C" i32 FindGameDebris(APIDEBRISSYS_s *page, char *name);
+extern "C" i32 AddGameDebris(APIDEBRISSYS_s *system, i32 type, nuvec_s *position);
+i32 PARTLookupType(char *name);
+i32 AddFiniteShotPART(i32 effect, nuvec_s *position, i32 count);
+struct GAMECAMERA;
+extern "C" GAMECAMERA *GameCam;
+extern "C" void GameCam_Judder(GAMECAMERA *camera, f32 amount, i32 axis, NUVEC *source);
+extern "C" void NewRumbleAllPlayers(f32 a, f32 b, i32 c, i32 d);
+
+// from lb1 legogame/players_unk.cpp
+void CreatureCrate_Stop(PART_s *part) {
+    GameObject_s *obj = part->objd4;
+    if (obj) {
+        i16 debris = FindGameDebris((APIDEBRISSYS_s *)WORLD->p138, "CRATE_POP");
+        if (debris != -1) {
+            AddGameDebris((APIDEBRISSYS_s *)WORLD->p138, debris, &part->pos);
+        }
+        i32 type = PARTLookupType("CRATE_PART");
+        if (type != -1) {
+            AddFiniteShotPART(type, &part->pos, 1);
+        }
+        obj->flags1fc |= 0x1000;
+        obj->b3ce = 2;
+        GameAudio_PlaySfx(0x70, &part->pos, 0, 0);
+        GameCam_Judder(GameCam, 0.1f, 0, 0);
+        NewRumbleAllPlayers(0.0f, 0.0f, 2, 0);
+    }
+}
 
 void FUN_00435ea0(CC_Part_s *part, f32 elapsed) {
     part->f21c -= elapsed;
@@ -264,11 +394,11 @@ struct EXPLOSION {
 };
 
 struct BOLT {
-    u8 pad0[4];
+    u8 pad0[0x4 - 0x0];
     GameObject_s *owner; // 0x04
-    u8 pad8[0x102 - 8];
+    u8 pad8[0x102 - 0x8];
     u8 active; // 0x102
-    u8 pad103[0x138 - 0x103];
+    u8 pad103[0x140 - 0x103];
 };
 
 #define object ((MGO_Obj_s *)obj)
@@ -287,35 +417,36 @@ struct PTH_P50_s {
 };
 
 struct PTH_Obj_s {
-    char pad0[0x50];
+    u8 pad0[0x50 - 0x0];
     PTH_P50_s *p50;
-    char pad54[0x58 - 0x54];
+    u8 pad54[0x58 - 0x54];
     i16 s58;
     i16 s5a;
-    char pad5c[0x80 - 0x5c];
+    u8 pad5c[0x80 - 0x5c];
     f32 x80;
-    char pad84[4];
+    u8 pad84[0x88 - 0x84];
     f32 z88;
-    char pad8c[0x246 - 0x8c];
+    u8 pad8c[0x246 - 0x8c];
     i16 s246;
-    char pad248[0x98c - 0x248];
-    f32 f98c;
-    char pad990[0x9a8 - 0x990];
-    PTH_Obj_s *p9a8;
-    char pad9ac[0x9d0 - 0x9ac];
-    i16 s9d0;
-    char pad9d2[0x9db - 0x9d2];
-    i8 b9db;
-    char pad9dc[0x1158 - 0x9dc];
-    PTH_Obj_s *p1158;
-    char plb1x_ad1_15c[0x131c - 0x115c];
-    u8 b131c;
-    char pad131d[0x140c - 0x131d];
-    u32 f140c;
-    char pad1410[0x1418 - 0x1410];
-    u32 f1418;
-    char pad141c[0x15b0 - 0x141c];
-    i16 s15b0;
+    u8 pad248[0x980 - 0x248];
+    f32 f980;
+    u8 pad984[0x99c - 0x984];
+    PTH_Obj_s *p99c;
+    u8 pad9a0[0x9ba - 0x9a0];
+    i16 s9ba;
+    u8 pad9bc[0x9c5 - 0x9bc];
+    i8 b9c5;
+    u8 pad9c6[0x1140 - 0x9c6];
+    PTH_Obj_s *p1140;
+    u8 pad1144[0x1298 - 0x1144];
+    u8 b1298;
+    u8 pad1299[0x1388 - 0x1299];
+    u32 f1388;
+    u8 pad138c[0x1394 - 0x138c];
+    u32 f1394;
+    u8 pad1398[0x150c - 0x1398];
+    i16 s150c;
+    u8 pad150e[0x1510 - 0x150e];
 };
 
 struct SGO_Action_s {
@@ -324,7 +455,7 @@ struct SGO_Action_s {
 };
 
 struct SGO_Obj_s {
-    char pad0[8];
+    u8 pad0[0x8 - 0x0];
     char anim_packet[0x50 - 8];
     PTH_P50_s *p50;
 
@@ -339,31 +470,32 @@ struct SGO_Obj_s {
 
     i16 s58;
     i16 s5a;
-    char pad5c[0x80 - 0x5c];
+    u8 pad5c[0x80 - 0x5c];
     nuvec_s v80;
-    char pad8c[0x1fc - 0x8c];
+    u8 pad8c[0x1fc - 0x8c];
     u8 b1fc;
-    char pad1fd[0x246 - 0x1fd];
+    u8 pad1fd[0x246 - 0x1fd];
     i16 s246;
-    char pad248[0x24c - 0x248];
+    u8 pad248[0x24c - 0x248];
     i8 b24c;
-    char pad24d[0x954 - 0x24d];
+    u8 pad24d[0x954 - 0x24d];
     f32 f954;
-    char pad958[0x988 - 0x958];
-    f32 f988;
-    f32 f98c;
-    char pad990[0x9d0 - 0x990];
-    i16 s9d0;
-    char pad9d2[0x9d9 - 0x9d2];
-    u8 b9d9;
-    char pad9da;
-    i8 b9db;
-    char pad9dc[0x131c - 0x9dc];
-    u8 b131c;
-    char pad131d[0x1418 - 0x131d];
-    u32 f1418;
-    char pad141c[0x15b0 - 0x141c];
-    i16 s15b0;
-    char pad15b2[0x162c - 0x15b2];
-    i16 s162c;
+    u8 pad958[0x97c - 0x958];
+    f32 f97c;
+    f32 f980;
+    u8 pad984[0x9ba - 0x984];
+    i16 s9ba;
+    u8 pad9bc[0x9c3 - 0x9bc];
+    u8 b9c3;
+    u8 pad9c4[0x9c5 - 0x9c4];
+    i8 b9c5;
+    u8 pad9c6[0x1298 - 0x9c6];
+    u8 b1298;
+    u8 pad1299[0x1394 - 0x1299];
+    u32 f1394;
+    u8 pad1398[0x150c - 0x1398];
+    i16 s150c;
+    u8 pad150e[0x1598 - 0x150e];
+    i16 s1598;
+    u8 pad159a[0x159c - 0x159a];
 };

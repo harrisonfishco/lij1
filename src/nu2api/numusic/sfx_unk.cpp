@@ -162,8 +162,6 @@ extern "C" unsigned int NuRandIntSeeded(unsigned int *seed);
 
 extern "C" float NuRandFloatSeeded(unsigned int *seed);
 
-extern "C" void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
-
 extern "C" void PCSoundPlayPositionedLoop(const float *pos, int chan, int vol, int p4, int p5, float p6, int p7, float p8, float p9);
 
 extern "C" void PCSoundPlayPositioned(const float *pos, int chan, int vol, int p4, int p5, float p6, int p7, float p8, float p9, int p10);
@@ -634,6 +632,44 @@ void fnAudioSample(NUFPAR *fpar) {
     PCByteCopy(&g_soundInfoDefaults[g_soundNameIndex], &SFXE, 0x40);
     g_soundNameIndex++;
 #undef SFXE
+}
+
+extern "C" i32 GroupBuffer_MakeGroup(i32 sfx_id);
+extern "C" i32 NuSound3GroupSampleCount;
+extern "C" i16 NuSound3GroupSampleIds[1200];
+
+// TCS layout, from saga-pc legoapi/render/core/gameliball.h
+typedef struct SFX_GROUP { // size 0x8
+    i16 first_sample;      // 0x0
+    i16 sample_count;      // 0x2
+    i16 cursor;            // 0x4
+    i16 unknown_0006;      // 0x6
+} SFX_GROUP;
+
+extern "C" SFX_GROUP NuSound3Groups[240];
+
+// from lb1 nu2api/numusic/sfx_unk.c
+void fnAudioGroup(NUFPAR *fpar) {
+    i32 first = 1;
+    i32 group_id = -1;
+
+    while (NuFParGetWord(fpar) != 0) {
+        i32 sfx_id = GetSfxId(fpar->word_buf);
+        if (first) {
+            if (sfx_id == -1) {
+                return;
+            }
+            group_id = GroupBuffer_MakeGroup(sfx_id);
+            first = 0;
+        } else {
+            sfx_id = GetSfxId(fpar->word_buf);
+            if (sfx_id != -1 && NuSound3GroupSampleCount != 512) {
+                NuSound3GroupSampleIds[NuSound3GroupSampleCount++] = sfx_id;
+                ((SoundGroup *)NuSound3Groups)[group_id].sample_count++;
+                ((SoundGroup *)NuSound3Groups)[group_id].field_0x4 = 0;
+            }
+        }
+    }
 }
 
 void fnReverb(NUFPAR *fpar) {

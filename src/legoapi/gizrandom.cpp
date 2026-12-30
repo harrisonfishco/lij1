@@ -98,3 +98,7 @@ GIZMO *createGizRandom(void *unused, i32 output_count, i32 *weights, char *name)
     ++world->giz_randoms->count;
     return AddGizmo(world->gizmo_sys, gizrandom_gizmotype_id, NULL, random);
 }
+
+// from lb1 gameapi/unk_0066fa90.cpp
+void Unk_00649b90(void) {
+}

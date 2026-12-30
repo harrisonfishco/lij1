@@ -34,7 +34,6 @@ extern "C" {
     extern f32 SuperCarryImpactSpeed;
     i32 SuperCarry_SetTargetMom(GAMEOBJECT *, float);
     i32 SuperCarry_YRotation(GAMEOBJECT *, u16);
-    i32 SuperCarry_Carrying(GAMEOBJECT *);
     extern f32 SUPERCARRY_DROPSPEED_XZ;
     extern f32 SUPERCARRY_DROPSPEED_Y;
     extern f32 SUPERCARRY_OBJGRAVITY;
@@ -52,4 +51,7 @@ extern "C" {
     void SuperCarry_DrawObject(GAMEOBJECT *);
 #ifdef __cplusplus
 }
+#endif
+#ifdef __cplusplus
+i32 SuperCarry_Carrying(GAMEOBJECT *);
 #endif

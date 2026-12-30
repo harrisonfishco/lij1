@@ -348,3 +348,7 @@ extern "C" void InitStreaks(VARIPTR *buffer, VARIPTR end, char *name) {
     streakmtl_ref->texture_id = streakmtl->texture_id;
     NuMtlUpdate(streakmtl_ref);
 }
+
+// from lb1 gameapi/unk_005d77c0.cpp
+void Unk_005becd0(void) {
+}

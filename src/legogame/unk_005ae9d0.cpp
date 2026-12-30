@@ -12,8 +12,8 @@ extern "C" void ResetTimer(TIMER *timer, f32 reset_time);
 struct nuvec_s;
 
 typedef struct OPTIONSSAVE_s {
-    u8 pad0[0xd];
-    u8 brightness; // 0x0d, tenths
+    u8 pad0[0xc - 0x0];
+    u8 brightness; // 0x0c, tenths
 } OPTIONSSAVE_s;
 
 typedef struct MISSIONSYS_s MISSIONSYS;
@@ -63,6 +63,67 @@ void MenuUpdateEndChallenge(MENU_s *menu) {
     }
 }
 
+extern "C" i32 MenuStopDraw;
+extern "C" float NuFmod(float a, float b);
+
+typedef struct AREADATA_s {
+    char dir[0x40];
+    char file[0x20];
+    i16 levels[0xe];
+    u32 flags;
+    u8 index;
+    u8 level_count;
+    u8 pad82[0x88 - 0x82];
+    u16 challenge_trial_time;
+    u8 episode_index;
+    u8 area_index;
+    u8 pad8c[0x8e - 0x8c];
+    i16 minikit_id;
+    i32 true_hero_targets[2];
+    u8 pad98[0xac - 0x98];
+} AREADATA;
+
+extern "C" AREADATA_s *ADataList;
+extern "C" void Text_MakeTime(float time, i32 show_hours, i32 show_minutes, i32 show_centiseconds, char *text);
+extern "C" void Text3D(char *text, f32 x, f32 y, f32 z, f32 x_scale, f32 y_scale, f32 z_scale, u32 alignment, u8 red, u8 green, u8 blue);
+extern "C" f32 STATSPOSY;
+extern i16 *g_unk00a902e8;
+extern "C" i32 menu_flash;
+extern "C" void SmartText(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz, i32 align, i32 red, i32 green, i32 blue, f32 max_width,
+                          i32 center);
+extern "C" char **TTab;
+void DrawMiniKitCount(f32 time, f32 scale, i32 count, i32 max);
+extern "C" f32 minikittime;
+extern f32 MiniKitScale;
+extern i32 g_unk00acc678;
+
+// from lb1 legogame/unk_005bd720.cpp
+void MenuDrawEndChallenge(MENU_s *menu) {
+    if (MenuStopDraw != 0) {
+        return;
+    }
+    if (ChallengeMode == 2) {
+        if (NuFmod(GameTimer.time_elapsed, 0.3f) < 0.2f) {
+            char text[64];
+            f32 remaining = (f32)(i32)ADataList[WORLD->i124].challenge_trial_time - ChallengeTimer.time_elapsed;
+            if (remaining < 0.0f) {
+                remaining = 0.0f;
+            }
+            Text_MakeTime(remaining, 0, 1, 1, text);
+            Text3D(text, 0.0f, STATSPOSY, 1.0f, 0.6f, 0.6f, 0.6f, 0, 255, 191, 0);
+        }
+    } else if (g_unk00a902e8 != NULL) {
+        i32 red = 255;
+        i32 green = 63;
+        if (menu_flash != 0) {
+            red = 191;
+            green = 31;
+        }
+        SmartText(TTab[*g_unk00a902e8], 0.0f, STATSPOSY, 1.0f, 1.0f, 1.0f, 1.0f, 0, red, green, 0, 1.7f, 1);
+    }
+    DrawMiniKitCount(minikittime, MiniKitScale, g_unk00acc678, 10);
+}
+
 extern "C" NUFPAR *NuFParCreate(char *filename);
 
 extern "C" i32 NuFParGetLine(NUFPAR *parser);
@@ -81,5 +142,5 @@ void LoadVersionName(char *file) {
 }
 
 typedef struct SUPERCOUNTER {
-    u8 data[0x51c];
+    u8 pad0[0x210 - 0x0];
 } SUPERCOUNTER;

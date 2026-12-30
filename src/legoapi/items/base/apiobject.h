@@ -177,7 +177,8 @@ extern "C" {
 #define APIOBJECT_CAN_MOVE_WHEN_DEACTIVATED 0x1 /* Action_CanMoveWhenDeactivated */
 #define APIOBJECT_DONT_ATTACK 0x2               /* Action_DontAttack */
 #define APIOBJECT_TRENCH_BADDIE 0x4             /* the Death Star trench run's spawned ships */
-#define APIOBJECT_PLAYER_SPEEDER_HACK 0x8       /* Action_PlayerSpeederHack */
+#define APIOBJECT_CONVEYOR_OVERRIDE 0x200000    /* Action_ConveyorOverride */
+#define APIOBJECT_PLAYER_SPEEDER_HACK 0x10      /* Action_PlayerSpeederHack */
 #define APIOBJECT_COMBO_IN_TIME 0x40            /* sabre combo: no mistimed press yet, the next hit takes the special branch */
 #define APIOBJECT_DETONATOR_WAIT_RELEASE 0x8000 /* Detonator_MoveCode ignores the held special button until it is released */
 #define APIOBJECT_SHOT_FIRED 0x1                /* the shot of the current shoot animation has been fired */
@@ -239,15 +240,15 @@ extern "C" {
 
 /* gameobject_s.portal_flags: the AI script actions that set them (keyword in the action table). */
 #define APIOBJECT_CAN_DEFEND 0x8                    /* CanDefend */
-#define APIOBJECT_CAN_USE_WEAPON 0x8                /* CanUseWeapon */
+#define APIOBJECT_CAN_USE_WEAPON 0x20               /* CanUseWeapon */
 #define APIOBJECT_KEEP_WEAPON_OUT 0x40              /* KeepWeaponOut, SnapWeaponOut */
 #define APIOBJECT_CAN_HIT_FORCE_OBJECTS 0x100       /* CanHitForceObjects */
-#define APIOBJECT_SHOOT_OPPONENTS 0x80              /* SetShootOpponents */
-#define APIOBJECT_ALWAYS_BACK_FLIP 0x100            /* AlwaysBackFlip */
-#define APIOBJECT_CAN_ATTACK 0x200                  /* CanAttack */
-#define APIOBJECT_UPDATE_SOCK_POS 0x4000            /* UpdateSockPos (also UseCurrentSpeed, RaceOpponent) */
-#define APIOBJECT_IMMUNE_TO_KILL_TERRAIN 0x40000    /* ImmuneToKillTerrain */
-#define APIOBJECT_IMMUNE_TO_BOLTS 0x80000           /* ImmuneToBolts */
+#define APIOBJECT_SHOOT_OPPONENTS 0x200             /* SetShootOpponents */
+#define APIOBJECT_ALWAYS_BACK_FLIP 0x400            /* AlwaysBackFlip */
+#define APIOBJECT_CAN_ATTACK 0x800                  /* CanAttack */
+#define APIOBJECT_UPDATE_SOCK_POS 0x10000           /* UpdateSockPos (also UseCurrentSpeed, RaceOpponent) */
+#define APIOBJECT_IMMUNE_TO_KILL_TERRAIN 0x100000   /* ImmuneToKillTerrain */
+#define APIOBJECT_IMMUNE_TO_BOLTS 0x200000          /* ImmuneToBolts */
 #define APIOBJECT_RESPAWNABLE 0x400000              /* Respawnable, Kill respawn */
 #define APIOBJECT_RESPAWN_AT_ORIGIN 0x800000        /* Respawnable origin, Kill respawn_at_origin */
 #define APIOBJECT_CATCH_UP_FORBIDDEN 0x8000000      /* CatchUpForbidden */
@@ -255,7 +256,7 @@ extern "C" {
 #define APIOBJECT_BOSS 0x20000000                   /* SetBoss */
 #define APIOBJECT_CAN_SHOOT_OBSTRUCTIONS 0x40000000 /* CanShootObstructions */
 #define APIOBJECT_PREFERS_PLAYERS 0x1               /* PrefersPlayers */
-#define APIOBJECT_NO_GRAVITY 0x80000000u            /* ApplyGravity FALSE */
+#define APIOBJECT_NO_GRAVITY 0x2                    /* flags_ef0: ApplyGravity FALSE */
 /* gameobject_s.portal_flags: runtime bits, from their setters and readers. */
 #define APIOBJECT_BEEN_HIT 0x1                 /* hit this frame (ObjHitObj, a batarang); the BeenHit condition */
 #define APIOBJECT_GOT_GUN 0x4                  /* a CHARACTER_MODEL_BLASTER character; the GotGun condition */
@@ -307,12 +308,12 @@ extern "C" {
 #define APIOBJECT_WALK_BACKWARDS 0x20000            /* WalkBackwards */
 #define APIOBJECT_CAN_PULL_LEVERS 0x2000000         /* CanPullLevers */
 #define APIOBJECT_NOT_WITH_PARTY 0x1000000          /* NotWithParty */
-#define APIOBJECT_CANNOT_BE_FORCED_BACK 0x10000000  /* CannotBeForcedBack */
+#define APIOBJECT_CANNOT_BE_FORCED_BACK 0x40000000  /* CannotBeForcedBack */
 #define APIOBJECT_CAN_TURN 0x80000000               /* CanTurn */
 #define APIOBJECT_CAN_TAKE_OVER 0x40000000          /* SetCanTakeOver */
 
 /* gameobject_s.flags_ef4: AI script actions, the AI update rate UpdateGameObjects keeps and the girl bit. */
-#define APIOBJECT_DONT_AIM_AT 0x1                       /* DontAimAt */
+#define APIOBJECT_DONT_AIM_AT 0x2                       /* DontAimAt */
 #define APIOBJECT_CAN_BE_CARRIED 0x4                    /* CanBeCarried */
 #define APIOBJECT_AI_UPDATE_NOW 0x10                    /* this frame is the object's AI update (every interval frames) */
 #define APIOBJECT_AI_EVERY_FRAME 0x20                   /* the AI update interval is 1 */
@@ -519,13 +520,13 @@ struct AIPACKET { // size 0x214
             f32 action_data_5;                       // 0x074
             NUVEC script_action_position;            // 0x078
             AIPATHINFO script_destination_path_info; // 0x084
-            f32 action_timer;                        // 0x09c
-            void *area;                              // 0x0a0 (the creature's area)
-            struct AILOCATOR *locator;               // 0x0a4
-            struct AILOCATORSET *locator_set;        // 0x0a8
-            u8 unknown_ac[0x4];                      // 0x0ac
-            u8 creature_set;                         // 0x0b0
-            u8 unknown_0b1[0x17];                    // 0x0b1
+            f32 action_timer;                        // 0x0a0
+            void *area;                              // 0x0a4 (the creature's area)
+            struct AILOCATOR *locator;               // 0x0a8
+            struct AILOCATORSET *locator_set;        // 0x0ac
+            u8 unknown_b0[0x4];                      // 0x0b0
+            u8 creature_set;                         // 0x0b4
+            u8 unknown_0b5[0x13];                    // 0x0b5
 
             union { // size 0x4
                 u8 unknown_0c8[4];
@@ -585,7 +586,6 @@ struct AIPACKET { // size 0x214
     u8 movement_target_direction; // 0x14b
     NUVEC terrain_origin;         // 0x14c
     AIPATHINFO path_info;         // 0x158
-    u8 unknown_0170[0x4];         // 0x0170
     NUVEC last_path_position;     // 0x174
 
     union { // size 0x4
@@ -617,7 +617,6 @@ struct AIPACKET { // size 0x214
     f32 movement_parameter;         // 0x1c8
     u8 unknown_01cc[0x4];           // 0x01cc
     AIPATHINFO fallback_path_info;  // 0x1d0
-    u8 unknown_01e8[0x4];           // 0x01e8
     NUVEC *movement_look_target;    // 0x1ec
 
     union { // size 0x4
@@ -822,7 +821,7 @@ extern "C" {
 }
 #endif
 
-typedef struct apicharacterdata_s {               // size 0x4c
+typedef struct apicharacterdata_s {               // size 0x48
     i32 field0_0x0;                               // 0x00
     u32 model_flags;                              // 0x04
     char *dir;                                    // 0x08
@@ -841,7 +840,6 @@ typedef struct apicharacterdata_s {               // size 0x4c
     /* the HUD icon of the character */
     i16 icon_model;           // 0x42
     u32 ai_path_capabilities; // 0x44
-    u32 field22_0x48;         // 0x48
 } APICHARACTERDATA;
 
 typedef struct apicharsys_s {                 // size 0x38
@@ -1217,8 +1215,7 @@ typedef struct PLAYERPACKET {        // size 0xa04
         struct {               // size 0x4
             u8 ai_state_flags; // 0x9c0
             u8 unknown_e21;    // 0x9c1
-            /* bit 0 the weapon is out (weapon_animation) */
-            u8 weapon_flags; // 0x9c2
+            u8 weapon_flags;   // 0x9c2 (bit 2: weapon_animation)
             /* bit 0 is APIOBJECT_FORCE_BLOCKED, read as a byte */
             u8 force_flags; // 0x9c3
         };
@@ -1226,9 +1223,9 @@ typedef struct PLAYERPACKET {        // size 0xa04
         struct {                      // size 0x4
             u32 : 5;                  // 0x9c0:0
             u32 update_skipped : 1;   // 0x9c0:5 (APIOBJECT_UPDATE_SKIPPED)
-            u32 : 10;                 // 0x9c0:6
-            u32 weapon_animation : 1; // 0x9c0:16
-            u32 : 3;                  // 0x9c0:17
+            u32 : 12;                 // 0x9c0:6
+            u32 weapon_animation : 1; // 0x9c0:18 (APIOBJECT_WEAPON_OUT)
+            u32 : 1;                  // 0x9c0:19
             /* set when a jump starts, cleared once the jump button is released (BackFlipCode) */
             u32 jump_press_held : 1;        // 0x9c0:20
             u32 : 6;                        // 0x9c0:21
@@ -1283,8 +1280,8 @@ typedef struct PLAYERPACKET {        // size 0xa04
     u8 raw_surface_id;      // 0x9e0
     i8 blade_index;         // 0x9e1
     i8 blade_states[4];     // 0x9e2
-    f32 creature_timer;     // 0x9e6
-    u8 unknown_09ea[0x1a];  // 0x09ea
+    f32 creature_timer;     // 0x9e8
+    u8 unknown_09ec[0x18];  // 0x09ec
 } PLAYERPACKET;
 
 typedef struct gameobject_s { // size 0x15b0
@@ -1463,7 +1460,11 @@ typedef struct gameobject_s { // size 0x15b0
 
     u64 awareness; // 0x0270
 
-    u32 ai_area_mask[2];         // 0x0278
+    union { // size 0x8
+        u32 ai_area_mask[2];
+        u64 ai_area_bits; // bit n: inside AISYS.areas[n]
+    }; // 0x0278
+
     f32 idle_total_time;         // 0x0280
     f32 idle_animation_time;     // 0x0284
     f32 idle_animation_limit;    // 0x0288
@@ -1525,7 +1526,7 @@ typedef struct gameobject_s { // size 0x15b0
     u8 unknown_08c4[0x4]; // 0x08c4
 
     PLAYERPACKET player;                   // 0x08c8
-    u8 unknown_12d0[0x8];                  // 0x12d0
+    NUVEC engaged_position;                // 0x12cc (EngageObject: the bolts aim at it)
     NUVEC previous_script_target_position; // 0x12d8
     SPLINEPOS movement_spline_position;    // 0x12e4
     NUVEC movement_spline_offset;          // 0x1304
@@ -1567,20 +1568,28 @@ typedef struct gameobject_s { // size 0x15b0
     f32 unknown_ee0;               // 0x1360
     f32 tag_reset_timer;           // 0x1364
     f32 pause_context_state;       // 0x1368
-    u8 unknown_136c[0x4];          // 0x136c
+    u32 ignored_trigger_sets;      // 0x136c (IgnoreTriggerSet)
 
     union { // size 0x4
         u32 portal_flags;
 
         struct {                           // size 0x4
             u32 : 6;                       // 0x1370:0
-            u32 can_hit_force_objects : 1; // 0x1370:6 (APIOBJECT_CAN_HIT_FORCE_OBJECTS)
-            u32 : 13;                      // 0x1370:7
-            u32 respawnable : 1;           // 0x1370:20
-            u32 respawn_at_origin : 1;     // 0x1370:21
-            u32 portal : 1;                // 0x1370:22
-            u32 portal_update_room : 1;    // 0x1370:23
-            u32 targets_players_only : 1;  // 0x1370:24
+            u32 keep_weapon_out : 1;       // 0x1370:6
+            u32 : 1;                       // 0x1370:7
+            u32 can_hit_force_objects : 1; // 0x1370:8
+            u32 : 2;                       // 0x1370:9
+            u32 can_attack : 1;            // 0x1370:11
+            u32 : 7;                       // 0x1370:12
+            u32 predictive_aim : 1;        // 0x1370:19 (EngageBlowup "predictive")
+            u32 : 2;                       // 0x1370:20
+            u32 respawnable : 1;           // 0x1370:22
+            u32 respawn_at_origin : 1;     // 0x1370:23
+            u32 portal : 1;                // 0x1370:24
+            u32 portal_update_room : 1;    // 0x1370:25 (PortalGameObject)
+            u32 targets_players_only : 1;  // 0x1370:26
+            u32 catch_up_forbidden : 1;    // 0x1370:27
+            u32 cannot_drop_in : 1;        // 0x1370:28
         };
 
         struct {              // size 0x4
@@ -1602,16 +1611,21 @@ typedef struct gameobject_s { // size 0x15b0
         };
 
         struct {                               // size 0x4
-            u32 : 9;                           // 0x1374:0
-            u32 alternate_variant : 1;         // 0x1374:9 (a coin toss at spawn: bob, geonosian look)
-            u32 : 1;                           // 0x1374:10
-            u32 doomed_escape_take_damage : 1; // 0x1374:11
-            u32 still_take_hit : 1;            // 0x1374:12
-            u32 : 8;                           // 0x1374:13
-            u32 character_toggled : 1;         // 0x1374:21
-            u32 invulnerable : 1;              // 0x1374:22
-            u32 : 5;                           // 0x1374:23
-            u32 cannot_be_forced_back : 1;     // 0x1374:28 (APIOBJECT_CANNOT_BE_FORCED_BACK)
+            u32 : 6;                           // 0x1374:0
+            u32 dont_move : 1;                 // 0x1374:6
+            u32 dont_set_stopped : 1;          // 0x1374:7
+            u32 : 3;                           // 0x1374:8
+            u32 alternate_variant : 1;         // 0x1374:11 (a coin toss at spawn: bob, geonosian look)
+            u32 : 1;                           // 0x1374:12
+            u32 doomed_escape_take_damage : 1; // 0x1374:13
+            u32 still_take_hit : 1;            // 0x1374:14
+            u32 : 8;                           // 0x1374:15
+            u32 character_toggled : 1;         // 0x1374:23
+            u32 invulnerable : 1;              // 0x1374:24
+            u32 : 1;                           // 0x1374:25
+            u32 not_with_party : 1;            // 0x1374:26
+            u32 : 3;                           // 0x1374:27
+            u32 cannot_be_forced_back : 1;     // 0x1374:30
         };
     }; // 0x1374
 
@@ -1620,15 +1634,45 @@ typedef struct gameobject_s { // size 0x15b0
         u8 ai_update_flags;
 
         struct {                                // size 0x4
-            u32 : 8;                            // 0x1378:0
-            u32 previous_model_draw_result : 1; // 0x1378:8
-            u32 : 7;                            // 0x1378:9
-            u32 ignore_wall_impacts : 1;        // 0x1378:16 (set by GameAIWallShuffle)
+            u32 : 2;                            // 0x1378:0
+            u32 can_be_carried : 1;             // 0x1378:2
+            u32 : 3;                            // 0x1378:3
+            u32 no_time_based_update : 1;       // 0x1378:6
+            u32 : 1;                            // 0x1378:7
+            u32 awkward_shape_override : 1;     // 0x1378:8
+            u32 : 1;                            // 0x1378:9
+            u32 previous_model_draw_result : 1; // 0x1378:10
+            u32 ignore_slide_terrain : 1;       // 0x1378:11
+            u32 : 1;                            // 0x1378:12
+            u32 spline_follow_terrain : 1;      // 0x1378:13
+            u32 use_one_at_once : 1;            // 0x1378:14
+            u32 : 3;                            // 0x1378:15
+            u32 ignore_wall_impacts : 1;        // 0x1378:18 (set by GameAIWallShuffle)
+            u32 : 4;                            // 0x1378:19
+            u32 item_ignore_los : 1;            // 0x1378:23
+            u32 ignore_last_safe_path_pos : 1;  // 0x1378:24
+            u32 no_idle_speed : 1;              // 0x1378:25
         };
     }; // 0x1378
 
     union { // size 0x4
         u32 flags_ef8_word;
+
+        struct {                                 // size 0x4
+            u32 : 1;                             // 0x137c:0
+            u32 process_when_deactivated : 1;    // 0x137c:1
+            u32 : 3;                             // 0x137c:2
+            u32 dont_target_others_opponent : 1; // 0x137c:5
+            u32 ignore_phobia : 1;               // 0x137c:6
+            u32 can_be_targetted_by_cable : 1;   // 0x137c:7
+            u32 deflect_bolts : 1;               // 0x137c:8
+            u32 : 2;                             // 0x137c:9
+            u32 can_be_mind_controlled : 1;      // 0x137c:11
+            u32 : 3;                             // 0x137c:12
+            u32 woozy : 1;                       // 0x137c:15
+            u32 : 4;                             // 0x137c:16
+            u32 whip_disabled : 1;               // 0x137c:20
+        };
 
         struct {            // size 0x4
             u8 ai_flags;    // 0x137c
@@ -1657,10 +1701,11 @@ typedef struct gameobject_s { // size 0x15b0
         u32 use_action_parameter_word;
     }; // 0x1388
 
-    i32 route_frame_state; // 0x138c
-    u8 unknown_1390[0x8];  // 0x1390
-    f32 big_jump_height;   // 0x1398
-    f32 offscreen_time;    // 0x139c
+    i32 route_frame_state;       // 0x138c
+    u32 invulnerable_exceptions; // 0x1390 (SetInvulnerable: the hits it still takes)
+    u32 ignored_player_items;    // 0x1394 (SetIgnorePlayerItemsTargetting)
+    f32 big_jump_height;         // 0x1398
+    f32 offscreen_time;          // 0x139c
 
     union { // size 0x4
         u32 unknown_f14;

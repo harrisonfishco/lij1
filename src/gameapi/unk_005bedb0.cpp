@@ -8,6 +8,10 @@
 #include "lb1/gameapi/gizmo_unk.h"
 #include "lb1/gameapi/gizmoblowup_unk.h"
 #include <string.h>
+#include "lb1/nu2api/nucore/numem.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" void *GizmoBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
 
@@ -34,6 +38,114 @@ u32 RemapAllTypeFlagsToBlowupFlags(u32 flags) {
         }
     }
     return result;
+}
+
+struct Unk5d87d0Vec {
+    i32 x;
+    i32 y;
+    i32 z;
+};
+
+struct Unk5d87d0Type {
+    char pad0[0x30];
+    Unk5d87d0Vec v30;
+    char pad3c[0xdc - 0x3c];
+    char name[0x20];
+    char pad_fc[0x102 - 0xfc];
+    i16 sfx0;
+    i16 sfx1;
+    i8 b106;
+    char pad107[0x10c - 0x107];
+};
+
+struct PLAYERITEMTYPE_s {
+    u8 pad0[0xf4 - 0x0];
+    Unk5d87d0Vec v0f4;
+};
+
+PLAYERITEMTYPE_s *PlayerItemType_Get005d2350(i32 ix);
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void InitPredefinedBlowupTypes(WORLDINFO_s *world) {
+    if (world != 0 && world->gizmo_blowup_types != 0) {
+        Unk5d87d0Type *types = (Unk5d87d0Type *)world->gizmo_blowup_types + world->current_level->max_gizmoblowuptypes;
+        Unk5d87d0Type *t;
+        PLAYERITEMTYPE_s *item;
+        i32 n;
+        i32 j;
+        memset(types, 0, 0x4300);
+        t = (Unk5d87d0Type *)world->gizmo_blowup_types;
+        for (n = 0; n < world->current_level->max_gizmoblowuptypes + 0x40; n++) {
+            t->b106 = -1;
+            t->sfx0 = -1;
+            t->sfx1 = -1;
+            t++;
+        }
+        world->gizmo_blowup_extra_types = 0;
+        n = 0;
+        item = PlayerItemType_Get005d2350(0);
+        if (item != 0) {
+            t = types;
+            do {
+                if (n >= 0x40) {
+                    break;
+                }
+                for (j = 0; j < world->gizmo_blowup_extra_types; j++) {
+                    if (NuStrICmp(types[j].name, (const char *)item) == 0) {
+                        types[j].b106 = n;
+                        types[j].v30 = item->v0f4;
+                        goto next;
+                    }
+                }
+                t->b106 = n;
+                t->v30 = item->v0f4;
+                NuStrNCpy(t->name, (const char *)item, 0x20);
+                t++;
+                world->gizmo_blowup_extra_types++;
+            next:
+                n++;
+                item = PlayerItemType_Get005d2350(n);
+            } while (item != 0);
+        }
+        *(Unk5d87d0Type **)((char *)world + 0x51e4) = types;
+    }
+}
+
+extern "C" void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+i32 InitGizmoBlowupTypes(WORLDINFO_s *world) {
+    world->gizmo_blowup_types = NULL;
+    world->gizmo_blowup_type_count = 0;
+    if (world->current_level->max_gizmoblowuptypes == 0) {
+        return 0;
+    }
+    world->gizmo_blowup_types = (GIZMOBLOWUPTYPE_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108,
+                                                                     (world->current_level->max_gizmoblowuptypes + 0x40) * 0x10c);
+    return world->gizmo_blowup_types != NULL;
+}
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+i32 InitGizmoBlowupsMtxBuffer(WORLDINFO_s *world) {
+    world->gizmo_blowup_mtx_buffer = NULL;
+    world->buf104.addr = (world->buf104.addr + 0x7f) & ~0x7f;
+    world->gizmo_blowup_mtx_buffer = (numtx_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, 0x8000);
+    numtx_s *mtx = world->gizmo_blowup_mtx_buffer;
+    for (i32 i = 0x200; i != 0; i--) {
+        *mtx++ = numtx_identity;
+    }
+    return world->gizmo_blowup_mtx_buffer != NULL;
+}
+
+i32 InitGizmoBlowups(WORLDINFO_s *world);
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void *gizmoblowup_reservebuffers(void *world_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    InitGizmoBlowupTypes(world);
+    InitGizmoBlowups(world);
+    InitGizmoBlowupsMtxBuffer(world);
+    return world->gizmo_blowups;
 }
 
 i32 Blowup_GetMaxGizmos(void *world_ptr) {

@@ -1074,7 +1074,6 @@ static __inline i32 LpFindPlat(i32 instance) {
     return found;
 }
 
-#include "lb1/nu2api/nu3d/nuspecial.h"
 struct PortalRefOut;
 struct RiaScene;
 
@@ -3462,4 +3461,8 @@ void NewTerrain(NUVEC *position, NUVEC *movement, u8 *hit_flags, i32 object_inde
     if (CurrentTerrain != NULL) {
         NewTerrainScaleYMask(position, movement, hit_flags, object_index, radius, collision_radius, 1.0f, 0, scan_flags, 0);
     }
+}
+
+// from lb1 gameapi/parts_unk.c
+void Unk_00579920(void) {
 }

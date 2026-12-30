@@ -1,5 +1,8 @@
 // gameapi/unk_0064ea60.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/gameapi/gameapi_types.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 // The movie player's state (set here, read by the per-frame callback).
 extern f32 g_unk00ad4a78;
 extern i32 g_unk00ad4a7c;
@@ -61,6 +64,16 @@ struct Unk0064f750Vec4 {
 
     Unk0064f750Vec4 &operator/=(f32 s);
 };
+
+struct Unk_0064ed20_s {
+    u8 unk_00[0x4ac];
+    u8 value; // 0x4ac
+    u8 Get();
+};
+
+u8 Unk_0064ed20_s::Get() {
+    return value;
+}
 
 Unk0064f750Vec4 &Unk0064f750Vec4::operator/=(f32 s) {
     return *this *= 1.0f / s;

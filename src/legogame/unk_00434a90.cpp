@@ -3,6 +3,9 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include "lb1/nu2api/nucore/nustring.h"
 #include "lb1/nu2api/numath/numtx_api.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc legoapi/props/system/socksys.h
 typedef struct sockrot_s { // size 0x4
@@ -117,6 +120,16 @@ void NuLightSpeedBlurOldCameraPos(struct numtx_s *camera);
 extern "C" GAMECAMERA *GameCam;
 
 #include <stddef.h>
+#include "lb1/nu2api/nucore/nupad.h"
+#include "lb1/gameapi/gizobstacle_unk.h"
+#include "lb1/nu2api/numusic/sfx_id.h"
+#include "lb1/nu2api/nucore/numem.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/nu2api/nu3d/nucamera.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
 
 // TCS layout, from saga-pc legogame/game.h
 struct EPISODESAVE_s {           // size 0xc
@@ -135,6 +148,32 @@ struct EPISODESAVE_s {           // size 0xc
 
 extern "C" void ReCalculateCompletionPoints(void);
 extern struct EPISODESAVE_s *EpisodeSave;
+
+struct GameObject_s;
+extern "C" GameObject_s *Player[8];
+void NewBuzz(nupad_s *pad, f32 duration, i32 a);
+extern "C" void NewRumble(struct nupad_s *pad, float strength, i32);
+
+// from lb1 legogame/unk_00431950.cpp
+void Game_KillPart(char *obj, i32 mode) {
+    if (mode == 1) {
+        u8 flags = obj[0x216];
+        if (flags != 0xff) {
+            if (flags & 1) {
+                if ((char *)Player[0] != 0) {
+                    NewBuzz((nupad_s *)(**(void ***)((char *)Player[0] + 0x1114)), 0.2f, 0);
+                    NewRumble((nupad_s *)(**(void ***)((char *)Player[0] + 0x1114)), 0.8f, 0);
+                }
+            }
+            if (obj[0x216] & 2) {
+                if ((char *)Player[1] != 0) {
+                    NewBuzz((nupad_s *)(**(void ***)((char *)Player[1] + 0x1114)), 0.2f, 0);
+                    NewRumble((nupad_s *)(**(void ***)((char *)Player[1] + 0x1114)), 0.8f, 0);
+                }
+            }
+        }
+    }
+}
 
 // from saga-pc legogame/game.cpp
 void Episodes_CompleteAllSuperStories(void) {
@@ -158,18 +197,18 @@ extern i32 g_unklb1x009c5a64;
 struct SplashWorldView;
 
 struct BLOWUPOBJ_s {
-    char pad0[0x54];
+    u8 pad0[0x54 - 0x0];
 
     struct {
         char pad0[0x3c];
         f32 model_scale;
     } *character_data;
 
-    char pad58[0xa8 - 0x58];
+    u8 pad58[0xa8 - 0x58];
     f32 origin_scale;
-    char padac[0x152c - 0xac];
+    u8 padac[0x1490 - 0xac];
     f32 collision_scale;
-    char pad1530[0x1560 - 0x1530];
+    u8 pad1494[0x14c4 - 0x1494];
     f32 collision_scale_override;
 };
 struct GameObject_s;
@@ -188,6 +227,13 @@ i32 Unk_00431fe0(void) {
 
 i32 Unk_00431ff0(void) {
     return 0;
+}
+
+// from lb1 legogame/unk_00431950.cpp
+void GizObstacle_SetDefaultSFXFn_BATMAN(void *world, GIZOBSTACLE_s *obstacle) {
+    if (obstacle->mode == 2 && obstacle->trigger_radius < 0.25f) {
+        obstacle->sfx[0] = (i16)GetSfxId("SwPPad");
+    }
 }
 struct nuvec_s;
 
@@ -240,9 +286,9 @@ void FUN_00432570() {
 
 // only the fields this file uses
 struct LEVELDATA {
-    u8 pad00[0x60];
+    u8 pad0[0x60 - 0x0];
     i16 title_text_id; // 0x60
-    u8 pad62[2];
+    u8 pad62[0x64 - 0x62];
     u32 flags; // 0x64
     u8 pad68[0xaa - 0x68];
     i8 episode;    // 0xaa
@@ -252,7 +298,7 @@ struct LEVELDATA {
     u8 padd9[0xdd - 0xd9];
     u8 reflection_range; // 0xdd
     u8 raycast_step;     // 0xde
-    u8 paddf[0x150 - 0xdf];
+    u8 paddf[0x148 - 0xdf];
 };
 
 typedef struct DETONATORTYPE_s {
@@ -431,6 +477,85 @@ void Unk_InlineUser_00434b70(f32 *v, f32 a, i32 i) {
 u8 Unk_00434ba0_s::Get() {
     return value;
 }
+
+extern TERRSURFACE_s LayerTypes[17];
+f32 AnimSpeedZ(CHARACTERMODEL_s *model, i32 anim);
+extern "C" void AddVariableShotDebrisEffectTimed1(i32 effect, NUVEC *position, i32 count, f32 time, i16 z_rotation, i16 y_rotation,
+                                                  NUMTX *particle_orientation);
+extern "C" f32 FRAMETIME;
+extern "C" i32 ParticlesPerSecond(f32 particles_per_second, f32 frame_time);
+extern "C" void AddVariableShotDebrisEffect(i32 effect, nuvec_s *pos, i32 a, i16 b, i16 c);
+
+// from lb1 legogame/unk_004395a0.cpp
+void FUN_00434d40(char *obj) {
+    char *world = (char *)WorldInfo_CurrentlyActive();
+    if (*(i8 *)(obj + 0x257) != 0 || *(i8 *)(obj + 0x9c5) == 0x2b) {
+        return;
+    }
+    i8 c = *(i8 *)(obj + 0x24f);
+    if (c != -1 && (LayerTypes[c].flags & 1) != 0) {
+        return;
+    }
+    if (*(f32 *)(obj + 0x21c) == 2000000.0 || c != 4 || !(*(f32 *)(obj + 0x17c) < *(f32 *)(obj + 0x220))) {
+        return;
+    }
+    nuvec_s pos;
+    f32 amount = *(f32 *)(obj + 0x22c);
+    f32 speed = AnimSpeedZ(*(CHARACTERMODEL_s **)(obj + 0x50), 0xe7);
+    f32 zero = 0.0f;
+    if (speed <= zero) {
+        speed = *(f32 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x58) * 0.5;
+    }
+    f32 top = *(f32 *)(obj + 0x220);
+    if (*(i32 *)(*(char **)(*(char **)(world + 0x138) + 8) + 0xdac) == -1) {
+        return;
+    }
+    if (!(speed <= zero)) {
+        f32 scale = 1.0f;
+        f32 rate = (amount / speed) * 50.0;
+        if (rate < zero) {
+            rate = zero;
+        }
+        rate *= scale;
+        if (2000000.0 != top) {
+            pos.x = *(f32 *)(obj + 0x5c);
+            pos.y = *(f32 *)(obj + 0x220);
+            pos.z = *(f32 *)(obj + 0x64);
+            AddVariableShotDebrisEffectTimed1(*(i32 *)(*(char **)(*(char **)((char *)WORLD + 0x138) + 8) + 0xdac), (nuvec_s *)&pos,
+                                              (i32)rate, FRAMETIME, 0, 0, 0);
+            return;
+        }
+        nuvec_s a;
+        nuvec_s b;
+        a.x = *(f32 *)(obj + 0x5c);
+        a.y = *(f32 *)(obj + 0x21c);
+        a.z = *(f32 *)(obj + 0x64);
+        if (*(f32 *)(obj + 0x218) != 2000000.0) {
+            b.x = *(f32 *)(obj + 0x8c);
+            b.y = *(f32 *)(obj + 0x218);
+            b.z = *(f32 *)(obj + 0x94);
+        } else {
+            b = a;
+        }
+        i32 n = ParticlesPerSecond(rate, FRAMETIME);
+        if (n > 0) {
+            f64 dx = a.x - b.x;
+            f64 dz = a.z - b.z;
+            do {
+                f32 r = qrand() * (f64)(1.0f / 65535.0f);
+                pos.x = dx * r + b.x;
+                if (top == 2000000.0) {
+                    pos.y = b.y + r * (a.y - b.y);
+                } else {
+                    pos.y = top;
+                }
+                pos.z = dz * r + b.z;
+                AddVariableShotDebrisEffect(*(i32 *)(*(char **)(*(char **)(world + 0x138) + 8) + 0xdac), (nuvec_s *)&pos, 1, 0, 0);
+                n--;
+            } while (n > 0);
+        }
+    }
+}
 struct GameObject_s;
 struct CHEAT_s;
 
@@ -488,6 +613,90 @@ void BuildRippleMtx(numtx_s *matrix, nuvec_s *normal, nuvec_s *position, u16, u1
     NuMtxTranslate(matrix, position);
 }
 
+struct BurnParams00435430 {
+    i32 enabled;
+    i32 w1, w2, w3, w4;
+    f32 intensity;
+    i32 w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20;
+};
+
+struct CutStop00435430 {
+    char pad0[0x50];
+    u32 flags;
+};
+struct CutStopInfo_unk;
+extern CutStopInfo_unk *g_unk00ace880;
+
+struct BurnWorld00439fd0 {
+    u8 pad0[0x2abc - 0x0];
+    void *burnset;
+};
+struct BURN_SET;
+void edrtlCalculateBurnoutEx(struct BURN_SET *set, BURN_PARAMETERS *parameters, NUVEC *camera_position, f32 frame_time);
+extern "C" NUCAMERA global_camera;
+extern "C" f32 FRAMETIME;
+void Unk_SetPostBlock(void *unused, BURN_PARAMETERS *src);
+i32 Players_AveragePos(struct nuvec_s *position, SOCKPOSITION *socket_position);
+
+struct Light00435430 {
+    char pad0[4];
+    u8 enabled;
+};
+
+extern "C" nulight_s *PCShadowCurrentLight;
+extern "C" void NuRndrSetShadowCoefficient(i32 index, f32 value);
+
+struct ShadowEd00439fd0 {
+    char pad0[0x28];
+    f32 c0, c1, c2;
+};
+
+struct ShadowLevel_s {
+    char pad0[0x64];
+    u32 flags; // 0x64
+    char pad68[0xd4 - 0x68];
+    i32 mode; // 0xd4
+};
+
+struct ShadowArea_s {
+    char pad0[0x7c];
+    u32 flags; // 0x7c
+};
+
+struct ShadowEditor_s {
+    nuvec_s direction;      // 0x00
+    f32 secondary_strength; // 0x0c
+    f32 spread;             // 0x10
+    f32 falloff;            // 0x14
+    f32 bias;               // 0x18
+    f32 softness;           // 0x1c
+    f32 distance20;         // 0x20
+    f32 distance24;         // 0x24
+    char pad28[0x34 - 0x28];
+    f32 height_offset; // 0x34
+};
+
+struct ShadowWorld_s {
+    u8 pad0[0x12c - 0x0];
+    ShadowLevel_s *current_level;
+    ShadowArea_s *area;
+    u8 pad134[0x5214 - 0x134];
+    ShadowEditor_s *shadow_editor;
+};
+
+void UpdateShadowFlag(void);
+
+// from lb1 legogame/unk_004395a0.cpp
+void Unk_00435c00(void) {
+}
+
+extern "C" i32 FindGameDebris(APIDEBRISSYS_s *page, char *name);
+extern "C" i32 AddGameDebris(APIDEBRISSYS_s *system, i32 type, nuvec_s *position);
+i32 PARTLookupType(char *name);
+i32 AddFiniteShotPART(i32 effect, nuvec_s *position, i32 count);
+extern "C" void GameCam_Judder(GAMECAMERA *camera, f32 amount, i32 axis, NUVEC *source);
+extern "C" void NewRumbleAllPlayers(f32 a, f32 b, i32 c, i32 d);
+
 struct BurnParamslb1x00439fd0 {
     i32 enabled;
     i32 w1, w2, w3, w4;
@@ -503,11 +712,6 @@ struct CutStoplb1x00439fd0 {
 struct Lightlb1x00439fd0 {
     char pad0[4];
     u8 enabled;
-};
-
-struct ShadowEd00439fd0 {
-    char pad0[0x28];
-    f32 c0, c1, c2;
 };
 
 // 0x28 bytes, the array at world+0x4808
@@ -533,7 +737,7 @@ struct RippleType0043a110 {
 };
 
 struct World0043a110 {
-    char pad0[0x4808];
+    u8 pad0[0x47d4 - 0x0];
     RippleType0043a110 *ripple_effects;
     i32 ripple_effect_count;
 

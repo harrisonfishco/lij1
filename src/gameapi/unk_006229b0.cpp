@@ -71,48 +71,46 @@ struct StatusPacket64;
 
 struct StatusStage64 {
     void (*draw_callback)(StatusStage64 *stage, StatusPacket64 *packet, i32 current);
-    char pad4[0xc - 4];
+    u8 pad4[0xc - 0x4];
     i32 type;
-    char pad10[0x1c - 0x10];
+    u8 pad10[0x12 - 0x10];
     u8 shown;
-    char pad1d[0x20 - 0x1d];
+    u8 pad13[0x14 - 0x13];
     i32 step;
     f32 step_time;
-    f32 f28;
+    f32 f1c;
 };
 
 struct StatusPacket64 {
-    char pad0[0x10];
+    u8 pad0[0x10 - 0x0];
     void (*draw_background_callback)(StatusPacket64 *packet);
-    char pad14[0x20 - 0x14];
+    u8 pad14[0x20 - 0x14];
     void *area;
-    char pad24[0x30 - 0x24];
+    u8 pad24[0x2c - 0x24];
     char rumble0[0x14];
     char rumble1[0x14];
-    char pad58[0x68 - 0x58];
+    u8 pad54[0x64 - 0x54];
     f32 previous_best;
     f32 new_best;
     f32 elapsed;
     f32 stage_delay;
-    char pad78[0xb2 - 0x78];
+    u8 pad74[0xae - 0x74];
     u8 challenge;
     u8 mission;
-    char padb4[0xbc - 0xb4];
+    u8 padb0[0xb8 - 0xb0];
     u32 flags;
-    u8 status_flags; // 0xc0
-    char padc1[0xc2 - 0xc1];
-    u8 minikit_current; // 0xc2
+    u8 status_flags;    // 0xbc
+    u8 minikit_current; // 0xbd
     u8 minikit_max;
-    u8 minikit_count; // 0xc4
-    u8 stage_count;
+    u8 minikit_count; // 0xbf
     i8 current;
-    char padc7[0xc9 - 0xc7];
+    u8 padc1[0xc3 - 0xc1];
     u8 newly_completed;
-    char padca[0xd6 - 0xca];
+    u8 padc4[0xd0 - 0xc4];
     i8 stage_types[0x128 - 0xd6];
     i16 area_id;
     i16 next_area;
-    char pad12c[0x130 - 0x12c];
+    u8 pad126[0x128 - 0x126];
     StatusStage64 *previous2;
     StatusStage64 *previous;
     StatusStage64 *stage;
@@ -120,20 +118,21 @@ struct StatusPacket64 {
 };
 
 #include "lb1/gameapi/gamepads_unk.h"
+#include "lb1/nu2api/nucore/nustring.h"
 
 // The status screen packet, as InitStatusScreen (saga name) fills it.
 struct StatusAreaData64d2c0 {
-    char pad0[0x7c];
+    u8 pad0[0x7c - 0x0];
     u32 flags;
-    char pad80[0x86 - 0x80];
+    u8 pad80[0x82 - 0x80];
     i8 cheat;
-    char pad87[0x8c - 0x87];
+    u8 pad83[0x88 - 0x83];
     u16 trial_time;
     i8 episode_index;
     i8 area_index;
-    char pad90[0x98 - 0x90];
+    u8 pad8c[0x94 - 0x8c];
     u32 true_hero_targets[2];
-    char pada0[0xbc - 0xa0];
+    u8 pad9c[0xac - 0x9c];
 };
 
 struct StatusEpisode64d2c0 {
@@ -319,17 +318,73 @@ void FUN_00623150(void *message) {
     AddGameDebris(*(void **)((char *)WORLD + 0x138), g_unk00939940, (NUVEC *)((char *)message + 0x7c));
 }
 
+extern f32 g_unk00938d24;
+extern i16 *g_unk00a902b4;
+extern "C" char **TTab;
+extern i16 *g_unk00a902bc;
+extern "C" void SmartTextEx(char *text, f32 x, f32 y, f32 z, f32 x_scale, f32 y_scale, f32 z_scale, u32 alignment, u8 red, u8 green,
+                            u8 blue, f32 max_width, i32 max_lines, void *message_box, i32 suppress_draw, i32 alpha);
+extern "C" void Text_MakeTime(f32 time, i32 show_hours, i32 show_minutes, i32 show_seconds, char *out);
+void Text3DEx(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz, u32 alignment, u32 red, u32 green, u32 blue, u8 alpha);
+
+// from lb1 gameapi/gamestatus_lsw_unk.cpp
+void FUN_00623c00(StatusPacket64 *packet, f32 position, i32 alpha) {
+    f32 y = g_unk00938d24 * position;
+    char time[256];
+    char previous[256];
+    char *title;
+    i32 red;
+    i32 green;
+    if (packet->new_best != 0.0f) {
+        title = g_unk00a902b4 ? TTab[*g_unk00a902b4] : TTab[-1];
+        red = 0;
+        green = 255;
+    } else {
+        title = g_unk00a902bc ? TTab[*g_unk00a902bc] : TTab[-1];
+        red = 255;
+        green = 0;
+    }
+    {
+        f32 title_y = (f64)y + (f64)0.15f;
+        SmartTextEx(title, 0.0f, title_y, 1.0f, 0.7f, 0.7f, 0.7f, 0, red, green, 0, 1.7f, 1, 0, 0, (u8)alpha);
+    }
+    {
+        f32 value = packet->new_best != 0.0f ? packet->new_best : packet->elapsed;
+        Text_MakeTime(value, 1, 1, 1, time);
+    }
+    {
+        f32 time_y = (f64)y + 0.0;
+        Text3DEx(time, 0.0f, time_y, 1.0f, 0.7f, 0.7f, 0.7f, 0, 255, 255, 255, alpha);
+    }
+    Text_MakeTime(packet->previous_best, 1, 1, 1, time);
+    NuStrCpy(previous, "(");
+    NuStrCat(previous, time);
+    NuStrCat(previous, ")");
+    {
+        f32 previous_y = (f64)y - (f64)0.15f;
+        Text3DEx(previous, 0.0f, previous_y, 1.0f, 0.7f, 0.7f, 0.7f, 0, 255, 255, 255, (u8)alpha >> 1);
+    }
+}
+
+// from lb1 gameapi/gamestatus_lsw_unk.cpp
+void Unk_00624830(void) {
+}
+
+// from lb1 gameapi/gamestatus_lsw_unk.cpp
+void Unk_00624ca0(char *unused) {
+}
+
 struct StatusArea64 {
-    char pad0[0x60];
+    u8 pad0[0x60 - 0x0];
     i16 level;
-    char pad62[0x7c - 0x62];
+    u8 pad62[0x7c - 0x62];
     u8 flags;
-    char pad7d[0x84 - 0x7d];
+    u8 pad7d[0x80 - 0x7d];
     u8 index;
-    char pad85[0x8e - 0x85];
+    u8 pad81[0x8a - 0x81];
     u8 episode;
     u8 area_index;
-    char pad90[0xbc - 0x90];
+    u8 pad8c[0xac - 0x8c];
 };
 struct StatusWorld64;
 struct WORLDINFO_s;

@@ -64,7 +64,7 @@ extern "C" {
     u16 SeekRot(u16, u16, f32);
     f32 SeekValF(f32, f32, f32);
     void UpdateLastSafePosition(GAMEOBJECT *);
-    i32 StartBigJump(GAMEOBJECT *, NUVEC *, i32, f32, f32, i32);
+
     i32 ObjInTube(GAMEOBJECT *);
     GAMEPAD *ViewCamGetGamePad(void);
     void CharPivot_Init(struct CHARPIVOT *);
@@ -87,7 +87,7 @@ extern "C" {
     extern const char WorldLevelConfigFormat[7];
     void GameCam_NewShake(GAMECAMERA *, f32, f32, f32);
 
-    GAMEOBJECT *AddDynamicCreature(i32, NUVEC *, i32, char *, AIPATHINFO *, AIGROUP *, i32, NUGSPLINE *, NUVEC *, i32, i32);
+    GAMEOBJECT *AddDynamicCreature(i32, NUVEC *, i32, char *, AIPATHINFO *, AIGROUP *, i32, NUGSPLINE *, NUVEC *, i32, i32, NUVEC *);
     void Move_DEFAULT(GAMEOBJECT *);
     void KeepPointOnScreen(NUVEC *, NUVEC *);
 
@@ -115,4 +115,8 @@ extern "C" {
     void StartLaunch(struct gameobject_s *object);
 #ifdef __cplusplus
 }
+#endif
+
+#ifdef __cplusplus
+i32 StartBigJump(GAMEOBJECT *object, NUVEC *destination, i32 slam, f32 height_scale, f32 speed_scale, i32 check_terrain, i32 unknown_7);
 #endif

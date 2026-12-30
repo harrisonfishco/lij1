@@ -7,6 +7,9 @@
 #include <string.h>
 
 #include "lb1/nu2api/numath/nuvec4.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 // TCS layout, from saga-pc legoapi/render/fx/game_deb.h
 typedef struct PC_GLOBAL_LIGHTING_STATE { // size 0x78
@@ -87,6 +90,26 @@ static void NormaliseLightVec4(LightVec4 &destination, LightVec4 &source) {
 void LightVec4::NormaliseXYZ() {
     NuVecNorm((nuvec_s *)this, (nuvec_s *)this);
     w = 1.0f;
+}
+
+struct Unk_00612b50_s {
+    u8 unk_00[0x460];
+    u8 value; // 0x460
+    u8 Get();
+};
+
+u8 Unk_00612b50_s::Get() {
+    return value;
+}
+
+struct Unk_00612b60_s {
+    u8 unk_00[0x6];
+    u8 value; // 0x6
+    void Set(u8 v);
+};
+
+void Unk_00612b60_s::Set(u8 v) {
+    value = v;
 }
 
 void Light612b70::SetLookAt(NUVEC *eye, NUVEC *target, NUVEC *up) {
@@ -309,6 +332,11 @@ char *rtlGetEnvSceneName(void) {
     return WORLD->config_file;
 }
 
+// from lb1 gameapi/lighting_unk.cpp
+void *FUN_00613280(void) {
+    return WORLD->rtl_set;
+}
+
 // from saga-pc legoapi/lighting.cpp
 void SetZeroLights(void) {
     NUVEC black = {0, 0, 0};
@@ -365,11 +393,11 @@ struct ShadowArea_s {
 };
 
 struct ShadowWorld_s {
-    char pad0[0x12c];
+    u8 pad0[0x12c - 0x0];
     ShadowLevel_s *current_level; // 0x12c
     ShadowArea_s *area;           // 0x130
-    char pad134[0x5284 - 0x134];
-    ShadowEditor_s *shadow_editor; // 0x5284
+    u8 pad134[0x5214 - 0x134];
+    ShadowEditor_s *shadow_editor; // 0x5214
 };
 
 #define SHADOW_WORLD ((ShadowWorld_s *)WORLD)

@@ -5,6 +5,12 @@
 #include "lb1/gameapi/gamemsg_unk.h"
 #include <stdio.h>
 #include <string.h>
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/nu2api/gamelib/sock_unk.h"
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 extern "C" ADDGAMEMSG AddGameMsg_Default;
 
@@ -304,15 +310,14 @@ typedef struct DETONATOR_s {
     nuvec_s pos; // 0x00
     u32 padc[(0x24 - 0xc) / 4];
     GameObject_s *owner; // 0x24
-    u8 pad28;
+    u8 pad28[0x29 - 0x28];
     u8 flags; // 0x29
     u8 pad2a[0x30 - 0x2a];
-    f32 timer;               // 0x30
-    GameObject_s *character; // 0x34
-    void *node;              // 0x38
-    u32 pad3c[(0x5c - 0x3c) / 4];
-    u8 f5c; // 0x5c
-    u8 pad5d[3];
+    f32 timer; // 0x30
+    u8 pad34[0x38 - 0x34];
+    GameObject_s *character; // 0x38
+    void *node;              // 0x3c
+    u32 pad40[(0x5c - 0x3c) / 4];
 } DETONATOR_s;
 
 typedef struct DETONATORTYPE_s {
@@ -337,14 +342,14 @@ typedef struct DETONATORTYPE_s {
 
 typedef struct DETONATORSYS_s {
     DETONATOR_s *detonators; // 0x00
-    DETONATORTYPE bombs[3];  // 0x04, 0x40 each (GetBombLight shl 6, bound 0xc5)
-    u8 count;                // 0xc4
-    u8 bomb_count;           // 0xc5
-    u8 padc6[2];
-    i16 param_c8;                             // 0xc8
-    i16 param_ca;                             // 0xca
-    i16 param_cc;                             // 0xcc
-    i16 param_ce;                             // 0xce
+    u8 pad4[0x6c - 0x4];
+    u8 count;      // 0x6c
+    u8 bomb_count; // 0x6d
+    u8 pad6e[0x70 - 0x6e];
+    i16 param_c8;                             // 0x70
+    i16 param_ca;                             // 0x72
+    i16 param_cc;                             // 0x74
+    i16 param_ce;                             // 0x76
     void (*callback)(DETONATOR_s *, float &); // 0xd0
 } DETONATORSYS_s;
 
@@ -536,6 +541,118 @@ extern "C" void AddGameMsgCount(nuvec_s *position, i32 count, i32 total, unsigne
     }
 }
 
+extern "C" void NewRumbleAllPlayers(f32 a, f32 b, i32 c, i32 d);
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+typedef struct GAMECAMERA_s {
+    SOCKPOSITION sock_position;
+    NUMTX mtx;
+    NUMTX target_mtx;
+    NUMTX render_mtx;
+    NUVEC shaken_right;
+    NUVEC shaken_up;
+    NUVEC dir;
+    NUVEC position;
+    NUVEC target;
+    NUVEC blend_start_position;
+    NUVEC desired_position;
+    NUVEC blend_end_position;
+    NUVEC blend_destination_position;
+    NUVEC blend_start_target;
+    u8 pad170[0x17c - 0x170];
+    NUVEC blend_end_target;
+    NUVEC blend_destination_target;
+    NUVEC shake_offset;
+    NUVEC shake_direction;
+    NUVEC shake_target;
+    i32 seek_override;
+    f32 blend_time;
+    f32 blend_duration;
+    f32 blend_curve;
+    f32 judder_time;
+    f32 judder_duration;
+    f32 shake_amplitude;
+    f32 shake_intensity;
+    f32 shake_decay;
+    f32 shake_freq;
+    f32 position_seek;
+    f32 angle_seek;
+    f32 pullback_target;
+    f32 pullback;
+    f32 lateral_target;
+    f32 lateral;
+    i32 pitch;
+
+    union {
+        i32 yaw;
+        i32 input_yaw;
+    };
+
+    i32 roll;
+    u8 pad204[0x21c - 0x204];
+    u16 blend_start_pitch;
+    u16 desired_pitch;
+    u16 blend_start_yaw;
+    u16 desired_yaw;
+    u16 blend_start_roll;
+    u16 desired_roll;
+    u8 judder_reverse;
+    u8 judder_axis;
+    u8 reset_blend;
+    u8 blend_mode;
+    i8 mode;
+    i8 previous_mode;
+    i8 previous_camera_mode;
+    u8 pad22f[0x230 - 0x22f];
+    f32 unknown_218[4];
+    f32 look_pitch_target;
+    f32 look_yaw_target;
+    f32 look_pitch;
+    f32 look_yaw;
+    f32 adjusted_pitch_offset;
+    f32 adjusted_yaw_offset;
+} GAMECAMERA;
+
+extern "C" void GameCam_NewShake(GAMECAMERA_s *camera, f32 amount, f32 duration, f32 speed);
+extern "C" GAMECAMERA_s *GameCam;
+
+// from lb1 gameapi/gamemessages_unk.cpp
+void AddFancyMessageRGB(char *text, f32 x, f32 y, f32 scale, f32 duration, i32 message_id, u8 red, u8 green, u8 blue) {
+    nuvec_s position;
+    f32 doubled_scale;
+    f64 half_scale;
+    if (message_id != 0) {
+        GameAudio_PlaySfx(0x35, 0, 0, 0);
+        GameAudio_PlaySfx(0x2f, 0, 0, 0);
+        NewRumbleAllPlayers(0.7f, 0.0f, 0, 0);
+        GameCam_NewShake(GameCam, 1.0f, 1.0f, 1.0f);
+    }
+    doubled_scale = (f64)scale + (f64)scale;
+    position.x = x;
+    position.y = y;
+    position.z = 1.0f;
+    half_scale = (f64)doubled_scale * 0.5;
+    AddGameMessage(text, &position, doubled_scale, &position, doubled_scale + half_scale, red, green, blue, 0x4020, duration);
+    AddGameMessage(text, &position, doubled_scale, &position, doubled_scale - half_scale, red, green, blue, 0x4020, duration);
+}
+
 void AddFancyMessageRGB(char *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, i32 arg5, u8 arg6, u8 arg7, u8 arg8);
 
 // from saga-pc legoapi/gamemessages.cpp
@@ -553,6 +670,11 @@ void AddFancyMessage(char *text, float x, float y, float scale, float duration, 
     }
     AddFancyMessageRGB(text, x, y, scale, duration, message_id, red, green, blue);
 }
+
+void SuperCarry_Release(struct GameObject_s *object);
+extern "C" i32 LEGOCONTEXT_JUMP;
+extern "C" void PlayJumpSfx(struct GameObject_s *object_, i32 type);
+extern "C" void ResetAnimPacket(struct ANIMPACKET_s *packet, i32 animation);
 
 struct FancyView_lb1x005d4480 {
     char pad0[0xf4];
@@ -588,47 +710,47 @@ struct DETTHROWER_s {
 };
 
 struct DETWORLD_s {
-    u8 pad0[0x138];
+    u8 pad0[0x138 - 0x0];
     void *debris;      // 0x138
     void *part_debris; // 0x13c
-    u8 pad140[0x5280 - 0x140];
-    void *antinode_sys; // 0x5280
+    u8 pad140[0x5210 - 0x140];
+    void *antinode_sys; // 0x5210
 };
 
 struct Unk5d6000Chr {
-    u8 pad0[0x3e];
-    u16 f3e; // 0x3e
-    u8 pad40[0x58 - 0x40];
-    u16 a58;   // 0x58
-    u16 a5a;   // 0x5a
-    NUVEC p5c; // 0x5c
-    NUVEC v68; // 0x68
-    u8 pad74[0x80 - 0x74];
-    NUVEC p80; // 0x80
-    NUVEC p8c; // 0x8c
-    u8 pad98[0xb0 - 0x98];
-    f32 fb0; // 0xb0
-    u8 padb4[0x1dc - 0xb4];
-    f32 f1dc; // 0x1dc
-    u8 pad1e0[0x246 - 0x1e0];
-    u16 a246; // 0x246
-    u8 pad248[0x257 - 0x248];
-    u8 b257; // 0x257
-    u8 pad258[0x9d0 - 0x258];
-    u16 a9d0; // 0x9d0
-    u8 pad9d2[0x9db - 0x9d2];
-    u8 b9db; // 0x9db
-    u8 pad9dc[0x126c - 0x9dc];
-    f32 f126c; // 0x126c
+    u8 pad0[0x22 - 0x0];
+    u16 f22; // 0x22
+    u8 pad24[0x3c - 0x24];
+    u16 a3c;   // 0x3c
+    u16 a3e;   // 0x3e
+    NUVEC p40; // 0x40
+    NUVEC v4c; // 0x4c
+    u8 pad58[0x64 - 0x58];
+    NUVEC p64; // 0x64
+    NUVEC p70; // 0x70
+    u8 pad7c[0x94 - 0x7c];
+    f32 f94; // 0x94
+    u8 pad98[0x1c0 - 0x98];
+    f32 f1c0; // 0x1c0
+    u8 pad1c4[0x22a - 0x1c4];
+    u16 a22a; // 0x22a
+    u8 pad22c[0x23b - 0x22c];
+    u8 b23b; // 0x23b
+    u8 pad23c[0x9b4 - 0x23c];
+    u16 a9b4; // 0x9b4
+    u8 pad9b6[0x9bf - 0x9b6];
+    u8 b9bf; // 0x9bf
+    u8 pad9c0[0x1250 - 0x9c0];
+    f32 f1250; // 0x1250
     u8 plb1x_ad1_270[0x1418 - 0x1270];
-    u32 flags1418; // 0x1418
-    u8 pad141c[0x1440 - 0x141c];
-    NUVEC p1440; // 0x1440
-    u8 pad144c[0x15aa - 0x144c];
-    u16 a15aa; // 0x15aa
+    u32 flags1418; // 0x13fc
+    u8 pad1400[0x1424 - 0x1400];
+    NUVEC p1424; // 0x1424
+    u8 pad1430[0x158e - 0x1430];
+    u16 a158e; // 0x158e
     u8 plb1x_ad1_5ac[0x1608 - 0x15ac];
-    NUVEC p1608; // 0x1608
-    f32 f1614;   // 0x1614
+    NUVEC p15ec; // 0x15ec
+    f32 f15f8;   // 0x15f8
 };
 
 struct Unklb1x_5d6_000Node {
@@ -656,7 +778,7 @@ struct Unk5d6000Det {
     u8 type;             // 0x28
 
     union {
-        u8 flags; // 0x29
+        u8 flags;
 
         struct {
             u8 b0 : 1;
@@ -667,28 +789,28 @@ struct Unk5d6000Det {
         };
     };
 
-    u16 ax;                     // 0x2a
-    u16 ay;                     // 0x2c
-    u16 az;                     // 0x2e
-    f32 timer;                  // 0x30
-    Unk5d6000Chr *character;    // 0x34
-    Unklb1x_5d6_000Node *node;  // 0x38
-    Unklb1x_5d6_000Spl *spline; // 0x3c
-    i16 seg;                    // 0x40
-    u8 pad42;
-    u8 f43;  // 0x43
-    f32 f44; // 0x44
-    u32 pad48;
-    NUVEC target; // 0x4c
-    f32 f58;      // 0x58
-    u32 pad5c;
+    u16 ax;    // 0x2a
+    u16 ay;    // 0x2c
+    u16 az;    // 0x2e
+    f32 timer; // 0x30
+    u8 pad34[0x38 - 0x34];
+    Unk5d6000Chr *character;    // 0x38
+    Unklb1x_5d6_000Node *node;  // 0x3c
+    Unklb1x_5d6_000Spl *spline; // 0x40
+    i16 seg;                    // 0x44
+    u8 pad46[0x47 - 0x46];
+    u8 f47;  // 0x47
+    f32 f48; // 0x48
+    u32 pad4c;
+    NUVEC target; // 0x50
+    f32 f5c;      // 0x5c
 };
 
 struct DetDrawWorld {
-    u8 pad0[0x12c];
+    u8 pad0[0x12c - 0x0];
     i32 f12c; // 0x12c
-    u8 pad130[0x2b04 - 0x130];
-    struct DetDrawSpecial *specials; // 0x2b04
+    u8 pad130[0x2ad0 - 0x130];
+    struct DetDrawSpecial *specials; // 0x2ad0
 };
 
 struct DetDrawSpecial {
@@ -851,12 +973,12 @@ typedef struct Unklb1x_5d7_5d0Obj_s {
 } Unklb1x_5d7_5d0Obj;
 
 typedef struct Unk5d75d0Elem_s {
-    u8 pad0[0x58];
+    u8 pad0[0x58 - 0x0];
     f32 pos[3]; // 0x58
     u8 pad64[0xa0 - 0x64];
     u32 flags; // 0xa0
     u32 mask;  // 0xa4
-    u8 pada8[0x12c - 0xa8];
+    u8 pada8[0x128 - 0xa8];
 } Unk5d75d0Elem;
 
 typedef struct Unklb1x_5d7_5d0World_s {

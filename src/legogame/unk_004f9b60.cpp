@@ -2,6 +2,9 @@
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/legogame/game_types.h"
 #include <string.h>
+#include "nu2api/nucore/nuvuvec.h"
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 struct SpecialSlot {
     u32 v[3];
@@ -144,18 +147,18 @@ struct Unklb1x_4f5_000Tbl {
 };
 
 struct Unk4f5000Ent {
-    char pad0[0x40];
-    char *name; // 0x40
-    char pad44[0x50 - 0x44];
-    Unklb1x_4f5_000Tbl *tbl; // 0x50
-    i32 f54;
-    char pad58[0x5c - 0x58];
-    u8 f5c;
-    char pad5d;
-    u8 f5e;
-    char pad5f;
-    u8 f60;
-    char pad61[0x64 - 0x61];
+    u8 pad0[0x14 - 0x0];
+    char *name; // 0x14
+    u8 pad18[0x24 - 0x18];
+    Unklb1x_4f5_000Tbl *tbl; // 0x24
+    i32 f28;
+    u8 pad2c[0x30 - 0x2c];
+    u8 f30;
+    u8 pad31[0x32 - 0x31];
+    u8 f32;
+    u8 pad33[0x34 - 0x33];
+    u8 f34;
+    u8 pad35[0x38 - 0x35];
 };
 
 struct Unklb1x_4f5_000List {
@@ -433,17 +436,6 @@ struct NuVec {
 union variptr_u;
 
 // Mac: class VuVec (16 bytes, the display corners and axes).
-struct VuVec {
-    f32 x, y, z, w;
-
-    f32 LengthSq() const {
-        return x * x + y * y + z * z;
-    }
-
-    f32 Length() const {
-        return NuFsqrt(LengthSq());
-    }
-};
 
 // Mac: WorldMapInfo (0x554 bytes on both), constructed in WorldMapBase.
 struct WorldMapInfo {
@@ -467,8 +459,8 @@ struct ShopSlot_lb1x004f7210 {
 
 // Raw view of WORLD->area (0x130) and its flags byte (0x7c).
 struct LFO_AREADATA {
-    u8 pad[0x7c];
-    u8 flags; // 0x7c, 0x40 = lights flicker
+    u8 pad0[0x3 - 0x0];
+    u8 flags; // 0x03, 0x40 = lights flicker
 };
 
 struct LFO_WORLD {
@@ -497,11 +489,10 @@ struct UnkCollectionlb1x_4f7_920 {
 };
 
 struct UnkLevelMusic4f7920 {
-    u8 pad00[0x130];
+    u8 pad0[0x130 - 0x0];
     i32 track1_alt, track1;
     i32 track2_alt, track2;
     i32 track20_alt, track20;
-    u8 pad148[0x150 - 0x148];
 };
 
 #define LEVELMUSIC(i) (((UnkLevelMusic4f7920 *)LDataList)[i])
@@ -582,4 +573,8 @@ u32 AIPathParseStarWarsFlag(char *name) {
         return 0x100000;
     }
     return 0;
+}
+
+// from lb1 legogame/unk_004f6ca0.cpp
+void Unk_004ff1c0(void) {
 }

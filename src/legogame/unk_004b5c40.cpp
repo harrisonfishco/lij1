@@ -28,12 +28,9 @@ typedef void (*Unk004b21f0TextFn)(char *, f32, f32, f32, f32, f32, f32, u32, u8,
 
 struct OPTIONSSAVE_s {
     i32 field_0;
-    u8 sfx_volume;    // 0x4
-    u8 music_volume;  // 0x5
-    u8 master_volume; // 0x6
-    u8 music_enabled; // 0x7
-    i32 field_8;
-    i32 field_c;
+    u8 music_volume;  // 0x04
+    u8 master_volume; // 0x05
+    u8 music_enabled; // 0x06
 };
 
 struct PcCfgLoadView {
@@ -109,9 +106,9 @@ struct Unklb1x00ad11c0 {
 };
 
 struct Unk00aca554Area {
-    char pad0[0x78];
+    u8 pad0[0x78 - 0x0];
     i16 name; // 0x78
-    char pad7a[0xbc - 0x7a];
+    u8 pad7a[0xac - 0x7a];
 };
 
 struct Unklb1x004b3560Player {
@@ -168,6 +165,10 @@ void MenuDrawBonusComplete(MENU *menu) {
         green = 143;
     }
     SmartText(TTab[g_unk009c596c], 0.0f, STATSPOSY, 1.0f, 1.0f, 1.0f, 1.0f, 0, red, green, 0, 1.7f, 1);
+}
+
+// from lb1 legogame/unk_004b18d0.cpp
+void Unk_004b5cd0(void) {
 }
 
 struct Unk009cac90Area {

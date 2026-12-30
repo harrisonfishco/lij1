@@ -2698,3 +2698,41 @@ i32 SockSysCameraWithOverlapBlend(SOCKSYS *sock_sys, NUVEC *fallback_camera_posi
                          camera_socket_position, camera_position, camera_target, overlap_blend, position_seek, angle_seek, camera_shake,
                          separation_scale);
 }
+
+// from lb1 nu2api/gamelib/unk_0067e270.cpp
+f32 Unk_0065b470(f32 v) {
+    return (f32)exp((f64)v);
+}
+
+// from lb1 nu2api/gamelib/unk_0067e270.cpp
+f32 Unk_0065b490(f32 v) {
+    return (f32)log((f64)v);
+}
+
+// from lb1 nu2api/gamelib/unk_0067e270.cpp
+f32 Unk_0065b4b0(f32 a, f32 b) {
+    return (f32)pow((f64)a, (f64)b);
+}
+
+// from lb1 nu2api/gamelib/unk_0067e270.cpp
+f32 Unk_0065b4d0(f32 v) {
+    return (f32)exp((f64)v);
+}
+
+// from lb1 nu2api/gamelib/unk_0067e270.cpp
+f32 Unk_0065b4f0(f32 v) {
+    return (f32)log((f64)v);
+}
+
+// from lb1 nu2api/gamelib/unk_0067e270.cpp
+f32 Unk_0065b510(f32 a, f32 b) {
+    return (f32)pow((f64)a, (f64)b);
+}
+
+// from lb1 nu2api/gamelib/unk_0067e270.cpp
+void Unk_0065b530(void) {
+}
+
+// from lb1 nu2api/gamelib/unk_0067e270.cpp
+void Unk_0065b540(void) {
+}

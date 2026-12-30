@@ -236,12 +236,12 @@ typedef struct SPINNER_s {
     u16 s80;     // 0x80
     u16 s82;     // 0x82
     u32 flags84; // 0x84
-    u8 pad88;
+    u8 pad88[0x89 - 0x88];
     u8 b89;  // 0x89
     u8 b8a;  // 0x8a
     u8 type; // 0x8b, arm count
     u16 s8c; // 0x8c
-    u8 pad8e[2];
+    u8 pad8e[0x90 - 0x8e];
     f32 f90; // 0x90
     f32 f94; // 0x94, arm length
     f32 f98; // 0x98, arm height
@@ -249,36 +249,34 @@ typedef struct SPINNER_s {
     f32 fa0; // 0xa0
     u8 pada4[0xa8 - 0xa4];
     u8 num_outputs; // 0xa8
-    u8 pada9;
+    u8 pada9[0xaa - 0xa9];
 
     union {
         struct {
-            u16 add_gizmo : 1; // 0xaa
-            u16 paused : 1;    // 0xaa bit 1
-            u16 baa_2 : 1;     // 0xaa bit 2
-            u16 baa_3 : 2;     // 0xaa bits 3-4
-            u16 baa_5 : 1;     // 0xaa bit 5
-            u16 baa_6 : 1;     // 0xaa bit 6
-            u16 baa_7 : 1;     // 0xaa bit 7
-            u16 baa_8 : 1;     // 0xaa bit 8
-            u16 baa_9 : 1;     // 0xaa bit 9
+            u16 add_gizmo : 1;
+            u16 paused : 1;
+            u16 baa_2 : 1;
+            u16 baa_3 : 2;
+            u16 baa_5 : 1;
+            u16 baa_6 : 1;
+            u16 baa_7 : 1;
+            u16 baa_8 : 1;
+            u16 baa_9 : 1;
         };
 
-        i16 flagsaa;  // 0xaa
-        u16 uflagsaa; // 0xaa
+        i16 flagsaa;
+        u16 uflagsaa;
     };
 
     i16 platform_id; // 0xac
-    u8 padae[2];
+    u8 padae[0xb0 - 0xae];
     SPINNERARM arms[8];               // 0xb0
     f32 f2d0;                         // 0x2d0
     f32 f2d4;                         // 0x2d4
     f32 f2d8;                         // 0x2d8, spring-back speed
-    i32 i2dc;                         // 0x2dc, frame the animation is driven to
-    f32 output_frames[8];             // 0x2e0
-    f32 f300;                         // 0x300
-    struct SpinnerAntiNode *antinode; // 0x304
-    nuhspecial_s_5a6430 special308;   // 0x308
+    f32 output_frames[8];             // 0x2dc
+    struct SpinnerAntiNode *antinode; // 0x2fc
+    nuhspecial_s_5a6430 special308;   // 0x300
 } SPINNER;
 
 void SpinnerSetVisibilityUnk005a61d0(SPINNER *spinner, i32 visible);
@@ -335,6 +333,31 @@ extern "C" i32 GizSpinner_UsingSpecial(void *results_ptr, WORLDINFO *world_ptr, 
         }
     }
     return count;
+}
+
+// from lb1 gameapi/unk_005b2ce0.cpp
+SPINNER *GizSpinner_FindNearest(nuvec_s *position, WORLDINFO_s *world, f32 *distance_out) {
+    f32 best = 1000000000.0f;
+    SPINNER *found = NULL;
+    nuvec_s spinner_pos;
+    if (world->spinners == NULL) {
+        return NULL;
+    }
+    for (i32 i = 0; i < world->current_level->max_spinners; i++) {
+        SPINNER *spinner = (SPINNER *)&world->spinners[i];
+        if ((spinner->uflagsaa & 1) && !(spinner->uflagsaa & 0x26)) {
+            spinner_pos = spinner->position;
+            f32 distance = NuVecDistSqr(position, &spinner_pos, NULL);
+            if (distance < best) {
+                best = distance;
+                found = spinner;
+            }
+        }
+    }
+    if (distance_out != NULL) {
+        *distance_out = best;
+    }
+    return found;
 }
 
 extern "C" i32 GizSpinner_GetOutput(GIZMO *gizmo_pointer, i32 output_index, i32 unused) {

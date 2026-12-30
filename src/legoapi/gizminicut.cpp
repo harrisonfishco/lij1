@@ -42,6 +42,21 @@ i32 GizMiniCut_GetMaxGizmos(void *world_ptr) {
     return world->current_level->max_minicuts;
 }
 
+// from lb1 gameapi/unk_00670260.cpp
+i32 GizMiniCut_GetOutput(GIZMO *gizmo, i32 output_index, i32 b) {
+    if (gizmo == NULL || gizmo->object == NULL) {
+        return 0;
+    }
+    MINICUT *minicut = (MINICUT *)gizmo->object;
+    switch (output_index) {
+        case 0:
+            return minicut->played == 3;
+        case 1:
+            return minicut->played >= 2;
+    }
+    return 0;
+}
+
 void GizMiniCut_AddGizmos(void *system, i32 type_id, void *world_ptr, void *data) {
     WORLDINFO *world = (WORLDINFO *)world_ptr;
     i32 i;
@@ -161,4 +176,9 @@ extern "C" i32 GizMiniCut_Load(void *world_ptr, void *data) {
         }
     }
     return 1;
+}
+
+// from lb1 gameapi/unk_00670260.cpp
+char *GizMiniCut_GetGizmoName(GIZMO *gizmo) {
+    return gizmo != NULL ? (char *)gizmo->object : NULL;
 }
