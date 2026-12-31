@@ -1,13 +1,13 @@
 # LIJ1
 
 <!-- progress -->
-<img src="docs/badges/fuzzy.svg" alt="fuzzy match: 57.583%" width="194" height="28"> <img src="docs/badges/exact.svg" alt="exact match: 57.494%" width="194" height="28"> <img src="docs/badges/executable.svg" alt="whole exe match: 1.343%" width="218" height="28"> <img src="docs/badges/functions.svg" alt="functions matched: 13,342 / 15,393" width="294" height="28"> [![build](https://img.shields.io/github/actions/workflow/status/opensagadev/lij1/build.yml?branch=main&style=for-the-badge&label=build)](https://github.com/opensagadev/lij1/actions/workflows/build.yml)
+<img src="docs/badges/fuzzy.svg" alt="fuzzy match: 59.380%" width="194" height="28"> <img src="docs/badges/exact.svg" alt="exact match: 59.288%" width="194" height="28"> <img src="docs/badges/executable.svg" alt="whole exe match: 1.343%" width="218" height="28"> <img src="docs/badges/functions.svg" alt="functions matched: 13,342 / 15,393" width="294" height="28"> [![build](https://img.shields.io/github/actions/workflow/status/opensagadev/lij1/build.yml?branch=main&style=for-the-badge&label=build)](https://github.com/opensagadev/lij1/actions/workflows/build.yml)
 
 <details>
 <summary>What the numbers mean</summary>
 
 - **Fuzzy match**: the share of the original's code and data, by size, that lines up with ours. A function or variable that differs counts for the part that is the same, one that is not written for nothing.
-- **Exact match**: 2,758,898 of 4,798,618 bytes of code and data are in functions and variables that are the original's byte for byte, addresses included. One differing byte and the whole function or variable does not count. Code alone: 65.52%, data alone: 39.57%.
+- **Exact match**: 2,758,898 of 4,653,354 bytes of code and data are in functions and variables that are the original's byte for byte, addresses included. One differing byte and the whole function or variable does not count. Code alone: 65.52%, data alone: 43.86%.
 - **Whole exe match**: 100,606 of 7,492,872 bytes of the linked program are the same as the original's at the same place in the file. Only the four fields that say when it was linked are left out: the two time stamps, the checksum and the identity of the PDB file. It stays low until the end: what is missing or has another size moves everything behind it to another place.
 - **Functions**: 13,342 of 15,393 are exact, 5 are written but not exact, 2,046 are not written. 1,178 of them are from the libraries that the original is linked with, such as the C runtime; 1,177 of those are exact.
 - Not counted are the bytes that only align the next function or variable, and the tables that the linker makes.
