@@ -746,6 +746,52 @@ i32 Action_PlaySfx(AISYS *sys, AISCRIPTPROCESS *processor, AIPACKET *packet, cha
     return 1;
 }
 
+struct AILOCATOR_s {      // size 0x44
+    char name[0x10];      // 0x00
+    nuvec_s position;     // 0x10
+    i32 rotation;         // 0x1c
+    AIPATHINFO path_info; // 0x20
+    i32 rotation_offset;  // 0x3c
+    u8 pad40[4];          // 0x40
+};
+
+struct GameObject_s {
+    u8 pad0[0x80 - 0x0];
+    nuvec_s v80; // 0x80
+    u8 pad8c[0x15b0 - 0x8c];
+};
+
+struct Unk_AIPacketObj {
+    GameObject_s *obj; // 0x0
+    u8 pad4[0x80 - 0x4];
+    nuvec_s collision_position; // 0x80
+    u8 pad8c[0x25c - 0x8c];
+};
+
+struct AIPACKET_s {
+    u8 pad0[0xa8 - 0x0];
+
+    union {
+        char *locator_name;
+        struct AILOCATOR_s *locator;
+    }; // 0xa8
+
+    u8 padac[0xd0 - 0xac];
+    Unk_AIPacketObj *pd0; // 0xd0
+    u8 padd4[0x1f0 - 0xd4];
+    u32 flags; // 0x1f0
+    u8 pad1f4[0x200 - 0x1f4];
+};
+
+struct CameraCutMtx_s {
+    u8 pad0[0x30];
+    nuvec_s translation; // 0x30
+};
+
+// from lb1 legogame/aiactions_unk.cpp
+// The game measures "spline_dist_offset=" with the length of
+// "attach_to_spline=", so its value starts two characters early.
+
 i32 Action_EndCameraCut(AISYS *system, AISCRIPTPROCESS *processor, AIPACKET *packet, char **params, i32 param_count, i32 first_time,
                         f32 elapsed) {
     char *value;

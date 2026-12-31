@@ -111,6 +111,34 @@ void KeepWeaponOut(GameObject_s *object) {
     }
 }
 
+extern i32 g_unk00935184;
+
+// from lb1 gameapi/unk_00639330.cpp
+void SetWeaponIn(GameObject_s *object) {
+    if (g_unk00935184 == 0) {
+        char context = object->b9db;
+        if (context != -1 && (context == LEGOCONTEXT_WEAPONIN || context == LEGOCONTEXT_WEAPONOUT)) {
+            object->b9db = -1;
+        }
+        object->weapon_scale = 0.0f;
+        object->flags130c &= ~0x40000;
+        object->weapon_scale_state = 0;
+    }
+}
+
+extern i32 g_unk00935184;
+
+// from lb1 gameapi/unk_00639330.cpp
+void FUN_005ddea0(GameObject_s *object) {
+    if (g_unk00935184 != 0) {
+        return;
+    }
+    object->flags130c &= ~0x40000;
+    object->weapon_scale = 0.0f;
+    object->flags140c &= ~0x40;
+    object->weapon_scale_state = 0;
+}
+
 // from lb1 gameapi/unk_00639330.cpp
 void FUN_005ddfb0(Obj005ddfb0 *o) {
     if (g_unk00935184 != 0) {
@@ -188,6 +216,62 @@ i32 CanStepBack(GAMEOBJECT *object) {
     }
     return 0;
 }
+
+struct Unk0063a2f0Def {
+    u8 gap0[0xf0 - 0x0];
+    u32 flags;
+};
+
+struct Unk0063a2f0Inner {
+    char pad0[0x24];
+    Unk0063a2f0Def *def;
+};
+
+struct Unk005de200Obj {
+    u8 gap0[0x50 - 0x0];
+    void *model;
+    Unk0063a2f0Inner *p54;
+    u8 gap58[0x5a - 0x58];
+    u16 facing;
+    u8 gap5c[0x80 - 0x5c];
+    nuvec_s v80;
+    u8 gap8c[0xac - 0x8c];
+    f32 radius;
+    u8 gapb0[0x1dc - 0xb0];
+    f32 bounds_radius;
+    u8 gap1e0[0x994 - 0x1e0];
+    Unk005de200Obj *force_target;
+    char *blowup;
+    u8 pad99c[0x9ba - 0x99c];
+    i16 s9ba;
+    u8 pad9bc[0x9c5 - 0x9bc];
+    i8 b9c5;
+    u8 pad9c6[0x9c8 - 0x9c6];
+    u8 b9c8;
+    u8 pad9c9[0x13a4 - 0x9c9];
+    f32 velocity_x;
+    f32 f13a8;
+    f32 velocity_z;
+};
+
+extern i32 g_unk009604a8;
+extern i32 g_unk00933c1c;
+
+struct CHARACTERMODEL_s {
+    u8 pad0[0x2 - 0x0];
+    u8 flags; // 0x2
+    u8 pad3[0x6c - 0x3];
+};
+
+f32 AnimSpeedZ(CHARACTERMODEL_s *model, i32 animation);
+extern "C" f32 NuFsqrt(f32 f);
+f32 NuSinApprox(i32 angle);
+
+static f32 NuCosApprox(i32 angle) {
+    return NuSinApprox(angle + 0x4000);
+}
+
+i32 StepBackFromTarget(Unk005de200Obj *object);
 
 struct Unk005de430View {
     u8 gap0[0x80 - 0x0];

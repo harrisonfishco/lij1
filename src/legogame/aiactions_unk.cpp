@@ -9,6 +9,10 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stdlib.h>
 #include <string.h>
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/gameapi/gamemsg_unk.h"
 
 i32 StunGameObject(GameObject_s *target, GameObject_s *by, f32 time, i32 flags);
 
@@ -343,6 +347,101 @@ i32 Action_AddItem(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet,
         }
     }
     return 1;
+}
+
+extern i32 FreePlay;
+extern i32 g_unk009c5830;
+void GameCam_Blend(GAMECAMERA_s *camera, f32 duration, f32 curve, i32 mode);
+GameObject_s *GetNamedGameObject(AISYS_s *sys, char *name);
+AIAREA_s *AISysFindArea(AISYS_s *sys, char *name);
+extern GameObject_s *player;
+extern GameObject_s *player2;
+extern char *g_unk00936e6c[5];
+extern ADDGAMEMSG AddGameMsg_Default;
+struct GAMEMESSAGE_s;
+struct GAMEMESSAGE_s *AddGameMsg(ADDGAMEMSG *message);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_TagHint(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int first_time, f32 time) {
+    i32 use_two_player = 0;
+    nuvec_s position;
+    if (packet == 0 || packet->pd0 == 0 || packet->pd0->obj == 0) {
+        return 0;
+    }
+    {
+        GameObject_s *obj = packet->pd0->obj;
+        if (first_time != 0) {
+            process->action_data_4 = 1.0f;
+            process->action_data_5 = 0.7f;
+        }
+        if (obj != 0) {
+            if (FreePlay == 0) {
+                g_unk009c5830 = 2;
+                GameCam_Blend(0, 0.7f, 0.0f, 1);
+            }
+            if (argc != 0) {
+                for (i32 i = 0; i < argc; i++) {
+                    char *s = NuStrIStr(args[i], "tagto=");
+                    if (s != 0 && FreePlay == 0) {
+                        GameObject_s *target = GetNamedGameObject(sys, s + 6);
+                        if (target != 0) {
+                            ((u8 *)obj)[0x9d7] = target->b24c;
+                        }
+                    }
+                    s = NuStrIStr(args[i], "area=");
+                    if (s != 0 && FreePlay == 0) {
+                        AIAREA_s *area = AISysFindArea(sys, s + 5);
+                        if (area != 0) {
+                            for (i32 j = 0; j < 8; j++) {
+                                GameObject_s *p = Player[j];
+                                if (p != 0 && (p->flags1fc & 0x80) == 0 &&
+                                    (area->owner != 0 ? (p->area_mask & ((unsigned __int64)1 << (area - area->owner->areas))) != 0 : 0)) {
+                                    ((u8 *)obj)[0x9d7] = p->b24c;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (NuStrIStr(args[i], "use_in_two_player") != 0) {
+                        use_two_player = 1;
+                    }
+                    if (NuStrIStr(args[i], "dont_use_two_player_cam") != 0) {
+                        g_unk009c5830 = 0;
+                    }
+                }
+            }
+            if (player != 0 && player2 != 0 && use_two_player == 0) {
+                return 0;
+            }
+            {
+                position = obj->upper_position;
+                f32 amplitude = (f32)(obj->radius * (f64)0.05f);
+                u8 id = obj->b259 & 7;
+                u16 phase_base = (u16)(id << 13);
+                position.x =
+                    NuSinApprox((u16)(i32)(NuFmod(GameTimer.time_elapsed, 1.5f) / 1.5 * 65536.0) + phase_base) * amplitude + position.x;
+                position.y = NuSinApprox((u16)(i32)(NuFmod(GameTimer.time_elapsed, 1.174f) / (f64)1.174f * 65536.0) + phase_base) *
+                                 (amplitude * 0.75) +
+                             position.y;
+                position.z =
+                    NuSinApprox((u16)(i32)(NuFmod(GameTimer.time_elapsed, 1.259f) / (f64)1.259f * 65536.0) + phase_base) * amplitude +
+                    position.z;
+                char text[0x80];
+                NuStrCpy(text, g_unk00936e6c[1]);
+                ADDGAMEMSG message = AddGameMsg_Default;
+                message.scale = process->action_data_5;
+                message.text = text;
+                message.position = &position;
+                message.alpha =
+                    (u8)(i32)((NuSinApprox((u16)(i32)(NuFmod(GameTimer.time_elapsed_mod_seconds, 0.5f) * 2.0 * 65536.0)) * 24.0 + 104.0) *
+                              process->action_data_4);
+                message.flags = 0x1083;
+                message.b4f = 4;
+                AddGameMsg(&message);
+            }
+        }
+    }
+    return 0;
 }
 
 i32 Action_StunOpponent(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
@@ -718,6 +817,22 @@ i32 Action_NoFightingZone(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *
         for (i32 i = 0; i < argc; i++) {
             if (NuStrIStr(args[i], "FALSE") != 0) {
                 g_unk00acc978 = 0;
+            }
+        }
+    }
+    return 1;
+}
+
+extern i32 g_unk009bc53c;
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 FUN_0046aa80(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    i32 i;
+    if (flags) {
+        g_unk009bc53c = 1;
+        for (i = 0; i < argc; i++) {
+            if (NuStrIStr(args[i], "FALSE")) {
+                g_unk009bc53c = 0;
             }
         }
     }

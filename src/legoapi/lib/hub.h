@@ -262,8 +262,7 @@ typedef struct area_data_s {                    // size 0xac
     i16 levels[12];                             // 0x60
     i16 name_id;                                // 0x78
     u8 unknown_007a[0x2];                       // 0x007a
-    u16 flags;                                  // 0x7c
-    u8 unknown_007e[0x2];                       // 0x007e
+    u32 flags;                                  // 0x7c
     u8 index;                                   // 0x80
     u8 level_count;                             // 0x81
     i8 cheat;                                   // 0x82

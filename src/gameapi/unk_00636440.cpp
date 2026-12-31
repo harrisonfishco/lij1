@@ -61,6 +61,48 @@ void Unk636440(Unk636440Obj *obj, f32 *m, nuvec_s *out) {
         }
     }
 }
+
+struct Unk00636900Obj {
+    char pad0[0x16];
+    u8 b16;
+};
+
+struct Area00631610 {
+    char pad0[0x7c];
+    u32 flags;
+};
+
+struct WORLDINFO_s {
+    char pad0[0x12c];
+    void *f12c;
+    Area00631610 *area; // 0x130
+};
+
+extern WORLDINFO_s *WORLD;
+
+struct GameObject_s {
+    u8 pad0[0x128c - 0x0];
+    u32 flags1310; // 0x128c
+    u8 pad1290[0x15b0 - 0x1290];
+};
+
+extern GameObject_s *Player[8];
+
+// from lb1 gameapi/unk_00631020.cpp
+i32 FUN_00636900(Unk00636900Obj *obj) {
+    if (WORLD->area != NULL && (WORLD->area->flags & 0x40)) {
+        return 0;
+    }
+    if (obj->b16 != 0) {
+        return 0;
+    }
+    for (i32 i = 0; i < 8; i++) {
+        if (((GameObject_s *)Player[i]) != 0 && (((u8 *)Player[i])[0x128f] & 1)) {
+            return 1;
+        }
+    }
+    return 0;
+}
 struct nupad_s;
 
 struct Unk631120Cls {
@@ -154,17 +196,6 @@ struct Unk631120ClimbType {
 };
 
 #define UNKlb1x_631_120_CLIMB_200(o) ((o)->b251 >= 0 && (o)->b251 < 0x20 && (ClimbTypes[(o)->b251].flags & 0x200))
-
-struct Area00631610 {
-    char pad0[0x7c];
-    u32 flags;
-};
-
-struct WORLDINFO_s {
-    char pad0[0x12c];
-    void *f12c;
-    Area00631610 *area; // 0x130
-};
 
 struct Unklb1x00631610Obj {
     char pad0[0x16];

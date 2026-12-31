@@ -28,8 +28,16 @@
 #include "nu2api/numath/nutrig.h"
 #include "nu2api/numath/nuvec.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
+
+static f32 NuFdiv(f32 a, f32 b) {
+    if (a == 0.0f || b == 0.0f) {
+        return 0.0f;
+    }
+    return a / b;
+}
 
 typedef struct buildit_reset_progress_s { // size 0x60
     u32 completed[2];                     // 0x00
@@ -92,16 +100,6 @@ extern "C" void GizBuildIt_SetHeadTarget(GIZBUILDIT *buildit, GAMEOBJECT *player
     }
 }
 
-struct GameObject_s {
-    u8 pad0[0x5c - 0x0];
-    nuvec_s position; // 0x5c
-    u8 pad68[0x1dc - 0x68];
-    f32 radius; // 0x1dc
-    u8 pad1e0[0x9a8 - 0x1e0];
-    struct TECHNO_s *techno; // 0x9a8
-    u8 pad9ac[0x15b0 - 0x9ac];
-};
-
 // Build-it anim pieces: the object list of a GIZBUILDIT's anim set.
 struct BuildItAnimData {
     NUMTX start_mtx; // 0x00
@@ -114,14 +112,85 @@ struct BuildItAnimData {
     u8 pad_c7;
 };
 
-#define BUILDIT_OF(o) ((GIZBUILDIT *)(o)->techno)
-
 struct BuildItPiece {
     BuildItPiece *next; // 0x00
     u32 special;        // 0x04, nuhspecial_s starts here
     u8 pad8[0x24 - 8];
     BuildItAnimData *data; // 0x24
 };
+
+// from lb1 gameapi/unk_005caa40.cpp
+// Flies a piece towards its place while the player builds.
+
+void FUN_0060efc0(GIZBUILDIT *buildit, BuildItPiece *piece);
+
+struct GameObject_s {
+    u8 pad0[0x5c - 0x0];
+    nuvec_s position; // 0x5c
+    u8 pad68[0x1dc - 0x68];
+    f32 radius; // 0x1dc
+    u8 pad1e0[0x9a8 - 0x1e0];
+    struct TECHNO_s *techno; // 0x9a8
+    u8 pad9ac[0x15b0 - 0x9ac];
+};
+
+#define BUILDIT_OF(o) ((GIZBUILDIT *)(o)->techno)
+
+// from lb1 gameapi/unk_005caa40.cpp
+void GizDrawBuildItPiece(GameObject_s *object, i32 draw_reflection) {
+    GIZBUILDIT *buildit;
+    BuildItPiece *piece;
+    BuildItAnimData *data;
+    f32 progress;
+    NUMTX matrix;
+    NUMTX from;
+    NUMTX to;
+    NUMTX result;
+    NUMTX reflected;
+    NUQUAT from_rotation;
+    NUQUAT to_rotation;
+    NUQUAT rotation;
+    nuvec_s to_position;
+    if (BUILDIT_OF(object) == NULL || BUILDIT_OF(object)->builders_active == 0 || BUILDIT_OF(object)->build_state != 0 ||
+        BUILDIT_OF(object)->anim_object_count == 0) {
+        return;
+    }
+    progress = 1.0f - BUILDIT_OF(object)->step_timer / BUILDIT_OF(object)->step_duration;
+    piece = ((BuildItPiece **)BUILDIT_OF(object)->anim_objects)[BUILDIT_OF(object)->built_object_count];
+    buildit = BUILDIT_OF(object);
+    data = piece->data;
+    matrix = data->start_mtx;
+    if (progress > 0.0f) {
+        from = matrix;
+        from.m30 = from.m31 = from.m32 = 0.0f;
+        to = data->end_mtx;
+        to.m30 = to.m31 = to.m32 = 0.0f;
+        NuMtxToQuat(&from, &from_rotation);
+        NuMtxToQuat(&to, &to_rotation);
+        NuQuatSlerp(&rotation, &from_rotation, &to_rotation, progress);
+        NuQuatToMtx(&rotation, &result);
+        to_position = *(nuvec_s *)&data->end_mtx.m30;
+        result.m30 = (to_position.x - matrix.m30) * progress + matrix.m30;
+        result.m31 = (to_position.y - matrix.m31) * progress + matrix.m31 + NuSinApprox((i32)(progress * 32768.0)) * 0.1f;
+        result.m32 = (to_position.z - matrix.m32) * progress + matrix.m32;
+        matrix = result;
+    }
+    if (buildit->linked_buildit != NULL) {
+        data->draw_mtx = matrix;
+        return;
+    }
+    NuSpecialDrawAt((nuhspecial_s *)&piece->special, &matrix);
+    if (draw_reflection != 0) {
+        if (MatrixReflection(&matrix, *(u8 *)((char *)object + 0x151f), (*(f32 *)((u8 *)(object) + 0x14ac)),
+                             WORLD->current_level->reflection_y, &reflected) != 0) {
+            NuRndrStartReflectionRender(0);
+            NuSpecialDrawAt((nuhspecial_s *)&piece->special, &reflected);
+            NuRndrEndReflectionRender();
+        }
+    }
+}
+
+#define BUILDIT_OF(o) ((GIZBUILDIT *)(o)->techno)
 
 #define BUILDIT_DATA(o, i) (((BuildItPiece **)BUILDIT_OF(o)->anim_objects)[i]->data)
 

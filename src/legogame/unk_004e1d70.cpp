@@ -6,6 +6,8 @@
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include <string.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/fade_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -107,6 +109,57 @@ void InitPanel(i32 flag) {
     }
     PANEL3DMULX = (f32)(640.0 / (640.0 / w * g_unk009189d4));
     PANEL3DMULY = (f32)(224.0 / (224.0 / h * g_unk009189d8));
+}
+
+extern i32 VehicleArea;
+extern i32 g_unk00ab0938;
+
+// Starts with the FADEINFO_s handed to every fade.
+struct FadeSystem : FADEINFO_s {
+    void Init();
+    void Update();
+    void Draw();
+    void SetStage(char stage);
+    i32 AddFade(FadeBase *fade);
+    i32 SetFade(FADETYPE const &type, u32 frames);
+
+    FadeBase *fades[7]; // 0x14
+    i32 current;        // 0x30
+    i32 i34;            // 0x34
+};
+
+extern FadeSystem FadeSys;
+void FUN_004e2000(char *obj, i32 alpha);
+struct AISYS_s;
+
+struct Unk432480World {
+    u8 gap0[0x12c - 0x0];
+    char *level;
+    void *area;
+    u8 gap134[0x2bc4 - 0x134];
+    AISYS_s *aiSys;
+};
+
+extern i32 (*g_unk00ad1098)(void *obj);
+extern f32 g_unk00a90cc0;
+
+// from lb1 legogame/unk_00431950.cpp
+void FUN_004e28b0(char *obj) {
+    if (VehicleArea != 0) {
+        return;
+    }
+    if (g_unk00ac16a0 == 0.0f && (*(u8 *)(obj + 0x1fc) & 0x80)) {
+        if (*(f32 *)(obj + 0x11c8) > 0.0f) {
+            if (*(f32 *)(obj + 0x11c8) >= 2.0f || NuFmod(*(f32 *)(obj + 0x11c8), 0.4f) >= (f64)0.2f) {
+                FUN_004e2000(obj, 0x80);
+                return;
+            }
+        }
+        if (*(f32 *)(obj + 0x1368) > 0.0f && !(*(u32 *)(((Unk432480World *)WORLD)->level + 0x64) & 0x800000) &&
+            (g_unk00ad1098 == 0 || !g_unk00ad1098(obj))) {
+            FUN_004e2000(obj, (i32)((g_unk00a90cc0 * (f64)0.2f + (f64)0.8f) * 128.0 * *(f32 *)(obj + 0x1368)));
+        }
+    }
 }
 
 struct Unk00acad34;

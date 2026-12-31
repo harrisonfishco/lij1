@@ -120,6 +120,7 @@ struct EXPLOSION {
 };
 
 #include <string.h>
+#include "lb1/nu2api/nucore/nustring.h"
 
 struct WORLDINFO_s {
     u8 pad0[0x80 - 0x0];
@@ -441,6 +442,311 @@ i32 Area_FindIdInList(i32 id) {
     return -1;
 }
 
+struct AreaPosView5fc4d0 {
+    char pad0[8];
+    i16 s8;
+    i16 sa;
+    i16 sc;
+    i16 se;
+    i16 s10;
+    i16 s12;
+    char pad14[0xdc - 0x14];
+    i32 fdc;
+};
+
+struct AreaWorldInnerlb1x_5fc_4d0 {
+    char pad0[0xab];
+    i8 bab;
+};
+
+struct AreaWorld5fc4d0 {
+    char pad0[0x120];
+    i32 f120;
+    char pad124[8];
+    AreaWorldInnerlb1x_5fc_4d0 *p12c;
+};
+
+extern WORLDINFO_s *WORLD;
+extern i16 *g_AreaIdList_00acc7c0;
+extern i32 g_AreaIdCount_00acc7c4;
+
+// from lb1 gameapi/unk_005fa140.cpp
+static void FUN_005eb1d0(AreaPosView5fc4d0 *v, i32 flag) {
+    i32 id;
+    v->fdc = 1;
+    v->s12 = 0xb;
+    id = ((AreaWorld5fc4d0 *)WORLD)->p12c->bab;
+    if (flag != 0 && g_AreaIdList_00acc7c0 != 0) {
+        v->s10 = (i16)(g_AreaIdCount_00acc7c4 - 1);
+        if (id != -1) {
+            i32 r = Area_FindIdInList(id);
+            if (r != -1) {
+                v->s8 = v->sc + r;
+                goto found;
+            }
+        }
+    } else {
+        v->s10 = (i16)(AREACOUNT - 1);
+        if (id != -1) {
+            v->s8 = v->sc + id;
+            goto found;
+        }
+    }
+    goto done;
+found: {
+    AREADATA *a = &ADataList[id];
+    i32 n = a->level_count;
+    i32 i;
+    for (i = 0; i < n; i++) {
+        if (ADataList[id].levels[i] == ((AreaWorld5fc4d0 *)WORLD)->f120) {
+            v->sa = v->se + i;
+            return;
+        }
+    }
+}
+done:
+    v->s8 = v->sc;
+    v->sa = v->se;
+}
+
+void FUN_005fc4d0(AreaPosView5fc4d0 *v, i32 flag);
+
+// from lb1 gameapi/unk_005fa140.cpp
+void Unk005eb2c0(AreaPosView5fc4d0 *v) {
+    FUN_005eb1d0(v, 0);
+}
+
+// from lb1 gameapi/unk_005fa140.cpp
+void Unk005eb2e0(AreaPosView5fc4d0 *v) {
+    FUN_005eb1d0(v, 1);
+}
+
+void Unk_InlineUser_005eb1d0(AreaPosView5fc4d0 *v, i32 flag) {
+    FUN_005eb1d0(v, flag);
+}
+
+struct AreaMenuView5fc600 {
+    char pad0[8];
+    i16 s8;
+    i16 sa;
+    u16 sc;
+    u16 se;
+    char pad10[0x34 - 0x10];
+    i32 f34;
+    i32 f38;
+    char pad3c[0x64 - 0x3c];
+    i32 f64;
+    i32 f68;
+};
+
+extern i16 *g_AreaIdList_00acc7c0;
+
+struct AreaEntView5fc4d0 {
+    u8 gap0[0x60 - 0x0];
+    i16 s60[1];
+    u8 gap62[0x81 - 0x62];
+    u8 b81;
+    u8 pad82[0xac - 0x82];
+};
+typedef struct MISSIONSYS_s MISSIONSYS;
+struct MISSIONDATA_s *Mission_Active(struct MISSIONSYS_s *ms);
+extern MISSIONSYS *MissionSys;
+extern i32 g_unk00935f14;
+void Mission_Clear(struct MISSIONSYS_s *);
+extern i32 ChallengeMode;
+void FUN_005f1d80(LEVELDATA *cur, i32 b, i32 c, i32 d);
+extern LEVELDATA *LDataList;
+void BackupMenu(void);
+
+// from lb1 gameapi/unk_005fa140.cpp
+static void FUN_005eb300(AreaMenuView5fc600 *v, i32 flag) {
+    i32 x = v->s8 - (i16)v->sc;
+    i32 y = v->sa - (i16)v->se;
+    i32 id;
+    v->f34 = x;
+    v->f38 = y;
+    if (flag != 0 && g_AreaIdList_00acc7c0 != 0) {
+        id = g_AreaIdList_00acc7c0[x];
+    } else {
+        id = x;
+    }
+    i32 n = ((AreaEntView5fc4d0 *)ADataList)[id].b81;
+    if (y >= n) {
+        v->f38 = n - 1;
+    }
+    v->s8 = (i16)(v->f34 + v->sc);
+    v->sa = (i16)(v->f38 + v->se);
+    if (v->f64 != 0) {
+        if ((void *)Mission_Active((struct MISSIONSYS_s *)MissionSys) != 0) {
+            g_unk00935f14 = -1;
+            Mission_Clear((struct MISSIONSYS_s *)MissionSys);
+        }
+        ChallengeMode = 0;
+        FUN_005f1d80(&LDataList[((AreaEntView5fc4d0 *)ADataList)[id].s60[v->f38]], -1, -1, 1);
+    } else if (v->f68 != 0) {
+        BackupMenu();
+    }
+}
+
+// from lb1 gameapi/unk_005fa140.cpp
+void Unk005eb3f0(AreaMenuView5fc600 *v) {
+    FUN_005eb300(v, 0);
+}
+
+// from lb1 gameapi/unk_005fa140.cpp
+void Unk005eb410(AreaMenuView5fc600 *v) {
+    FUN_005eb300(v, 1);
+}
+
+struct MENU_s {
+    char pad0[8];
+    i16 selected_column; // 0x08
+    i16 selected_row;    // 0x0a
+    i16 first_column;    // 0x0c
+    i16 first_row;       // 0x0e
+    i16 last_column;     // 0x10
+    char pad12[0x90 - 0x12];
+    f32 f90;
+    f32 x; // 0x94
+    f32 y; // 0x98
+    f32 f9c;
+    f32 col_step; // 0xa0
+    f32 row_step; // 0xa4
+};
+
+extern f32 g_unk009630d0;
+extern f32 MenuTextScale;
+extern f32 MENUDY;
+
+struct AreaDraw5fc730 {
+    u8 gap0[0x40 - 0x0];
+    char file[0x20];
+    i16 levels[0xe];
+    u32 flags;
+    u8 index;
+    u8 level_count;
+    u8 pad82[0x8b - 0x82];
+    i8 area_no;
+};
+
+struct AreaMark5fc730 {
+    u8 b0, b1, b2, b3;
+    u32 pad4[2];
+};
+
+extern AREASAVE_s *Game_AreaSave;
+void Text3DEx(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz, u32 alignment, u32 red, u32 green, u32 blue, u8 alpha);
+extern i32 menu_flash;
+extern u8 MENUFLASH0R;
+extern u8 MENUFLASH0G;
+extern u8 MENUFLASH0B;
+extern u8 MENUFLASH1R;
+extern u8 MENUFLASH1G;
+extern u8 MENUFLASH1B;
+extern f32 menu_pulsate;
+extern u8 MENUENTRYR;
+extern u8 MENUENTRYG;
+extern u8 MENUENTRYB;
+
+// from lb1 gameapi/unk_005fa140.cpp
+static void DrawGoToArea(MENU_s *menu, i32 filtered) {
+    char name[0x20];
+    char file[0x40];
+    char text[0x100];
+    i32 col;
+    f32 scale;
+    f32 temp13;
+    menu->f90 = g_unk009630d0;
+    scale = MenuTextScale * menu->f90;
+    menu->col_step = 0.85f;
+    menu->x = (f32)((f64)(-(i32)menu->selected_column) * (f64)0.85f);
+    temp13 = menu->f90;
+    menu->row_step = MENUDY * temp13;
+    for (col = menu->first_column; col <= menu->last_column; col++) {
+        i32 id;
+        i32 n;
+        i32 row;
+        AreaDraw5fc730 *area;
+        if (filtered != 0 && g_AreaIdList_00acc7c0 != 0) {
+            id = ((i16 *)g_AreaIdList_00acc7c0)[col - menu->first_column];
+        } else {
+            id = col - menu->first_column;
+        }
+        area = (AreaDraw5fc730 *)((u8 *)ADataList + id * 0xac);
+        menu->y = (f32)(menu->row_step * 13.0 * -0.5);
+        n = area->area_no;
+        NuStrCpy(name, "?");
+        if (n >= 0) {
+            n += 1;
+        }
+        NuStrCpy(file, area->file);
+        if (filtered != 0 && g_AreaIdList_00acc7c0 != 0) {
+            NuSPrintf(text, "%s", file);
+        } else {
+            NuSPrintf(text, "%s: %i: %s", name, n, file);
+        }
+        if (area->flags & 0x4000) {
+            NuStrCat(text, " ~2(Hero)");
+        } else if (area->flags & 0x8000) {
+            NuStrCat(text, " ~1(Vill)");
+        }
+        {
+            AreaMark5fc730 *mark = ((AreaMark5fc730 *)Game_AreaSave) + area->index;
+            NuSPrintf(text, "%s[%c%c]", text, mark->b2 != 0 ? 'o' : '-', mark->b3 != 0 ? 's' : '-');
+        }
+        Text3DEx(text, menu->x, menu->y, 1.0f, scale, scale, scale, 0, 255, 255, 0, 128);
+        menu->y = (f32)(menu->row_step + menu->y);
+        menu->y = menu->y + menu->row_step;
+        for (row = 0; row < area->level_count; row++) {
+            i32 red;
+            i32 green;
+            i32 blue;
+            if (menu->selected_column - (i32)menu->first_column == col && menu->selected_row - (i32)menu->first_row == row) {
+                if (menu_flash != 0) {
+                    red = MENUFLASH0R;
+                    green = MENUFLASH0G;
+                    blue = MENUFLASH0B;
+                } else {
+                    red = MENUFLASH1R;
+                    green = MENUFLASH1G;
+                    blue = MENUFLASH1B;
+                }
+                if (menu_pulsate > 0.0f) {
+                    red = (i32)(MENUFLASH0R * (f64)menu_pulsate + MENUFLASH1R * (1.0 - menu_pulsate));
+                    green = (i32)(MENUFLASH0G * (f64)menu_pulsate + MENUFLASH1G * (1.0 - menu_pulsate));
+                    blue = (i32)(MENUFLASH0B * (f64)menu_pulsate + MENUFLASH1B * (1.0 - menu_pulsate));
+                }
+            } else {
+                red = MENUENTRYR;
+                green = MENUENTRYG;
+                blue = MENUENTRYB;
+            }
+            NuStrCpy(text, (char *)LDataList + area->levels[row] * 0x150 + 0x40);
+            Text3DEx(text, menu->x, menu->y, 1.0f, scale, scale, scale, 0, red, green, blue, 128);
+            menu->y = menu->row_step + menu->y;
+        }
+        menu->x = menu->col_step + menu->x;
+    }
+}
+
+// from lb1 gameapi/unk_005fa140.cpp
+void Unk005eb840(MENU_s *menu) {
+    DrawGoToArea(menu, 0);
+}
+
+// from lb1 gameapi/unk_005fa140.cpp
+void Unk005eb860(MENU_s *menu) {
+    DrawGoToArea(menu, 1);
+}
+
+void Unk_InlineUser_005eb430(MENU_s *menu, i32 filtered) {
+    DrawGoToArea(menu, filtered);
+}
+
+void Unk_InlineUser_005eb300(AreaMenuView5fc600 *v, i32 flag) {
+    FUN_005eb300(v, flag);
+}
+
 struct AreaSaveView5fcbd0 {
     u8 pad0[0x2 - 0x0];
     u8 f2;
@@ -505,18 +811,6 @@ struct AreaEntViewlb1x_5fc_4d0 {
     char pad86[0xbc - 0x86];
 };
 
-struct AreaWorldInnerlb1x_5fc_4d0 {
-    char pad0[0xab];
-    i8 bab;
-};
-
-struct AreaWorld5fc4d0 {
-    char pad0[0x120];
-    i32 f120;
-    char pad124[8];
-    AreaWorldInnerlb1x_5fc_4d0 *p12c;
-};
-
 struct AreaMenuViewlb1x_5fc_600 {
     char pad0[8];
     i16 s8;
@@ -529,22 +823,6 @@ struct AreaMenuViewlb1x_5fc_600 {
     char pad3c[0x64 - 0x3c];
     i32 f64;
     i32 f68;
-};
-
-struct MENU_s {
-    char pad0[8];
-    i16 selected_column; // 0x08
-    i16 selected_row;    // 0x0a
-    i16 first_column;    // 0x0c
-    i16 first_row;       // 0x0e
-    i16 last_column;     // 0x10
-    char pad12[0x90 - 0x12];
-    f32 f90;
-    f32 x; // 0x94
-    f32 y; // 0x98
-    f32 f9c;
-    f32 col_step; // 0xa0
-    f32 row_step; // 0xa4
 };
 
 struct AreaDrawlb1x_5fc_730 {

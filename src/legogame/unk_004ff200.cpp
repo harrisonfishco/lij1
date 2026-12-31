@@ -1,6 +1,17 @@
 // legogame/unk_004ff200.cpp: ported from lb1 (tools/mapping/port.py).
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/legogame/game_types.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "lb1/legogame/leveldata_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/gameapi/addpart_unk.h"
+#include "lb1/nu2api/numath/nutrig.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/gameapi/anim_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -80,6 +91,305 @@ void Text_DecodeButtons(char *in, char *out) {
 void Text_FillInExtendedSaveInfo(void) {
 }
 
+extern "C" void NewTerrPlatformsOff(void);
+f32 GameShadow(GameObject_s *object, nuvec_s *position, f32 probe_height, i32 terrain_mask);
+extern f32 g_unk009ca98c;
+extern "C" i32 ShadowInfo(void);
+extern TERRSURFACE_s SurfaceTypes[32];
+extern "C" f32 EShadY;
+extern "C" i32 EShadowInfo(void);
+extern TERRSURFACE_s LayerTypes[17];
+
+extern "C" f32 SeekValF(f32 value, f32 target, f32 rate);
+extern LEVELDATA_s *g_unk009c3aac;
+extern GAMECAMERA_s *g_unk00933024;
+
+// from lb1 legogame/thermaldetonators_unk.cpp
+void PartUpdate_ThermalDetonator(PART_s *part) {
+    if (!(part->flags148 & 0x4000) && (part->flags148 & 2)) {
+        if (part->f100 > 0.0f && part->f100 < 1.0f) {
+            PlaySfx("ThermalDet_Beep", &part->pos);
+            part->flags148 |= 0x4000;
+            return;
+        }
+    }
+    if (part->flags148 & 2) {
+        return;
+    }
+
+    part->flags148 &= ~0x20000;
+    NewTerrPlatformsOff();
+    f32 height = GameShadow(0, &part->pos, g_unk009ca98c, -1);
+    if (height == 2000000.0) {
+        return;
+    }
+    if (part->pos.y > height) {
+        i32 surface = ShadowInfo();
+        if (surface >= -1 && surface <= 16 && (SurfaceTypes[surface].flags & 2)) {
+            part->reflection_height = height;
+            part->flags148 |= 0x20000;
+        }
+    }
+    f32 water = EShadY;
+    if (water == 2000000.0) {
+        return;
+    }
+    i32 layer = EShadowInfo();
+    if ((u32)layer > 16) {
+        return;
+    }
+    if (!(part->flags148 & 0x8000) && part->radius + part->pos.y < water && ((LayerTypes[layer].flags & 1) || layer == 1 || layer == 9)) {
+        part->flags148 |= 0x8000;
+    }
+    if (WORLD->current_level == g_unk009c3aac && ((u8 *)g_unk00933024)[1] == 2) {
+        *(f32 *)((u8 *)part + 0x80) = SeekValF(*(f32 *)((u8 *)part + 0x80), 0.0f, 3.0f);
+        *(f32 *)((u8 *)part + 0x88) = SeekValF(*(f32 *)((u8 *)part + 0x88), 0.0f, 3.0f);
+    }
+}
+
+void TextRegisterButtonMapFn(i32 v);
+char *Text_GetLanguagePath(i32 language);
+void Text_LoadAndFixUpStrings(unsigned char *filename, unsigned char **buffer, char **table, i32 count);
+int NuRegionGet(void);
+void MenuLoadTechnicalStrings(char *filepath, char *language, variptr_u *buf, variptr_u buf_end);
+
+extern "C" i32 StartupGameFlag1;
+extern i16 g_unk009c5934;
+extern "C" void IntroText_SetTextID(i32 id);
+
+// from lb1 legogame/unk_004f9850.cpp
+void Text_LoadStrings(variptr_u *buf, variptr_u *buf_end) {
+    unsigned char *string_buffer;
+    char language[32];
+    char path[256];
+
+    ((void (*)(void (*)(char *, char *)))TextRegisterButtonMapFn)(Text_DecodeButtons);
+    NuStrCpy(language, Text_GetLanguagePath(Text_Language));
+    NuStrCpy(path, "stuff\\text\\");
+    NuStrCat(path, language);
+    NuStrCat(path, ".txt");
+    string_buffer = buf->u8_ptr;
+    Text_LoadAndFixUpStrings((unsigned char *)path, &string_buffer, TTab, 1805);
+    buf->u8_ptr = string_buffer;
+    if (Text_Language == 3 && NuRegionGet() == 2) {
+        string_buffer = buf->u8_ptr;
+        Text_LoadAndFixUpStrings((unsigned char *)"stuff\\text\\american.txt", &string_buffer, TTab, 1805);
+        buf->u8_ptr = string_buffer;
+        NuStrCpy(language, "american");
+    }
+    buf->addr = ((u32)string_buffer + 3) & ~3;
+    if (StartupGameFlag1 != 0) {
+        IntroText_SetTextID(g_unk009c5934);
+    }
+    MenuLoadTechnicalStrings("stuff\\text\\trc.csv", language, buf, *buf_end);
+}
+
+i32 PartDraw_Flickerer(PART_s *part);
+i32 MatrixReflection(numtx_s *matrix, i32 axis, f32 plane, f32 override_plane, numtx_s *result);
+int NuSpecialDrawAt(nuhspecial_s *sp, numtx_s *mtx);
+extern "C" void NuRndrStartReflectionRender(i32 value);
+extern "C" void NuRndrEndReflectionRender(void);
+
+// from lb1 legogame/thermaldetonators_unk.cpp
+i32 PartDraw_ThermalDetonator(PART_s *part) {
+    numtx_s matrix;
+    i32 draw = PartDraw_Flickerer(part);
+    numtx_s reflection;
+    i32 reflected = 0;
+    i32 level_index;
+    matrix = *(numtx_s *)part;
+    if ((part->flags148 & 0x20000) != 0 && (f64)part->reflection_height != 2000000.0 &&
+        MatrixReflection(&matrix, 2, part->reflection_height, WORLD->current_level->reflect_y, &reflection) != 0) {
+        reflected = 1;
+    }
+    if (WORLD->lev_objs[0x11e].active != 0 && WORLD->lev_objs[0x11f].active != 0) {
+        level_index = draw != 0 ? 0x11e : 0x11f;
+        NuSpecialDrawAt(&WORLD->lev_objs[level_index].special, &matrix);
+    } else {
+        level_index = -1;
+    }
+    if (reflected != 0) {
+        NuRndrStartReflectionRender(1);
+        if (part->source_special != NULL) {
+            NuSpecialDrawAt((nuhspecial_s *)&part->special, &reflection);
+        }
+        if (level_index != -1) {
+            NuSpecialDrawAt(&WORLD->lev_objs[level_index].special, &reflection);
+        }
+        NuRndrEndReflectionRender();
+    }
+    return 1;
+}
+
+void AlertSurroundingCreatures(GameObject_s *object, nuvec_s *pos);
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk009099e8[53];
+
+// The index of each cheat in the table at 0x9099e8, named after its text.
+enum CheatIndex {
+    CHEAT_EXTRATOGGLE,
+    CHEAT_POO,
+    CHEAT_DISGUISES,
+    CHEAT_DAISYCHAINS,
+    CHEAT_C3POBITS,
+    CHEAT_TOWDEATHSTAR,
+    CHEAT_SILHOUETTES,
+    CHEAT_BEEPBEEP,
+    CHEAT_ICERINK,
+    CHEAT_SUPERGONK,
+    CHEAT_POOMONEY,
+    CHEAT_WALKIETALKIEDISABLE,
+    CHEAT_POWERBRICKDETECTOR,
+    CHEAT_SUPERSLAP,
+    CHEAT_FORCEZIPUP,
+    CHEAT_COINMAGNET,
+    CHEAT_DISARMTROOPERS,
+    CHEAT_CHARACTERSTUDS,
+    CHEAT_PERFECTDEFLECT,
+    CHEAT_EXPLODINGBLASTERBOLTS,
+    CHEAT_FORCEPULL,
+    CHEAT_VEHICLESMARTBOMB,
+    CHEAT_SUPERASTROMECH,
+    CHEAT_SUPERJEDISLAM,
+    CHEAT_SUPERTHERMALDETONATOR,
+    CHEAT_DEFLECTBOLTS,
+    CHEAT_DARKSIDE,
+    CHEAT_SUPERBLASTERS,
+    CHEAT_FASTFORCE,
+    CHEAT_SUPERSABRES,
+    CHEAT_TRACTORBEAM,
+    CHEAT_INVINCIBILITY,
+    CHEAT_SCOREX2,
+    CHEAT_SELFDESTRUCT,
+    CHEAT_FASTBUILD,
+    CHEAT_SCOREX4,
+    CHEAT_REGENERATE,
+    CHEAT_MINIKITDETECTOR,
+    CHEAT_SCOREX6,
+    CHEAT_SUPERZAPPER,
+    CHEAT_ROCKETS,
+    CHEAT_SCOREX8,
+    CHEAT_SUPEREWOKCATAPULT,
+    CHEAT_INFINITETORPEDOS,
+    CHEAT_SCOREX10,
+    CHEAT_FASTDIG,
+    CHEAT_FASTMECHANIC,
+    CHEAT_SONARDISABLE,
+    CHEAT_ADAPTIVEDIFFICULTY,
+    CHEAT_SONAR360,
+    CHEAT_DETONATORSUIT,
+    CHEAT_GLIDESUIT,
+    CHEAT_MAGNETSUIT,
+};
+struct EXPLOSION *Detonate(nuvec_s *position, i32 flags, f32 radius);
+
+struct WorldInfoView {
+    char pad0[0x12c];
+    i32 f12c;
+};
+
+extern i32 g_unk009ca868;
+void Unk00501a40(struct Unk00501a40Obj *obj, i32 unused);
+
+// from lb1 legogame/thermaldetonators_unk.cpp
+void PartKill_ThermalDetonator(PART_s *obj_, i32 arg) {
+    u8 *obj = (u8 *)obj_;
+    if (obj != NULL) {
+        if (*(u8 **)(obj + 0xd4) != NULL) {
+            AlertSurroundingCreatures((GameObject_s *)(*(u8 **)(obj + 0xd4)), (nuvec_s *)(obj + 0x30));
+        }
+        u8 *p = *(u8 **)(obj + 0xd4);
+        i32 id = 0x200;
+        if (p != NULL && (p[0x1fc] & 0x80) && Cheat_IsOn(&g_unk009099e8[CHEAT_SUPERTHERMALDETONATOR])) {
+            id = 0x1200;
+        }
+        u8 *r = (u8 *)Detonate((nuvec_s *)(obj + 0x30), id, 0.75f);
+        if (r != NULL) {
+            u8 *q = *(u8 **)(obj + 0xd4);
+            if (q != NULL) {
+                u8 c = q[0x24c];
+                if (c == 0 || c == 1) {
+                    r[0x33] = c;
+                }
+            }
+        }
+    }
+}
+
+struct TdAddPart {
+    numtx_s *matrix;
+    u32 pad4;
+    nuvec_s *velocity;
+    GameObject_s *owner;
+    void *target;
+    f32 start_radius;
+    f32 end_radius;
+    f32 gravity;
+    u32 pad20;
+    nuhspecial_s *special;
+    u32 pad28;
+    u32 flags;
+    u32 pad30[3];
+    void (*impact_fn)(PART_s *);
+    void (*collide)(PART_s *);
+    void (*kill_fn)(PART_s *, i32);
+    u32 pad48[2];
+    void (*stop_fn)(PART_s *);
+    u32 pad54;
+    i32 (*draw_fn)(PART_s *);
+    u32 pad5c[(0x9c - 0x5c) / 4];
+    f32 time_step;
+    u32 pada0[(0xb4 - 0xa0) / 4];
+    f32 fade_time;
+    u32 padb8[(0xd4 - 0xb8) / 4];
+    u8 flicker;
+    u8 padd5;
+    u16 padd6;
+};
+
+extern AddPartParams Default_ADDPART;
+#define TAT(p, o, T) (*(T *)((char *)(p) + (o)))
+extern "C" i32 NewRayCastScaleYMask(nuvec_s *origin, nuvec_s *dir, f32 a, f32 b, i32 c, u32 mask);
+extern u32 g_unk00935634;
+void MakeThrowVector(nuvec_s *out_, nuvec_s *from, nuvec_s *q_, nuvec_s *vel, f32 spd, f32 grav);
+void NuSpecialGetRadius(nuhspecial_s *sp, nuvec_s *center, f32 *radius);
+extern f32 FRAMETIME;
+void PartStop_Flickerer(PART_s *part);
+void PartImpact_ThermalDetonator(PART_s *part);
+void PartCollide_3D(PART_s *part);
+PART_s *AddPart(AddPartParams *part);
+i32 ObjHitObj_Flags(GameObject_s *object);
+i32 GameAudio_GetPlrSfxBits(void *object_ptr);
+void NewBuzzFrames(nupad_s *pad, i32 frames, i32 c);
+
+// from lb1 legogame/thermaldetonators_unk.cpp
+// Throws a thermal detonator from the object's locator: aimed at a target
+// (+0x9a8 / +0x9ac) with a launch velocity when it has one.
+
+void FUN_004ffd90(GameObject_s *object);
+
+extern u16 id_POLICECHOPPERBOSS;
+PART_s *FindPart(nuvec_s *position, i32 player, void *owner);
+void KillPart(PART_s *part, i32 unk);
+extern u32 g_unk00933130;
+extern void ResetAnimPacket(ANIMPACKET_s *packet, i32 animation);
+extern f32 AnimDuration(i32 character_id, i32 animation, f32 start_frame, f32 end_frame, i32 subtract_blend_out);
+
 // from lb1 legogame/thermaldetonators_unk.cpp
 void Unk_00500970(void) {
+}
+
+void FUN_006697e0(numtx_s *m, i32 *a);
+
+// from lb1 legogame/unk_004fbc90.cpp
+static void FUN_00500cd0(numtx_s *m, i32 x, i32 y) {
+    i32 angles[3];
+
+    angles[0] = x;
+    angles[1] = y;
+    FUN_006697e0(m, angles);
+}
+
+void Unk_InlineUser_00500cd0(numtx_s *m, i32 x, i32 y) {
+    FUN_00500cd0(m, x, y);
 }

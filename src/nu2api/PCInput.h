@@ -308,7 +308,7 @@ struct PC_INPUT_CAPTURE { // size 0xa
     i16 value[3];         // 0x4
 };
 
-struct PC_INPUT_MOUSE_RUNTIME { // size 0x5c
+struct PC_INPUT_MOUSE_RUNTIME { // size 0x68
     i16 current[3];             // 0x00
     i16 previous[3];            // 0x06
     f32 accumulated[3];         // 0x0c
@@ -317,9 +317,10 @@ struct PC_INPUT_MOUSE_RUNTIME { // size 0x5c
     f32 position[2];            // 0x30
     u8 buttons[16];             // 0x38
     u8 clear_end;               // 0x48
-    u8 port_activity[14];       // 0x49
-    u8 unknown_57;              // 0x57
-    i32 custom_bindings_active; // 0x58
+    u8 unknown_49;              // 0x49
+    u8 unknown_4a[2];           // 0x4a
+    i32 unknown_4c[6];          // 0x4c
+    i32 custom_bindings_active; // 0x64
 };
 
 #pragma pack(push, 2)
@@ -410,13 +411,12 @@ struct PC_INPUT_DEVICE {      // size 0x17c
     i32 right_trigger;        // 0x024
 
     u8 action_keys_active; // 0x028
-    u8 back_pressed;       // 0x029
 
-    u8 config_dirty;               // 0x02a
-    u8 config_installed;           // 0x02b
-    u8 config_present;             // 0x02c
-    u8 capabilities_valid;         // 0x02d
-    char name[64];                 // 0x02e
+    u8 config_dirty;               // 0x029
+    u8 config_installed;           // 0x02a
+    u8 config_present;             // 0x02b
+    u8 capabilities_valid;         // 0x02c
+    char name[64];                 // 0x02d
     PC_INPUT_BINDING bindings[32]; // 0x06e
 
     struct {           // size 0x4
@@ -452,52 +452,46 @@ struct PC_XINPUT_CAPABILITIES { // size 0x14
     u16 motor_right;            // 0x12
 };
 
-struct PC_INPUT_RUNTIME {          // size 0x68b4
+struct PC_INPUT_RUNTIME {          // size 0x67a0
     PC_INPUT_CONFIG primary[64];   // 0x0000
     PC_INPUT_CONFIG secondary[64]; // 0x2700
 
     i32 pending_binding; // 0x4e00
     u32 read_mask;       // 0x4e04
-    u32 action_mask;     // 0x4e08
-    u32 completed_mask;  // 0x4e0c
-    u8 keyboard_polled;  // 0x4e10
-    u8 mouse_polled;     // 0x4e11
-    u8 suppress_key_1;   // 0x4e12
+    u8 keyboard_polled;  // 0x4e08
+    u8 mouse_polled;     // 0x4e09
+    u8 suppress_key_1;   // 0x4e0a
 
-    char blocked_keys[33]; // 0x4e13
+    char blocked_keys[33]; // 0x4e0b
 
-    PC_INPUT_DEVICE devices[14]; // 0x4e34
+    PC_INPUT_DEVICE devices[14]; // 0x4e2c
 
-    PC_INPUT_MOUSE_RUNTIME mouse; // 0x62fc
+    PC_INPUT_MOUSE_RUNTIME mouse; // 0x62f4
 
-    PC_INPUT_BINDING auxiliary_bindings[4][32]; // 0x6358
-    i32 auxiliary_ports[4];                     // 0x6558
+    PC_INPUT_BINDING auxiliary_bindings[4][32]; // 0x635c
+    i32 auxiliary_ports[4];                     // 0x655c
 
-    i32 axis_threshold;                  // 0x6568
-    i32 motion_threshold;                // 0x656c
-    f32 ramp_seconds;                    // 0x6570
-    u8 capture_available;                // 0x6574
-    u8 unknown_6575;                     // 0x6575
-    PC_INPUT_CAPTURE staged_capture[14]; // 0x6576
-    u8 unknown_6602[2];                  // 0x6602
+    i32 axis_threshold;   // 0x656c
+    i32 motion_threshold; // 0x6570
+    f32 ramp_seconds;     // 0x6574
 
-    i32 preferred_key; // 0x6604
+    i32 preferred_key; // 0x6578
 
-    i32 captured_port;              // 0x6608
-    PC_INPUT_CAPTURE captures[14];  // 0x660c
-    u8 unknown_6698[0x82];          // 0x6698
-    u8 first_mouse;                 // 0x671a
-    u8 unknown_671b;                // 0x671b
-    PC_INPUT_RAW_SAMPLE raw_sample; // 0x671c
-    i8 keyboard_ui_override;        // 0x67e0
-    u8 mouse_ui_override;           // 0x67e1
-    u8 unknown_67e2[2];             // 0x67e2
+    i32 captured_port;              // 0x657c
+    i32 unknown_6580;               // 0x6580
+    u8 unknown_6584[0x82];          // 0x6584
+    u8 first_mouse;                 // 0x6606
+    u8 unknown_6607;                // 0x6607
+    PC_INPUT_RAW_SAMPLE raw_sample; // 0x6608
+    i8 keyboard_ui_override;        // 0x66cc
+    u8 mouse_ui_override;           // 0x66cd
+    u8 unknown_66ce[2];             // 0x66ce
 
-    i32 shutdown_state;            // 0x67e4
-    i32 replay_frame;              // 0x67e8
-    i32 replay_length;             // 0x67ec
-    PC_INPUT_COMMAND commands[32]; // 0x67f0
-    u8 *keyboard_state;            // 0x68b0
+    i32 shutdown_state;            // 0x66d0
+    i32 replay_frame;              // 0x66d4
+    i32 replay_length;             // 0x66d8
+    PC_INPUT_COMMAND commands[32]; // 0x66dc
+    u8 *keyboard_state;            // 0x679c
     PC_INPUT_RUNTIME();
     ~PC_INPUT_RUNTIME();
     i32 ButtonName(i32 device, i32 button, char *destination, i32 custom, i32 custom_index, i32 use_callback, i32 alternate_labels,
@@ -526,12 +520,9 @@ struct PC_INPUT_RUNTIME {          // size 0x68b4
     void AdvanceCaptureRecords();
 
     void EndFrame() {
-        ServicePendingCapture();
-        AdvanceCaptureRecords();
         read_mask = 0;
         keyboard_polled = 0;
         mouse_polled = 0;
-        capture_available = 0;
     }
 
     i32 ReadSample(i32 port, u8 *, u8 *, u8 *, u8 *, u8 *, u8 *, u8 *, u8 *, u32 *, u8 *, i32 *);
@@ -633,7 +624,7 @@ extern "C" i32 PcInputBindingButtonName(i32 action, i32 port, char *destination,
 extern "C" void PcInputStageAuxiliaryConfig(i32 port, i32 bank, i32 key);
 extern "C" void PcInputSaveConfiguration();
 
-extern PC_INPUT_CONFIG PcStaticInputConfigs[24];
+extern PC_INPUT_CONFIG PcStaticInputConfigs[23];
 extern PC_DI_CAPS PcKeyboardCapabilities;
 extern "C" BOOL IsXInputProduct(const GUID *);
 extern "C" void ConfigureJoystickRanges(NuKeyboardDevice *);

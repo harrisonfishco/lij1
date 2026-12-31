@@ -5,6 +5,12 @@
 #include "legoapi/world/world_shared.h"
 #include <stdio.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "legoapi/gizmo/object/gizmoblowups.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
+#include "lb1/nu2api/numath/nutrig.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 i32 DEBPAGE_GENERAL = -1;
@@ -122,6 +128,17 @@ TIGHTROPE *FUN_0062f7c0(char *o, WORLDINFO_s *world, nuvec_s *position) {
     return NULL;
 }
 
+struct Unk649e40Mtl {
+    char pad0[0x40];
+    u32 attrib;
+    char pad44[0x70 - 0x44];
+    f32 f70;
+    u16 tex_id;
+};
+
+extern Unk649e40Mtl *g_unk00ad11d4;
+int NuTexRead(char *path, struct Unk6e6060Tex **cursor, void *buf_end);
+
 extern "C" f32 FRAMETIME;
 
 // from lb1 gameapi/unk_00649780.cpp
@@ -157,6 +174,29 @@ void TightRope_Activate(GIZMO *gizmo, i32 active) {
 void TightRope_SetVisibility(GIZMO *gizmo, i32 visible) {
     if (gizmo != NULL) {
         ((TIGHTROPE *)gizmo->object)->visible = visible != 0;
+    }
+}
+
+i32 NuStrLen(const char *str);
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+struct TightRope00630390 { // size 0x64
+    u8 pad00[0x3c];
+    char name[0x28]; // 0x3c
+};
+
+struct World00630390 {
+    u8 pad0000[0x515c];
+    TightRope00630390 *tight_ropes; // 0x515c
+    i32 tight_rope_count;           // 0x5160
+};
+
+void TightRopes_AddGizmos(GIZMOSYS *gizmo_sys, i32 type_id, void *world_ptr, void *unused) {
+    World00630390 *world = (World00630390 *)world_ptr;
+    for (i32 index = 0; index < world->tight_rope_count; index++) {
+        if (NuStrLen(world->tight_ropes[index].name) != 0) {
+            AddGizmo(gizmo_sys, type_id, NULL, &world->tight_ropes[index]);
+        }
     }
 }
 
@@ -203,12 +243,306 @@ void TightRopes_ClearProgress(void *world, void *progress_ptr) {
     }
 }
 
+typedef struct ZIPUPPROGRESS_s {
+    u32 active[1];  // 0x00
+    u32 visible[1]; // 0x04
+} ZIPUPPROGRESS;
+
+void ZipUps_ClearProgress(void *world, void *progress_ptr);
+
+typedef struct ZIPUP_s {
+    numtx_s lower_mtx;             // 0x00
+    numtx_s upper_mtx;             // 0x40
+    char name[0x10];               // 0x80
+    nuvec_s lower_position;        // 0x90
+    nuvec_s hook_origin;           // 0x9c
+    nuvec_s upper_position;        // 0xa8
+    u16 hook_x_rotation;           // 0xb4
+    u16 hook_y_rotation;           // 0xb6
+    nuvec_s hook_position;         // 0xb8
+    nuvec_s rider_start_offset;    // 0xc4
+    nuvec_s rider_target_position; // 0xd0
+    GameObject_s *occupant;        // 0xdc
+    u16 pitch_adjustment;          // 0xe0
+    u16 direction;                 // 0xe2
+    u16 facing_angle;              // 0xe4
+    u8 pade6[0xe8 - 0xe6];
+    u16 config0 : 1;
+    u16 config1 : 1;
+    u16 config2 : 1;
+    u16 has_upper : 1; // 0xe8 bit 3
+    u16 config4 : 1;
+    u16 config5 : 1;
+    u16 active : 1;  // 0xe8 bit 6
+    u16 visible : 1; // 0xe8 bit 7
+    u16 in_use : 1;  // 0xe8 bit 8
+    u16 b9 : 1;
+    u16 b10 : 1; // 0xe8 bit 10
+    u8 pade9[0xec - 0xea];
+    f32 lower_ground_height; // 0xec
+    f32 upper_ground_height; // 0xf0
+    u16 lower_x_rotation;    // 0xf4
+    u16 upper_x_rotation;    // 0xf6
+    u16 lower_z_rotation;    // 0xf8
+    u16 upper_z_rotation;    // 0xfa
+    i16 lower_sfx;           // 0xfc
+    i16 upper_sfx;           // 0xfe
+    u8 lower_b100;           // 0x100
+    u8 upper_b101;           // 0x101
+    u8 pad102[0x104 - 0x102];
+} ZIPUP;
+
+struct ZipUpState_006304a0 {
+    u8 pad0[0x5e];
+    u8 active : 1;  // 0x5e bit 0
+    u8 visible : 1; // 0x5e bit 1
+    u8 pad5f[0x64 - 0x5f];
+};
+
+struct ZipUpWorld_006304a0 {
+    u8 pad0[0x515c];
+    ZipUpState_006304a0 *zipups; // 0x515c
+    i32 zipup_count;             // 0x5160
+};
+
+struct ZipUpProgress_006304a0 {
+    u32 visible[1]; // 0x00
+    u32 active[1];  // 0x04
+};
+
+// from lb1 gameapi/unk_005f3920.cpp
+void TightRopes_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) {
+    ZipUpWorld_006304a0 *world = (ZipUpWorld_006304a0 *)world_ptr;
+    ZipUpProgress_006304a0 *progress = (ZipUpProgress_006304a0 *)progress_ptr;
+    if (progress == NULL) {
+        return;
+    }
+    progress->visible[0] = 0xffffffff;
+    progress->active[0] = 0xffffffff;
+    if (world != NULL && world->zipups != NULL) {
+        ZipUpState_006304a0 *zipup = world->zipups;
+        for (i32 i = 0; i < world->zipup_count; i++, zipup++) {
+            if (i >= 32) {
+                break;
+            }
+            i32 word = i / 32;
+            u32 bit = 1 << (i & 31);
+            if (!zipup->active) {
+                progress->active[word] &= ~bit;
+            }
+            if (!zipup->visible) {
+                progress->visible[word] &= ~bit;
+            }
+        }
+    }
+}
+
 // from lb1 gameapi/unk_00649780.cpp
 void TightRopes_AddLevelSfx(void *world_ptr, void *unused, i32 *sfx_ids, i32 *sfx_count, i32 max_sfx) {
     WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
     if (world->tightrope_count != 0) {
         AddLevelSfxFromName("TightRope_App", sfx_ids, sfx_count, max_sfx);
     }
+}
+
+// from lb1 gameapi/unk_00649780.cpp
+// Keeps the player's position on the rope: moves pos onto the rope line, clamps
+// the distance along it to [lim, length - lim] (a is the walk direction) and
+// reports whether the clamped position is out of range. The original takes pos
+// in esi and the rope in edi (registers the caller sets up).
+static i32 FUN_00630670(nuvec_s *origin, f32 a, char *obj, nuvec_s *pos, TIGHTROPE *rope) {
+    nuvec_s tmp;
+    f32 d;
+    f32 lim;
+
+    NuVecSub(pos, pos, &rope->position);
+    d = NuVecDot(pos, &rope->dir);
+    if (obj != NULL) {
+        if ((*(u32 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0xf0) & 0x10000000) != 0) {
+            lim = *(f32 *)(obj + 0x1e0);
+        } else {
+            lim = *(f32 *)(obj + 0x1dc);
+        }
+    } else {
+        lim = 0.1f;
+    }
+    if (a > 0.0f && d > rope->length - lim) {
+        d = (f32)((rope->length - lim) + 0.1f);
+    } else if (a < 0.0f && lim > d) {
+        d = (f32)(lim - 0.1f);
+    }
+    NuVecScale(pos, &rope->dir, d);
+    NuVecAdd(pos, pos, &rope->position);
+    NuVecSub(&tmp, origin, &rope->position);
+    d = NuVecDot(&tmp, &rope->dir);
+    if (a < 0.0f && lim >= d || a > 0.0f && rope->length - lim <= d) {
+        return 0;
+    }
+    return 1;
+}
+
+extern i16 g_unk00961a7c;
+extern i16 g_unk00961a80;
+f32 PushingTowardsAngle(u16 input_angle, u16 direction);
+
+struct GAMEPAD_s {
+    u8 pad0[0x60 - 0x0];
+};
+
+u16 GamePad_InputAngle(GameObject_s *object, GAMEPAD_s *pad);
+extern i32 g_unk00966a80;
+extern i16 g_unk00961a84;
+
+struct CHARACTERMODEL_s {
+    u8 pad0[0x6c - 0x0];
+};
+
+f32 AnimSpeedZ(CHARACTERMODEL_s *model, i32 animation);
+i32 FUN_0064ad30(nuvec_s *origin, f32 a, char *obj, nuvec_s *pos, TIGHTROPE *rope);
+void TightRope_Release(GameObject_s *obj);
+void Unk005cf920(char *obj);
+
+// from lb1 gameapi/unk_00649780.cpp
+// Walks the player along a tightrope for one frame; flag != 0 is the
+// non-input (auto-walk) variant that releases the rope when blocked.
+
+i32 Unk_InlineUser_00630670(nuvec_s *origin, f32 a, char *obj, nuvec_s *pos, TIGHTROPE *rope) {
+    return FUN_00630670(origin, a, obj, pos, rope);
+}
+
+TIGHTROPE *FUN_0062f7c0(char *o, void *world, nuvec_s *pos);
+extern i32 g_unk00933c68;
+
+struct Flags9e4_64b1f0 {
+    u32 low : 11;
+    u32 b11 : 1;
+    u32 b12 : 1;
+};
+
+extern i16 g_unk00961ad4;
+extern i16 g_unk00934b68;
+f32 AnimDuration(i32 id, i32 anim, f32 a, f32 b, i32 c);
+extern i16 g_unk00934b6c;
+extern i32 g_unk009604f0;
+extern i16 g_unk00934b68, g_unk00934b6c, g_unk00961ad4, g_unk00961b1c;
+i32 RotDiff(u16 current, u16 target);
+void FindAnglesZX(nuvec_s *normal, u16 *x_rotation, u16 *z_rotation);
+extern i32 g_unk00960dac;
+
+// from lb1 gameapi/unk_00649780.cpp
+static i32 FUN_00630a90(char *o, void *world) {
+    nuvec_s pos;
+    TIGHTROPE *rope = FUN_0062f7c0(o, (WORLDINFO_s *)world, &pos);
+    if (rope != 0) {
+        *(u8 *)(o + 0x9c5) = (u8)g_unk00933c68;
+        *(TIGHTROPE **)(o + 0x9a8) = rope;
+        ((Flags9e4_64b1f0 *)(o + 0x9cc))->b12 = ((*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0xf0) & 0x80000) != 0);
+        if (g_unk00934b68 != -1 && (*(void ***)(*(char **)(o + 0x50) + 0xc))[g_unk00934b68] != 0 &&
+            ((*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0xf0) & 0x80000) == 0 ||
+             (*(f32 *)(o + 0x194) - *(f32 *)(o + 0x1a0)) * 0.25 + *(f32 *)(o + 0x1a0) < pos.y)) {
+            *(i16 *)(o + 0x9ba) = g_unk00934b68;
+            *(f32 *)(o + 0x980) = AnimDuration(*(i16 *)(o + 0x150c), *(i16 *)(o + 0x9ba), 0.0f, 0.0f, 1);
+        } else {
+            *(i16 *)(o + 0x9ba) = g_unk00934b6c;
+        }
+        *(nuvec_s *)(o + 0x958) = pos;
+        TIGHTROPE *current;
+        if (abs(RotDiff((*(TIGHTROPE **)(o + 0x9a8))->angle, *(u16 *)(o + 0x5a))) <= 0x4000) {
+            current = *(TIGHTROPE **)(o + 0x9a8);
+            *(u16 *)(o + 0x5a) = current->angle;
+        } else {
+            current = *(TIGHTROPE **)(o + 0x9a8);
+            *(u16 *)(o + 0x5a) = current->angle + 0x8000;
+        }
+        *(f32 *)(o + 0x97c) = NuVecXZDist(&pos, &current->position, 0);
+        current = *(TIGHTROPE **)(o + 0x9a8);
+        f32 square = current->dir.x * current->dir.x + current->dir.z * current->dir.z;
+        i32 slope = NuAtan2D((*(TIGHTROPE **)(o + 0x9a8))->dir.y, NuFsqrt(square));
+        NuVecRotateX(&pos, &v010, -slope);
+        current = *(TIGHTROPE **)(o + 0x9a8);
+        NuVecRotateY(&pos, &pos, current->angle);
+        FindAnglesZX(&pos, (u16 *)(o + 0x9b4), (u16 *)(o + 0x9b8));
+        if ((*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0xf0) & 0x10000000) != 0) {
+            pos.x = pos.z = 0.0f;
+            pos.y = *(f32 *)(o + 0x194) - *(f32 *)(o + 0x1a0);
+            NuVecRotateZ((nuvec_s *)(o + 0x964), &pos, *(u16 *)(o + 0x9b8));
+            NuVecRotateX((nuvec_s *)(o + 0x964), (nuvec_s *)(o + 0x964), *(u16 *)(o + 0x9b4));
+            NuVecSub((nuvec_s *)(o + 0x964), &pos, (nuvec_s *)(o + 0x964));
+        } else {
+            *(nuvec_s *)(o + 0x964) = v000;
+        }
+        rope->users++;
+        return 1;
+    }
+    return 0;
+}
+
+i32 Unk_InlineUser_00630a90(char *o, void *world) {
+    return FUN_00630a90(o, world);
+}
+
+i32 FUN_0064b1f0(char *o, void *world, i32 check);
+void GameObjectOrigin(GameObject_s *object);
+
+struct Flags64b500 {
+    u32 low : 4;
+    u32 skip : 1;
+};
+
+// from lb1 gameapi/unk_00649780.cpp
+i32 FUN_00630d10(GameObject_s *object, nuvec_s *position) {
+    object->lower_position = *position;
+    object->upper_position = *position;
+    object->v80 = *position;
+    object->upper_position.y += object->height;
+    object->lower_position.y -= object->height;
+    if (FUN_00630a90((char *)object, WORLD) != 0) {
+        object->position.x = object->v80.x;
+        object->position.z = object->v80.z;
+        if ((object->p54->p24->flags13c & 0x80000) != 0) {
+            object->position.y = object->v958.y - object->bottom1524 * object->scale;
+        } else {
+            object->position.y = object->v958.y - object->top1528 * object->scale;
+        }
+        u32 origin_flag = (object->flags1310 >> 4) & 1;
+        object->flags1310 &= ~0x10;
+        GameObjectOrigin(object);
+        ((Flags64b500 *)&object->flags1310)->skip = origin_flag;
+        return 1;
+    }
+    return 0;
+}
+
+extern i16 g_unk00934b74;
+extern i16 g_unk009349c0;
+
+// from lb1 gameapi/unk_00649780.cpp
+i32 FUN_00631430(char *o) {
+    nuvec_s a;
+    if ((*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0xf0) & 0x80000) != 0) {
+        a = *(nuvec_s *)(o + 0x19c);
+    } else {
+        a = *(nuvec_s *)(o + 0x190);
+    }
+    TIGHTROPE *rope = *(TIGHTROPE **)(o + 0x9a8);
+    *(f32 *)(o + 0x13a4) = (*(f32 *)(o + 0x958) - a.x) * 3.0;
+    *(f32 *)(o + 0x13a8) = (*(f32 *)(o + 0x95c) - a.y) * 3.0;
+    *(f32 *)(o + 0x13ac) = (*(f32 *)(o + 0x960) - a.z) * 3.0;
+    u16 ang = rope->angle + 0x4000;
+    f32 t = *(f32 *)(o + 0x97c) / rope->length;
+    if (t > 1.0f) {
+        t = 1.0f;
+    }
+    t = NuFabs(t - 0.5);
+    f32 &d = t;
+    *(f32 *)(o + 0x13a4) += NuSinApprox(ang) * (((f64)qrand() * 1.5259021893143654e-05 - 0.5) * 0.5);
+    *(f32 *)(o + 0x13a8) -= (f64)qrand() * 1.5259021893143654e-05 * 0.5;
+    *(f32 *)(o + 0x13ac) += NuCosApprox(ang) * (((f64)qrand() * 1.5259021893143654e-05 - 0.5) * 0.5);
+    *(f32 *)(o + 0x13a8) -= (f32)((f32)((f32)((f32)(0.5 - d) * 2.0f) * (f64)0.1f) * (f32)(*(TIGHTROPE **)(o + 0x9a8))->users);
+    if ((g_unk00934b74 != -1 && *(i16 *)(o + 0x9ba) == g_unk00934b74) || (g_unk009349c0 != -1 && *(i16 *)(o + 0x9ba) == g_unk009349c0)) {
+        return 0;
+    }
+    return 1;
 }
 
 void Particles_Load(WORLDINFO *world, char **names, i32 count, i32 named_count) {

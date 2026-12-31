@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "lb1/nu2api/nu3d/nutex.h"
+#include "lb1/legogame/windowoptions_unk.h"
 extern i32 PCRndrGlobalId;
 extern u16 g_rndr_state_reflection_id;
 extern i32 g_rndr_state_reflection;
@@ -265,6 +266,26 @@ void Unk_006c25b0(Unk006c25b0Prim *p) {
     }
 }
 
+struct Unk6ebe80Mat {
+    char pad0[0x40];
+    u32 attribs;
+};
+struct Unk006effa0Dev;
+extern Unk006effa0Dev *g_rndr_29dcbf4;
+
+static f32 NuFabs(f32 f) {
+    u32 bits = *(u32 *)&f & 0x7fffffff;
+    return *(f32 *)&bits;
+}
+
+extern f32 g_unk009a195c;
+void FUN_00692d10(i32 id, void *data);
+void FUN_006e5bb0(i32 mode, u32 arg);
+void SetDepthMode(i32 mode);
+extern i32 g_rndr_29dcc5c;
+
+void FUN_006c2720(f32 a, RndrQ4 q);
+
 void FUN_0066a370(i32 a, i32 b, i32 c, i32 d);
 
 void NuDisplayListShadowTransform(void *data) {
@@ -443,8 +464,100 @@ extern "C" void NuDisplayListFaceOnTransform(void *arg) {
     }
 }
 
+typedef nuvec4_s NUVEC4;
+void PcDisplaySetTint(const NUVEC4 *tint);
+
+void FUN_006e5520(i32 *s);
+void FUN_006e5590(i32 *s);
+void FUN_006e5600(i32 *s);
+void FUN_006e5670(i32 *s);
+
+struct Unk6ec540Mat {
+    char pad0[0x26c];
+    u32 flags;
+};
+struct Unk006effa0Dev;
+extern Unk006effa0Dev *g_rndr_29dcbf4;
+extern i32 PCDeviceHardwareVertexProcessingPC;
+void FUN_00692d10(i32 id, void *data);
+
+struct Unk6ec540Lights {
+    f32 v[7][4];
+};
+
+extern i32 dat_00b10a18[4][12];
+i32 NuTexAnm_GetUnk009a6ea4(void);
+void NuVec4Add(nuvec4_s *out, nuvec4_s *a, nuvec4_s *b);
+
 void Unk_006c3130(i32 value) {
     g_unk029963e4 = value;
+}
+
+extern i32 g_unk029963e4;
+extern RndrTexState006ec890 *g_rndr_tex_state_last;
+extern "C" PC_WINDOW_OPTIONS PcWindowOptions;
+struct nunativetex_s *NuTextureGetDimensions(i32 tex_id);
+extern "C" void PCDeviceSetTexture(u32 stage, void *texture);
+extern "C" void PCDeviceSetSamplerState(u32 stage, i32 state, u32 value);
+
+// from lb1 nu2api/nu3d/nurndrstat_android_unk.cpp
+void FUN_006c3140(void) {
+    RndrTexState006ec890 *s = (*(RndrTexState006ec890 **)&g_unk029963e4);
+    f32 v[4];
+    if (s == 0 || s == g_rndr_tex_state_last) {
+        return;
+    }
+    g_rndr_tex_state_last = s;
+    if ((s->mode == 2 || s->mode == 4) && PcWindowOptions.usehires == 0) {
+        s->mode = 3;
+    }
+    if (s->mode == 1 || s->mode == 3) {
+        i32 stage = 0;
+        if (PCDeviceHardwareVertexProcessingPC == 1) {
+            stage = 1;
+        }
+        RndrTexView *t;
+        if (s->tex > 0) {
+            t = (RndrTexView *)NuTextureGetDimensions(s->tex);
+        } else {
+            t = (RndrTexView *)NuTextureGetDimensions(1);
+        }
+        PCDeviceSetTexture(stage, t->resource);
+        PCDeviceSetSamplerState(stage, 1, 1);
+        PCDeviceSetSamplerState(stage, 2, 1);
+        v[0] = s->a;
+        v[1] = s->b;
+        if (s->mode == 3) {
+            v[2] = s->c;
+            v[3] = s->d;
+        } else {
+            v[2] = 1.0f;
+            v[3] = 1.0f;
+        }
+        NuShaderManagerSetfv(0x60, v);
+    } else if (s->mode == 2 || s->mode == 4) {
+        for (i32 i = 0; i < 3; i++) {
+            RndrTexView *t;
+            if (s->tex_ids[i] > 0) {
+                t = (RndrTexView *)NuTextureGetDimensions(s->tex_ids[i]);
+            } else {
+                t = (RndrTexView *)NuTextureGetDimensions(1);
+            }
+            PCDeviceSetTexture(i, t->resource);
+            PCDeviceSetSamplerState(i, 1, 1);
+            PCDeviceSetSamplerState(i, 2, 1);
+        }
+        v[0] = s->a;
+        v[1] = s->b;
+        if (s->mode == 4) {
+            v[2] = s->c;
+            v[3] = s->d;
+        } else {
+            v[2] = 1.0f;
+            v[3] = 1.0f;
+        }
+        NuShaderManagerSetfv(0x60, v);
+    }
 }
 
 struct nunativetex_s *NuTextureGetDimensions(i32 tex_id);
@@ -469,6 +582,33 @@ void RndrSetTextures006c32c0(i32 *tex_ids) {
         PCDeviceSetSamplerState(i, 1, 1);
         PCDeviceSetSamplerState(i, 2, 1);
     }
+    NuShaderManagerSetfv(0x60, v);
+}
+
+struct RndrTexParams006c3340_6c3340 {
+    i32 tex_ids[3];
+    f32 a;
+    f32 b;
+};
+
+// from lb1 nu2api/nu3d/nurndrstat_android_unk.cpp
+void RndrSetTextures006c3340(RndrTexParams006c3340_6c3340 *p) {
+    f32 v[3];
+    i32 i;
+    for (i = 0; i < 3; i++) {
+        RndrTexView *t;
+        if (p->tex_ids[i] != -1) {
+            t = (RndrTexView *)NuTextureGetDimensions(p->tex_ids[i]);
+        } else {
+            t = (RndrTexView *)NuTextureGetDimensions(1);
+        }
+        PCDeviceSetTexture(i, t->resource);
+        PCDeviceSetSamplerState(i, 1, 1);
+        PCDeviceSetSamplerState(i, 2, 1);
+    }
+    v[0] = p->a;
+    v[1] = -p->b;
+    v[2] = 0.0f;
     NuShaderManagerSetfv(0x60, v);
 }
 
@@ -1424,8 +1564,6 @@ struct nuvec4_s {
 struct numtx_s {
     f32 m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23, m30, m31, m32, m33;
 };
-
-typedef nuvec4_s NUVEC4;
 
 typedef numtx_s NUMTX;
 extern "C" NUMTX CameraMtx;

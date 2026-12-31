@@ -686,6 +686,48 @@ bool ShaderNextDirectory(const char *list, i32 *position, char *entry) {
     return true;
 }
 
+struct Unk_00671f80_Material {
+    u8 pad0[0x14];
+    u32 colour14; // 0x14
+    u32 colour18;
+    u32 colour1c;
+    u32 colour20;
+    u8 pad24[0x3c - 0x24];
+    f32 f3c;
+    u8 pad40[0x47 - 0x40];
+    u8 flag47;
+    u8 pad48[0x64 - 0x48];
+    f32 f64_;
+    u32 colour68;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 pad6f;
+    u32 colour70;
+    u32 colour74;
+    f32 f78;
+    f32 f7c;
+    f32 f80;
+    f32 f84;
+    f32 f88;
+    f32 f8c;
+    f32 f90;
+    f32 f94;
+    f32 f98;
+    f32 f9c;
+    u8 pada0[0x100 - 0xa0];
+    f32 f100;
+    f32 f104;
+    f32 f108;
+    u8 pad10c[0x11c - 0x10c];
+    f32 v11c[2];
+    f32 v124[2];
+    f32 v12c[2];
+    f32 v134[2];
+};
+
+void FUN_0069a500(char *buf, f32 v);
+
 struct Unk_lb1x0069aa50_Material {
     u8 pad0[0x14];
     u32 colour14; // 0x14

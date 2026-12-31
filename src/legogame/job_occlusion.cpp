@@ -1,6 +1,10 @@
 // legogame/job_occlusion.cpp: ported from lb1 (tools/mapping/port.py).
+#include "nu2api/nucore/nuvuvec.h"
+
 #pragma optimize("", off)
 #pragma inline_depth(0)
+
+SAGA_DEFINE_VUVEC_CONSTANTS()
 
 void JobOccVec4Set(float *v, float x, float y, float z, float w) {
     v[0] = x;
@@ -58,19 +62,13 @@ bool JobOccGetBit(unsigned int index, const unsigned char *bits) {
 int JobOccGet2Bits(const unsigned char *bits, unsigned int index) {
     return (bits[index >> 2] >> ((index & 3) << 1)) & 3;
 }
-struct nuvec_s;
-
-extern "C" void NuVecMax(nuvec_s *, nuvec_s *, nuvec_s *);
-struct nuvec_s;
-
-extern "C" void NuVecMin(nuvec_s *, nuvec_s *, nuvec_s *);
 
 void JobOccUnk00711b10(float *a, float *b, float *c) {
-    NuVecMin((nuvec_s *)a, (nuvec_s *)b, (nuvec_s *)c);
+    NuVecMin((NUVEC *)a, (NUVEC *)b, (NUVEC *)c);
 }
 
 void JobOccUnk00711b30(float *a, float *b, float *c) {
-    NuVecMax((nuvec_s *)a, (nuvec_s *)b, (nuvec_s *)c);
+    NuVecMax((NUVEC *)a, (NUVEC *)b, (NUVEC *)c);
 }
 
 void JobOccVec3TransformMtx(float *d, const float *v, const float *m) {
@@ -147,7 +145,12 @@ struct JobOccVecSet {
 };
 
 int g_jobOccCubeInitialised;
-JobOccVecSet g_jobOccCube[8];
+
+struct JobOccCubeVec : JobOccVecSet {
+    JobOccCubeVec();
+};
+
+JobOccCubeVec g_jobOccCube[8];
 
 void JobOccInitCube() {
     if (g_jobOccCubeInitialised == 0) {

@@ -9,6 +9,10 @@
 #include "lb1/nu2api/nucore/numem.h"
 #include "lb1/gameapi/ai/aisys_unk.h"
 #include "lb1/gameapi/gameapi_types.h"
+#include "lb1/gameapi/gamepads_unk.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/nu2api/gamelib/sock_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
 
 // MovePlayerSpline
 // Fields of GameObject_s that FUN_lb1x0041f150 and MovePlayer use.
@@ -502,6 +506,199 @@ static void NuMtxCopyInline(f32 *dst, f32 *src) {
     dst[15] = src[15];
 }
 
+typedef struct CHARFIXUP_s {
+    char *name;
+    i16 *id;
+} CHARFIXUP;
+
+typedef struct GCDATA_s {
+    void *f000;
+    struct CHARLAYER_s *layers;
+    char *layer_lookup;
+    i32 f00c[2];
+    u32 icon_special[3];
+    f32 f020[4];
+    i32 f030;
+    i32 f034[6];
+    f32 f04c[4];
+    i32 f05c[4];
+    u32 f06c;
+    i32 f070[2];
+    f32 f078[4];
+    i32 f088[4];
+    u32 f098;
+    i32 f09c;
+    u8 pada0[0xd0 - 0xa0];
+    i32 f11c;
+    f32 f0d4[3];
+    f32 f12c[4];
+    u32 flags13c;
+    u32 abilities;
+    u32 flags144;
+    i32 f0fc;
+    u32 flags_lo : 13;
+    u32 floating : 1;
+    u32 flying : 1;
+    u32 flags_hi : 17;
+    i32 f104;
+    i32 f108[5];
+    f32 f11c_[10];
+    i32 f144;
+    i16 f148[34];
+    i16 f18c;
+    i16 f18e;
+    i8 f190[4];
+    i16 f224;
+    i16 f196;
+    i8 f198[3];
+    u8 pad19b[0x1a0 - 0x19b];
+    i8 movement_type;
+    i8 f22c[4];
+    u8 pad1a5[0x1bc - 0x1a5];
+    i32 f1bc;
+    u8 f1c0[4];
+    u16 f1c4;
+    u16 f1c6;
+    u8 pad1c8[0x1cb - 0x1c8];
+    u8 layer_count;
+} GCDATA;
+struct GAMECHARACTERDATA_s;
+extern GAMECHARACTERDATA_s *GCDataList;
+extern GCDATA g_unk00937080;
+struct CHARACTERANIM_s;
+
+struct CHARACTERDATA {
+    i32 name_id;                 // 0x00
+    u32 model_flags;             // 0x04
+    char *dir;                   // 0x08
+    char *file;                  // 0x0c
+    CHARACTERANIM_s *animations; // 0x10
+    i16 animation_count;         // 0x14
+    i16 icon_model;              // 0x16
+    void *move_fn;               // 0x18
+    void *animate_fn;            // 0x1c
+    void *post_animate_fn;       // 0x20
+    void *game_character;        // 0x24
+    void *effects;               // 0x28
+    f32 scaled_radius;           // 0x2c
+    f32 collision_radius;        // 0x30
+    f32 bottom;                  // 0x34
+    f32 top;                     // 0x38
+    f32 model_scale;             // 0x3c
+    u32 ai_path_capabilities;    // 0x40
+    u32 extra_flags;             // 0x44
+};
+
+extern CHARACTERDATA *CDataList;
+extern i16 tUNKNOWN;
+void Move_CHARACTER(GameObject_s *);
+void Animate_CHARACTER(GameObject_s *);
+i32 CharIDFromName(char *name);
+
+// from lb1 legogame/unk_0041d1c0.cpp
+void FixUpCharacters(CHARFIXUP *fixup) {
+    i32 i;
+
+    for (i = 0; i < CHARCOUNT; i++) {
+        ((GCDATA *)GCDataList)[i] = g_unk00937080;
+        if (CDataList[i].name_id == -1) {
+            CDataList[i].name_id = tUNKNOWN;
+        }
+        if (CDataList[i].move_fn == NULL) {
+            CDataList[i].move_fn = (void *)Move_CHARACTER;
+        }
+        if (CDataList[i].animate_fn == NULL) {
+            CDataList[i].animate_fn = (void *)Animate_CHARACTER;
+        }
+    }
+
+    if (fixup != NULL) {
+        while (fixup->name != NULL) {
+            if (fixup->id != NULL) {
+                *fixup->id = (i16)CharIDFromName(fixup->name);
+            }
+            fixup++;
+        }
+    }
+}
+
+template <class T> static inline T &At(void *base, int off) {
+    return *(T *)((char *)base + off);
+}
+
+void Player_ResetContexts(GameObject_s *object);
+
+typedef struct CHARACTER_SHADOW_RESET_SLOT { // size 0x14
+    NUVEC position;                          // 0x00
+    u16 x_rotation;                          // 0x0c
+    u16 z_rotation;                          // 0x0e
+    f32 opacity;                             // 0x10
+} CHARACTER_SHADOW_RESET_SLOT;
+
+// TCS layout, from saga-pc legoapi/characters/motion/charshadows.h
+typedef struct CHARACTER_SHADOW_PACKET {    // size 0x64
+    CHARACTER_SHADOW_RESET_SLOT shadows[5]; // 0x00
+} CHARACTER_SHADOW_PACKET;
+
+void CharShadows_Reset(CHARACTER_SHADOW_PACKET *packet);
+struct Unk0062bf20;
+void Unk0062bf20_Init(Unk0062bf20 *p);
+
+void SetMoveAndAnimateFunctions(u32 a, u32 b, u32 c, u32 d, i32 type, void *move, void *animate, void *postanimate);
+void Move_JEDI(GameObject_s *);
+void Animate_JEDI(GameObject_s *);
+void Move_CANNON(GameObject_s *);
+void Animate_CANNON(GameObject_s *obj);
+void Move_VEHICLE(GameObject_s *go);
+void Animate_VEHICLE(GameObject_s *);
+void Move_BEAST(GameObject_s *);
+void Animate_BEAST(GameObject_s *);
+void Move_CRITTER(GameObject_s *);
+void Animate_CRITTER(GameObject_s *);
+extern i16 id_DRAGBOMBGROUND;
+struct CHARACTERANIM_s;
+
+extern CHARACTERDATA *CDataList;
+void Move_DRAGBOMB(GameObject_s *object);
+extern i16 id_DRAGBOMBAIR;
+extern i16 id_DRAGBOMBWATER;
+extern i16 id_DRAGBOMBBONUS;
+extern i16 id_DRAGBOMBBONUS2;
+
+// from lb1 legogame/unk_005be5b0.cpp
+void SetFlicker(GameObject_s *object, float duration) {
+    object->flicker_time = duration;
+    object->flags1310 &= ~0x1c0000;
+}
+
+void AISysGetCharacterPathPos(AISYS_s *sys, GameObject_s *obj, AIPACKET_s *ai, i32 a, i32 b);
+
+// from lb1 legogame/unk_0041d1c0.cpp
+void ResetPlayerAI(GameObject_s *obj) {
+    obj->f15d4 = 0.0f;
+    obj->b480_5 = 0;
+    obj->b480_6 = 0;
+    obj->b1410_25 = 0;
+    obj->b480_9 = 0;
+    obj->p424 = NULL;
+    obj->p428 = NULL;
+    obj->u418 = 0;
+    obj->b15ca = 0;
+    obj->b15cb = 0;
+    obj->u15d0 = 0;
+    obj->b15cc = 0;
+    obj->s3b6 = -1;
+    obj->s3b8 = -1;
+    memset(&obj->u141c, 0, 12);
+    obj->u490 = 0;
+    obj->u1428 = 0;
+    memset((u8 *)obj + 0x3e8, 0, 0x1c);
+    obj->b3cd = 0;
+    obj->s3b4 = -1;
+    obj->b3cc = 0xff;
+    AISysGetCharacterPathPos(WORLD->aiSys2bf8, obj, (AIPACKET_s *)obj->process290, 0xff, 1);
+}
+
 extern variptr_u characterbuffer_end;
 extern VARIPTR characterbuffer_base;
 
@@ -514,7 +711,7 @@ struct Unk426f80Obj {
 };
 
 i32 Cheat_IsOn(CHEAT_s *cheat);
-extern CHEAT_s g_unk00909964[71];
+extern CHEAT_s g_unk009099e8[53];
 
 // The index of each cheat in the table at 0x936f10, named after its text.
 enum CheatIndex {
@@ -526,7 +723,6 @@ enum CheatIndex {
     CHEAT_TOWDEATHSTAR,
     CHEAT_SILHOUETTES,
     CHEAT_BEEPBEEP,
-    CHEAT_HITBUBBLES,
     CHEAT_ICERINK,
     CHEAT_SUPERGONK,
     CHEAT_POOMONEY,
@@ -566,34 +762,17 @@ enum CheatIndex {
     CHEAT_SCOREX10,
     CHEAT_FASTDIG,
     CHEAT_FASTMECHANIC,
-    CHEAT_INSTANTCABLEZAP,
-    CHEAT_SUPERFREEZE,
-    CHEAT_IMMUNETOFREEZE,
-    CHEAT_EXTRAHEARTS,
-    CHEAT_ALWAYSSCOREMULTIPLY,
-    CHEAT_ADAPTIVEDIFFICULTY,
     CHEAT_SONARDISABLE,
+    CHEAT_ADAPTIVEDIFFICULTY,
     CHEAT_SONAR360,
-    CHEAT_SONARBATS,
-    CHEAT_MOREDETONATORS,
-    CHEAT_GLIDESLAM,
-    CHEAT_MAGNETMOVE,
-    CHEAT_ATTRACTOSPEED,
-    CHEAT_TECHNODECOY,
-    CHEAT_HEATAURA,
-    CHEAT_MOREBATARANGTARGETS,
-    CHEAT_BATARANGMAXDMG,
-    CHEAT_FASTBATARANGS,
-    CHEAT_SHARDDETECTOR,
-    CHEAT_FASTGRAPPLE,
-    CHEAT_FLAMINGBATARANGS,
-    CHEAT_FREEZINGBATARANGS,
-    CHEAT_ARMOURPLATING,
+    CHEAT_DETONATORSUIT,
+    CHEAT_GLIDESUIT,
+    CHEAT_MAGNETSUIT,
 };
 
 // from lb1 legogame/unk_0041d1c0.cpp
 i32 FUN_00422bb0(Unk426f80Obj *obj) {
-    if (Cheat_IsOn(&g_unk00909964[CHEAT_SUPERSABRES])) {
+    if (Cheat_IsOn(&g_unk009099e8[CHEAT_SUPERSABRES])) {
         return 1;
     }
     if (obj != NULL && obj->powerup_time > 0.0f) {
@@ -608,10 +787,336 @@ extern VARIPTR characterbuffer_base;
 void AISysGetCharacterPathPos(AISYS_s *sys, GameObject_s *obj, AIPACKET_s *ai, i32 a, i32 b);
 
 i32 Cheat_IsOn(CHEAT_s *cheat);
-extern CHEAT_s g_unk00909964[71];
+extern CHEAT_s g_unk009099e8[53];
 
 static void Unk_00422bf0(f32 *dst) {
     NuMtxCopyInline(dst, (f32 *)&vumtx_identity);
+}
+
+void BuildObjectStateFlags(void *object);
+i32 NuSpecialExistsFn(nuhspecial_s *special);
+
+struct Unk427150Bits {
+    u32 lo : 10;
+    u32 b10 : 1;
+    u32 mid : 16;
+    u32 b27 : 1;
+    u32 hi : 4;
+};
+
+i32 CanPullLevers(i32 character_id);
+extern i32 FreePlay;
+extern u64 CharacterMaskAll;
+extern u8 (*SpecialRouteCharacterTypeIDFn)(char *name);
+extern i32 g_unk00962144;
+extern f32 DEFAULT_MOVE_RANGE;
+
+nuvec_s *Player_StartPos(GameObject_s *object);
+void ResetPlayerMoves(GameObject_s *object);
+extern nuvec_s plr_lastpos;
+void GetTopBot(GameObject_s *object);
+void GameObjectDimensions(GameObject_s *object);
+void GameObjectOrigin(GameObject_s *object);
+void ResetRumble(RUMBLE_PACKET_RESOURCE *packet);
+void FUN_00613220(void *position, void *lighting, void *rtl);
+void ResetMiniAnimPacket(MINIANIMPACKET_s *packet, i32 anim);
+extern i32 Door_NextSock;
+extern i32 complexsockposition_forcesock;
+extern i32 movegamecamera_forcesock;
+
+typedef struct SOCKSEGMENT_s { // size 0x80
+    NUVEC min;                 // 0x00
+    NUVEC max;                 // 0x0c
+    NUVEC planes[6];           // 0x18
+    NUVEC midpoint;            // 0x60
+    NUVEC next_midpoint;       // 0x6c
+    f32 length;                // 0x78
+    f32 distance_from_start;   // 0x7c
+} SOCKSEGMENT;
+
+// LB1 layout: 0x184 bytes, 32 per system. Offsets up to 0xd8 follow saga-pc
+// socksys.h; from 0xdc LB1 has a single overlap mask dword.
+struct SockObject {
+    u8 pad[0xc];
+};
+
+typedef struct SOCK_s {
+    struct nugspline_s *cam;     // 0x00
+    struct nugspline_s *a;       // 0x04
+    struct nugspline_s *b;       // 0x08
+    struct nugspline_s *c;       // 0x0c
+    struct nugspline_s *d;       // 0x10
+    struct nugspline_s *mid;     // 0x14
+    struct nugspline_s *left;    // 0x18
+    struct nugspline_s *right;   // 0x1c
+    struct nugspline_s *look;    // 0x20
+    struct nugspline_s *lateral; // 0x24
+    struct nugspline_s *trackin; // 0x28
+    struct nugspline_s *limit;   // 0x2c
+    u16 length;                  // 0x30
+    u8 valid;                    // 0x32
+
+    union {
+        u8 looped;
+        u8 looping; // 0x33
+    };
+
+    SOCKSEGMENT *segments;          // 0x34
+    SOCKROT *cam_rotations;         // 0x38
+    SOCKROT *mid_rotations;         // 0x3c
+    NUVEC min;                      // 0x40
+    NUVEC max;                      // 0x4c
+    NUVEC center;                   // 0x58
+    f32 extent;                     // 0x64
+    u16 flags;                      // 0x68 (0x100 = turned off)
+    u16 player_flags;               // 0x6a, 1 = one player only, 2 = two only
+    u8 pad6c;                       // 0x6c
+    u8 look_ahead_segments;         // 0x6d
+    u16 input_yaw;                  // 0x6e
+    u8 pad70[0x74 - 0x70];          // 0x70
+    f32 mid_force_inner_radius;     // 0x074, saga-pc socksys.h
+    f32 mid_force_outer_radius;     // 0x078, saga-pc socksys.h
+    f32 look_scale;                 // 0x07c
+    f32 look_width;                 // 0x080
+    f32 look_height;                // 0x084
+    f32 look_ratio_xz;              // 0x088
+    f32 look_ratio_y;               // 0x08c
+    f32 camera_position_seek;       // 0x090
+    f32 camera_angle_seek;          // 0x094
+    f32 loop_length;                // 0x098
+    f32 camera_local_x_ratio;       // 0x09c
+    f32 camera_vertical_ratio;      // 0x0a0
+    f32 camera_lateral_ratio;       // 0x0a4
+    NUVEC camera_arena_offset;      // 0x0a8, saga-pc socksys.h
+    f32 camera_rail_offset;         // 0x0b4, saga-pc socksys.h
+    NUVEC camera_arena_blend;       // 0x0b8, saga-pc socksys.h
+    f32 camera_distance_to_target;  // 0x0c4
+    f32 camera_pullback_ratio;      // 0x0c8
+    f32 single_player_pullback;     // 0x0cc
+    f32 two_player_pullback;        // 0x0d0
+    f32 camera_height_above_ground; // 0x0d4
+    f32 camera_shake;               // 0x0d8
+    u32 overlap_exclusion_mask[1];  // 0xdc
+    char name[0x10];                // 0xe0
+    f32 overlap_blend_ratio;        // 0xf0
+    struct SockObject *objects;     // 0xf4
+    u16 object_count;               // 0xf8
+    u8 pad3[0xfc - 0xfa];
+
+    struct {
+        u8 value;
+        i8 edge;
+    } blend_entries[4]; // 0xfc
+
+    i32 blend_count; // 0x104
+    f32 f108;
+    f32 f10c;
+    f32 f110;
+    f32 f114;
+    f32 f118;
+    f32 f11c;
+    f32 camera_tilt_angle_change; // 0x120, saga-pc socksys.h
+    f32 camera_tilt_angle_rate;   // 0x124, saga-pc socksys.h
+    f32 f128;
+    i32 f12c;
+    f32 f130;
+    i32 f134;
+    i32 f138;
+    u8 pad4[0x184 - 0x13c];
+} SOCK;
+
+typedef struct SOCKSYS_s {
+    SOCK *socks; // 0x00
+    i32 count;   // 0x04
+} SOCKSYS;
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+void ComplexSockPosition(SOCKSYS *sock_sys, NUVEC *position, i32 prior_sock, i32 prior_segment, SOCKPOSITION *result);
+void ComplexSockAngles(SOCKROT *angles);
+extern PLAYERSTARTENTRY PlayerStart[8];
+void NuVecSinCosScale(f32 *out, f32 scale, i32 angle);
+void CurrentStart(GameObject_s *object, i32 a, i32 b);
+void InitSurfaceInfo(GameObject_s *obj);
+f32 FUN_004b8490(GameObject_s *object);
+i32 SetObjOnSurface(GameObject_s *o_, i32 mode);
+void FUN_00484090(GameObject_s *object);
+void FUN_0040e910(GameObject_s *object);
+void PortalGameObject(GameObject_s *object, i32 enabled, i32 update_room, i16 room, nugscn_s *scene);
+extern u32 ResetBits;
+void SetHitPoints(GameObject_s *object, i32 hp);
+i32 GetMaxHitPoints(GameObject_s *object);
+
+typedef struct PLAYERPROGRESS_s { // size 0x14
+    i32 coins;                    // 0x00
+    u16 helmet;                   // 0x04
+    u8 active;                    // 0x06
+    u8 weapon_out;                // 0x07
+    u8 hitpoints;                 // 0x08
+    u8 saved_hitpoints;           // 0x09
+    u8 jump_variant;              // 0x0a
+    u8 pad0b;
+    f32 powerup_time;  // 0x0c
+    i32 attract_count; // 0x10
+} PLAYERPROGRESS;
+
+extern PLAYERPROGRESS PlayerProgress[8];
+i32 FUN_00597ba0(GameObject_s *obj_, SOCKSYS_s *system, i32 level_index);
+f32 FUN_004b9fd0(GameObject_s *object, f32 a);
+f32 FUN_0041a260(i32 angle);
+
+extern u8 g_unk00933dc4;
+
+// from lb1 legogame/unk_0041d1c0.cpp
+void ResetPlayer(char *object, i32 reset_moves, nuvec_s *position, i32 snap_to_surface) {
+    GameObject_s *object_ = (GameObject_s *)object;
+    i32 restore_hitpoints;
+    i32 player_index;
+    f32 surface_y;
+    u16 facing;
+    if (object == NULL) {
+        return;
+    }
+    restore_hitpoints = OF(i8, object, 0x24c) != -1 && OF(u8, object, 0x9c5) == 0x2b;
+    if (reset_moves != 0) {
+        if (position == NULL) {
+            position = (nuvec_s *)Player_StartPos((GameObject_s *)object);
+        }
+        if (position != NULL) {
+            OF(nuvec_s, object, 0x5c) = *position;
+        }
+        if (OF(i8, object, 0x24c) != -1) {
+            OF(u32, object, 0x1378) |= 0x80;
+        }
+        ResetPlayerMoves(object_);
+        OF(nuvec_s, object, 0x80) = OF(nuvec_s, object, 0x5c);
+        OF(nuvec_s, object, 0x98) = OF(nuvec_s, object, 0x5c);
+        plr_lastpos = OF(nuvec_s, object, 0x80);
+        OF(nuvec_s, object, 0x8c) = OF(nuvec_s, object, 0x80);
+        OF(nuvec_s, object, 0x1258) = v000;
+        OF(nuvec_s, object, 0x68) = OF(nuvec_s, object, 0x1258);
+        GetTopBot((GameObject_s *)object);
+        GameObjectDimensions((GameObject_s *)object);
+        OF(u32, object, 0x1288) &= ~0x10000000u;
+        OF(u8, object, 0x151d) = 0;
+        OF(u8, object, 0x258) = 0;
+        GameObjectOrigin((GameObject_s *)object);
+        ResetRumble((RUMBLE_PACKET_RESOURCE *)(OF(char *, object, 0x1114) + 0x40));
+        FUN_00613220(object + 0x5c, object + 0x530, WORLD->rtl_set);
+        ResetMiniAnimPacket((MINIANIMPACKET_s *)(object + 0x9e0), -1);
+        OF(i8, object, 0x871) = -1;
+        OF(i16, object, 0x872) = -1;
+        if (WORLD->sock_sys != NULL) {
+            if (Door_NextSock != -1 && WORLD->sock_sys->socks[Door_NextSock].valid != 0) {
+                complexsockposition_forcesock = Door_NextSock;
+                movegamecamera_forcesock = Door_NextSock;
+            }
+            ComplexSockPosition(WORLD->sock_sys, (nuvec_s *)(object + 0x5c), OF(i8, object, 0x871), OF(i16, object, 0x872),
+                                (SOCKPOSITION_s *)(object + 0x870));
+            ComplexSockAngles((SOCKROT_s *)(object + 0x9dc));
+        }
+        if (OF(i8, object, 0x24c) >= 0 && OF(i8, object, 0x24c) < 8) {
+            player_index = OF(i8, object, 0x24c);
+        } else {
+            player_index = OF(u8, object, 0x259);
+        }
+        OF(u16, object, 0x244) = 0;
+        facing = PlayerStart[player_index].angle;
+        OF(u16, object, 0x5a) = facing;
+        OF(u16, object, 0x58) = facing;
+        OF(u16, object, 0x246) = facing;
+        OF(u16, object, 0x248) = 0;
+        NuVecSinCosScale(&OF(f32, object, 0x13c8), 1.0f, facing);
+        OF(f32, object, 0x10c0) = 1.0f;
+        OF(f32, object, 0x10c4) = 0.0f;
+        CurrentStart(object_, 0, 1);
+        OF(u32, object, 0x1288) &= ~0x10000000u;
+        OF(u32, object, 0x1374) &= 0xf7efffff;
+        OF(u8, object, 0x254) = 1;
+        OF(u8, object, 0x151d) = 0;
+        OF(u8, object, 0x258) = 0;
+        OF(u8, object, 0x151c) = 0;
+        InitSurfaceInfo(object_);
+        surface_y = FUN_004b8490(object_);
+        if (snap_to_surface != 0 && (OF(u32, OF(char *, object, 0x54), 4) & 0x2000) == 0) {
+            SetObjOnSurface((GameObject_s *)object, 0);
+        } else if ((f64)surface_y != 2000000.0) {
+            OF(f32, object, 0x60) = surface_y;
+            OF(nuvec_s, object, 0x80) = OF(nuvec_s, object, 0x5c);
+            OF(nuvec_s, object, 0x98) = OF(nuvec_s, object, 0x5c);
+            plr_lastpos = OF(nuvec_s, object, 0x80);
+            OF(nuvec_s, object, 0x8c) = OF(nuvec_s, object, 0x80);
+        }
+        FUN_00484090(object_);
+        FUN_0040e910(object_);
+        PortalGameObject(object_, 1, 1, -1, WORLD->scn140);
+        if ((ResetBits & 2) != 0 || OF(u8, object, 0x257) != 0 || restore_hitpoints != 0) {
+            OF(u8, object, 0x1523) = g_unk00933dc4;
+            if (OF(i8, object, 0x1523) > OF(u8, object, 0x1522)) {
+                OF(u8, object, 0x1523) = OF(u8, object, 0x1522);
+            }
+            OF(u8, object, 0x129e) = 4;
+        }
+        if ((ResetBits & 8) != 0) {
+            player_index = OF(i8, object, 0x24c);
+            if (PlayerProgress[player_index].jump_variant != 0) {
+                OF(u8, object, 0x1298) = 1;
+            }
+            OF(u8, object, 0x129e) = PlayerProgress[player_index].saved_hitpoints;
+        }
+        ResetPlayerAI((GameObject_s *)object);
+        OF(nuvec_s, object, 0x1b4) = OF(nuvec_s, object, 0x5c);
+        OF(nuvec_s, object, 0x1560) = OF(nuvec_s, object, 0x5c);
+        if ((OF(u32, OF(char *, object, 0x54), 4) & 0x2000) != 0) {
+            OF(u8, object, 0x12a1) = (u8)FUN_00597ba0(object_, WORLD->sock_sys, WORLD->level_idx);
+            OF(f32, object, 0x1218) = FUN_004b9fd0(object_, 0.0f);
+        } else {
+            OF(f32, object, 0x1218) = 0.0f;
+        }
+        if (OF(f32, object, 0x1218) > 0.0f) {
+            OF(f32, object, 0x68) = FUN_0041a260(OF(u16, object, 0x58)) * OF(f32, object, 0x1218);
+            OF(f32, object, 0x70) = FUN_0041a260(OF(u16, object, 0x58) + 0x4000) * OF(f32, object, 0x1218);
+        }
+    } else {
+        OF(f32, object, 0x1218) = 0.0f;
+    }
+    OF(u32, object, 0x1fc) &= 0xfffdfa83;
+    OF(f32, object, 0x1490) = 1.0f;
+    OF(u32, object, 0x1374) |= 0x200;
+    OF(u32, object, 0x1288) |= 0x10000;
+    OF(f32, object, 0x14a8) = 0.0f;
+    OF(f32, object, 0x11f8) = 0.0f;
+    OF(f32, object, 0x11e0) = 1.0f;
+    OF(u8, object, 0x257) = 0;
+    OF(f32, object, 0x218) = 2000000.0f;
+    OF(u8, object, 0x255) = 0;
+    OF(u32, object, 0x1f8) |= 0x100;
+    OF(u32, object, 0x1f8) ^= 0x100;
+    OF(u32, object, 0x137c) &= 0xffffefff;
+    OF(i16, object, 0x152e) = -1;
+    OF(f32, object, 0x120c) = 0.0f;
+    OF(f32, object, 0x139c) = 0.0f;
+    OF(f32, object, 0x10e0) = -1.0f;
+    OF(f32, object, 0x1230) = 0.0f;
+    OF(f32, object, 0xb6c) = 0.0f;
+    OF(f32, object, 0x12b4) = 0.0f;
+    OF(f32, object, 0x12b8) = 0.0f;
 }
 
 void Unk_InlineUser_00422bf0(f32 *dst) {

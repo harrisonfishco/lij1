@@ -4,6 +4,10 @@
 #include <stdlib.h>
 #include <windows.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/nu2api/nu3d/numtl.h"
+#include "lb1/nu2api/nu3d/nuspecial.h"
+#include "lb1/nu2api/nu3d/nuhspecial.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -123,6 +127,16 @@ void Unk_0051e4b0(void) {
 
 // from lb1 legogame/unk_00524ff0.cpp
 void Unk_0051e4c0(void) {
+}
+
+struct Unk_0051e4f0_s {
+    u8 unk_00[0x47c];
+    i32 value; // 0x47c
+    i32 Get();
+};
+
+i32 Unk_0051e4f0_s::Get() {
+    return value;
 }
 
 struct Unk_0051e500_s {

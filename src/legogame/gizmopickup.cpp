@@ -173,3 +173,48 @@ void AddCoinsToPanel(i32 coins, NUVEC *position, i32 player, f32 unused, GAMEOBJ
         }
     }
 }
+
+struct GameObject_s {
+    u8 pad0[0x5c - 0x0];
+    nuvec_s position; // 0x5c
+    nuvec_s velocity; // 0x68
+    u8 pad74[0xa8 - 0x74];
+    f32 scale; // 0xa8
+    u8 padac[0x15b0 - 0xac];
+};
+
+struct PickV1 {
+    char pad0[0x64];
+    u32 flags;
+};
+
+struct PickV2 {
+    char pad0[0x7c];
+    u32 flags;
+};
+
+struct PickV {
+    u8 gap0[0x128 - 0x0];
+    PickV1 *a;
+    PickV2 *b;
+};
+
+i32 Arcade_GetMode(u32 *flags);
+extern i32 g_unk00aca57c;
+i32 FUN_006338d0(PickV *o);
+extern i32 (*g_unk00acd9ac)(void);
+
+struct PickupValue00633910 {
+    i16 icon;
+    u16 score;
+    char pad4[0x3c - 4];
+};
+struct Unk0093e348;
+extern Unk0093e348 g_unk00910d28[];
+extern void *g_unk00acd9b0;
+extern f32 g_unk009652c8;
+void FUN_0048e9e0(i32 coins, nuvec_s *position, i32 player, f32 unused, void *owner, i32 random_types, i32 panel);
+extern void *g_unk00acd9b4;
+void FUN_0048d480(void *a, void *b, void *c, f32 d, f32 e, i32 f);
+void FUN_0048d2c0(void *a, void *b, f32 c, f32 d, i32 e);
+void FUN_0048d870(void *a, void *b, f32 c, f32 d, i32 e);

@@ -230,11 +230,16 @@ void Attractos_Draw(void *context, void *unused, f32 dt) {
 
 i32 Attractos_GetMaxGizmos(void *context);
 
+struct AttractoEntry_0040ae30 {
+    char name[0x10]; // 0x00
+    u8 pad10[0x74 - 0x10];
+};
+
 void Attractos_AddGizmos(GIZMOSYS *gizmo_sys, i32 type, void *context, void *unused) {
     WORLDINFO_s *world = (WORLDINFO_s *)context;
     for (i32 i = 0; i < world->attracto_count; i++) {
-        if (NuStrLen(world->attractos[i].name) != 0) {
-            AddGizmo(gizmo_sys, type, NULL, &world->attractos[i]);
+        if (NuStrLen(((AttractoEntry_0040ae30 *)world->attractos)[i].name) != 0) {
+            AddGizmo(gizmo_sys, type, NULL, &((AttractoEntry_0040ae30 *)world->attractos)[i]);
         }
     }
 }

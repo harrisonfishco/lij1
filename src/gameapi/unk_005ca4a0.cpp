@@ -24,14 +24,13 @@ SAGA_DEFINE_VUVEC_CONSTANTS()
 typedef struct LEDGETYPE_s {
     char *name; // 0x00
     u8 pad4[0xa - 0x4];
-    char code;                // 0x0a
-    u8 straight;              // 0x0b
-    nuvec_s v0c;              // 0x0c
-    nuvec_s v18;              // 0x18
-    u16 exit_angle;           // 0x24
-    u16 arc_mid_angle;        // 0x26
-    nuhspecial_s special;     // 0x28
-    nuhspecial_s hot_special; // 0x34
+    char code;            // 0x0a
+    u8 straight;          // 0x0b
+    nuvec_s v0c;          // 0x0c
+    nuvec_s v18;          // 0x18
+    u16 exit_angle;       // 0x24
+    u16 arc_mid_angle;    // 0x26
+    nuhspecial_s special; // 0x28
 } LEDGETYPE;
 
 typedef struct LEDGE_s {
@@ -70,6 +69,7 @@ typedef struct LEDGEPROGRESS_s {
 } LEDGEPROGRESS;
 
 extern LEDGETYPE LedgeTypes[8];
+extern "C" i32 ShadowMode;
 extern i32 g_unklb1x0096048c;
 extern "C" GameObject_s *Player[8];
 
@@ -224,7 +224,6 @@ void Ledge_Activate(GIZMO *gizmo, i32 active) {
 void Ledges_Reset(void *world_ptr, void *unused, void *progress_ptr) {
     WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
     LEDGEPROGRESS *progress = (LEDGEPROGRESS *)progress_ptr;
-    char name[64];
     if (world == NULL) {
         return;
     }
@@ -234,13 +233,6 @@ void Ledges_Reset(void *world_ptr, void *unused, void *progress_ptr) {
         if ((world->scn140 == NULL || !NuSpecialFind(world->scn140, &type->special, type->name, 1)) &&
             (area_scene == NULL || !NuSpecialFind(area_scene, &type->special, type->name, 1)) && things_scene != NULL) {
             NuSpecialFind(things_scene, &type->special, type->name, 1);
-        }
-        PCByteCopy(&type->hot_special, &type->special, sizeof(nuhspecial_s));
-        NuStrCpy(name, type->name);
-        NuStrCat(name, "_hot");
-        if ((world->scn140 == NULL || !NuSpecialFind(world->scn140, &type->hot_special, name, 1)) &&
-            (area_scene == NULL || !NuSpecialFind(area_scene, &type->hot_special, name, 1)) && things_scene != NULL) {
-            NuSpecialFind(things_scene, &type->hot_special, name, 1);
         }
     }
     LEDGE *ledge = world->ledges;
@@ -293,19 +285,15 @@ void Ledges_Draw(void *world_ptr, void *unused, f32 dt) {
     }
     for (i32 i = 0; i < world->ledge_count; i++, ledge++) {
         if (ledge->visible) {
-            nuhspecial_s *special;
-            if (ledge->hot) {
-                special = &LedgeTypes[ledge->type].hot_special;
-            } else {
-                special = &LedgeTypes[ledge->type].special;
-            }
-            if (NuSpecialExistsFn(special)) {
+            if (NuSpecialExistsFn(&LedgeTypes[ledge->type].special)) {
                 NuMtxSetRotationY(&mtx, ledge->angle);
                 NuMtxTranslate(&mtx, &ledge->position);
                 if (ledge->hot) {
-                    NuSpecialDrawAt(special, &mtx);
+                    if (ShadowMode == 0) {
+                        NuSpecialDrawAt(&LedgeTypes[ledge->type].special, &mtx);
+                    }
                 } else {
-                    NuSpecialDrawAt(special, &mtx);
+                    NuSpecialDrawAt(&LedgeTypes[ledge->type].special, &mtx);
                 }
             }
         }
@@ -532,6 +520,8 @@ struct Unk5e0970Cam {
 
 #include <math.h>
 #include "lb1/gameapi/anim_unk.h"
+#include "lb1/gameapi/bolt_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
 
 struct Unklb1x_5e0_870Obj {
     char pad0[0x5a];
@@ -710,6 +700,40 @@ static i32 Ledge_LateralMiss(nuvec_s *pos, Unk5cad10Obj *obj) {
         return 1;
     }
     return 0;
+}
+
+struct Unk5e09e0Obj {
+    u8 gap0[0x1fc - 0x0];
+    u32 f1fc;
+    u8 gap200[0x112c - 0x200];
+    Unk_GameObject1144 *p112c;
+    u8 pad1130[0x1380 - 0x1130];
+    LEDGE *p1380;
+    u8 b1384;
+    u8 pad1385[0x1388 - 0x1385];
+};
+
+struct Unk5e09e0World {
+    u8 gap0[0x51a4 - 0x0];
+    LEDGE *ledges;
+    i32 count;
+};
+
+extern i32 g_unk00ac7468;
+
+struct Unk5e0970Obj {
+    char pad0[0x5c];
+    f32 f5c;
+    char pad60[4];
+    f32 f64;
+    char pad68[0x1dc - 0x68];
+    f32 f1dc;
+};
+
+static f32 LedgeFabs(f32 value) {
+    f32 result;
+    *(i32 *)&result = *(i32 *)&value & 0x7fffffff;
+    return result;
 }
 
 struct Unk5e1230Model {
@@ -980,6 +1004,73 @@ struct Unklb1x_5e2_2c0;
 typedef i32 (*Unk5e2220Cb)(Unk5e2220Entry *, Unklb1x_5e2_2c0 *, i32, u8, u8);
 
 void Unk_005cc3b0(void) {
+}
+
+void FUN_006697e0(NUMTX *m, i32 *a);
+
+// from lb1 gameapi/bolts_unk.cpp
+static void BoltsMtxSetRotationXY(NUMTX *m, i32 x, i32 y) {
+    i32 a[3];
+    a[0] = x;
+    a[1] = y;
+    FUN_006697e0(m, a);
+}
+
+void Unk_InlineUser_005cc4b0(NUMTX *m, i32 x, i32 y) {
+    BoltsMtxSetRotationXY(m, x, y);
+}
+
+extern "C" bolt_s Bolt[32];
+extern f32 BoltOverridePlayerSpeed;
+extern f32 BoltOverridePlayerDuration;
+extern i32 g_unk00acbd78;
+
+// from lb1 gameapi/bolts_unk.cpp
+extern "C" void Bolts_Reset() {
+    memset(Bolt, 0, sizeof(Bolt));
+    BoltOverridePlayerSpeed = 0.0f;
+    BoltOverridePlayerDuration = 0.0f;
+    g_unk00acbd78 = 0;
+}
+
+extern "C" void PlatOnOff(i32 index, i32 enabled);
+extern "C" i32 NewRayCastScaleYMask(NUVEC *position, NUVEC *movement, f32 radius, f32 scale_y, i32 scan_flags, u32 terrain_mask);
+extern "C" i32 TerrainPlatId(void);
+extern "C" i32 NewRayCastGetImpactTerrainType(void);
+extern "C" void NewRayCastGetImpactNormal(NUVEC *normal);
+
+// from lb1 gameapi/bolts_unk.cpp
+static i32 Bolt_RayCastPrivate(BOLT *bolt, NUVEC *start, NUVEC *movement) {
+    NUVEC end;
+    NuVecAdd(&end, start, movement);
+    GameObject_s *owner = (GameObject_s *)bolt->owner;
+    i32 platform = -1;
+    if (owner && owner->platform_id != -1) {
+        platform = owner->platform_id;
+        PlatOnOff(platform, 0);
+    }
+    i32 hit;
+    if (NewRayCastScaleYMask(start, movement, 0.0f, 1.0f, 0, 0) != 0) {
+        bolt->hit_platform = (i16)TerrainPlatId();
+        bolt->impact_surface = (i8)NewRayCastGetImpactTerrainType();
+        NuVecAdd(&bolt->dogfight_hit_position, start, movement);
+        NewRayCastGetImpactNormal(&bolt->hit_normal);
+        hit = 1;
+    } else {
+        bolt->hit_platform = -1;
+        bolt->impact_surface = -1;
+        hit = 0;
+    }
+    if (platform != -1) {
+        PlatOnOff(platform, 1);
+    }
+    bolt->ray_end = end;
+    IgnoreWallSplines = 0;
+    return hit;
+}
+
+i32 Unk_InlineUser_005cc7a0(BOLT *bolt, NUVEC *start, NUVEC *movement) {
+    return Bolt_RayCastPrivate(bolt, start, movement);
 }
 
 static f32 NuSinApprox(i32 angle) {

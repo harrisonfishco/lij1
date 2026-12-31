@@ -8,6 +8,7 @@
 #include "lb1/gameapi/gameobject_unk.h"
 #include "lb1/gameapi/anim_unk.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/gameapi_types.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 struct AISYS_s;
@@ -169,6 +170,119 @@ i32 GetNumLocalPlayers(void) {
         count++;
     }
     return count < 0 ? 0 : count;
+}
+
+struct Unk0042Char24 {
+    u8 gap0[0x58 - 0x0];
+    f32 run_speed;
+};
+
+struct Unk0042Char {
+    char pad0[0x24];
+    Unk0042Char24 *game; // 0x24
+};
+
+struct Unk0042Obj {
+    u8 pad0[0x54 - 0x0];
+    Unk0042Char *character;
+    u16 f58;
+    u16 f5a;
+    nuvec_s position;
+    nuvec_s velocity;
+    u8 pad74[0x80 - 0x74];
+    nuvec_s collision_position;
+    nuvec_s start_position;
+    nuvec_s initial_position;
+    u8 pada4[0x1b4 - 0xa4];
+    nuvec_s last_safe_position;
+    u8 pad1c0[0x1cc - 0x1c0];
+    nuvec_s respawn_position;
+    f32 respawn_timer;
+    u8 pad1dc[0x1e0 - 0x1dc];
+    f32 radius;
+    u8 pad1e4[0x1f8 - 0x1e4];
+    u32 flags1f8;
+    u32 flags1fc;
+    u8 pad200[0x246 - 0x200];
+    u16 angle;
+    u8 pad248[0x254 - 0x248];
+    u8 draw_result;
+    u8 pad255[0x334 - 0x255];
+    i32 area334;
+    i32 locator338;
+    u8 pad33c[0x344 - 0x33c];
+    u8 area;
+    u8 pad345[0x3c8 - 0x345];
+    u8 creature_index;
+    u8 pad3c9[0x444 - 0x3c9];
+    i32 creature_set;
+    u8 pad448[0x9c5 - 0x448];
+    i8 context;
+    u8 pad9c6[0x9d5 - 0x9c6];
+    u8 tag_flags;
+    u8 pad9d6[0x1140 - 0x9d6];
+    void *takeover;
+    u8 pad1144[0x1274 - 0x1144];
+    nuvec_s reset_velocity;
+    u8 pad1280[0x1568 - 0x1280];
+    u32 flags1580;
+    u8 pad156c[0x1598 - 0x156c];
+    u16 f1598;
+    u8 pad159a[0x15f0 - 0x159a];
+    nuvec_s ai_update_position;
+};
+
+extern i32 FreePlay;
+extern i32 g_unk00909754;
+extern i32 VehicleArea;
+extern i32 g_unk00ab0938;
+extern i32 Arcade;
+extern i32 g_unk00909758;
+extern CHARCONTEXTINFO_s *CInfo;
+extern GameObject_s *player;
+i32 NuCameraClipTestSphere(nuvec_s *v, f32 r, numtx_s *m);
+void ResetPlayerMoves(GameObject_s *object);
+void Player_ClearContext(GameObject_s *object, i32 mode);
+void Player_ResetContexts(GameObject_s *object);
+void InitSurfaceInfo(GameObject_s *obj);
+i32 SetObjOnSurface(GameObject_s *o, i32 mode);
+void GameObjectOrigin(GameObject_s *object);
+i32 AddGameDebris(struct APIDEBRISSYS_s *system, i32 type, nuvec_s *position);
+extern i32 g_unk00966620;
+
+extern void *g_unk009c38dc;
+
+// from lb1 legogame/unk_0042dc90.cpp
+i32 FUN_00429b20(Unk0042Obj *object) {
+    if (WORLD != NULL && WORLD->level == g_unk009c38dc) {
+        return 0;
+    }
+    if (FreePlay != 0 && g_unk00909754 >= 2 && VehicleArea == 0 && (Arcade != 0 || g_unk00909758 != 0) && object->takeover == 0 &&
+        (((CHARCONTEXTINFO *)CInfo)[object->context].flags & 0x8000) == 0 && object->context != 0x2b && object->draw_result == 0 &&
+        (object->tag_flags & 2) == 0) {
+        nuvec_s position = ((Unk0042Obj *)player)->last_safe_position;
+        if (position.x == ((Unk0042Obj *)player)->position.x && position.y == ((Unk0042Obj *)player)->position.y &&
+            position.z == ((Unk0042Obj *)player)->position.z) {
+            position.z = (f32)((f64)position.z + (f64)0.01f);
+        }
+        if (NuCameraClipTestSphere(&position, object->radius, &numtx_identity) == 0) {
+            ResetPlayerMoves((GameObject_s *)object);
+            Player_ClearContext((GameObject_s *)object, 1);
+            Player_ResetContexts((GameObject_s *)object);
+            object->start_position = position;
+            object->position = position;
+            object->velocity = v000;
+            object->angle = ((Unk0042Obj *)player)->angle;
+            ResetPlayerMoves((GameObject_s *)object);
+            object->respawn_timer = 0.0f;
+            InitSurfaceInfo((GameObject_s *)object);
+            SetObjOnSurface((GameObject_s *)object, 1);
+            GameObjectOrigin((GameObject_s *)object);
+            AddGameDebris((struct APIDEBRISSYS_s *)WORLD->debris, 0x5f, &object->collision_position);
+            return 1;
+        }
+    }
+    return 0;
 }
 
 struct Unk42e480 {
@@ -510,4 +624,156 @@ f32 FUN_0042c710(Unk431ac0Ctr *c, f32 delta) {
         return c->f;
     }
     return 0.0f;
+}
+
+struct Unk431d20Options {
+    u8 rumble_player1;
+    u8 rumble_player2;
+    u8 dolby_surround : 1;
+    u8 flag2_1 : 1;
+    u8 flag2_rest : 6;
+    u8 sound_volume;
+    u8 music_volume;
+    u8 master_volume;
+    u8 music_enabled;
+    u8 option_0008;
+    u8 option_0009;
+    u8 pad9[0xb - 0x9];
+    u8 widescreen;
+    u8 brightness;
+};
+
+i32 NuVideoGetAspect(void);
+
+// from lb1 legogame/unk_00431950.cpp
+static void InitOptionsSaveDefaults_0042c900(Unk431d20Options *options) {
+    i32 aspect = NuVideoGetAspect();
+
+    options->rumble_player1 = 0;
+    options->rumble_player2 = 0;
+    options->dolby_surround = 0;
+    options->music_volume = 10;
+    options->sound_volume = 10;
+    options->option_0008 = 0;
+    options->option_0009 = 0;
+    options->master_volume = 10;
+    options->music_enabled = 1;
+    if (aspect == 0 || aspect == 3) {
+        options->widescreen = 0;
+    } else {
+        options->widescreen = 1;
+    }
+    options->brightness = 10;
+}
+
+void Unk_InlineUser_0042c900(Unk431d20Options *options) {
+    InitOptionsSaveDefaults_0042c900(options);
+}
+
+extern CHEAT_s g_unk009098d8[71];
+
+// The index of each cheat in the table at 0x936f10, named after its text.
+enum CheatIndex {
+    CHEAT_EXTRATOGGLE,
+    CHEAT_POO,
+    CHEAT_DISGUISES,
+    CHEAT_DAISYCHAINS,
+    CHEAT_C3POBITS,
+    CHEAT_TOWDEATHSTAR,
+    CHEAT_SILHOUETTES,
+    CHEAT_BEEPBEEP,
+    CHEAT_HITBUBBLES,
+    CHEAT_ICERINK,
+    CHEAT_SUPERGONK,
+    CHEAT_POOMONEY,
+    CHEAT_WALKIETALKIEDISABLE,
+    CHEAT_POWERBRICKDETECTOR,
+    CHEAT_SUPERSLAP,
+    CHEAT_FORCEZIPUP,
+    CHEAT_COINMAGNET,
+    CHEAT_DISARMTROOPERS,
+    CHEAT_CHARACTERSTUDS,
+    CHEAT_PERFECTDEFLECT,
+    CHEAT_EXPLODINGBLASTERBOLTS,
+    CHEAT_FORCEPULL,
+    CHEAT_VEHICLESMARTBOMB,
+    CHEAT_SUPERASTROMECH,
+    CHEAT_SUPERJEDISLAM,
+    CHEAT_SUPERTHERMALDETONATOR,
+    CHEAT_DEFLECTBOLTS,
+    CHEAT_DARKSIDE,
+    CHEAT_SUPERBLASTERS,
+    CHEAT_FASTFORCE,
+    CHEAT_SUPERSABRES,
+    CHEAT_TRACTORBEAM,
+    CHEAT_INVINCIBILITY,
+    CHEAT_SCOREX2,
+    CHEAT_SELFDESTRUCT,
+    CHEAT_FASTBUILD,
+    CHEAT_SCOREX4,
+    CHEAT_REGENERATE,
+    CHEAT_MINIKITDETECTOR,
+    CHEAT_SCOREX6,
+    CHEAT_SUPERZAPPER,
+    CHEAT_ROCKETS,
+    CHEAT_SCOREX8,
+    CHEAT_SUPEREWOKCATAPULT,
+    CHEAT_INFINITETORPEDOS,
+    CHEAT_SCOREX10,
+    CHEAT_FASTDIG,
+    CHEAT_FASTMECHANIC,
+    CHEAT_INSTANTCABLEZAP,
+    CHEAT_SUPERFREEZE,
+    CHEAT_IMMUNETOFREEZE,
+    CHEAT_EXTRAHEARTS,
+    CHEAT_ALWAYSSCOREMULTIPLY,
+    CHEAT_ADAPTIVEDIFFICULTY,
+    CHEAT_SONARDISABLE,
+    CHEAT_SONAR360,
+    CHEAT_SONARBATS,
+    CHEAT_MOREDETONATORS,
+    CHEAT_GLIDESLAM,
+    CHEAT_MAGNETMOVE,
+    CHEAT_ATTRACTOSPEED,
+    CHEAT_TECHNODECOY,
+    CHEAT_HEATAURA,
+    CHEAT_MOREBATARANGTARGETS,
+    CHEAT_BATARANGMAXDMG,
+    CHEAT_FASTBATARANGS,
+    CHEAT_SHARDDETECTOR,
+    CHEAT_FASTGRAPPLE,
+    CHEAT_FLAMINGBATARANGS,
+    CHEAT_FREEZINGBATARANGS,
+    CHEAT_ARMOURPLATING,
+};
+
+extern f32 g_unk0090ca0c;
+extern f32 g_unk0090ca08;
+
+// from lb1 legogame/unk_00431950.cpp
+f32 FUN_0042c7e0(Unk431ac0Ctr *c) {
+    if (c != 0) {
+        if (Cheat_IsOn(&g_unk009098d8[CHEAT_ADAPTIVEDIFFICULTY]) && BonusArea == 0 && GAMEDEMO == 0) {
+            i32 inc;
+            if (c->f < 1.0f && c->f > 1.0f - g_unk0090ca0c) {
+                inc = 1;
+            } else {
+                inc = 0;
+                if (!(c->f > 0.0f && c->f < g_unk0090ca0c + 0.0)) {
+                    return c->f;
+                }
+            }
+            c->g += FRAMETIME;
+            if (c->g >= g_unk0090ca08) {
+                c->f = 0.5f;
+                if (inc) {
+                    c->i += 1;
+                } else {
+                    c->i += -1;
+                }
+                c->g = 0.0f;
+            }
+        }
+        return c->f;
+    }
 }

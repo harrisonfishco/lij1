@@ -2,6 +2,7 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <string.h>
 #include "lb1/gameapi/area_unk.h"
+#include "lb1/nu2api/nucore/nustring.h"
 
 struct EpNufpar {
     char pad0[0x910];
@@ -36,7 +37,6 @@ struct EpLevelEntry {
     u8 level_count;
     char pad19[0x1b - 0x19];
     u8 flags;
-    char pad1c[0x20 - 0x1c];
 };
 
 extern "C" EpLevelEntry *EDataList;
@@ -149,6 +149,56 @@ void Unk_00620160(MENU_s *menu) {
     }
 }
 
+extern i32 g_unk00ad1da4;
+extern i32 g_unk00935f14;
+extern i32 g_unk00ad1da8;
+
+struct Unk00649250World {
+    char pad0[0x120];
+    i32 level; // 0x120
+    i32 area;  // 0x124
+};
+
+struct Unk006496c0Level {
+    u8 pad0[0x40 - 0x0];
+    char name[0xd8 - 0x40];
+    i8 sd8;
+    u8 padd9[0x148 - 0xd9];
+};
+
+extern "C" LEVELDATA_s *LDataList;
+menu_s *NewMenuBatte(i32 menu_id, i32 menu_y, i32 unused);
+extern i32 g_unk009630b0;
+
+// from lb1 gameapi/unk_00648950.cpp
+void MenuUpdateGotoEpisodeArea(MENU_s *menu) {
+    if (menu->confirm != 0) {
+        i32 count = ((EpLevelEntry *)EDataList)[g_unk00ad1da4].level_count;
+        i32 row = menu->selected_row - menu->first_row;
+        menu->last_row = (i16)(menu->first_row + count - 1);
+        if (row > count - 1) {
+            row = count - 1;
+        } else if (row < 0) {
+            row = 0;
+        }
+        if (Mission_Active((MISSIONSYS *)MissionSys) != 0) {
+            g_unk00935f14 = -1;
+            Mission_Clear((MISSIONSYS *)MissionSys);
+        }
+        i32 y;
+        i32 area = ((EpLevelEntry *)EDataList)[g_unk00ad1da4].levels[row];
+        g_unk00ad1da8 = area;
+        if (area == ((Unk00649250World *)WORLD)->area) {
+            y = ((Unk006496c0Level *)LDataList)[((Unk00649250World *)WORLD)->level].sd8;
+        } else {
+            y = -1;
+        }
+        NewMenuBatte(g_unk009630b0, y, -1);
+    } else if (menu->cancel != 0) {
+        BackupMenu();
+    }
+}
+
 struct Unk00648d80Area {
     u8 pad0[0x40 - 0x0];
     char name[0x20];
@@ -162,17 +212,28 @@ struct Unk00648d80Area {
 };
 
 extern "C" AREADATA_s *ADataList;
+void GameDrawMenuEntry(struct menu_s *menu_, char *text);
+
+// from lb1 gameapi/unk_00648950.cpp
+void MenuDrawGotoEpisodeArea(MENU_s *menu) {
+    char text[0x80];
+    for (i32 i = 0; i < ((EpLevelEntry *)EDataList)[g_unk00ad1da4].level_count; i++) {
+        Unk00648d80Area *area = &((Unk00648d80Area *)ADataList)[((EpLevelEntry *)EDataList)[g_unk00ad1da4].levels[i]];
+        NuSPrintf(text, "%i. %s", i + 1, area->name);
+        if (area->flags & 0x4000) {
+            NuStrCat(text, " ~2(Hero)");
+        } else if (area->flags & 0x8000) {
+            NuStrCat(text, " ~1(Villain)");
+        }
+        GameDrawMenuEntry((menu_s *)menu, text);
+    }
+}
+
+extern "C" AREADATA_s *ADataList;
 extern i32 g_unk00ad1da8;
 extern i32 g_unk00935f14;
 extern "C" i32 ChallengeMode;
 void FUN_005f1d80(LEVELDATA *cur, i32 b, i32 c, i32 d);
-
-struct Unk006496c0Level {
-    u8 pad0[0x40 - 0x0];
-    char name[0xd8 - 0x40];
-    i8 sd8;
-    u8 padd9[0x148 - 0xd9];
-};
 
 extern "C" LEVELDATA_s *LDataList;
 

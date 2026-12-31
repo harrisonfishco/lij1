@@ -50,6 +50,18 @@ void CheatSys_Init(CHEATENTRY_s *list) {
     }
 }
 
+i32 NuStrICmp(const char *a, const char *b);
+
+// from lb1 gameapi/cheats_unk.cpp
+i32 Cheat_FindByName(char *name) {
+    for (i32 i = 0; i < CheatSystem->cheats_count; i++) {
+        if (NuStrICmp(CheatSystem->cheats[i].cheat->name, name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 void Cheats_SetFlags(void);
 
 // from lb1 gameapi/cheats_unk.cpp

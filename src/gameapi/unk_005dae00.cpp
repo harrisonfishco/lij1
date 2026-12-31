@@ -24,10 +24,8 @@ struct PART_s {
 struct nupad_s;
 
 struct AreaCharInfoView {
-    u8 pad000[0x13c];
-    u32 flags13c; // 0x13c
-    u8 pad140[0x236 - 0x140];
-    i8 b236; // 0x236
+    u8 pad000[0xf0];
+    u32 flagsf0; // 0xf0
 };
 
 struct AreaCharDataView {
@@ -41,12 +39,7 @@ struct AreaPadView {
     nupad_s *pad0;
 };
 
-struct AreaDeflectView {
-    u8 pad00[0x14];
-    u8 b14; // 0x14
-};
-
-struct GameObject_s { // size 0x1648
+struct GameObject_s { // size 0x15b0
     u8 pad000[0x54];
     AreaCharDataView *p54; // 0x54
     u8 pad058[0x80 - 0x58];
@@ -74,28 +67,27 @@ struct GameObject_s { // size 0x1648
     char b24c; // 0x24c
     u8 pad24d[0x257 - 0x24d];
     u8 b257; // 0x257
-    u8 pad258[0x9db - 0x258];
-    i8 b9db; // 0x9db
-    u8 pad9dc[0x112c - 0x9dc];
-    AreaPadView *p112c; // 0x112c
-    u8 pad1130[0x1144 - 0x1130];
-    AreaDeflectView *p1144; // 0x1144
-    u8 pad1148[0x11cc - 0x1148];
-    f32 f11cc; // 0x11cc
-    u8 plb1x_ad1_1d0[0x1321 - 0x11d0];
-    u8 shield_hitpoints; // 0x1321
-    u8 pad1322[0x140c - 0x1322];
-    u32 flags140c; // 0x140c
-    u32 flags1410; // 0x1410
-    u8 pad1414[0x142c - 0x1414];
-    u32 invulnerable_except; // 0x142c
-    u8 pad1430[0x1534 - 0x1430];
-    f32 f1534; // 0x1534
-    u8 pad1538[0x154c - 0x1538];
-    f32 flicker_time; // 0x154c
-    u8 pad1550[0x15c7 - 0x1550];
-    i8 current_hp; // 0x15c7
-    u8 pad15c8[0x1648 - 0x15c8];
+    u8 pad258[0x9c5 - 0x258];
+    i8 b9c5; // 0x9c5
+    u8 pad9c6[0x1114 - 0x9c6];
+    AreaPadView *p1114; // 0x1114
+    u8 pad1118[0x1198 - 0x1118];
+    f32 f1198; // 0x1198
+    u8 pad119c[0x129d - 0x119c];
+    u8 shield_hitpoints; // 0x129d
+    u8 pad129e[0x1370 - 0x129e];
+    u32 flags1370; // 0x1370
+    u8 pad1374[3];
+    u8 b1377; // 0x1377
+    u8 pad1378[0x1390 - 0x1378];
+    u32 invulnerable_except; // 0x1390
+    u8 pad1394[0x1498 - 0x1394];
+    f32 f1498; // 0x1498
+    u8 pad149c[0x14b0 - 0x149c];
+    f32 flicker_time; // 0x14b0
+    u8 pad14b4[0x1523 - 0x14b4];
+    i8 current_hp; // 0x1523
+    u8 pad1524[0x15b0 - 0x1524];
 };
 
 struct EXPLOSION {
@@ -137,6 +129,32 @@ void ResetExplosions(void) {
     i_explosion = 0;
 }
 
+extern EXPLOSION Explosions[8];
+extern "C" i32 qrand(void);
+
+// from lb1 gameapi/area_unk.cpp
+EXPLOSION *AddExplosion(nuvec_s *position, float radius, float strength, GameObject_s *object, i32 effect, i32 flags) {
+    EXPLOSION *explosion = &Explosions[i_explosion];
+    explosion->position = *position;
+    explosion->field_0x18 = radius;
+    explosion->field_0x1c = 0;
+    explosion->field_0x20 = strength;
+    explosion->object = object;
+    explosion->field_0x00 = 0;
+    explosion->field_0x04 = 0;
+    explosion->field_0x2c = qrand();
+    explosion->field_0x2e = effect;
+    explosion->field_0x24 = flags;
+    explosion->field_0x28 = ObjHitObj_Flags(object);
+    explosion->field_0x30 = 0;
+    explosion->field_0x32 = 1;
+    explosion->field_0x33 = 0xff;
+    if (++i_explosion == 8) {
+        i_explosion = 0;
+    }
+    return explosion;
+}
+
 struct WORLDINFO_s {
     u8 pad0[0x80 - 0x0];
     char config_file[0x84]; // 0x80
@@ -155,18 +173,18 @@ struct WORLDINFO_s {
 void DrawExplosions(void) {
 }
 
-struct Unklb1x_5f6_eb0Player {
+struct Unk5daee0Player {
     void *pad;
 };
 
-struct Unklb1x_5f6_eb0Inner {
-    char pad0[0x112c];
-    Unklb1x_5f6_eb0Player *player;
+struct Unk5daee0Inner {
+    char pad0[0x1114];
+    Unk5daee0Player *player;
 };
 
-struct Unklb1x_5f6_eb0Obj {
+struct Unk5daee0Obj {
     char pad0[8];
-    Unklb1x_5f6_eb0Inner *inner;
+    Unk5daee0Inner *inner;
     char pad0c[0x24 - 0xc];
     u32 flags;
 };
@@ -177,7 +195,7 @@ extern "C" void NewRumbleAllPlayers(f32 a, f32 b, i32 c, i32 d);
 
 extern "C" void GameCam_HitJudder(void);
 
-static void FUN_lb1x005f6eb0(Unklb1x_5f6_eb0Obj *o) {
+static void FUN_005daee0(Unk5daee0Obj *o) {
     if (o->flags & 0x40) {
         NewRumbleAllPlayers(0.5f, 0.1f, 0, 0);
         GameCam_HitJudder();
@@ -188,11 +206,11 @@ static void FUN_lb1x005f6eb0(Unklb1x_5f6_eb0Obj *o) {
 
 extern "C" f32 FRAMETIME;
 extern CHARCONTEXTINFO_s *CInfo;
-extern i32 g_unklb1x00ab3648;
-extern GameObject_s *g_unklb1x00ab364c;
+extern "C" i32 HIGHGAMEOBJECT;
+extern "C" GameObject_s *Obj;
 extern "C" GameObject_s *Player[8];
 extern "C" i32 Arcade;
-static f32 g_unklb1x00962244 = 2.0f;
+static f32 g_unk00935284 = 2.0f;
 struct APIDEBRISSYS_s;
 struct BoltTypeKw_s;
 struct BTWorld_s;
@@ -290,26 +308,22 @@ void UpdateExplosion_Generic(EXPLOSION *explosion) {
     minimum.y = explosion->position.y - radius;
     maximum.y = radius + explosion->position.y;
     if ((explosion->field_0x24 & 0x100) == 0) {
-        target = g_unklb1x00ab364c;
-        for (i = 0; i < g_unklb1x00ab3648; ++i, ++target) {
+        target = Obj;
+        for (i = 0; i < HIGHGAMEOBJECT; ++i, ++target) {
             object = target;
             if ((object->flags1fc & 1) == 0 || (object->flags1fc & 0x1000) == 0 || object->b257 != 0) {
                 continue;
             }
-            if ((CInfo[target->b9db].flags & 0x8000) != 0 || (CInfo[target->b9db].flags & 0x20000000) != 0) {
+            if ((CInfo[target->b9c5].flags & 0x8000) != 0 || (CInfo[target->b9c5].flags & 0x20000000) != 0) {
                 continue;
             }
-            if ((object->p54->p24->flags13c & 0x8000) != 0) {
+            if ((object->p54->p24->flagsf0 & 0x8000) != 0) {
                 continue;
             }
             if ((explosion->field_0x24 & 0x80) != 0 && (object->p54->model_flags & 0x10) != 0) {
                 continue;
             }
             if ((explosion->field_0x24 & 0x4000) != 0 && object->b24c != -1) {
-                continue;
-            }
-            if ((explosion->field_0x24 & 0x20000) != 0 && object->p54->p24->b236 >= 0 &&
-                object->p54->p24->b236 == (i8)explosion->field_0x34 && (object->p1144 == 0 || (object->p1144->b14 & 4) != 0)) {
                 continue;
             }
             if ((explosion->field_0x24 & 8) == 0 && ((object->collide_mask & explosion->hit_mask) != 0 || explosion->object == target)) {
@@ -332,15 +346,15 @@ void UpdateExplosion_Generic(EXPLOSION *explosion) {
                 squared = x * x + z * z;
                 inverse = 1.0f / NuFsqrt(squared);
                 normalized = x * inverse;
-                object->f200 = normalized * g_unklb1x00962244;
+                object->f200 = normalized * g_unk00935284;
                 normalized = z * inverse;
-                object->f208 = normalized * g_unklb1x00962244;
+                object->f208 = normalized * g_unk00935284;
             }
             if (hit_character || (explosion->field_0x24 & 1) == 0) {
                 continue;
             }
-            if ((object->collide_mask & explosion->hit_mask) != 0 || target == explosion->object || target->f1534 > 0.0f ||
-                ((target->flags1410 & 0x4000000) != 0 && (target->invulnerable_except & 0x200) == 0)) {
+            if ((object->collide_mask & explosion->hit_mask) != 0 || target == explosion->object || target->f1498 > 0.0f ||
+                ((target->b1377 & 1) != 0 && (target->invulnerable_except & 0x200) == 0)) {
                 continue;
             }
             if (object->b24c != -1 && !(target->flicker_time <= 0.0f) && (explosion->field_0x24 & 0x2000) == 0) {
@@ -348,13 +362,13 @@ void UpdateExplosion_Generic(EXPLOSION *explosion) {
             }
             if (explosion->object != 0 && (Arcade_GetMode(0) != 0 || (explosion->field_0x24 & 0x10010) == 0) &&
                 (object->b24c != -1 || explosion->object->b24c == -1) &&
-                (object->b24c == -1 || (explosion->object->b24c != -1 && target->f11cc != 1.0f)) &&
+                (object->b24c == -1 || (explosion->object->b24c != -1 && target->f1198 != 1.0f)) &&
                 ((explosion->object->flags1f8 ^ object->flags1f8) & 1) == 0) {
                 continue;
             }
             explosion->hit_mask |= object->collide_mask;
             vulnerable = 1;
-            if ((f64)target->f11cc >= (f64)0.99f) {
+            if ((f64)target->f1198 >= (f64)0.99f) {
                 ObjHitShield(explosion->object, target, target->shield_hitpoints, 0);
                 if ((explosion->field_0x24 & 0x20) == 0) {
                     vulnerable = 0;
@@ -363,9 +377,9 @@ void UpdateExplosion_Generic(EXPLOSION *explosion) {
             if (vulnerable && !CannotKill((Objlb1x005dfb50 *)target)) {
                 if ((object->b1fc & 0x80) != 0 && Player_HasInvincibility(target)) {
                     damage = 0;
-                } else if ((explosion->field_0x24 & 0x800) != 0 && (target->flags140c & 0x80000000) == 0) {
+                } else if ((explosion->field_0x24 & 0x800) != 0 && (target->flags1370 & 0x20000000) == 0) {
                     damage = -1;
-                } else if ((explosion->field_0x24 & 0x20) != 0 && (target->flags140c & 0x80000000) == 0 && target->current_hp > 0) {
+                } else if ((explosion->field_0x24 & 0x20) != 0 && (target->flags1370 & 0x20000000) == 0 && target->current_hp > 0) {
                     damage = -1;
                 } else {
                     damage = explosion->field_0x32;
@@ -387,7 +401,7 @@ void UpdateExplosion_Generic(EXPLOSION *explosion) {
                 }
                 if (ObjHitObj(source, target, damage, hit_flags, 0, 1) == 2) {
                     if (source != 0) {
-                        NewRumble(source->p112c->pad0, 0.5f, 0);
+                        NewRumble(source->p1114->pad0, 0.5f, 0);
                     }
                     ++explosion->field_0x30;
                     if ((explosion->field_0x24 & 0x200) != 0 && (explosion->field_0x33 == 0 || explosion->field_0x33 == 1) && Arcade != 0) {
@@ -398,7 +412,7 @@ void UpdateExplosion_Generic(EXPLOSION *explosion) {
                         }
                     }
                 }
-                FUN_lb1x005f6eb0((Unklb1x_5f6_eb0Obj *)explosion);
+                FUN_005daee0((Unk5daee0Obj *)explosion);
             }
             hit_character = 1;
         }
@@ -414,7 +428,7 @@ void UpdateExplosion_Generic(EXPLOSION *explosion) {
             hit_type = (explosion->field_0x24 & 0x8000) != 0 ? 9 : 2;
         }
         if (GizmoBlowUp_Hit((BoltObj_s *)explosion->object, &explosion->position, 1, radius, &minimum, &maximum, 0, hit_type, 0)) {
-            FUN_lb1x005f6eb0((Unklb1x_5f6_eb0Obj *)explosion);
+            FUN_005daee0((Unk5daee0Obj *)explosion);
             return;
         }
     }
@@ -429,7 +443,7 @@ void UpdateExplosion_Generic(EXPLOSION *explosion) {
     bolt.type_id = 1;
     bolt.type = BoltType_FindByID(1, (BTWorld_s *)WORLD);
     if (Bolt_HitParts(&bolt, points, &minimum, &maximum, radius, 0) != 0) {
-        FUN_lb1x005f6eb0((Unklb1x_5f6_eb0Obj *)explosion);
+        FUN_005daee0((Unk5daee0Obj *)explosion);
     }
 }
 
@@ -578,7 +592,7 @@ struct KpObj {
     u32 pad534[(0x9d8 - 0x534) / 4];
     u16 pad9d8;
     u8 pad9da[0x9db - 0x9da];
-    i8 b9db; // 0x9db
+    i8 b9c5; // 0x9db
     u8 pad9dc[0x1258 - 0x9dc];
     f32 rvx, rvy, rvz; // 0x1260
     u8 pad1264[0x14e8 - 0x1264];

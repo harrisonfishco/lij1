@@ -16,6 +16,8 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "lb1/gameapi/gamepads_unk.h"
+#include "lb1/gameapi/anim_unk.h"
 
 typedef struct LEVER_s {
     u8 pad0[0x40];
@@ -56,9 +58,8 @@ typedef struct LEVER_s {
         u16 state; // 0x94
     };
 
-    i16 s96;          // 0x96
-    char colour_code; // 0x98
-    u8 pad99[0xa0 - 0x99];
+    char colour_code; // 0x96
+    u8 pad97[0xa0 - 0x97];
     nuhspecial_s special; // 0xa0
     f32 fac;              // 0xac
 } LEVER;
@@ -76,31 +77,35 @@ extern "C" GIZMO *AddGizmo(GIZMOSYS_s *gizmo_sys, i32 type_id, char *name, void 
 extern "C" void *GizmoBufferAlloc(VARIPTR *buf, VARIPTR *buf_end, i32 size);
 
 extern "C" void PlatOnOff(i32 index, i32 enabled);
-extern i32 g_unklb1x00963200[9]; // lever colour ids: y o r b g p w u l
+extern i32 g_unk00936224[9]; // lever colour ids: y o r b g p w u l
 
 static void Lever_SetColour(LEVER *lever) {
     if (lever->colour_code == 'r') {
-        lever->colour = g_unklb1x00963200[2];
+        lever->colour = g_unk00936224[2];
     } else if (lever->colour_code == 'o') {
-        lever->colour = g_unklb1x00963200[1];
+        lever->colour = g_unk00936224[1];
     } else if (lever->colour_code == 'y') {
-        lever->colour = g_unklb1x00963200[0];
+        lever->colour = g_unk00936224[0];
     } else if (lever->colour_code == 'b') {
-        lever->colour = g_unklb1x00963200[3];
+        lever->colour = g_unk00936224[3];
     } else if (lever->colour_code == 'g') {
-        lever->colour = g_unklb1x00963200[4];
+        lever->colour = g_unk00936224[4];
     } else if (lever->colour_code == 'p') {
-        lever->colour = g_unklb1x00963200[5];
+        lever->colour = g_unk00936224[5];
     } else if (lever->colour_code == 'w') {
-        lever->colour = g_unklb1x00963200[6];
+        lever->colour = g_unk00936224[6];
     } else if (lever->colour_code == 'u') {
-        lever->colour = g_unklb1x00963200[7];
+        lever->colour = g_unk00936224[7];
     } else if (lever->colour_code == 'l') {
-        lever->colour = g_unklb1x00963200[8];
+        lever->colour = g_unk00936224[8];
     }
 }
 
 extern f32 g_unk009337c4;
+extern i32 g_unk009337cc;
+extern "C" i16 NewPlatPickupInst(void *object, i32 type);
+extern "C" void DeletePlatinst(i32 index);
+extern "C" void PlatInstRotate(i32 index, i32 rotate);
 
 extern "C" i32 EdFileReadInt(void);
 
@@ -169,14 +174,6 @@ i32 Levers_Load(void *world_ptr, void *unused) {
             } else {
                 world->levers[i].b13 = 0;
             }
-            if (version >= 9) {
-                world->levers[i].s96 = EdFileReadChar();
-                if (EdFileReadChar()) {
-                    world->levers[i].s96 |= 0x40;
-                }
-            } else {
-                world->levers[i].s96 = 0;
-            }
             world->levers[i].plat = -1;
         }
         return 1;
@@ -189,9 +186,16 @@ void *Levers_ReserveBufferSpace(void *world_ptr);
 void Lever_SetVisibility(GIZMO *gizmo, i32 visible) {
     if (gizmo != NULL && gizmo->object != NULL) {
         LEVER *lever = (LEVER *)gizmo->object;
+        i32 was_visible = lever->visible;
         lever->visible = visible != 0;
-        if (lever->plat != -1) {
-            PlatOnOff(lever->plat, lever->visible);
+        if (g_unk009337cc != -1) {
+            if (lever->visible && !was_visible) {
+                lever->plat = NewPlatPickupInst(lever, g_unk009337cc);
+                PlatInstRotate(lever->plat, 1);
+            } else if (!lever->visible && was_visible) {
+                DeletePlatinst(lever->plat);
+                lever->plat = -1;
+            }
         }
     }
 }
@@ -200,13 +204,13 @@ i32 Lever_ActivateRev(GIZMO *gizmo, i32 value, i32 query);
 
 extern "C" void Lever_GetAbsTargetPos(LEVER *lever, nuvec_s *out);
 
-extern i32 g_unklb1x009631f4; // lever animated special ids
-extern i32 g_unklb1x009631f8;
-extern i32 g_unklb1x009631fc; // base
-extern i32 g_unklb1x00963224; // ready
-extern i32 g_unklb1x00963228; // complete
-extern i32 g_unklb1x0096322c; // incomplete
-extern i32 g_unklb1x0096661c; // debris type
+extern i32 g_unk00936218; // lever animated special ids
+extern i32 g_unk0093621c;
+extern i32 g_unk00936220; // base
+extern i32 g_unk00936248; // ready
+extern i32 g_unk0093624c; // complete
+extern i32 g_unk00936250; // incomplete
+extern i32 g_unk00939944; // debris type
 extern "C" f32 FRAMETIME;
 extern "C" i32 editor_active;
 
@@ -216,7 +220,7 @@ extern "C" void ResetShadowMapRendering(void);
 
 extern "C" nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *sp);
 
-f32 Unk_AnimEndFrame0070b990(void *anim);
+f32 Unk_AnimEndFrame006e3390(void *anim);
 
 extern "C" void EvalAnim(nuhspecial_s *sp, f32 frame, numtx_s *m, i32 a);
 
@@ -235,7 +239,7 @@ extern "C" i32 AddGameDebris(APIDEBRISSYS_s *system, i32 type, nuvec_s *position
 void FloorTarget_Draw(WORLDINFO_s *world, nuvec_s *pos, u16 rx, u16 rz, f32 scale, f32 alpha, i32 a, i32 b);
 
 void Levers_Draw(void *world_ptr, void *unused, f32 dt) {
-    static i32 anim_ids[2] = {g_unklb1x009631f4, g_unklb1x009631f8};
+    static i32 anim_ids[2] = {g_unk00936218, g_unk0093621c};
     WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
     nuhspecial_s *special[2];
     nuinstanim_s *ia[2];
@@ -267,7 +271,7 @@ void Levers_Draw(void *world_ptr, void *unused, f32 dt) {
             special[i] = &world->lev_objs[anim_ids[i]].special;
             ia[i] = NuSpecialGetInstAnim(special[i]);
             if (special[i] != NULL && ia[i] != NULL) {
-                frames[i] = Unk_AnimEndFrame0070b990(special[i]->scene->instance_animation_data[ia[i]->anim_ix]);
+                frames[i] = Unk_AnimEndFrame006e3390(special[i]->scene->instance_animation_data[ia[i]->anim_ix]);
             }
         } else {
             special[i] = NULL;
@@ -339,25 +343,25 @@ void Levers_Draw(void *world_ptr, void *unused, f32 dt) {
             NuSpecialDrawAt(&world->lev_objs[(i16)lever->colour].special, &mtx_a);
         }
 
-        if (world->lev_objs[g_unklb1x009631fc].active && !lever->b8) {
-            NuSpecialDrawAt(&world->lev_objs[g_unklb1x009631fc].special, (numtx_s *)lever);
+        if (world->lev_objs[g_unk00936220].active && !lever->b8) {
+            NuSpecialDrawAt(&world->lev_objs[g_unk00936220].special, (numtx_s *)lever);
         }
 
         i32 status;
         if (lever->active) {
-            status = g_unklb1x00963228;
+            status = g_unk0093624c;
             if (!(lever->pull >= 0.6f)) {
-                status = g_unklb1x0096322c;
+                status = g_unk00936250;
             }
             if (!(lever->state & 3) && lever->pull == 0.0f) {
-                if (world->lev_objs[g_unklb1x00963224].active) {
-                    NuSpecialDrawAtAlpha(&world->lev_objs[g_unklb1x00963224].special, &mtx_c, ready_alpha);
+                if (world->lev_objs[g_unk00936248].active) {
+                    NuSpecialDrawAtAlpha(&world->lev_objs[g_unk00936248].special, &mtx_c, ready_alpha);
                 }
             }
         } else {
-            status = g_unklb1x0096322c;
+            status = g_unk00936250;
             if (lever->pull == 0.0f && ParticlesPerSecond(0.5f, FRAMETIME) > 0) {
-                AddGameDebris((APIDEBRISSYS_s *)WORLD->p138, g_unklb1x0096661c, &lever->pos68);
+                AddGameDebris((APIDEBRISSYS_s *)WORLD->p138, g_unk00939944, &lever->pos68);
             }
         }
 
@@ -366,7 +370,9 @@ void Levers_Draw(void *world_ptr, void *unused, f32 dt) {
         }
 
         if (lever->fac > 0.0f) {
-            Lever_GetAbsTargetPos(lever, &pos);
+            nuvec_s raised = lever->v40;
+            raised.y += 0.005f;
+            pos = raised;
             FloorTarget_Draw(world, &pos, lever->s90, lever->s92, lever->fac, 1.0f, -1, -1);
         }
     }
@@ -494,15 +500,12 @@ static void Lever_Reset(LEVER *lever) {
     Lever_SetColour(lever);
     Lever_NewPos(lever, &lever->pos68);
     lever->state |= 0x90;
-    lever->fac = 0.0f;
     lever->s8e = 0;
+    lever->fac = 0.0f;
     if (!(lever->state & 2) || !(lever->state & 0x20)) {
         lever->state &= 0xe7b0;
         lever->pull = 0.0f;
         lever->f7c = 0.0f;
-    }
-    if (lever->plat != -1) {
-        PlatOnOff(lever->plat, lever->visible);
     }
 }
 
@@ -538,9 +541,6 @@ void Levers_Reset(void *world_ptr, void *unused, void *progress_ptr) {
             }
             lever->visible = (progress->visible[word] & bit) != 0;
             lever->active = (progress->active[word] & bit) != 0;
-            if (lever->plat != -1) {
-                PlatOnOff(lever->plat, lever->visible);
-            }
         }
     }
 }
@@ -577,17 +577,14 @@ void Levers_Update(void *world_ptr, void *unused, f32 dt) {
             }
             if (lever->f7c > 0.0f) {
                 if ((lever->f7c -= FRAMETIME) <= 0.0f) {
-                    GameAudio_PlaySfx(0x93, &lever->pos68, 0, 0);
                     lever->f7c = 0.0f;
                     lever->state = (lever->state & ~0x800) | 0x1040;
                 }
             } else if (!lever->b6 && !(lever->state & 0x1000)) {
                 if (lever->pull < 17.0f) {
-                    if (lever->pull == 0.0f) {
-                        GameAudio_PlaySfx(0x94, &lever->pos68, 0, 0);
-                    }
                     if ((lever->pull += FRAMETIME * 30.0f) >= 17.0f) {
                         lever->pull = 17.0f;
+                        GameAudio_PlaySfx(0x7c, &lever->pos68, 0, 0);
                         if (lever->b5) {
                             lever->f7c = lever->f80 + 0.001f;
                         }
@@ -652,6 +649,70 @@ void Levers_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) {
         }
     }
 }
+
+typedef struct LEVERUSER_s {
+    u8 gap0[0x8 - 0x0];
+    u8 anim_packet[1];
+    u8 gap9[0x50 - 0x9];
+    Unk_GameObject50 *model;
+    Unk_GameObject54 *model_data;
+    u8 gap58[0x5a - 0x58];
+    i16 rot_y;
+    u8 gap5c[0x19c - 0x5c];
+    nuvec_s lower_pos;
+    u8 gap1a8[0x1dc - 0x1a8];
+    f32 radius;
+    u8 gap1e0[0x1fc - 0x1e0];
+    u8 b1fc;
+    u8 gap1fd[0x24d - 0x1fd];
+    i8 b24d;
+    u8 gap24e[0x97c - 0x24e];
+    f32 f97c;
+    f32 f980;
+    u8 pad984[0x988 - 0x984];
+    f32 f988;
+    u8 pad98c[0x9a8 - 0x98c];
+    LEVER *lever;
+    u8 pad9ac[0x9b0 - 0x9ac];
+    void *p9b0;
+    u8 pad9b4[0x9ba - 0x9b4];
+    i16 anim;
+    u8 pad9bc[0x9c5 - 0x9bc];
+    char context;
+    u8 pad9c6[0x9cc - 0x9c6];
+    u32 flags9e4;
+    u8 pad9d0[0xb00 - 0x9d0];
+    NULISTHDR items;
+    u8 padb08[0xb4c - 0xb08];
+    void *pb64;
+    u8 padb50[0xb6a - 0xb50];
+    u8 bb82;
+    u8 padb6b[0x1114 - 0xb6b];
+    GAMEPAD_s *pad;
+    u8 pad1118[0x112c - 0x1118];
+    u8 *p112c;
+    u8 gap1130[0x1384 - 0x1130];
+    u8 b1384;
+    u8 pad1385[0x150c - 0x1385];
+    i16 character_id;
+    u8 pad150e[0x1510 - 0x150e];
+} LEVERUSER;
+
+extern i32 g_unk00960540;
+i32 ObjHitObj(GameObject_s *a, GameObject_s *obj, i32 b, i32 c, i32 d, i32 e);
+extern i16 g_unk00961a44;
+extern i32 g_unk009605c0;
+i32 ObjLandReady(GameObject_s *obj);
+i32 NetCharMatches(struct NetCharView *p, i32 v);
+NULISTLNK *NuListGetHead(NULISTHDR *list);
+bool IsUnk0062bf50Clear(struct Unk0062bf50 *p, i32 item);
+LEVER *Lever_FindNearest(WORLDINFO_s *world, nuvec_s *pos, GameObject_s *obj, f32 *out);
+void FUN_0062c880(char *obj, int a, int b);
+struct LEVER_s *Unk0062c340_Func(struct Unk0062c340 *p);
+extern u32 g_unk00933130;
+f32 AnimDuration(i32 id, i32 anim, f32 a, f32 b, i32 c);
+void Hint_SetComplete(i32 hint);
+extern i32 g_unk00960e08;
 
 i32 ActivePlayerInRange(nuvec_s *position, f32 range_squared, f32 *out);
 

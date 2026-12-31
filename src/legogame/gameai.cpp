@@ -266,9 +266,34 @@ void FUN_00443710(char *obj, i32 version) {
     }
 }
 
+u32 Techno_GetFlag25(struct TechnoFlagView *t);
+extern const f32 g_unk00851120;
+
 struct GameObject_s {
     u8 pad0[0x15b0 - 0x0];
 };
+
+extern "C++" i32 StartBigJump(GameObject_s *, nuvec_s *, i32, f32, f32, i32, i32);
+void ResetPlayerMoves(GameObject_s *object_);
+
+// from lb1 legogame/gameai_unk.cpp
+i32 FUN_00443850(char *ai) {
+    if (*(u8 *)(ai + 0x257) == 0 && !(*(u8 *)(*(char **)(ai + 4) + 0x166) & 1) && (*(u32 *)(ai + 0x1fc) & 0x2000) &&
+        !(*(u32 *)(*(char **)(ai + 0x54) + 4) & 0x400000)) {
+        if (*(u8 *)(*(char **)ai + 0x9c5) != 0x2b && *(u32 *)(*(char **)ai + 0x1140) == 0 && *(f32 *)(ai + 0x1d8) > 2.0f) {
+            if (!(*(u32 *)(*(char **)(ai + 0x54) + 4) & 0x200000)) {
+                StartBigJump(*(GameObject_s **)ai, (nuvec_s *)(ai + 0x1cc), 0, 0.5f, 1.0f, 0, 0);
+                return 0;
+            }
+            *(nuvec_s *)(ai + 0x8c) = *(nuvec_s *)(ai + 0x1cc);
+            *(nuvec_s *)(ai + 0x5c) = *(nuvec_s *)(ai + 0x1cc);
+            *(nuvec_s *)(ai + 0x68) = *(nuvec_s *)&v000;
+            ResetPlayerMoves((GameObject_s *)(*(void **)ai));
+            *(f32 *)(ai + 0x1d8) = 0.0f;
+        }
+    }
+    return 0;
+}
 
 extern "C++" i32 StartBigJump(GameObject_s *, nuvec_s *, i32, f32, f32, i32, i32);
 void ResetPlayerMoves(GameObject_s *object_);
@@ -326,6 +351,110 @@ void GameAISysSetGame(void) {
     }
 }
 
+typedef struct AIACTIONENTRY_s {
+    char *name;    // 0x0
+    void *eval_fn; // 0x4
+    u8 pad8;       // 0x8
+    u8 registered; // 0x9
+    u16 id;        // 0xa
+} AIACTIONENTRY;
+
+void RegisterAIScriptActions(AIACTIONENTRY_s *);
+extern AIACTIONENTRY_s g_unk0093bb98[273];
+
+typedef struct AICONDITIONENTRY_s {
+    char *name;    // 0x0
+    void *eval_fn; // 0x4
+    void *init_fn; // 0x8
+} AICONDITIONENTRY;
+
+void FUN_006a1940(AICONDITIONENTRY_s *);
+extern AICONDITIONENTRY_s g_unk0093b148[220];
+void FUN_006a6130(u8 (*v)(char *name));
+char FindStoryCharByName(char *name);
+void FUN_006a6140(void *);
+char SpecialRouteCharacterTypeID(char *name);
+void FUN_006a6150(void *);
+char *FUN_00446fd0(u8 index);
+void FUN_006a6160(void *);
+char *FUN_00447020(u8 id);
+void FUN_006a6170(void *);
+i32 LevelCharacterGlobalID(u8 index);
+void FUN_006a6180(void *);
+i32 FUN_004472a0(char *name);
+void FUN_006a6190(void *);
+char *FUN_00447300(i32 id);
+void FUN_006a61b0(void *);
+void *FUN_00447330(i32 id);
+void FUN_006a61c0(void *);
+void FUN_0041e3e0();
+void FUN_006a61d0(void *);
+void FUN_006a6260(void *);
+f32 FUN_004474a0(i32 id);
+void FUN_006a6270(void *);
+f32 FUN_004474d0(i32 id);
+void FUN_006a6280(void *);
+f32 FUN_00447500(i32 id);
+void FUN_006a6290(void *);
+f32 FUN_00447530(i32 id);
+void FUN_006a6200(void *);
+void FUN_00447850(char *obj, i32 version);
+void FUN_006a6230(void *);
+void FUN_006a6240(void *);
+i32 FUN_00447990(char *ai);
+void FUN_006a6250(void *);
+void FUN_006a61e0(void *);
+void FUN_006a61f0(void *);
+void *FUN_00447c70(u8 id);
+void SetUnk00ad695c(i32);
+void SetUnk00ad6960(i32);
+NUVEC *FUN_00447740(char *ctx, char *obj);
+extern i32 g_unk00962144;
+extern void *g_unk00ad6948;
+const char *FUN_00447180(i32 charidx, i16 item);
+extern i32 (*g_unk00ad694c)(i32 type, char *name);
+i16 FindCharItemByName(i32 charidx, const char *name);
+extern "C" void SetScriptErrorLevel(u32);
+extern i32 g_unkac74ec;
+
+struct SECURITYDOORTYPE_s {
+    char *name;
+    u16 unk04;
+    i16 anim0;
+    u16 unk08;
+    i16 anim1;
+    u16 unk0c;
+    i16 anim2;
+    u16 unk10;
+    i16 anim3;
+    u16 unk14;
+    i16 anim4;
+    u16 unk18;
+    u16 unk1a;
+    f32 unk1c[3];
+    f32 unk28[3];
+    f32 hold[3];
+    i32 unk40;
+    u32 type_flags;
+    char *sfx_name[2];
+    u16 unk50;
+    i16 anim5;
+    f32 offset[3];
+    u16 unk60;
+    u16 unk62;
+    void *callback;
+    void *callback2;
+    i32 unk6c;
+    f32 unk70[4];
+    u16 sfx[2];
+    f32 unk84;
+    f32 unk88;
+    u8 pad8c[0xdd - 0x8c];
+};
+
+void SecurityDoorType_SetTable(SECURITYDOORTYPE_s *);
+extern SECURITYDOORTYPE_s g_unk00937be0[3];
+
 void SetSpecialMove(GAMEOBJECT *object, AIPATHNODE *node, AIPATHNODE *source, i8 type) {
     object->special_move_timer = 0.0f;
     object->ai_packet.special_move_node = node;
@@ -366,6 +495,269 @@ void AIPathCnxControlSysReset(AI_CONTROL_SYSTEM *system) {
         NuLinkedListAppend(&system->available, &system->controllers[index].links);
     }
 }
+
+struct Ai447fb0Controller {
+    NULISTLNK links;  // 0x0
+    void *connection; // 0x8
+
+    union {
+        void *target; // 0xc
+        f32 xz_range;
+        nuhspecial_s special;
+        i32 fake_animation_id;
+    };
+
+    i32 gizmo_output; // 0x18
+    u32 on_flags;     // 0x1c
+    u32 off_flags;    // 0x20
+    u8 pad24[0xa4 - 0x24];
+    u8 target_type; // 0xa4
+    u8 path_index;  // 0xa5
+
+    union {
+        struct {
+            u16 direction : 1; // 0xa6
+            u16 flags_rest : 15;
+        };
+
+        u16 flags_word; // 0xa6
+    };
+};
+
+struct Ai447fb0System {
+    u8 pad0[8];
+    NULISTHDR available; // 0x8
+    NULISTHDR active;    // 0x10
+};
+
+struct Ai447fb0PathSys {
+    u8 count;
+    u8 pad1[3];
+    void **paths; // 0x4
+};
+
+struct nugscn_s {
+    u8 pad0[0x114 - 0x0];
+};
+
+struct Ai447fb0Ai {
+    u8 pad0[0x21c];
+    Ai447fb0PathSys *path_sys; // 0x21c
+    u8 pad220[0x16a0 - 0x220];
+    nugscn_s *scene; // 0x16a0 (only read through the 0x16a0 offset)
+};
+
+struct AIPATHCNX_s {                 // size 0x28
+    u32 traversal_flags[2];          // 0x00
+    u32 original_traversal_flags[2]; // 0x08
+    u8 node_indices[2];              // 0x10
+    i16 rotation;                    // 0x12
+    u16 route_mask;                  // 0x14
+    u8 open;                         // 0x16
+    u8 last_search_checksum;         // 0x17
+    f32 distance;                    // 0x18
+    f32 horizontal_distance;         // 0x1c
+    f32 max_horizontal_distance;     // 0x20
+    u32 unknown_24;                  // 0x24
+};
+
+struct AIPATHNODE_s {            // size 0x5c
+    char *name;                  // 0x00
+    NUVEC position;              // 0x04
+    f32 radius;                  // 0x10
+    f32 radius_squared;          // 0x14
+    f32 min_height;              // 0x18
+    f32 min_height_offset;       // 0x1c
+    f32 max_height;              // 0x20
+    f32 max_height_offset;       // 0x24
+    u8 connection_count;         // 0x28
+    u8 flags;                    // 0x29
+    u8 has_special;              // 0x2a
+    u8 runtime_flags;            // 0x2b
+    i16 path_flags;              // 0x2c
+    u8 distance_cache_nodes[2];  // 0x2e
+    u8 special_route_index;      // 0x30
+    u8 pad_31[3];                // 0x31
+    AIPATHCNX_s **connections;   // 0x34
+    f32 distance_cache[2];       // 0x38
+    nuhspecial_s special_handle; // 0x40
+    NUVEC special_position;      // 0x4c
+    u16 route_membership_mask;   // 0x58
+    u16 route_boundary_mask;     // 0x5a
+};
+
+struct AIPATHROUTE_s {     // size 0x28
+    char *name;            // 0x00
+    u8 *node_routes;       // 0x04
+    u8 *node_directions;   // 0x08
+    u8 *exit_nodes;        // 0x0c
+    u8 route_count;        // 0x10
+    u8 exit_node_count;    // 0x11
+    u8 pad_12[2];          // 0x12
+    u8 **route_nodes;      // 0x14
+    u32 character_mask[4]; // 0x18
+};
+
+// TCS layouts (saga-pc gameapi/ai/aisys/aisys.h), grown to LB1's sizes.
+struct AIPATHNODELINK_s {    // size 0x4
+    u8 node_index;           // 0x0
+    u8 unknown_1;            // 0x1
+    i16 special_route_index; // 0x2
+};
+
+struct AIPATH_s {                     // size 0xa8
+    char name[0x10];                  // 0x00
+    u8 node_count;                    // 0x10
+    u8 flags;                         // 0x11
+    u16 connection_count;             // 0x12
+    u8 route_count;                   // 0x14
+    u8 index;                         // 0x15
+    u8 unknown_16[2];                 // 0x16
+    u8 updated_node_bits[0x20];       // 0x18
+    u8 previous_inside_node_bits[32]; // 0x38
+    u8 inside_node_bits[0x20];        // 0x58
+    u8 search_checksum;               // 0x78
+    u8 search_reset_node;             // 0x79
+    u8 special_route_count;           // 0x7a
+    u8 unknown_7b;                    // 0x7b
+    AIPATHNODE_s *nodes;              // 0x7c
+    AIPATHCNX_s *connections;         // 0x80
+    u8 **route_matrix;                // 0x84
+    AIPATHROUTE_s *routes;            // 0x88
+    AIPATHNODELINK_s *special_routes; // 0x8c
+    NUVEC bounds_min;                 // 0x90
+    NUVEC bounds_max;                 // 0x9c
+};
+
+struct AIPATHSPECIALROUTE_s { // size 0x8
+    u8 path_count;            // 0x0
+    u8 pad01[3];
+    AIPATH_s **paths; // 0x4
+};
+
+struct AIPATHSYS_s {                      // size 0x10
+    u8 path_count;                        // 0x00
+    u8 pad01;                             // 0x01
+    u16 special_route_count;              // 0x02
+    AIPATH_s **paths;                     // 0x04
+    AIPATH_s *active_path;                // 0x08
+    AIPATHSPECIALROUTE_s *special_routes; // 0x0c
+};
+
+struct AICREATURE_s {
+    u8 pad0[0x54 - 0x0];
+    u8 count; // 0x54
+    u8 pad55[0xa8 - 0x55];
+};
+
+struct AILOCATOR_s {      // size 0x44
+    char name[0x10];      // 0x00
+    nuvec_s position;     // 0x10
+    i32 rotation;         // 0x1c
+    AIPATHINFO path_info; // 0x20
+    i32 rotation_offset;  // 0x3c
+    u8 pad40[4];          // 0x40
+};
+
+struct AILOCATORSET_s {
+    u8 pad0[0x1c - 0x0];
+};
+
+struct AIAREA_s {
+    u8 pad0[0x40 - 0x0];
+};
+
+struct Unk_AIPacketObj {
+    u8 pad0[0x4 - 0x0];
+    struct AISCRIPTPROCESS_s *ai; // 0x4
+    u8 pad8[0x25c - 0x8];
+};
+
+typedef Unk_AIPacketObj APIOBJECT_s;
+
+struct AIROW_s {                  // size 0x38
+    AIPATHINFO path_info;         // 0x00
+    nuvec_s position;             // 0x1c
+    i32 rotation;                 // 0x28
+    AIPATHCNX_s *next_connection; // 0x2c
+    u8 next_direction;            // 0x30
+    u8 is_alive;                  // 0x31
+    u8 pad32[2];
+
+    union {
+        u32 flags; // 0x34
+
+        struct {
+            u32 is_clockwise : 1;
+            u32 is_turning : 1;
+        };
+    };
+};
+
+struct AIGROUP_s {       // size 0x144
+    APIOBJECT_s *leader; // 0x000
+    i16 rotation_speed;  // 0x004
+    u8 row_count;        // 0x006
+    u8 member_count;     // 0x007
+    u8 count_across;     // 0x008
+    u8 pad09[3];
+    APIOBJECT_s *members[16]; // 0x00c
+    i32 member_is_alive;      // 0x04c
+
+    union {
+        u32 flags; // 0x050
+
+        struct {
+            u32 flags_bits_0_1 : 2;
+            u32 is_reversed : 1;
+            u32 is_in_formation : 1;
+            u32 is_row_turning : 1;
+        };
+    };
+
+    AIROW_s rows[4]; // 0x054
+    f32 radius;      // 0x134
+    f32 x_spacing;   // 0x138
+    f32 z_spacing;   // 0x13c
+    f32 max_speed;   // 0x140
+};
+
+struct AISYS_s {                  // size 0x16a4
+    void *storage;                // 0x00
+    VARIPTR storage_end;          // 0x04
+    VARIPTR storage_cursor;       // 0x08
+    i32 storage_size;             // 0x0c
+    u8 pad10[0x21c - 0x10];       // 0x10
+    AIPATHSYS_s *path_sys;        // 0x21c
+    i32 creature_count;           // 0x220
+    AICREATURE_s *creatures;      // 0x224
+    NULISTHDR scripts;            // 0x228
+    i32 locator_count;            // 0x230
+    AILOCATOR_s *locators;        // 0x234
+    i32 locator_set_count;        // 0x238
+    AILOCATORSET_s *locator_sets; // 0x23c
+    i32 area_count;               // 0x240
+    AIAREA_s *areas;              // 0x244
+    AIGROUP_s groups[16];         // 0x248
+    i32 antinode_count;           // 0x1688
+    AIANTINODE *antinodes;        // 0x168c
+    u8 pad1690[0x1698 - 0x1690];
+    APIOBJECT_s *player_1; // 0x1698
+    APIOBJECT_s *player_2; // 0x169c
+    nugscn_s *scene;       // 0x16a0
+};
+
+void *CutScene_FindInst(cutsys_s *system, char *name);
+struct Unk005cab70Obj;
+char *FUN_005cab70(Unk005cab70Obj *obj, const char *name);
+struct GIZDIG_s;
+GIZDIG_s *GizDigs_FindDig(WORLDINFO_s *world, char *name);
+extern i32 grapple_gizmotype_id;
+NULISTLNK *NuListGetHead(NULISTHDR *list);
+struct NuListHdrView;
+struct NuListLnkView;
+extern "C" void NuListRemove(NuListHdrView *list, NuListLnkView *node);
+extern "C" void NuListAppend(NuListHdrView *list, NuListLnkView *node);
 
 extern "C" void AIPathCnxControllerDestroy(AI_CONTROL_SYSTEM *system, AI_CONTROL_SLOT *controller) {
     if (system != NULL && controller != NULL) {

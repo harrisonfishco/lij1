@@ -10,6 +10,7 @@ extern i32 (*g_unk00ad4a80)(void);
 extern f32 g_unk00ad4a88;
 
 #include "lb1/gameapi/gamepads_unk.h"
+#include "lb1/nu2api/nucore/nustring.h"
 
 struct MovieFrameData {
     f32 frame_time;
@@ -51,6 +52,18 @@ i32 FUN_0064ea60(void) {
     g_unk00ad4a78 = g_unk00ad4a88 + g_unk00ad4a78;
     return skipped;
 }
+
+extern i32 g_unk00ad2a44;
+void FUN_006748a0(const char *name, char *bik, char *sub);
+extern i32 g_unk00a96070;
+extern i32 g_unk00a28b4c;
+void NuSoundMgrUnk00536140();
+void NuSound3Update();
+extern f32 g_unk00ad2a40;
+extern i32 (*g_unk00ad2a48)(void);
+extern f32 g_unk00ad2a4c;
+i32 FUN_005a39b0(void);
+i32 NuFmvPlayV(i32 option, ...);
 
 struct Unk0064f750Vec4 {
     f32 x, y, z, w;

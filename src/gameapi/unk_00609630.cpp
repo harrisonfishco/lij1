@@ -2,6 +2,12 @@
 #include "lb1/gameapi/timer_unk.h"
 #include "lb1/gameapi/gameobject_unk.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/fade_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/gameapi/gamemsg_unk.h"
+#include "lb1/legogame/worldinfo_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -366,6 +372,51 @@ struct LEVER_s *Unk006099d0_Func(Unk006099d0 *p) {
     return 0;
 }
 
+struct Unk00609a50Target_609a50 {
+    char pad0[0x3c];
+    i32 f3c;
+    i32 f40;
+    char pad44[0x2c];
+    u16 f70;
+    char pad72[0x2a];
+    u32 flags;
+};
+
+struct Unk00609a50Obj_609a50 {
+    u8 gap0[0xb4c - 0x0];
+    Unk00609a50Target_609a50 *target;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    f32 fb78;
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 index;
+    u8 padb6b[0xb6c - 0xb6b];
+};
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+i32 GizDig_ObjAnimComplete(struct DigUserView_s *obj);
+
+// from lb1 gameapi/unk_0062bf50.cpp
+Unk00609a50Target_609a50 *FUN_00609a50(Unk00609a50Obj_609a50 *o) {
+    Unk00609a50Target_609a50 *t = o->target;
+    if (t != 0 && ((Unk_0062c5b0Entry *)g_unk00937c84Table)[o->index].v[0] == 0xa) {
+        u32 f = t->flags;
+        if ((f & 1) && (f & 2) && t->f70 == 0 && t->f3c == 0 && t->f40 == 0 && GizDig_ObjAnimComplete((struct DigUserView_s *)t) == 0) {
+            return t;
+        }
+        o->target = 0;
+        o->fb6c = 0.0f;
+        o->fb68 = 0;
+        o->fb70 = 0.0f;
+        o->fb7c = 0.0f;
+        o->fb74 = 0.2f;
+    }
+    return 0;
+}
+
 struct Unk00609a50Target {
     char pad0[0x3c];
     i32 f3c;
@@ -523,6 +574,201 @@ i32 Unk_00609c40(char *obj) {
     }
     return 0;
 }
+
+extern Unk0062c340Entry g_unk00937c84Table[39];
+struct PLAYERITEMTYPE_s;
+PLAYERITEMTYPE_s *PlayerItemType_FindFromIx(i32 ix);
+extern "C" i32 NewRayCastScaleYMask(nuvec_s *a, nuvec_s *b, f32 x, f32 y, i32 z, u32 mask);
+extern "C" i32 TerrainPlatId(void);
+
+// from lb1 gameapi/unk_0062bf50.cpp
+static int FUN_00609d00(int target, int idx, char *obj) {
+    f32 scale = 1.0f;
+    i32 plat = -1;
+    char *t = (char *)target;
+    nuvec_s *p = 0;
+    switch (((Unk_0062c5b0Entry *)g_unk00937c84Table)[idx].v[0]) {
+        case 1:
+            if (t == 0) {
+                return 1;
+            }
+            p = (nuvec_s *)(t + 0x80);
+            break;
+        case 2:
+            if (t == 0) {
+                return 1;
+            }
+            if (*(u8 *)(t + 0x120) & 1) {
+                return 1;
+            }
+            plat = *(i16 *)(t + 0x10e);
+            p = (nuvec_s *)(t + 0x58);
+            {
+                char *item = *(char **)(t + 0xb0);
+                if (item != 0) {
+                    u8 ix = *(u8 *)(item + 0x106);
+                    if (ix != 0xff) {
+                        char *type = (char *)PlayerItemType_FindFromIx((i8)ix);
+                        if (type != 0 && (*(u64 *)(type + 0x30) & 0x80)) {
+                            scale = 0.8f;
+                        }
+                    }
+                }
+            }
+            break;
+        case 3:
+            if (t == 0) {
+                return 1;
+            }
+            p = (nuvec_s *)(t + 0x10);
+            break;
+        case 4:
+            if (t == 0) {
+                return 1;
+            }
+            p = (nuvec_s *)(t + 0x30);
+            break;
+        default:
+            return 1;
+    }
+    if (p == 0) {
+        return 1;
+    }
+    nuvec_s a;
+    nuvec_s d;
+    a.x = *(f32 *)(obj + 0x80);
+    a.y = (*(f32 *)(obj + 0x194) + *(f32 *)(obj + 0x84)) * 0.5;
+    a.z = *(f32 *)(obj + 0x88);
+    NuVecSub(&d, p, &a);
+    if (scale < 1.0f) {
+        NuVecScale(&d, &d, scale);
+    }
+    if (NewRayCastScaleYMask(&a, &d, 0.0f, 1.0f, 0, 0x1f) == 0) {
+        return 1;
+    }
+    if (plat == -1 || TerrainPlatId() != plat) {
+        return 0;
+    }
+    return 1;
+}
+
+int Unk_InlineUser_00609d00(int target, int idx, char *obj) {
+    return FUN_00609d00(target, idx, obj);
+}
+
+int FUN_0062c690(int target, int idx, char *obj);
+
+// from lb1 gameapi/unk_0062bf50.cpp
+void FUN_00609ef0(char *obj, int a, int b) {
+    if (a != 0 && *(int *)(obj + 0xb50) == 0) {
+        if ((((Unk_0062c5b0Entry *)g_unk00937c84Table)[b].v[1] & 8) && *(unsigned char *)(obj + 0x24c) != 0xff) {
+            if (FUN_00609d00(a, b, obj) == 0) {
+                return;
+            }
+        }
+        *(int *)(obj + 0xb50) = a;
+        *(char *)(obj + 0xb6b) = (char)b;
+    }
+}
+
+struct Unk62c8e0Obj {
+    u8 gap0[0x1fc - 0x0];
+    u8 f1fc;
+    u8 gap1fd[0x24c - 0x1fd];
+    i8 f24c;
+    u8 gap24d[0x257 - 0x24d];
+    u8 f257;
+    u8 gap258[0xb4c - 0x258];
+    i32 fb64;
+    i32 fb68;
+    f32 fb6c;
+    f32 fb70;
+    f32 fb74;
+    u8 padb60[0xb64 - 0xb60];
+    f32 fb7c;
+    u8 padb68[0xb6a - 0xb68];
+    u8 fb82;
+    u8 fb83;
+};
+
+// Starts with the FADEINFO_s handed to every fade.
+struct FadeSystem : FADEINFO_s {
+    void Init();
+    void Update();
+    void Draw();
+    void SetStage(char stage);
+    i32 AddFade(FadeBase *fade);
+    i32 SetFade(FADETYPE const &type, u32 frames);
+
+    FadeBase *fades[7]; // 0x14
+    i32 current;        // 0x30
+    i32 i34;            // 0x34
+};
+
+extern FadeSystem FadeSys;
+extern f32 FRAMETIME;
+extern f32 ForceGlowTime;
+extern f32 ForceGlowHoldDuration;
+
+struct Unk0062bf20 {
+    char pad0[0xc];
+    i32 c;
+    i32 d;
+    f32 f14;
+    f32 f18;
+    f32 f1c;
+    char pad20[4];
+    f32 f24;
+};
+
+void Unk00609630_Init(Unk0062bf20 *p);
+extern i32 MiniCutCam;
+char *FUN_0062c5e0(char *obj);
+
+struct Unk62c8e0Msg {
+    char pad0[0xf4];
+    u8 fF4;
+    u8 fF5;
+    u8 fF6;
+    u8 fF7;
+    char padf8[0x100 - 0xf8];
+    u8 f100;
+    char pad101[0x110 - 0x101];
+    void (*fn110)(void *);
+};
+
+void *AddGameMessage(char *text, nuvec_s *position, f32 scale, nuvec_s *target_position, f32 target_scale, u8 red, u8 green, u8 blue,
+                     u32 flags, f32 duration);
+void FUN_005f25e0(struct Unk005f25e0Msg *message, nuvec_s *position, f32 scale);
+
+struct Unk62c8e0Rgb {
+    u8 r;
+    u8 g;
+    u8 b;
+};
+
+extern Unk62c8e0Rgb g_unk00960694[2];
+extern ADDGAMEMSG AddGameMsg_Default;
+extern char *g_unk00a95800;
+extern char *txt_UNKNOWN;
+struct GAMEMESSAGE_s;
+struct GAMEMESSAGE_s *AddGameMsg(ADDGAMEMSG_s *msg);
+
+struct Unk62c8e0Cam {
+    char pad0[0xb8];
+    f32 fb8;
+};
+
+struct Unk62c8e0World {
+    char pad0[0x130];
+    Unk62c8e0Cam *cam;
+};
+
+extern f32 AreaPickupScale;
+extern f32 g_unk00960c94;
+void FUN_005d4220(struct FancyView_005d4480 *v, nuvec_s *pos, f32 scale);
+
+void FUN_00609f50(char *arg);
 
 typedef struct MISSIONDATA_s MISSIONDATA;
 
@@ -843,11 +1089,6 @@ struct Unklb1x_62c_8e0Msg {
     u8 f100;
     char pad101[0x110 - 0x101];
     void (*fn110)(void *);
-};
-
-struct Unk62c8e0Cam {
-    char pad0[0xb8];
-    f32 fb8;
 };
 
 struct Unklb1x_62c_8e0World {

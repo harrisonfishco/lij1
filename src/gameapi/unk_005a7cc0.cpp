@@ -10,6 +10,7 @@
 #include "lb1/gameapi/gameanim_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "lb1/nu2api/numath/nuinline_unk.h"
 
 typedef struct SPINNERARM_s {
     numtx_s mtx;     // 0x00
@@ -187,6 +188,12 @@ static i32 GizSpinner_GetNumOutputs(GIZMO *gizmo) {
     return ((SPINNER *)gizmo->object)->num_outputs;
 }
 
+i32 GameAnimSet_Stop(GAMEANIMSET_s *set);
+void GameAnimSet_JumpToAnimPos(GAMEANIMSET_s *set, f32 pos);
+i32 GameAnimSet_Play(GAMEANIMSET_s *set, f32 speed, i32 evaluate_state);
+
+void SpinnerSeekOutput(SPINNER *spinner, i32 output);
+
 i32 GameAnimSet_IsAnimationReset(struct GAMEANIMSET_s *set);
 extern f32 FRAMETIME;
 
@@ -357,11 +364,6 @@ void GizSpinner_Activate(GIZMO *gizmo, i32 active) {
     }
     SPINNER *spinner = (SPINNER *)gizmo->object;
     if (active) {
-        if (spinner->paused) {
-            spinner->f70 = 0.0f;
-            spinner->s7c = spinner->s82;
-            GameAnimSet_JumpToStart((GAMEANIMSET_s *)spinner->parts);
-        }
         spinner->flagsaa &= ~0x22;
         spinner->flags84 &= ~0x20;
     } else {

@@ -3,6 +3,8 @@
 #define UAT(p, o, T) (*(T *)((char *)(p) + (o)))
 struct GameObject_s;
 #include "lb1/nu2api/numath/nuvec_api.h"
+#include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
 struct TeleportNodeView;
 struct UnkAIResetView;
 struct Unk5e2220Entry;
@@ -365,6 +367,93 @@ i32 FUN_00411c40(Packet00411d90 *packet, Object00412f80 *object) {
     } else {
         return 1;
     }
+}
+
+i32 NuSpecialExistsFn(nuhspecial_s *special);
+extern u32 g_unk00933130;
+void UnkAIReset(UnkAIResetView *o);
+extern u32 g_unk00933128;
+void UnkAISet(UnkAIResetView *o, u32 a, u32 b, u8 c);
+struct TechnoView_005adb00;
+i32 FUN_005adb00(TechnoView_005adb00 *t);
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_00411db0(void *self, void *unused, void *p3) {
+    char *go = UAT(p3, 0, char *);
+    char *n = UAT(UAT(go, 0x3ec, char *), (UAT(go, 0x3f0, u8) == 0) + 0x10, u8) * 0x5c + UAT(UAT(go, 0x3e8, char *), 0x7c, char *);
+    i8 t = UAT(go, 0x9c5, i8);
+    char *tg;
+    char *p;
+    char *c;
+    f32 d1;
+    f32 d2;
+    if (t == 0x46 || t == 0x6b || t == 0x6c) {
+        GameObjectSetCanUse((GameObject_s *)go, UAT(go, 0x9a8, void *), 1, 0x32, 0.0f);
+        if (NuSpecialExistsFn((nuhspecial_s *)(UAT(go, 0x9a8, char *) + 0x17c)) != 0) {
+            p = UAT(go, 0x1538, char *);
+            c = go + 0x80;
+            if (NuFabs(UAT(p, 8, f32) - UAT(n, 8, f32)) > UAT(p, 0x14, f32) + UAT(n, 0x14, f32)) {
+                d1 = NuVecDistSqr((nuvec_s *)c, (nuvec_s *)(p + 4), 0);
+                d2 = NuVecDistSqr((nuvec_s *)c, (nuvec_s *)(n + 4), 0);
+            } else {
+                d1 = NuVecXZDistSqr((nuvec_s *)c, (nuvec_s *)(p + 4), 0);
+                d2 = NuVecXZDistSqr((nuvec_s *)c, (nuvec_s *)(n + 4), 0);
+            }
+            if (d1 > UAT(UAT(go, 0x1538, char *), 0x14, f32) + 0.5 && d2 > UAT(n, 0x14, f32) + 0.5) {
+                UAT(go, 0x152b, u8) = 1;
+                UAT(UAT(go, 0x1114, char *), 4, u32) |= g_unk00933130;
+                UAT(go, 0x394, nuvec_s) = UAT(go, 0x5c, nuvec_s);
+                UAT(go, 0x3a0, f32) = 0.0f;
+                return 1;
+            }
+            if (UAT(go, 0x152b, u8) == 0) {
+                if (UAT(go, 0x1534, f32) < 0.0f) {
+                    UnkAIReset((UnkAIResetView *)go);
+                    return 0;
+                }
+                UAT(UAT(go, 0x1114, char *), 4, u32) |= g_unk00933130;
+                UAT(go, 0x394, nuvec_s) = UAT(go, 0x5c, nuvec_s);
+                UAT(go, 0x3a0, f32) = 0.0f;
+                return 1;
+            } else {
+                UAT(go, 0x394, nuvec_s) = UAT(UAT(go, 0x418, char *), 4, nuvec_s);
+                UAT(go, 0x3a0, f32) = 0.0f;
+                UAT(UAT(go, 0x1114, char *), 8, u32) |= g_unk00933128;
+                UnkAISet((UnkAIResetView *)go, UAT(go, 0x418, u32), 0, 0);
+                UAT(go, 0x152b, u8) = 0;
+                return 1;
+            }
+        } else {
+            tg = UAT(go, 0x418, char *);
+            if (UAT(tg, 8, f32) > UAT(UAT(go, 0x1538, char *), 8, f32)) {
+                if (FUN_005adb00((TechnoView_005adb00 *)go) != 0) {
+                    UAT(go, 0x394, nuvec_s) = UAT(UAT(go, 0x418, char *), 4, nuvec_s);
+                    UAT(go, 0x3a0, f32) = 0.0f;
+                    UAT(UAT(go, 0x1114, char *), 8, u32) |= g_unk00933128;
+                    UnkAISet((UnkAIResetView *)go, UAT(go, 0x418, u32), 0, 0);
+                    return 1;
+                } else {
+                    UAT(go, 0x15be, u8) = 1;
+                    UAT(go, 0x394, nuvec_s) = UAT(go, 0x5c, nuvec_s);
+                    UAT(go, 0x3a0, f32) = 0.0f;
+                    return 1;
+                }
+            } else if ((UAT(go, 0x128c, u32) & 0x200) != 0) {
+                UAT(go, 0x394, nuvec_s) = UAT(UAT(go, 0x418, char *), 4, nuvec_s);
+                UAT(go, 0x3a0, f32) = 0.0f;
+                UAT(UAT(go, 0x1114, char *), 8, u32) |= g_unk00933128;
+                UnkAISet((UnkAIResetView *)go, UAT(go, 0x418, u32), 0, 0);
+                return 1;
+            } else {
+                UAT(go, 0x15be, u8) = 2;
+                UAT(go, 0x394, nuvec_s) = UAT(go, 0x5c, nuvec_s);
+                UAT(go, 0x3a0, f32) = 0.0f;
+                return 1;
+            }
+        }
+    }
+    UnkAIReset((UnkAIResetView *)go);
+    return 0;
 }
 
 typedef struct climb_slot_s {     // size 0x20

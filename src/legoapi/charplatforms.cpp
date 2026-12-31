@@ -2,6 +2,7 @@
 #include <new>
 #include "legoapi/world/world_shared.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/gameobject_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -71,6 +72,9 @@ static f32 NuSinApprox(i32 angle) {
     return x + (x3 * -0.16666657f) + (x5 * 0.0083330255f) + (x7 * -0.00019807414f) + (x9 * 2.601887e-06f);
 }
 
+extern i32 g_unk009604c8;
+extern GameObject_s *Player[8];
+
 static f32 NuFabs(f32 f) {
     u32 bits = *(u32 *)&f & 0x7fffffff;
     return *(f32 *)&bits;
@@ -88,6 +92,63 @@ static f32 FUN_0060ec30(nuvec_s *axis) {
     f32 factor = 1.0f - product;
     return factor;
 }
+
+extern i32 g_unk009604c8;
+extern GameObject_s *Player[8];
+
+typedef struct GIZBUILDIT_60eca0 {
+    char name[0x10];
+    void *parts;
+    void *p14;
+    void *p18;
+    nuvec_s v1c;
+    nuvec_s start_position;
+    nuvec_s position;
+    f32 bounds_radius;
+    f32 step_timer;
+    f32 step_duration;
+    f32 f4c;
+    f32 f50;
+    i16 s54;
+    u16 completion_score;
+    i16 s58;
+    i16 s5a;
+    nuvec_s v5c;
+    f32 f68;
+    u8 anim_object_count;
+    u8 build_state;
+    u8 b6e;
+    u8 built_object_count;
+    u8 b70;
+    u8 b71;
+
+    union {
+        struct {
+            u8 b76_0 : 1;
+            u8 turn_off_when_complete : 1;
+        };
+
+        u16 flags76;
+    };
+
+    i16 s74;
+    i16 room_index;
+    i16 s78;
+    u16 active : 1;
+    u16 visible : 1;
+    u16 b2 : 1;
+    u16 b3 : 1;
+    u16 b4 : 1;
+    u16 b5 : 1;
+    u16 b6 : 1;
+    u16 b7 : 1;
+    u16 b8 : 1;
+    u16 b9 : 1;
+} GIZBUILDIT_60eca0;
+
+// from lb1 gameapi/unk_005caa40.cpp
+// The nearest build-it in reach. mode 1: only ones nobody is building;
+// mode 2: any.
 
 f32 Unk_InlineUser_0060ec30(nuvec_s *axis) {
     return FUN_0060ec30(axis);

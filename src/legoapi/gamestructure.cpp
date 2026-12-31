@@ -11,6 +11,10 @@
 #include "nu2api/nuwin32/nu2api_windows.h"
 #include "legoapi/menus/screens/gamestatus_lsw.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numusic/numusic_unk.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/legogame/leveldata_unk.h"
+#include "lb1/gameapi/area_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -23,6 +27,105 @@ extern "C" {}
 extern "C" {}
 
 extern "C" i32 Paused;
+
+class InteractiveDisplay;
+
+class InteractiveDisplayManager {
+  public:
+    InteractiveDisplayManager();
+    static void AddDisplay(InteractiveDisplay *display);
+    static void InitializeLevel(WORLDINFO_s *world);
+    static void ActivateLevel(WORLDINFO_s *world);
+    static void DumpLevel(WORLDINFO_s *world);
+    void UpdateInputs();
+    void UpdateInternal(f32 dt);
+    static InteractiveDisplay *GetTransitioningDisplay();
+    static InteractiveDisplay *GetCameraTarget();
+    void UpdateCamera_Internal(nuvec_s &pos, nuvec_s &target);
+    static InteractiveDisplay *IsDisplayOfClassInteractiveMode(char const *name);
+    static i32 NumDisplaysOfClassRegistered(char const *name);
+    static InteractiveDisplay *GetDisplayOfClass(char const *name, i32 index);
+    static InteractiveDisplay *IsDisplayOfClassPresent(char const *name);
+    static void Render(i32 scene);
+    static void InitializePerm(variptr_u *buf, variptr_u *end);
+    static InteractiveDisplay *IsDisplayOfClassRegistered(char const *name);
+
+    // Defined in credits_unk.cpp.
+    // GLOBAL: LEGOBATMAN 0x00aca638
+    static InteractiveDisplayManager m_oSingleton;
+
+    InteractiveDisplay *displays[16]; // 0x00
+    i32 count;                        // 0x40
+    f32 time;                         // 0x44
+    f32 f48;                          // 0x48
+    f32 f4c;                          // 0x4c
+    f32 f50;                          // 0x50
+    i32 i54;                          // 0x54, confirm pressed
+    i32 i58;                          // 0x58, cancel pressed
+    i32 level_load_render;            // 0x5c
+    i32 i60;                          // 0x60
+};
+
+void NuSound3StopRumble(void);
+extern menu_s *NewMenuBatte(i32 a, i32 b, i32 c);
+extern i32 g_unk0096308c;
+extern TIMER PauseTimer;
+extern GameObject_s *Player[8];
+extern f32 TOGGLEHOLDTIME;
+extern i32 g_unk00ab0944;
+
+void NeedScreenGrab(i32 needed);
+extern i32 g_unk009360d0;
+
+// from lb1 legogame/unk_005bd720.cpp
+void NetworkSyncPause() {
+    if (Paused == 0) {
+        NeedScreenGrab(1);
+    }
+    Paused = 1;
+    CutInstEndCount = 0;
+    NuPause(1);
+    NewMenuBatte(g_unk009360d0, 0, -1);
+    ResetTimer(&PauseTimer, 0.0f);
+    music_man.SetFader(0.0f, 0.5f);
+    music_man.PauseTrack(0x10);
+    NuSound3StopRumble();
+    DoubleScoreTime = 0.0f;
+    ResetTimer(&JoinInTimer, 0.0f);
+    for (i32 i = 0; i < 8; i++) {
+        if (Player[i] != NULL) {
+            Player[i]->f120c = 0.0f;
+            Player[i]->f1234 = TOGGLEHOLDTIME;
+            Player[i]->f1400 = 0.0f;
+        }
+    }
+    if ((*(void (*(*))(void)) & PauseGame_ExtraCodeFn) != NULL) {
+        (*(void (*(*))(void)) & PauseGame_ExtraCodeFn)();
+    }
+}
+
+extern i32 GameMenuLevel;
+void Unk_ClearHintFloat_005f82a0(void);
+void FUN_0061eea0(void);
+
+// from lb1 legogame/unk_005bd720.cpp
+void ResumeGame(i32 play_sound) {
+    Paused = 0;
+    NetPaused = 0;
+    NuPause(0);
+    MenuRememberCursor((menu_s *)&GameMenu[GameMenuLevel]);
+    MenuReset();
+    music_man.SetFader(1.0f, 0.5f);
+    music_man.ResumeTrack(0x10);
+    if (play_sound != 0) {
+        GameAudio_PlaySfx(0x40, NULL, 0, 0);
+    }
+    if (ResumeGame_ExtraCodeFn != NULL) {
+        ResumeGame_ExtraCodeFn();
+    }
+    Unk_ClearHintFloat_005f82a0();
+    FUN_0061eea0();
+}
 
 // from lb1 legogame/unk_005bd720.cpp
 void ClearPause() {
@@ -105,6 +208,11 @@ i32 Game_Exit(i32 last_area) {
     }
     return 0;
 }
+
+extern i32 GAMEDEMO;
+extern i32 g_unk00aca430;
+extern i32 g_unk00aca43c;
+LEVELDATA_s *Area_FindStatusLevel(AREADATA_s *area, i32 *index);
 
 extern "C" {
     STATUSCOLLECT_s *CustomiserCompletionSave = NULL;

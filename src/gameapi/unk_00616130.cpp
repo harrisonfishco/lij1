@@ -15,6 +15,11 @@
 #include <stddef.h>
 #include <string.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/nu2api/gamelib/sock_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/numath/numtx_inline_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -101,6 +106,231 @@ struct Unklb1x_633_ef0Level {
     u8 pad0[0xa9];
     u8 intensity; // 0xa9
 };
+
+struct Unk633ef0Type { // GIZMOPICKUPTYPE_s
+    u8 pad0[0xe];
+    u8 flags;           // 0x0e
+    u8 disabled;        // 0x0f
+    i16 first_model_id; // 0x10
+    u8 pad12[2];
+    f32 shadow_radius_x; // 0x14
+    u8 pad18[0x2e - 0x18];
+    i16 overlay_model_id;  // 0x2e
+    i16 overlay_model_id2; // 0x30
+    u8 pad32[0x3c - 0x32];
+};
+
+i32 Missions_PickupsOff(MISSIONSYS_s *ms);
+typedef struct MISSIONSYS_s MISSIONSYS;
+extern MISSIONSYS *MissionSys;
+extern i32 VehicleArea;
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+typedef struct GAMECAMERA_s {
+    SOCKPOSITION sock_position;
+    NUMTX mtx;
+    NUMTX target_mtx;
+    NUMTX render_mtx;
+    NUVEC shaken_right;
+    NUVEC shaken_up;
+    NUVEC dir;
+    NUVEC position;
+    NUVEC target;
+    NUVEC blend_start_position;
+    NUVEC desired_position;
+    NUVEC blend_end_position;
+    NUVEC blend_destination_position;
+    NUVEC blend_start_target;
+    u8 pad170[0x17c - 0x170];
+    NUVEC blend_end_target;
+    NUVEC blend_destination_target;
+    NUVEC shake_offset;
+    NUVEC shake_direction;
+    NUVEC shake_target;
+    i32 seek_override;
+    f32 blend_time;
+    f32 blend_duration;
+    f32 blend_curve;
+    f32 judder_time;
+    f32 judder_duration;
+    f32 shake_amplitude;
+    f32 shake_intensity;
+    f32 shake_decay;
+    f32 shake_freq;
+    f32 position_seek;
+    f32 angle_seek;
+    f32 pullback_target;
+    f32 pullback;
+    f32 lateral_target;
+    f32 lateral;
+    i32 pitch;
+
+    union {
+        i32 yaw;
+        i32 input_yaw;
+    };
+
+    i32 roll;
+    u8 pad204[0x21c - 0x204];
+    u16 blend_start_pitch;
+    u16 desired_pitch;
+    u16 blend_start_yaw;
+    u16 desired_yaw;
+    u16 blend_start_roll;
+    u16 desired_roll;
+    u8 judder_reverse;
+    u8 judder_axis;
+    u8 reset_blend;
+    u8 blend_mode;
+    i8 mode;
+    i8 previous_mode;
+    i8 previous_camera_mode;
+    u8 pad22f[0x230 - 0x22f];
+    f32 unknown_218[4];
+    f32 look_pitch_target;
+    f32 look_yaw_target;
+    f32 look_pitch;
+    f32 look_yaw;
+    f32 adjusted_pitch_offset;
+    f32 adjusted_yaw_offset;
+} GAMECAMERA;
+
+extern GAMECAMERA_s *GameCam;
+void PickupSetRotationX(f32 *matrix, i32 angle);
+extern f32 AreaPickupScale;
+void ResetShadowMapRendering(void);
+i32 NuSpecialDrawAt(nuhspecial_s *sp, numtx_s *mtx);
+void EnableShadowMapRendering(i32 enable);
+void FUN_006f5710(nuvec_s *p, f32 r, i32 a, u16 b, u16 c, u16 d);
+
+struct Unk633ef0Level {
+    u8 pad0[0xa9];
+    u8 intensity; // 0xa9
+};
+
+// from lb1 gameapi/unk_006334f0.cpp
+static void FUN_006161e0(Unk_WorldInfo5220Entry *pickup, WORLDINFO_s *world, i32 count) {
+    i32 index;
+    i32 model_index;
+    Unk633ef0Type *type;
+    f32 matrix[16];
+    nuvec_s shadow_position;
+    nuvec_s scale;
+    f32 draw_distance;
+    f32 maximum_distance_squared;
+    f32 shadow_distance_squared;
+    f32 dx;
+    f32 dz;
+    f32 distance_squared;
+    f32 factor;
+    if (pickup == NULL || Missions_PickupsOff((MISSIONSYS_s *)MissionSys)) {
+        return;
+    }
+    NuFmod(GameTimer.time_elapsed_mod_seconds, 0.5f);
+    draw_distance = world->p5220->draw_distance;
+    if (VehicleArea != 0 && draw_distance < 100.0) {
+        draw_distance = 100.0f;
+    }
+    maximum_distance_squared = draw_distance * draw_distance;
+    shadow_distance_squared = (f32)((draw_distance * 0.5) * (draw_distance * 0.5));
+    for (index = 0; index < count; ++index, ++pickup) {
+        if (!(pickup->state & 1)) {
+            continue;
+        }
+        pickup->state &= ~0x10;
+        if (!pickup->visible || pickup->collected || !(pickup->state & 0x20) ||
+            ((i8)pickup->b24 >= 0 && world->p2ad8[(i8)pickup->b24] == 0)) {
+            continue;
+        }
+        if ((pickup->state & 0x40) && GizmoPickupSys->type_c != -1) {
+            type = &((Unk633ef0Type *)GizmoPickupSys->types)[GizmoPickupSys->type_c];
+        } else if ((pickup->state & 0x100) && GizmoPickupSys->type_e != -1) {
+            type = &((Unk633ef0Type *)GizmoPickupSys->types)[GizmoPickupSys->type_e];
+        } else {
+            type = &((Unk633ef0Type *)GizmoPickupSys->types)[pickup->type_index];
+        }
+        if (type->disabled != 0) {
+            continue;
+        }
+        dx = pickup->position.x - *(f32 *)((u8 *)GameCam + 0x11c);
+        dz = pickup->position.z - *(f32 *)((u8 *)GameCam + 0x124);
+        distance_squared = dx * dx + dz * dz;
+        if (distance_squared > maximum_distance_squared) {
+            continue;
+        }
+        model_index = type->first_model_id + pickup->b16;
+        if (world->lev_objs[model_index].active != 0) {
+            if (type->flags & 1) {
+                PickupSetRotationX(matrix, (i32)(NuSinApprox(pickup->s26 * 2) * 1820.0));
+                NuMtxRotateYInline(matrix, pickup->s26);
+                NuMtxTranslate((numtx_s *)matrix, &pickup->position);
+            } else if (type->flags & 2) {
+                NuMtxSetRotationYInline(matrix, pickup->s26);
+                NuMtxTranslate((numtx_s *)matrix, &pickup->position);
+            } else {
+                NuMtxSetTranslation((numtx_s *)matrix, &pickup->position);
+            }
+            if (AreaPickupScale != 1.0f) {
+                NuMtxPreScaleU((numtx_s *)matrix, AreaPickupScale);
+            }
+            if (pickup->b15 & 8) {
+                ResetShadowMapRendering();
+            }
+            ((Unk633ef0Bits *)&pickup->state)->drawn = NuSpecialDrawAt(&world->lev_objs[model_index].special, (numtx_s *)matrix) != 0;
+            if ((pickup->state & 0x10) && (type->overlay_model_id != -1 || type->overlay_model_id2 != -1)) {
+                ResetShadowMapRendering();
+                scale.x = scale.y = scale.z = AreaPickupScale;
+                if (world->lev_objs[type->overlay_model_id].active != 0) {
+                    NuMtxSetScale((numtx_s *)matrix, (nuvec_s *)&scale);
+                    NuMtxRotateZInline(matrix, -(i32)(u16)(i32)(NuFmod(GameTimer.time_elapsed, 15.0f) / 15.0 * 65536.0));
+                    NuMtxMulR((numtx_s *)matrix, (numtx_s *)matrix, &GameCam->render_mtx);
+                    NuMtxTranslate((numtx_s *)matrix, &pickup->position);
+                    NuSpecialDrawAt(&world->lev_objs[type->overlay_model_id].special, (numtx_s *)matrix);
+                }
+                if (world->lev_objs[type->overlay_model_id2].active != 0) {
+                    NuMtxSetScale((numtx_s *)matrix, (nuvec_s *)&scale);
+                    NuMtxRotateZInline(matrix, (u16)(i32)(NuFmod(GameTimer.time_elapsed, 15.0f) / 15.0 * 65536.0));
+                    NuMtxMulR((numtx_s *)matrix, (numtx_s *)matrix, &GameCam->render_mtx);
+                    NuMtxTranslate((numtx_s *)matrix, &pickup->position);
+                    NuSpecialDrawAt(&world->lev_objs[type->overlay_model_id2].special, (numtx_s *)matrix);
+                }
+                EnableShadowMapRendering(0);
+            }
+            if (pickup->b15 & 8) {
+                EnableShadowMapRendering(0);
+            }
+        }
+        if (VehicleArea == 0 && pickup->shadow_y != 2000000.0 && distance_squared < shadow_distance_squared) {
+            shadow_position.x = pickup->position.x;
+            shadow_position.y = pickup->shadow_y + 0.005f;
+            shadow_position.z = pickup->position.z;
+            factor = 1.0f - distance_squared / shadow_distance_squared;
+            FUN_006f5710((nuvec_s *)&shadow_position, type->shadow_radius_x,
+                         (i32)(factor * ((Unk633ef0Level *)world->current_level)->intensity), pickup->rot_x, 0, pickup->rot_z);
+        }
+    }
+}
+
+void Unk_InlineUser_006161e0(Unk_WorldInfo5220Entry *pickup, WORLDINFO_s *world, i32 count) {
+    FUN_006161e0(pickup, world, count);
+}
 
 static i32 GizmoPickups_GetMaxGizmos(void *world_ptr) {
     WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
@@ -353,6 +583,28 @@ struct SuitRouteList {
 };
 
 extern SuitRouteList *g_itemTable;
+extern i32 CharIDFromName(char *name);
+
+// from lb1 gameapi/unk_006410f0.cpp
+void Unk_InitItemTable(char *items, i32 count) {
+    if (items != 0 && count >= 1) {
+        ((ItemTable *)g_itemTable)->items = items;
+        ((ItemTable *)g_itemTable)->count = count;
+        if (((ItemTable *)g_itemTable)->count > 0x20) {
+            ((ItemTable *)g_itemTable)->count = 0x20;
+        }
+        for (i32 i = 0; i < ((ItemTable *)g_itemTable)->count; i++) {
+            char *it = ((ItemTable *)g_itemTable)->items + i * 0x44;
+            *(u8 *)(((ItemTable *)g_itemTable)->items + i * 0x44 + 0x42) = (u8)i;
+            *(i16 *)(((ItemTable *)g_itemTable)->items + i * 0x44 + 0x40) =
+                (i16)CharIDFromName(*(char **)(((ItemTable *)g_itemTable)->items + i * 0x44));
+        }
+    }
+}
+
+struct SuitRouteRecord;
+
+extern SuitRouteList *g_itemTable;
 
 // from lb1 gameapi/unk_006410f0.cpp
 i32 Unk_FindItemIndex(char *item) {
@@ -384,6 +636,28 @@ char *Unk_FindItemByByte19(char key) {
         p = items + 0x11;
         do {
             if (*p == key) {
+                return items + i * 0x44;
+            }
+            i++;
+            p += 0x44;
+        } while (i < count);
+    }
+    return 0;
+}
+
+// from lb1 gameapi/unk_006410f0.cpp
+char *Unk_FindItemByIds(i32 id) {
+    ItemTable *t = (ItemTable *)g_itemTable;
+    i32 i;
+    i32 count = t->count;
+    char *items;
+    char *p;
+    i = 0;
+    if (count > 0) {
+        items = t->items;
+        p = items + 0x40;
+        do {
+            if (*(i16 *)p == id) {
                 return items + i * 0x44;
             }
             i++;

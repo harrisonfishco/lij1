@@ -43,6 +43,90 @@ i32 FUN_0042d1b0(Unk432290Obj *obj) {
     return 2;
 }
 
+struct Unk432380Obj {
+    char pad0[0x24c];
+    u8 b24c;
+};
+
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk009099e8[53];
+
+// The index of each cheat in the table at 0x9099e8, named after its text.
+enum CheatIndex {
+    CHEAT_EXTRATOGGLE,
+    CHEAT_POO,
+    CHEAT_DISGUISES,
+    CHEAT_DAISYCHAINS,
+    CHEAT_C3POBITS,
+    CHEAT_TOWDEATHSTAR,
+    CHEAT_SILHOUETTES,
+    CHEAT_BEEPBEEP,
+    CHEAT_ICERINK,
+    CHEAT_SUPERGONK,
+    CHEAT_POOMONEY,
+    CHEAT_WALKIETALKIEDISABLE,
+    CHEAT_POWERBRICKDETECTOR,
+    CHEAT_SUPERSLAP,
+    CHEAT_FORCEZIPUP,
+    CHEAT_COINMAGNET,
+    CHEAT_DISARMTROOPERS,
+    CHEAT_CHARACTERSTUDS,
+    CHEAT_PERFECTDEFLECT,
+    CHEAT_EXPLODINGBLASTERBOLTS,
+    CHEAT_FORCEPULL,
+    CHEAT_VEHICLESMARTBOMB,
+    CHEAT_SUPERASTROMECH,
+    CHEAT_SUPERJEDISLAM,
+    CHEAT_SUPERTHERMALDETONATOR,
+    CHEAT_DEFLECTBOLTS,
+    CHEAT_DARKSIDE,
+    CHEAT_SUPERBLASTERS,
+    CHEAT_FASTFORCE,
+    CHEAT_SUPERSABRES,
+    CHEAT_TRACTORBEAM,
+    CHEAT_INVINCIBILITY,
+    CHEAT_SCOREX2,
+    CHEAT_SELFDESTRUCT,
+    CHEAT_FASTBUILD,
+    CHEAT_SCOREX4,
+    CHEAT_REGENERATE,
+    CHEAT_MINIKITDETECTOR,
+    CHEAT_SCOREX6,
+    CHEAT_SUPERZAPPER,
+    CHEAT_ROCKETS,
+    CHEAT_SCOREX8,
+    CHEAT_SUPEREWOKCATAPULT,
+    CHEAT_INFINITETORPEDOS,
+    CHEAT_SCOREX10,
+    CHEAT_FASTDIG,
+    CHEAT_FASTMECHANIC,
+    CHEAT_SONARDISABLE,
+    CHEAT_ADAPTIVEDIFFICULTY,
+    CHEAT_SONAR360,
+    CHEAT_DETONATORSUIT,
+    CHEAT_GLIDESUIT,
+    CHEAT_MAGNETSUIT,
+};
+
+extern i16 g_unk00941770[4][8];
+i32 FUN_00422bb0(struct Unk426f80Obj *obj);
+
+// from lb1 legogame/unk_00431950.cpp
+i32 Unk_GetDefaultSfx(Unk432380Obj *obj, i32 sfx) {
+    if (obj->b24c != 0xff) {
+        if (Cheat_IsOn(&g_unk009099e8[CHEAT_DARKSIDE])) {
+            return 1;
+        }
+        if (obj->b24c != 0xff && FUN_00422bb0((struct Unk426f80Obj *)obj)) {
+            return 4;
+        }
+    }
+    if (sfx == -1) {
+        return 2;
+    }
+    return sfx;
+}
+
 extern i32 g_unk009b5598;
 struct Unk40f840Obj;
 i32 Unk_0040eb40(Unk40f840Obj *obj);
@@ -89,15 +173,15 @@ struct Unk42d2e0Obj {
     u32 f290;
     char pad294[0x2f4 - 0x294];
     u32 f2f4;
-    char pad2f8[0x1418 - 0x2f8];
-    u32 f1418;
+    char pad2f8[0x137c - 0x2f8];
+    u32 f137c;
 };
 
 struct Unk42d2e0World {
     char pad0[0x12c];
     char *level;
     void *area;
-    char pad134[0x2bf8 - 0x134];
+    char pad134[0x2bc4 - 0x134];
     AISYS_s *aiSys;
 };
 
@@ -118,13 +202,13 @@ extern "C" i32 FreePlay;
 void InitPartyCharacterScript(Unk42d2e0Obj *obj, i32 flag) {
     char buf[32];
     u32 f;
-    obj->f1418 &= 0xffff7fff;
+    obj->f137c &= 0xffffdfff;
     if (obj->b24c == 0xff) {
         return;
     }
     if (flag != 0 && (obj->f1fc & 0x80) != 0 && AIScriptFind(((Unk42d2e0World *)WORLD)->aiSys, "PlayerControl", 0, 1, 0) != 0) {
         sprintf(buf, "PlayerControl");
-        obj->f1418 |= 0x8000;
+        obj->f137c |= 0x2000;
         goto init;
     }
     if (FreePlay != 0) {

@@ -799,6 +799,41 @@ void FUN_0040e910(GameObject_s *o_) {
     }
 }
 
+struct WORLDINFO_s {
+    u8 pad0[0x5330 - 0x0];
+};
+
+struct Unk40f480Obj {
+    u8 gap0[0x80 - 0x0];
+    char pos[12];
+    u8 gap8c[0xb7c - 0x8c];
+    u32 *mask;
+};
+
+struct Unk40f480Sys {
+    u8 gap0[0x51b8 - 0x0];
+    i32 count;
+    u8 pad51bc[0x51c0 - 0x51bc];
+    char *ents;
+};
+
+struct TIMER_s {
+    union {
+        struct {
+            f32 time_elapsed;
+            f32 last_time_elapsed;
+            f32 time_elapsed_mod_seconds;
+        };
+
+        nuvec_s elapsed_components;
+    };
+
+    i32 update_count;
+};
+extern struct TIMER_s g_unk00a96060;
+extern "C" i32 NewRayCastScaleYMask(nuvec_s *position, nuvec_s *movement, f32 radius, f32 scale_y, i32 scan_flags, u32 terrain_mask);
+extern "C" i32 TerrainPlatId(void);
+
 struct PathNode00411d90 { // 0x5c
     char pad0[4];
     nuvec_s position;
@@ -849,6 +884,246 @@ struct Packet00411d90 {
     char pad1f4[0x1fc - 0x1f4];
     u32 capabilities;
 };
+
+#define UAT(p, o, T) (*(T *)((char *)(p) + (o)))
+extern i32 g_unk0096048c;
+struct TeleportNodeView;
+i32 FUN_0044c150(GameObject_s *object, TeleportNodeView *node, i32 tightrope, i32 (*callback)(GameObject_s *));
+
+enum { AIJUMP_NONE, AIJUMP_APPROACH, AIJUMP_BACK_UP, AIJUMP_RUN_UP, AIJUMP_TAKE_OFF, AIJUMP_JUMP };
+struct BugPitCyl;
+i32 BugPitPosInCylinder(nuvec_s *pos, BugPitCyl *cyl);
+extern f32 ai_moveradius;
+extern f32 jump_stuck_time;
+extern f32 BatmanJumpDistance[3];
+
+struct nuhspecial_s {
+    u8 pad0[0xc - 0x0];
+};
+
+int NuSpecialCompare(nuhspecial_s *a, nuhspecial_s *b);
+
+struct Flags00411d90 { // GameObject +0x140c
+    u32 low : 16;
+    u32 jump_pending : 1;
+    u32 high : 15;
+};
+
+extern GameObject_s *Obj;
+extern i32 HIGHGAMEOBJECT;
+extern GameObject_s *player;
+struct UnkAIResetView;
+void UnkAISet(UnkAIResetView *o, u32 a, u32 b, u8 c);
+extern u32 g_unk00933128;
+
+// from lb1 legogame/unk_004117f0.cpp
+i32 FUN_004107d0(void *self, void *p2, void *p3) {
+    Packet00411d90 *packet = (Packet00411d90 *)self;
+    i32 index;
+    char *owner;
+    u32 flags;
+    i32 destination_index = 0;
+    PathNode00411d90 *source = 0;
+    PathNode00411d90 *destination = 0;
+    nuvec_s offset;
+    Connection00411d90 *connection;
+    f32 distance;
+    f32 radius;
+    i32 ready = 0;
+    f32 jump_distance;
+    char *other;
+
+    owner = UAT(p2, 0, char *);
+    flags = packet->connection->traversal_flags[packet->direction] & packet->capabilities;
+    if (packet->path_flags & 1) {
+        source = &packet->path->nodes[packet->connection->node_indices[packet->direction]];
+        destination_index = packet->connection->node_indices[packet->direction == 0];
+        destination = &packet->path->nodes[destination_index];
+        if ((flags & 0x1000000) == 0 && UAT(owner, 0x9c5, i8) != g_unk0096048c) {
+            distance = NuVecXZDistSqr((nuvec_s *)((char *)p2 + 0x5c), &destination->position, &offset);
+            if (!(distance < destination->radius_squared)) {
+                if ((packet->connection->traversal_flags[packet->direction] & 0x200) == 0 &&
+                    packet->inside_path_node != destination_index &&
+                    (packet->path->inside_node_bits[destination_index / 8] & (1 << (destination_index % 8))) != 0) {
+                    if (FUN_0044c150((GameObject_s *)owner, (TeleportNodeView *)destination, 0, 0) != 0) {
+                        return 1;
+                    }
+                    packet->path_connection_state = AIJUMP_APPROACH;
+                } else if (packet->path_connection_state == AIJUMP_NONE) {
+                    distance = packet->path_distance * packet->connection->horizontal_distance;
+                    packet->path_connection_state = AIJUMP_APPROACH;
+                    if (packet->direction != 0) {
+                        if (distance < source->radius) {
+                            packet->path_connection_state = AIJUMP_NONE;
+                        }
+                    } else if (distance > packet->connection->horizontal_distance - destination->radius) {
+                        packet->path_connection_state = AIJUMP_NONE;
+                    }
+                }
+            } else {
+                packet->path_connection_state = AIJUMP_NONE;
+            }
+        } else {
+            if (UAT(owner, 0x9c5, i8) == g_unk0096048c) {
+                nuvec_s pos;
+                pos.x = UAT(owner, 0x5c, f32);
+                pos.y = UAT(owner, 0x950, f32);
+                pos.z = UAT(owner, 0x64, f32);
+                if (BugPitPosInCylinder(&pos, (BugPitCyl *)destination) != 0) {
+                    return 0;
+                }
+            }
+            if (packet->path_connection_state == AIJUMP_NONE) {
+                packet->path_connection_state = AIJUMP_APPROACH;
+            }
+        }
+    } else {
+        packet->path_connection_state = AIJUMP_NONE;
+    }
+    if (packet->path_connection_state != AIJUMP_NONE) {
+        offset.x = destination->position.x - source->position.x;
+        offset.y = 0.0f;
+        offset.z = destination->position.z - source->position.z;
+        radius = source->radius;
+        if (radius < 0.0f) {
+            radius = 0.0f;
+        }
+        NuVecScale(&offset, &offset, radius / packet->connection->horizontal_distance);
+        NuVecAdd(&packet->movement_destination, &source->position, &offset);
+        distance = NuVecXZDistSqr((nuvec_s *)((char *)p2 + 0x5c), &packet->movement_destination, &offset);
+        if (p3 != 0 && (distance < ai_moveradius * ai_moveradius || UAT(owner, 0x1d8, f32) > jump_stuck_time || (flags & 0x1000000) != 0 ||
+                        UAT(owner, 0x9c5, i8) == g_unk0096048c || UAT(owner, 0x9c5, i8) == 0x44)) {
+            ready = 1;
+            packet->movement_destination = *(nuvec_s *)((char *)p2 + 0x5c);
+        }
+        packet->movement_stopping_distance = 0.0f;
+        if (flags & 4) {
+            jump_distance = BatmanJumpDistance[2];
+        } else if (flags & 2) {
+            jump_distance = BatmanJumpDistance[1];
+        } else if (flags & 0x20) {
+            jump_distance = BatmanJumpDistance[1];
+        } else {
+            jump_distance = BatmanJumpDistance[0];
+        }
+        if (packet->connection->traversal_flags[packet->direction] & 0x800) {
+            packet->flags |= 0x800000;
+            packet->path_connection_state = AIJUMP_APPROACH;
+        }
+        switch (packet->path_connection_state) {
+            case AIJUMP_APPROACH:
+                if (ready != 0) {
+                    u32 traversal = packet->connection->traversal_flags[packet->direction];
+                    if ((traversal & 0x200) == 0 && packet->inside_path_node != destination_index &&
+                        (packet->path->inside_node_bits[destination_index / 8] & (1 << (destination_index % 8))) != 0) {
+                        if (FUN_0044c150((GameObject_s *)owner, (TeleportNodeView *)destination, 0, 0) != 0) {
+                            return 1;
+                        }
+                    } else if ((traversal & 0x800) == 0) {
+                        if ((traversal & 0x400) != 0 || ((destination->runtime_flags | source->runtime_flags) & 2) == 0 ||
+                            NuSpecialCompare((nuhspecial_s *)source->special_handle, (nuhspecial_s *)destination->special_handle) != 0) {
+                            packet->path_connection_state = AIJUMP_TAKE_OFF;
+                        } else {
+                            packet->path_connection_state = AIJUMP_BACK_UP;
+                        }
+                    }
+                }
+                break;
+            case AIJUMP_BACK_UP:
+                if (packet->connection->traversal_flags[packet->direction] & 0x400) {
+                    packet->path_connection_state = AIJUMP_TAKE_OFF;
+                } else {
+                    distance = NuVecDist((nuvec_s *)((char *)p2 + 0x5c), &destination->position, &offset);
+                    if (((destination->runtime_flags | source->runtime_flags) & 2) == 0 || distance - destination->radius > jump_distance) {
+                        packet->path_connection_state = AIJUMP_RUN_UP;
+                        if ((destination->runtime_flags & 2) == 0) {
+                            UAT(owner, 0x1350, f32) = distance;
+                        } else {
+                            UAT(owner, 0x1350, f32) = 0.0f;
+                        }
+                    }
+                }
+                break;
+            case AIJUMP_RUN_UP:
+                if (packet->connection->traversal_flags[packet->direction] & 0x400) {
+                    packet->path_connection_state = AIJUMP_TAKE_OFF;
+                } else {
+                    distance = NuVecDist((nuvec_s *)((char *)p2 + 0x5c), &destination->position, &offset);
+                    if (((destination->runtime_flags | source->runtime_flags) & 2) == 0 || distance - destination->radius < jump_distance) {
+                        if (((destination->runtime_flags | source->runtime_flags) & 2) == 0) {
+                            UAT(owner, 0x1350, f32) = 0.0f;
+                        }
+                        if (distance > UAT(owner, 0x1350, f32)) {
+                            packet->path_connection_state = AIJUMP_TAKE_OFF;
+                            UAT(owner, 0x1350, f32) = 0.0f;
+                        } else {
+                            UAT(owner, 0x1350, f32) = distance;
+                        }
+                    }
+                }
+                break;
+            case AIJUMP_TAKE_OFF:
+                if (packet->connection->traversal_flags[packet->direction] & 0x26) {
+                    if (UAT(owner, 0x1190, f32) <= 0.0f) {
+                        packet->path_connection_state = AIJUMP_JUMP;
+                        UAT(owner, 0x1370, Flags00411d90).jump_pending = 1;
+                    }
+                    break;
+                }
+                packet->path_connection_state = AIJUMP_JUMP;
+                UAT(owner, 0x1370, Flags00411d90).jump_pending = 0;
+            case AIJUMP_JUMP:
+                if (FUN_0044c150((GameObject_s *)owner, (TeleportNodeView *)destination, 0, 0) != 0) {
+                    return 1;
+                }
+                connection = packet->connection;
+                if ((connection->traversal_flags[packet->direction] & 0x200) == 0) {
+                    other = (char *)Obj;
+                    for (index = 0; index < HIGHGAMEOBJECT; ++index, other += 0x15b0) {
+                        if ((UAT(other, 0x1fc, u32) & 1) == 0 || other == owner || (UAT(other, 0x1fc, u32) & 0x1000) == 0 ||
+                            UAT(other, 0x257, u8) != 0) {
+                            continue;
+                        }
+                        if (other != (char *)player && UAT(other, 0x3ec, Connection00411d90 *) == connection &&
+                            UAT(other, 0x418, void *) == 0 && UAT(other, 0x3c9, u8) < packet->path_connection_state) {
+                            continue;
+                        }
+                        if (UAT(owner, 0x17c, f32) > destination->position.y + 0.5 * ai_moveradius) {
+                            if (UAT(other, 0x17c, f32) > destination->position.y + 0.5 * ai_moveradius) {
+                                continue;
+                            }
+                        } else if (destination->position.y - 0.5 * ai_moveradius > UAT(owner, 0x17c, f32) &&
+                                   destination->position.y - 0.5 * ai_moveradius > UAT(other, 0x17c, f32)) {
+                            continue;
+                        }
+                        radius = UAT(other, 0x3b0, f32) + UAT(other, 0x3b0, f32) + packet->mover_height;
+                        offset.x = UAT(other, 0x5c, f32) - destination->position.x;
+                        if (!(offset.x < radius && offset.x > -radius)) {
+                            continue;
+                        }
+                        offset.z = UAT(other, 0x64, f32) - destination->position.z;
+                        if (!(offset.z < radius && offset.x > -radius) || !(UAT(other, 0x188, f32) >= destination->position.y) ||
+                            !(UAT(other, 0x17c, f32) <= destination->position.y + UAT(owner, 0xb4, f32))) {
+                            continue;
+                        }
+                        distance = offset.x * offset.x + offset.z * offset.z;
+                        if (!(distance < radius * radius)) {
+                            continue;
+                        }
+                        packet->path_connection_state = AIJUMP_APPROACH;
+                        UAT(p2, 0x25e, u16) |= 0x2000;
+                        return 1;
+                    }
+                }
+                UnkAISet((UnkAIResetView *)owner, (u32)destination, 0, 1);
+                UAT(UAT(owner, 0x1114, char *), 8, u32) |= g_unk00933128;
+                break;
+        }
+        UAT(p2, 0x25e, u16) |= 0x2000;
+        return 1;
+    }
+    return 0;
+}
 
 struct Owner00412f80 {
     u8 pad0[0x418 - 0x0];

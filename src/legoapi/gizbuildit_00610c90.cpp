@@ -174,6 +174,85 @@ extern "C" int qrand(void);
 extern i32 g_unk009383b8;
 struct GAMEANIMSET_s;
 
+struct GIZDIG_s {
+    char name[0x10];  // 0x00
+    nuvec_s position; // 0x10
+    u8 pad1c[0x28 - 0x1c];
+    nuvec_s v28;             // 0x28
+    GAMEANIMSET_s *anim_set; // 0x34
+    void *p38;               // 0x38
+    void *p3c;               // 0x3c
+    void *p40;               // 0x40
+    f32 f44;                 // 0x44
+    f32 f48;                 // 0x48
+    f32 f4c;                 // 0x4c
+    u8 pad50[0x58 - 0x50];
+    u32 flags58; // 0x58
+    u8 pad5c[0x70 - 0x5c];
+    u16 u70; // 0x70
+    u16 u72; // 0x72
+    u16 u74; // 0x74
+    u16 u76; // 0x76
+    u8 pad78[0x7a - 0x78];
+    i16 sfx_process; // 0x7a
+    i16 s7c;         // 0x7c, resolved in PostLoad when flags bit 11 is set
+    u16 score;       // 0x7e
+    i16 s80;         // 0x80
+    i16 s82;         // 0x82
+    nuvec_s v84;     // 0x84
+    f32 f90;         // 0x90
+    u8 pad94[0x98 - 0x94];
+    u8 b98; // 0x98
+    u8 pad99[0x9c - 0x99];
+
+    union {
+        u32 flags; // 0x9c
+
+        struct {
+            u32 active : 1;  // bit 0
+            u32 visible : 1; // bit 1
+        };
+    };
+};
+
+struct GIZDIGSYS_s {
+    GIZDIG_s *digs; // 0x00
+    void *p4;       // 0x04
+    void *p8;       // 0x08
+    u16 max;        // 0x0c
+    u16 count;      // 0x0e
+    u16 u10;        // 0x10
+    u16 u12;        // 0x12
+    void *pool;     // 0x14
+    void *p18;      // 0x18
+};
+
+struct GizBuildItScore_00610db0 {
+    u8 pad0[0x56];
+    u16 score; // 0x56
+    u8 pad58[0x7c - 0x58];
+};
+
+struct GizBuildItSys_00610db0 {
+    GizBuildItScore_00610db0 *items; // 0x00
+    u16 count;                       // 0x04
+};
+
+// from lb1 gameapi/gizdig_unk.cpp
+u32 GizBuildIts_TotalScore(void *world) {
+    u32 total = 0;
+    GizBuildItSys_00610db0 *sys = *(GizBuildItSys_00610db0 **)((char *)world + 0x4784);
+    if (sys != NULL) {
+        GizBuildItScore_00610db0 *dig = sys->items;
+        if (dig != NULL) {
+            for (i32 i = 0; i < sys->count; i++, dig++) {
+                total += dig->score;
+            }
+        }
+    }
+    return total;
+}
+
 // from lb1 gameapi/unk_005caa40.cpp
 void GizBuildIt_SetToStart(Unk5ccee0Obj *obj, i32 a, i32 b) {
     i32 restored_count;

@@ -8,6 +8,9 @@
 #include "lb1/gameapi/gizmo_unk.h"
 #include "lb1/gameapi/gizmoblowup_unk.h"
 #include <string.h>
+#include "lb1/nu2api/gamelib/sock_unk.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/gameapi/timer_unk.h"
 
 struct GIZMOBLOWUPTYPE_s {
     nuhspecial_s emit_specials[4]; // 0x00
@@ -106,7 +109,6 @@ void Blowup_Activate(GIZMO *gizmo, i32 enabled) {
     GIZMOBLOWUP_s *blowup = (GIZMOBLOWUP_s *)gizmo->object;
     if (!blowup->activated && enabled) {
         blowup->b122_0 = 0;
-        blowup->secondary = 0;
     }
     blowup->activated = enabled != 0;
     blowup->b122_5 = enabled != 0;
@@ -142,6 +144,199 @@ i32 Blowup_ActivateRev(GIZMO *gizmo, i32 active, i32 flags) {
     Blowup_Activate(gizmo, active == 0);
     return 1;
 }
+
+typedef struct BLOWUPPROGRESS_s {
+    u32 blown_up[16];  // 0x00
+    u32 activated[16]; // 0x40
+    u32 visible[16];   // 0x80
+    u32 secondary[16]; // 0xc0
+    u32 b122[16];      // 0x100
+    u32 f140[16];      // 0x140
+} BLOWUPPROGRESS;
+
+i32 GizBlowup_InitSingleTerrain(GIZMOBLOWUP_s *blowup);
+void GizBlowup_DeleteSingleTerrain(GIZMOBLOWUP_s *blowup);
+extern "C" void GizBlowup_DeleteTerrain();
+extern "C" void GizBlowup_InitTerrain();
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void Blowups_Reset(void *world_ptr, void *unused, void *progress_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    BLOWUPPROGRESS *progress = (BLOWUPPROGRESS *)progress_ptr;
+    if (world == NULL) {
+        return;
+    }
+    GIZMOBLOWUP_s *blowup = world->gizmo_blowups;
+    if (blowup != NULL) {
+        for (i32 i = 0; i < world->gizmo_blowup_count; i++, blowup++) {
+            Blowup_Reset(blowup);
+            if (progress != NULL && i < 512) {
+                i32 word = i / 32;
+                u32 bit = 1 << (i & 31);
+                blowup->blown_up = (progress->blown_up[word] & bit) != 0;
+                i32 was_visible = blowup->visible;
+                blowup->visible = (progress->visible[word] & bit) != 0;
+                if (!was_visible) {
+                    if (blowup->visible) {
+                        GizBlowup_InitSingleTerrain(blowup);
+                    }
+                } else if (!blowup->visible) {
+                    GizBlowup_DeleteSingleTerrain(blowup);
+                }
+                blowup->activated = (progress->activated[word] & bit) != 0;
+                blowup->secondary = (progress->secondary[word] & bit) != 0;
+                blowup->b122_0 = (progress->b122[word] & bit) != 0;
+                blowup->b122_5 = (progress->f140[word] & bit) != 0;
+            }
+            if (blowup->blown_up) {
+                blowup->fc8 = 0.0f;
+            }
+        }
+    }
+    GizBlowup_DeleteTerrain();
+    GizBlowup_InitTerrain();
+}
+
+i32 AvailableToPlayer(u32 character_flags, u32 ability_flags, u32 flags1144, i32 weapon, i32 (*fn)(struct GAMECHARACTERDATA_s *),
+                      i32 require_all);
+void SetLevelLights(void *rtl_set, f32 scale);
+
+typedef struct UNK005EE1A0_s {
+    u8 gap0[0x30 - 0x0];
+    u64 flags;
+    u8 gap38[0xe0 - 0x38];
+    i16 blowup_sfx;
+    u8 pade2[0xe4 - 0xe2];
+} UNK005EE1A0;
+
+struct Unk5d87d0Vec {
+    i32 x;
+    i32 y;
+    i32 z;
+};
+
+struct PLAYERITEMTYPE_s {
+    u8 gap0[0xf4 - 0x0];
+    Unk5d87d0Vec v0f4;
+    u8 pad100[0x10c - 0x100];
+};
+
+PLAYERITEMTYPE_s *PlayerItemType_FindFromIx(i32 ix);
+void NuCameraTransformScreenClip(NUVEC *screen, NUVEC *world, i32 count, NUMTX *matrix);
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+typedef struct GAMECAMERA_s {
+    SOCKPOSITION sock_position;
+    NUMTX mtx;
+    NUMTX target_mtx;
+    NUMTX render_mtx;
+    NUVEC shaken_right;
+    NUVEC shaken_up;
+    NUVEC dir;
+    NUVEC position;
+    NUVEC target;
+    NUVEC blend_start_position;
+    NUVEC desired_position;
+    NUVEC blend_end_position;
+    NUVEC blend_destination_position;
+    NUVEC blend_start_target;
+    u8 pad170[0x17c - 0x170];
+    NUVEC blend_end_target;
+    NUVEC blend_destination_target;
+    NUVEC shake_offset;
+    NUVEC shake_direction;
+    NUVEC shake_target;
+    i32 seek_override;
+    f32 blend_time;
+    f32 blend_duration;
+    f32 blend_curve;
+    f32 judder_time;
+    f32 judder_duration;
+    f32 shake_amplitude;
+    f32 shake_intensity;
+    f32 shake_decay;
+    f32 shake_freq;
+    f32 position_seek;
+    f32 angle_seek;
+    f32 pullback_target;
+    f32 pullback;
+    f32 lateral_target;
+    f32 lateral;
+    i32 pitch;
+
+    union {
+        i32 yaw;
+        i32 input_yaw;
+    };
+
+    i32 roll;
+    u8 pad204[0x21c - 0x204];
+    u16 blend_start_pitch;
+    u16 desired_pitch;
+    u16 blend_start_yaw;
+    u16 desired_yaw;
+    u16 blend_start_roll;
+    u16 desired_roll;
+    u8 judder_reverse;
+    u8 judder_axis;
+    u8 reset_blend;
+    u8 blend_mode;
+    i8 mode;
+    i8 previous_mode;
+    i8 previous_camera_mode;
+    u8 pad22f[0x230 - 0x22f];
+    f32 unknown_218[4];
+    f32 look_pitch_target;
+    f32 look_yaw_target;
+    f32 look_pitch;
+    f32 look_yaw;
+    f32 adjusted_pitch_offset;
+    f32 adjusted_yaw_offset;
+} GAMECAMERA;
+
+extern GAMECAMERA_s *GameCam;
+#define CAM_F(o) (*(f32 *)((u8 *)GameCam + (o)))
+extern i32 g_unk00ac73a8;
+extern i32 g_unk00ac73a4;
+extern i32 g_unk009631cc;
+i32 NuSpecialDrawAt(nuhspecial_s *sp, numtx_s *mtx);
+extern f32 g_unk00966734[];
+void ResetShadowMapRendering(void);
+void EnableShadowMapRendering(i32 enable);
+extern "C" f32 NuAnimEndFrameOld(void *anim);
+void EvaluateBlowupAnimToMtx(GIZMOBLOWUP_s *blowup, GIZMOBLOWUPTYPE_s *type, f32 base_frame, numtx_s *m, NUINSTANIM_UNK *anim,
+                             f32 end_frame);
+extern nugscn_s *things_scene;
+void EvalAnim(nuhspecial_s *special, f32 frame, numtx_s *m, i32 flag);
+extern void (*g_unkac9ffc)(char *, numtx_s *, char *, f32);
+extern void *g_unk00ac73ac;
+i32 MatrixReflection(numtx_s *m, i32 axis, f32 a, f32 b, numtx_s *out);
+extern "C" void NuRndrStartReflectionRender(i32 a);
+extern "C" void NuRndrEndReflectionRender(void);
+int NuSpecialExistsFn(nuhspecial_s *sp);
+void GizmoBlowupGenDecalMatrix(GIZMOBLOWUP_s *blowup, numtx_s *m, i32 alternate);
+void GizmoBlowupGenShadowMatrix(GIZMOBLOWUP_s *blowup, numtx_s *m);
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+// x87 operand order only: orig `fld draw_m.m31; fadd reflect_y` for the
+// MatrixReflection height, ours loads reflect_y first (15+ spellings tried).
 
 // from lb1 gameapi/unk_005dfcf0.cpp
 void Unk_005c5780(void) {

@@ -16,6 +16,7 @@
 #include "legoapi/menus/core/text.h"
 #include "legoapi/menus/screens/gamestatus_lsw.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/gameobject_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -658,6 +659,69 @@ void FUN_0059fdc0(char *o, nuvec_s *out_) {
         ((u32 *)out)[0] = *(u32 *)(o + 0x5c);
         ((u32 *)out)[1] = *(u32 *)(o + 0x60);
         ((u32 *)out)[2] = *(u32 *)(o + 0x64);
+    }
+}
+
+extern "C" i32 HIGHGAMEOBJECT;
+// ? Obj
+extern i32 g_unk00933c1c;
+extern i32 g_unk00933c5c;
+extern i32 g_unk00933c60;
+extern i32 g_unk00933c64;
+
+static i32 FindTwoGameObjects(char **out, i32 a, char *skip, i32 c) {
+    if (g_unk00933c5c == -1 || g_unk00933c60 == -1 || g_unk00933c64 == -1) {
+        return 0;
+    }
+    if (out != 0) {
+        out[1] = 0;
+        out[0] = 0;
+    }
+    i32 n = 0;
+    char *obj = (char *)Obj;
+    for (i32 i = 0; i < HIGHGAMEOBJECT; i++, obj += 0x15b0) {
+        u32 fl = *(u32 *)(obj + 0x1fc);
+        if ((fl & 1) && (fl & 0x1000) && skip != obj) {
+            if (g_unk00933c5c != -1 &&
+                (*(i8 *)(obj + 0x9c5) == g_unk00933c5c || *(i8 *)(obj + 0x9c5) == g_unk00933c60 || *(i8 *)(obj + 0x9c5) == g_unk00933c64) &&
+                *(i32 *)(obj + 0x9a8) == a) {
+                if (out != 0) {
+                    out[n] = obj;
+                }
+                n++;
+            }
+            if (n < 2) {
+                if (c != 0 && *(i32 *)(obj + 0x3ec) == c && g_unk00933c1c != -1 && *(i8 *)(obj + 0x9c5) == g_unk00933c1c) {
+                    if (out != 0) {
+                        out[n] = obj;
+                    }
+                    n++;
+                }
+            }
+            if (n == 2) {
+                if (c == 0 && out != 0) {
+                    char *p = out[1];
+                    char *q = out[0];
+                    if (*(f32 *)(p + 0x97c) < *(f32 *)(q + 0x97c)) {
+                        out[0] = p;
+                        out[1] = q;
+                    }
+                }
+                return 2;
+            }
+        }
+    }
+    return n;
+}
+
+// from lb1 gameapi/techno_unk.cpp
+void FUN_0059fe20(char *obj, f32 *out) {
+    char *t = *(char **)(obj + 0x9a8);
+    char *pair[2];
+    if (FindTwoGameObjects(pair, (i32)t, 0, 0) == 2 && pair[1] == obj) {
+        *(nuvec_s *)out = *(nuvec_s *)(pair[0] + 0x190);
+    } else {
+        *(nuvec_s *)out = *(nuvec_s *)(t + 0x30);
     }
 }
 
@@ -1733,6 +1797,48 @@ i32 DrawPanel3DObjectMtxNoAlpha(nuhspecial_s *special, numtx_s *matrix) {
     return NuSpecialDrawAt(special, matrix);
 }
 
+struct DcoModel {
+    u8 pad0[0x14];
+    void *points_of_interest[1]; // 0x14
+};
+
+struct DcoObject {
+    u8 gap0[0x50 - 0x0];
+    DcoModel *model;
+    u8 gap54[0x14ac - 0x54];
+    f32 reflection_height;
+    u8 pad14b0[0x151f - 0x14b0];
+    u8 reflection_enabled;
+};
+
+extern i32 dco_locatorposonly;
+extern i32 dco_normalize;
+
+struct DcoCutScene {
+    u8 pad0[4];
+    i16 blaster_object_0; // 0x4
+    i16 blaster_object_1; // 0x6
+    i16 object_id;
+    i16 s0a;
+};
+
+extern DcoCutScene *CutSceneSys;
+extern i32 DisguiseAdjustFn;
+
+struct DcoObjTab {
+    u8 pad0;
+    u8 use_alpha;
+    u8 pad2[6];
+};
+
+struct DcoLevel {
+    u8 pad0[0xd0];
+    f32 reflection_y; // 0xd0
+};
+
+extern "C" void NuRndrStartReflectionRender(i32 value);
+extern "C" void NuRndrEndReflectionRender(void);
+
 void CreateUsefulMaterials(void) {
     SolidMtl = NuMtlCreate(1);
     SolidMtl->attribs.word &= 0xffff3fffu;
@@ -1872,6 +1978,21 @@ void FloorTarget_Init(char *name, f32 period, char *name2, f32 period2, f32 cycl
         FloorTarget.cycle = cycle;
     }
     FloorTarget.timer = 0.0f;
+}
+
+// from lb1 gameapi/utilities_unk.cpp
+void FloorTarget_Update(void) {
+    for (i32 i = 0; i < 2; i++) {
+        if (FloorTarget.obj[i].period != 0.0f) {
+            FloorTarget.obj[i].angle += (1.0f / FloorTarget.obj[i].period) * 65536.0f * FRAMETIME;
+        }
+    }
+    FloorTarget.timer += FRAMETIME;
+    if (FRAMETIME > 0.0f) {
+        while (FloorTarget.timer > FloorTarget.cycle) {
+            FloorTarget.timer -= FloorTarget.cycle;
+        }
+    }
 }
 
 // from lb1 gameapi/utilities_unk.cpp

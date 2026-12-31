@@ -1204,36 +1204,35 @@ struct HeadJoint {
 };
 
 struct HeadObj {
-    u32 pad0[2];
-    f32 time_a; // 0x08
-    f32 time_b; // 0x0c
-    u32 pad10[10];
+    u8 pad0[0x8 - 0x0];
+    f32 time_a; // 0x8
+    f32 time_b; // 0xc
+    u8 pad10[0x38 - 0x10];
     u8 pflags;     // 0x38
     u8 blending;   // 0x39
     i16 blend_src; // 0x3a
     i16 blend_tgt; // 0x3c
     i16 anim;      // 0x3e
-    u32 pad40[4];
+    u8 pad40[0x50 - 0x40];
     HeadModel *model;    // 0x50
     HeadCharData *cdata; // 0x54
-    u32 pad58[0x260];
-    u8 pad9d8[3];
-    i8 context; // 0x9db
-    u32 pad9dc[0x6f];
+    u8 pad58[0x9c5 - 0x58];
+    i8 context; // 0x9c5
+    u8 pad9c6[0xb98 - 0x9c6];
     numtx_s loc[32]; // 0xb98
-    u32 pad1398[30];
+    u8 pad1398[0x1410 - 0x1398];
     u32 flags1410; // 0x1410
-    u32 pad1414[23];
+    u8 pad1414[0x1470 - 0x1414];
     HeadJoint ovr[3]; // 0x1470
     nuvec_s *target;  // 0x150c
     nuvec_s pos;      // 0x1510
-    f32 f151c;
-    f32 f1520;
-    u32 pad1524[27];
-    i8 pad1590;
+    f32 f151c;        // 0x151c
+    f32 f1520;        // 0x1520
+    u8 pad1524[0x1591 - 0x1524];
     i8 prio; // 0x1591
     u8 pad1592[0x15c5 - 0x1592];
     u8 count; // 0x15c5
+    u8 pad15c6[0x15c8 - 0x15c6];
 };
 
 struct Unk5e6220Inner {
@@ -1375,7 +1374,7 @@ static void HeadMovementAlternate(GAMEOBJECT *object) {
 
     allowed = 1;
     if (object->joint_override_count < 3 && object->character_data->game_character->head_joint != -1) {
-        object->flags_ef0 &= ~0x10000u;
+        object->flags_ef0 &= ~0x40000u;
 
         first = 0.0f;
         second = 0.0f;
@@ -1483,7 +1482,7 @@ static void HeadMovementOrdinary(GAMEOBJECT *object) {
 
     allowed = 1;
     if (object->joint_override_count < 3 && object->character_data->game_character->head_joint != -1) {
-        object->flags_ef0 &= ~0x10000u;
+        object->flags_ef0 &= ~0x40000u;
 
         first = 0.0f;
         second = 0.0f;
@@ -1579,16 +1578,23 @@ static void HeadMovementOrdinary(GAMEOBJECT *object) {
     }
 }
 
-void HeadMovement(GAMEOBJECT *object) {
-    if ((CInfo[object->player.character_context].flags & 0x200000) != 0) {
+struct HeadCharInfo {
+    u32 pad0[2];
+    u64 flags; // 0x08
+};
+
+// from lb1 gameapi/unk_005e5e90.cpp
+void HeadMovement(GameObject_s *object_) {
+    HeadObj *object = (HeadObj *)object_;
+    if ((((HeadCharInfo *)CInfo)[object->context].flags & 0x200000) != 0) {
         return;
     }
-    if ((object->character_data->game_character->flags_094 & CHARACTER_OPTION_ATATHEADMOVEMENT) != 0) {
-        HeadMovementAlternate(object);
-    } else if ((object->character_data->model_flags & CHARACTER_MODEL_OLD_HEAD_MOVEMENT) != 0) {
-        HeadMovementLegacy(object);
+    if ((object->cdata->gc->flags148 & 0x1) != 0) {
+        HeadMovementAlternate((GAMEOBJECT *)object);
+    } else if ((object->cdata->model_flags & 0x20000) != 0) {
+        HeadMovementLegacy((GAMEOBJECT *)object);
     } else {
-        HeadMovementOrdinary(object);
+        HeadMovementOrdinary((GAMEOBJECT *)object);
     }
 }
 

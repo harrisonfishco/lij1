@@ -79,3 +79,21 @@ void CC_security_access(NUFPAR *parser) {
         }
     }
 }
+
+extern i32 g_unk00909928;
+extern "C" i32 StartupGameFlag1;
+extern "C" i32 StartupGameFlag0;
+extern i32 g_unk009b5598;
+
+// from lb1 legogame/charconfig_batman_unk.cpp
+// Name from the Mac order (after CC_security_access); same shape there.
+i32 InitDefaultGame(void) {
+    i32 ok = 0;
+    if (g_unk00909928 == 0) {
+        StartupGameFlag1 = 0;
+        g_unk009b5598 = 0;
+        ok = 1;
+        StartupGameFlag0 = 1;
+    }
+    return ok;
+}

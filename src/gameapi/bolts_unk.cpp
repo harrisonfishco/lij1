@@ -7,6 +7,17 @@
 typedef struct nufpar_s NUFPAR;
 
 #include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "lb1/gameapi/bolt_unk.h"
+#include "lb1/nu2api/numath/numtx_inline_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/gameapi/gizmoblowup_unk.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/nu2api/nucore/numem.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/nu2api/nufile/nufpar.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/gameapi/gizmo_unk.h"
 
 // The keyword parsers' view of a bolt type (PC layout).
 struct BoltTypeKw_s {
@@ -573,6 +584,192 @@ void NETMESSAGE::Read(void *dst, i32 size, i32 count) {
     read += total;
 }
 
+i32 GizmoSys_BoltHitPlat(GIZMOSYS_s *gizmo_sys, void *world, bolt_s *bolt_, unsigned char *hit);
+GIZMOBLOWUP_s *GizmoBlowUp_FindFromPlatID(WORLDINFO_s *world, i32 platform_id);
+extern i32 g_unk00ac7390;
+i32 GizmoBlowupBlowup(GIZMOBLOWUP_s *blowup, i32 effects, i32 hit_type, i32 damage, GameObject_s *obj, i32 flag);
+void NewRumble(nupad_s *pad, f32 strength, i32 unused);
+extern TERRSURFACE_s SurfaceTypes[32];
+void Bolt_AddDeflectedBolt(BOLT *bolt, NUVEC *incoming, NUVEC *normal, u8 *processed);
+void GameCam_HitJudder(void);
+
+// from lb1 gameapi/bolts_unk.cpp
+static i32 Bolt_HitPlatformPrivate(BOLT *bolt, u8 *processed) {
+    BoltBlowup_s *blowup;
+    BoltOwner_s *owner;
+    i32 found = 0;
+    BoltTypeKw_s *type;
+    i32 dmg;
+    u32 tflags;
+    i16 sfx = bolt->type->sfx_hit;
+
+    if (sfx != (i16)0xfffe) {
+        if (sfx != (i16)0xffff) {
+            GameAudio_PlaySfxById(sfx, &bolt->position, 0, 0);
+        } else {
+            GameAudio_PlaySfx(0x31, &bolt->position, 0, 0);
+        }
+    }
+    if ((bolt->hit_flags & 0x800) != 0 &&
+        GizmoSys_BoltHitPlat((GIZMOSYS_s *)(*(void **)((u8 *)WORLD + 0x2b0c)), ((BTWorld_s *)WORLD), (bolt_s *)bolt, processed) != 0) {
+        return 1;
+    }
+    blowup = (BoltBlowup_s *)GizmoBlowUp_FindFromPlatID((WORLDINFO_s *)WORLD, bolt->hit_platform);
+    if (blowup != 0) {
+        if (g_unk00ac7390 == 0 && blowup->f0a8 != 0) {
+            return 0;
+        }
+        tflags = blowup->flags;
+        if ((tflags & 0x8000) != 0 || ((tflags & 1) != 0 && (bolt->type->flags & 0x100000000ULL) != 0)) {
+            owner = (BoltOwner_s *)bolt->owner;
+            if (owner != 0 && (tflags & 0x80000) != 0 && owner->f1140 == 0) {
+                return 0;
+            }
+            if ((tflags & 1) != 0 && (bolt->type->flags & 0x100000000ULL) == 0) {
+                return 0;
+            }
+            type = bolt->type;
+            if ((type->flags & 0x200000000ULL) != 0) {
+                dmg = type->damage;
+                GizmoBlowupBlowup((GIZMOBLOWUP_s *)blowup, 1, 0xe, dmg, 0, 1);
+            } else if (GizmoBlowupBlowup((GIZMOBLOWUP_s *)blowup, 1, 3, dmg = type->damage, 0, 1) == 0) {
+                return 1;
+            }
+            if (bolt->owner != 0) {
+                NewRumble(*(nupad_s **)((BoltOwner_s *)bolt->owner)->pad1114, 0.4f, 0);
+            }
+            return 1;
+        }
+        found = 1;
+    }
+    if (((bolt->impact_surface != -1 && (SurfaceTypes[bolt->impact_surface].flags & 0x1800) != 0 && (bolt->flags & 0x100000100ULL) == 0) ||
+         found != 0) &&
+        (bolt->flags & 0x100) == 0) {
+        GameAudio_PlaySfx(0x32, &bolt->position, 0, 0);
+        Bolt_AddDeflectedBolt(bolt, &bolt->direction, &bolt->hit_normal, processed);
+        owner = (BoltOwner_s *)bolt->owner;
+        if (owner != 0 && (((GameObject_s *)owner)->flags1fc & 0x80) != 0) {
+            NewRumble(*(nupad_s **)owner->pad1114, 0.4f, 0);
+            GameCam_HitJudder();
+        }
+    }
+    return 0;
+}
+
+i32 GizmoBlowUp_Hit(GameObject_s *obj, nuvec_s *points, i32 count, f32 radius, nuvec_s *minimum, nuvec_s *maximum, bolt_s *bolt_ptr,
+                    i32 as_bolt, u8 *hit_flags);
+
+struct BOLTTYPE_s {
+    char name[16];
+    f32 field_10;
+    f32 field_14;
+    f32 field_18;
+    f32 field_1c;
+    f32 field_20;
+    f32 field_24;
+
+    union {
+        i32 field_28;
+        i16 object_ids[2];
+    };
+
+    union {
+        i32 field_2c;
+
+        struct {
+            i16 shadow_object_id;
+            i16 debris_id;
+        };
+    };
+
+    union {
+        i32 field_30;
+        i16 moving_debris[2];
+    };
+
+    union {
+        i32 field_34;
+        i16 moving_debris_counts[2];
+    };
+
+    i16 field_38;
+    i16 field_3a;
+    u8 field_3c;
+    u8 field_3d;
+    u16 field_3e;
+    u32 field_40;
+    void (*init_callback)(BOLT_s *);              // 0x44
+    void (*update_callback)(BOLT_s *);            // 0x48
+    void (*end_callback)(BOLT_s *);               // 0x4c
+    void (*ricochet_callback)(BOLT_s *, NUVEC *); // 0x50
+    f32 (*scale_callback)(BOLT_s *);              // 0x54
+    char *shoot_sfx;
+    char *hit_sfx;
+    u32 field_60;
+    i16 shoot_sfx_id;
+    i16 hit_sfx_id;
+
+    union {
+        u8 pad_68[0x3c];
+
+        struct {
+            nuhspecial_s object_special;
+            nuhspecial_s glow_special;
+            nuhspecial_s reference_object_special;
+            nuhspecial_s reference_glow_special;
+            nuhspecial_s shadow_special;
+        } specials;
+    };
+};
+
+struct BOLTSYS {
+    BOLTTYPE_s *types;
+    i32 count;
+    void (*stop_targeting)(GameObject_s *, NUVEC *);
+    void (*debris)(BOLT_s *, NUVEC *, i32, NUVEC *, i32);
+    i32 (*shoot_direction)(GameObject_s *, NUVEC *);
+    u8 pad14[0x18 - 0x14];
+    i32 (*hit_part)(BOLT_s *, PART_s *);
+    i32 (*alternate_fire)(GameObject_s *, i32);
+};
+
+extern BOLTSYS *BoltSys;
+void Bolt_End(BOLT *bolt, i32 run_callback);
+void Bolt_PlayHitSfx(BOLT *bolt);
+
+i32 Unk_InlineUser_005cdef0(BOLT *bolt, u8 *processed) {
+    return Bolt_HitPlatformPrivate(bolt, processed);
+}
+
+NUFPAR *NuFParCreateMem(char *name, char *buffer, i32 size);
+i32 NuFParPushCom(NUFPAR *parser, void *commands);
+
+typedef struct nufpcomjmp_s {
+    char *fn_name;
+    void (*fn)(NUFPAR *parser);
+} NUFPCOMJMP;
+
+extern NUFPCOMJMP BoltType_ConfigKeywords[];
+i32 NuFParGetLine(NUFPAR *parser);
+i32 NuFParGetWord(NUFPAR *parser);
+void Unk005e8700(BoltTypeKw_s *type, BTWorld_s *world);
+i32 NuFParInterpretWord(NUFPAR *parser);
+extern BTWorld_s *BT_worldinfo;
+extern BoltTypeKw_s *BT_bolttype;
+extern nugscn_s *BT_scene;
+extern nugscn_s *things_scene;
+extern i32 g_unk00ac75ac;
+extern BoltTypeKw_s GlobalBoltType_Default;
+extern i32 BT_gdeb_moving_count;
+void NuFParDestroy(NUFPAR *parser);
+
+extern bolt_s Bolt[32];
+int NuSpecialExistsFn(nuhspecial_s *sp);
+int NuSpecialDrawAt(nuhspecial_s *sp, NUMTX *mtx);
+i32 MatrixReflectionVU0_AXISY(NUMTX *matrix, f32 plane, f32 reflect_y, NUMTX *out);
+
+void Bolts_Draw(BoltWorld_s *world);
+
 NETMESSAGE_DATA *NETMESSAGE_DATA::AcquireFirstReference() {
     references = 1;
     return this;
@@ -614,3 +811,12 @@ NETMESSAGE::~NETMESSAGE() {
         data->DropReference();
     }
 }
+
+BoltTypeKw_s *BoltType_FindByID(i32 id, BTWorld_s *world);
+BOLT *Bolt_Alloc();
+void Bolt_Init(BOLT *bolt, NETMESSAGE &message);
+
+i32 SphereSphereOverlapScaleY(nuvec_s *position_a, float radius_a, float scale_a, nuvec_s *position_b, float radius_b, float scale_b);
+void Bolt_HitGameObjectRC(NETMESSAGE &message);
+
+i32 Bolt_HitGameObject(BOLT *bolt, struct BoltObj_s *object, NUVEC *points, NUVEC *minimum, NUVEC *maximum, f32 radius, u8 *hit_flags);

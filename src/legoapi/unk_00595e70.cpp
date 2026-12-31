@@ -188,3 +188,16 @@ void UpdateLevelSfx(WORLDINFO_s_595e70 *world, i32 paused) {
         GameAudio_PlaySfxById_595e70(world->current_level->sfx_ambient, 0, 0, 0);
     }
 }
+
+extern i32 ticktock;
+
+// from lb1 gameapi/unk_0059f140.cpp
+void TickTockSfx(void) {
+    if (ticktock != 0) {
+        PlaySfxById(GameAudio->sfx_ids[0x14b], NULL);
+        ticktock = 0;
+    } else {
+        PlaySfxById(GameAudio->sfx_ids[0x14c], NULL);
+        ticktock = 1;
+    }
+}

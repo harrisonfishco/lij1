@@ -6,6 +6,7 @@
 #include "legoapi/items/base/apiobject.h"
 #include "legoapi/world/world.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/nucore/numem.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -17,6 +18,13 @@ typedef struct tube_progress_s { // size 0x8
     u32 visible_mask[1]; // 0x0
     u32 active_mask[1];  // 0x4
 } TUBE_PROGRESS;
+
+extern "C" i32 EdFileReadInt(void);
+extern "C" void EdFileRead(void *buf, i32 len);
+extern "C" void EdFileReadNuVec(nuvec_s *out);
+extern "C" f32 EdFileReadFloat(void);
+extern "C" char EdFileReadChar(void);
+int NuSpecialExistsFn(nuhspecial_s *sp);
 
 i32 Tube_ActivateRev(GIZMO *gizmo, i32 reverse, i32 check_only) {
     TUBE *tube;

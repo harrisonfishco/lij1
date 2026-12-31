@@ -29,6 +29,57 @@ struct Obj005dd0d0 {
 extern "C" i32 ParticlesPerSecond(f32 particles_per_second, f32 frame_time);
 extern "C" f32 FRAMETIME;
 
+typedef struct CHEAT_s {
+    u8 pad0[0x8 - 0x0];
+    unsigned __int64 flags; // 0x8
+} CHEAT_s;
+
+struct CHEATENTRY_s {
+    CHEAT_s *cheat;
+    i32 price;
+    char code[7];
+    i8 b0f;
+    char *name;
+    u8 enabled;
+    i8 b15;
+    u8 pad16[0x18 - 0x16];
+};
+
+typedef struct CHEATSYSTEM_s {
+    CHEATENTRY_s *cheats; // 0x00
+    i32 cheats_count;     // 0x04
+    i32 i08;              // 0x08
+    u32 pad0c;
+    unsigned __int64 flags; // 0x10
+} CHEATSYSTEM_s;
+
+extern CHEATSYSTEM_s *CheatSystem;
+#define CHEATHASFLAG005CEEB0(i, mask)                                                                                                      \
+    ((i) >= 0 && (i) < CheatSystem->cheats_count && (CheatSystem->cheats[i].cheat->flags & (unsigned __int64)(mask)) != 0)
+i32 CheatUnlocked(i32 cheat);
+i32 NuStrCpy(char *dst, const char *src);
+extern i16 *g_unk00a9586c;
+i32 NuSPrintf(char *dest, const char *format, ...);
+i32 Cheat_GetRealRedBrickIndex(i32 slot, i32 flag);
+void NuStrCat(char *str, const char *ext);
+extern i16 *g_unk00a95870;
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern i16 *g_unk00a95874;
+extern i16 *g_unk00a95878;
+extern i16 *g_unk00a9587c;
+
+static f32 NuFabs(f32 f) {
+    u32 bits = *(u32 *)&f & 0x7fffffff;
+    return *(f32 *)&bits;
+}
+
+extern f32 g_unk00960b18;
+extern f32 g_unk00960b1c;
+extern i32 Paused;
+void _DrawMenuEntryEx(MENU *menu, char *text, u8 alpha);
+
+void MenuDrawExtras(MENU *menu);
+
 // from lb1 gameapi/unk_005dfa40.cpp
 void RegenerateHearts(Obj005dd0d0 *obj) {
     if (obj->b1523 > 0 && obj->b1523 < obj->b1522 && obj->f14b0 <= 0.0f && obj->f1498 <= 0.0f) {

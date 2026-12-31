@@ -141,4 +141,74 @@ i32 Action_ReleaseLocator(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *
     return 1;
 }
 
+struct AILOCATOR_s {      // size 0x44
+    char name[0x10];      // 0x00
+    nuvec_s position;     // 0x10
+    i32 rotation;         // 0x1c
+    AIPATHINFO path_info; // 0x20
+    i32 rotation_offset;  // 0x3c
+    u8 pad40[4];          // 0x40
+};
+
+AILOCATORSET_s *AIPathFindLocatorSet(AISYS_s *system, char *name);
+
+struct AISysPathSys_s {
+    u8 pad0[8];
+    AIPATH_s *active_path; // 0x08
+};
+
+struct AssignLocatorAISys_s {
+    u8 pad0[0x21c];
+    AISysPathSys_s *path_sys; // 0x21c
+    u8 pad220[0x234 - 0x220];
+    AILOCATOR_s *locators;        // 0x234
+    i32 locator_set_count;        // 0x238
+    AILOCATORSET_s *locator_sets; // 0x23c
+};
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_AssignLocatorInSet(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    i32 assignment = -1;
+    GameObject_s *obj = 0;
+    AILOCATOR_s *locator = 0;
+    AILOCATORSET_s *locator_set = 0;
+    char *s;
+    i32 i;
+    if (flags) {
+        if (packet && packet->pd0) {
+            obj = packet->pd0->obj;
+            assignment = obj->b259;
+        }
+        for (i = 0; i < argc; i++) {
+            if (NuStrICmp(args[i], "locator=mylocator") == 0) {
+                if (obj) {
+                    locator = *(AILOCATOR_s **)(obj->process290 + 0xa8);
+                }
+            } else if ((s = NuStrIStr(args[i], "locator"))) {
+                s = s + NuStrLen("locator") + 1;
+                locator = AIPathFindLocator(sys, s);
+            } else if ((s = NuStrIStr(args[i], "character"))) {
+                s = s + NuStrLen("character") + 1;
+                obj = GetNamedGameObjectInl(sys, s);
+                assignment = obj->b259;
+            } else if ((s = NuStrIStr(args[i], "set"))) {
+                s = s + NuStrLen("set") + 1;
+                locator_set = AIPathFindLocatorSet(sys, s);
+            } else if (NuStrICmp(args[i], "reserve") == 0) {
+                assignment = 0x80;
+            }
+        }
+        if (locator_set && locator) {
+            i32 count = locator_set->locator_count;
+            for (i = 0; i < count; i++) {
+                if (&((AssignLocatorAISys_s *)sys)->locators[locator_set->locator_entries[i]] == locator) {
+                    break;
+                }
+            }
+            locator_set->assigned[i] = assignment;
+        }
+    }
+    return 1;
+}
+
 i32 Action_PlaySfx(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time);

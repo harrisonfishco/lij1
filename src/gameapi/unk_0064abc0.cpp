@@ -8,6 +8,12 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include "lb1/gameapi/gameobject_unk.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/nu2api/nu3d/numtl.h"
+#include "lb1/nu2api/nu3d/nuspecial.h"
+#include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "lb1/gameapi/gamepads_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -79,6 +85,18 @@ static void MtxMul_0064abe0(f32 *dst, f32 *a, f32 *b) {
     t[14] = a[13] * b[6] + a[12] * b[2] + a[14] * b[10] + a[15] * b[14];
     t[15] = 1.0f;
     MtxCopy_0064aae0(dst, t);
+}
+
+struct Unk_0064add0_s {
+    f32 m[4][4];
+    void SetScale(const VuVec &v);
+};
+
+void Unk_0064add0_s::SetScale(const VuVec &v) {
+    m[0][0] = v.x;
+    m[1][1] = v.y;
+    m[2][2] = v.z;
+    m[3][3] = v.w;
 }
 
 void Unk_InlineUser_0064abe0(f32 *dst, f32 *a, f32 *b) {
@@ -327,6 +345,15 @@ i32 Unk6723b0View::FindNth(i32 n) {
     return 15;
 }
 
+// from lb1 gameapi/unk_00671b30.cpp
+i32 Unk6723b0View::Sum() {
+    i32 s = 0;
+    for (i32 i = 0; i < 15; i++) {
+        s += v[i];
+    }
+    return s;
+}
+
 struct Unk6723e0View {
     char pad0[0x70];
     i32 f7c;
@@ -371,6 +398,57 @@ i32 Unk6723e0View::Select(i32 arg) {
     return -1;
 }
 
+struct Unk672520View {
+    char pad0[0x48];
+    i32 vals[6];
+    f32 weights[6];
+    i32 Get(i32 i);
+};
+
+// from lb1 gameapi/unk_00671b30.cpp
+i32 Unk672520View::Get(i32 i) {
+    if (weights[i] == 0.0f) {
+        return vals[i];
+    }
+    return 0xf;
+}
+
+struct Cls0064b4e0 {
+    char pad0[0x40];
+    i32 f40[2];
+    char pad48[4];
+    i32 f4c[2];
+    f32 f54[2];
+    f32 f5c[2];
+    f32 f64[2];
+    f32 f6c[2];
+    f32 f74[2];
+    void Fn(i32 i);
+};
+
+struct Acc00672540 {
+    f32 v[2];
+
+    Acc00672540() {
+        v[0] = 1.0f;
+        v[1] = 1.0f;
+    }
+};
+
+extern const f32 kAcc;
+extern const f32 kMax;
+f32 SeekLinearF(f32 current, f32 target, f32 step);
+extern const f32 kMin;
+
+struct Unk672490View {
+    u8 pad0[0x48 - 0x0];
+    i32 f48[2];
+    f32 f50[2];
+    u8 pad58[0x60 - 0x58];
+    f32 f60[2];
+    void Fn(i32 a, i32 b);
+};
+
 struct Unklb1x_672_460View {
     char pad0[0x1bc];
     f32 f1bc[1];
@@ -399,15 +477,6 @@ struct Unklb1x_672_490View {
     char pad5c[0x64 - 0x5c];
     f32 f64[2];
     void Fn(i32 a, i32 b);
-};
-
-struct Acc00672540 {
-    f32 v[2];
-
-    Acc00672540() {
-        v[0] = 1.0f;
-        v[1] = 1.0f;
-    }
 };
 
 struct Clslb1x00672540 {
@@ -487,6 +556,224 @@ i32 Customiser_GetSlotState_005f2af0(i32 i);
 i32 __stdcall Unk_NextSlotState_0064bae0(i32 i) {
     return (Customiser_GetSlotState_005f2af0(i) + 1) % 3;
 }
+
+// from lb1 gameapi/unk_00671b30.cpp
+i32 CustomiserInternal::FindSetFromName(char *name) {
+    if (NuStrICmp(name, "hat") == 0) {
+        return 0;
+    }
+    if (NuStrICmp(name, "hair") == 0) {
+        return 1;
+    }
+    if (NuStrICmp(name, "head") == 0) {
+        return 2;
+    }
+    if (NuStrICmp(name, "cape") == 0) {
+        return 6;
+    }
+    if (NuStrICmp(name, "body") == 0) {
+        return 7;
+    }
+    if (NuStrICmp(name, "arms") == 0) {
+        return 4;
+    }
+    if (NuStrICmp(name, "hands") == 0) {
+        return 5;
+    }
+    if (NuStrICmp(name, "weapon") == 0) {
+        return 3;
+    }
+    if (NuStrICmp(name, "underpants") == 0) {
+        return 8;
+    }
+    if (NuStrICmp(name, "legs") == 0) {
+        return 9;
+    }
+    return -1;
+}
+
+struct Cls0064be70 {
+    struct {
+        char pad[0x50];
+        i32 cnt[1];
+    } *p4;
+
+    i32 Fn(i32 start, i32 cat, i32 step);
+};
+
+struct Unk672c00View {
+    char pad0[0x12];
+    u16 flags12;
+    char pad14[0x14];
+    i32 mode28;
+};
+
+struct Entry672270 {
+    u16 id;
+    u8 pad2[0xd - 0x2];
+    u8 b0d;
+    u16 f0e;
+    u32 f10;
+};
+
+struct Cls00672d90 {
+    Tab00672d90 *p4;
+
+    Tab00672d90 *GetTab() {
+        return p4;
+    }
+
+    i32 Fn(i32 a, i32 b);
+    i32 Check(Unk672c00View *p);
+    i32 Available(Entry672270 *e);
+};
+
+struct Cls0064d020 {
+    char pad0[0x6c];
+    f32 f6c[2];
+    f32 f74[2];
+    i32 f7c;
+    char pad80[0xc0 - 0x80];
+    i32 fc0[2];
+    i32 fc8[2];
+    void Fn();
+};
+
+extern u32 g_unk0093312c;
+extern f32 HubBlipL[8];
+extern GAMEPAD_s GamePad[64];
+extern u8 MissionPacket[];
+
+static __inline i32 Unk_Slot0064d020(i32 k, i32 solo) {
+    if ((!MissionPacket[0] || !MissionPacket[1]) && solo != 0) {
+        return (k + 1) % 2;
+    }
+    return k;
+}
+
+i32 Customiser_GetSlotState_00610300(i32 i);
+extern i16 HubFreePlayModel[2];
+extern u32 g_unk0095f740;
+
+struct Cls00674230 {
+    char pad0[4];
+
+    struct {
+        char pad[0x58];
+        i32 cnt[11];
+    } *p4;
+
+    char pad8[0x2c - 8];
+    i32 f2c[2];
+    i32 f34[3];
+    i32 f40[2];
+    char pad48[0x4c - 0x48];
+    i32 f4c[2];
+    char pad54[0x6c - 0x54];
+    f32 f6c[2];
+    char pad74[0x188 - 0x74];
+    f32 f188[2];
+    void Fn(i32 i, i32 d);
+};
+
+extern u32 g_unk0095f744;
+extern u32 g_unk0095f748;
+
+struct Cls00674140 {
+    char pad0[0x2c];
+    i32 f2c[1];
+    char pad1[0x54 - 0x30];
+    f32 f54[2];
+    f32 f5c[6];
+    f32 f74[6];
+    char pad2[0xc0 - 0x8c];
+    i32 fc0[2];
+    i32 fc8[1];
+    void Fn(i32 i, i32 d);
+};
+
+extern u32 g_unk0095f74c;
+extern u32 g_unk0095f778;
+
+struct Cls00674010 {
+    char pad0[0x4c];
+    i32 f4c[2];
+    char pad1[0x6c - 0x54];
+    f32 f6c[2];
+    char pad2[0x7c - 0x74];
+    i32 f7c;
+    char pad3[0xc0 - 0x80];
+    i32 fc0[2];
+    i32 fc8[2];
+
+    i32 GetOption(i32 i) {
+        if (f6c[i] == 0.0f) {
+            return f4c[i];
+        }
+        return 0x10;
+    }
+
+    void Fn(i32 i);
+
+    i32 State(i32 i) const {
+        if (f6c[i] == 0.0f) {
+            return f4c[i];
+        }
+        return 0x10;
+    }
+};
+
+extern u32 g_unk0093317c;
+void Unk_0060ff20(i32 i, i32 v);
+
+struct Vec00674140 {
+    char pad[0x40];
+};
+struct Unk00acad34;
+
+struct CustomiserRecord00acaec0 {
+    i32 unknown_00[9];
+    i32 active;
+    f32 f2c;
+    u8 pad2c[0x30 - 0x2c];
+    f32 position[3];
+    i32 unknown_3c[5];
+    i32 angle;
+    i32 unknown_54[3];
+};
+
+struct Cust006130b0Obj {
+    u8 *saved;
+    Unk00acad34 *chars;
+    i32 unknown_08[8];
+    f32 f28;
+    i32 f2c[2];
+    u8 pad34[0x40 - 0x34];
+    i32 f34;
+    f32 f38[2];
+    i32 f40[2];
+    i32 f48;
+    u8 pad58[0x88 - 0x58];
+    i32 f7c;
+    u8 pad8c[0xd4 - 0x8c];
+    i32 fc8[2];
+    f32 mtx[32];
+    f32 f150[2][4];
+    i32 rot[6];
+    f32 f188[2];
+    CustomiserRecord00acaec0 records[2];
+    void *material;
+    u32 buffer_start;
+    u32 buffer;
+    u32 buffer_end;
+    u32 load_state;
+    u8 pad270[0x27c - 0x270];
+    f32 f27c;
+    i32 f280;
+    Cust006130b0Obj();
+};
+
+extern "C" Cust006130b0Obj g_obj00909c84;
 
 extern f32 g_unklb1x0086ede8[];
 extern f32 g_unklb1x00ad2a20[];
@@ -579,10 +866,6 @@ struct Mtxlb1x00672f60 {
 };
 
 #include <stdlib.h>
-
-struct Vec00674140 {
-    char pad[0x40];
-};
 
 struct Slotlb1x00672f80 {
     char pad0[0x1bc];

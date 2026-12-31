@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <windows.h>
+#include "lb1/nu2api/nucore/nustring.h"
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/pc_options.cpp
@@ -102,6 +103,16 @@ extern "C" void SetAccessibility(u8 restore) {
     }
 }
 
+extern u32 g_unk009d1374;
+void NuRegionSet(int value);
+void NuLanguageSet(int value);
+extern u32 g_unk009d1378;
+int NuLanguageGet(void);
+
+// from lb1 legogame/pc/windows.cpp
+// saga-pc PcNativeSelectLanguage; the caller (nufile_pc.cpp) declares the
+// argument as i32, it is really the registry configuration name.
+
 int NuLanguageGet(void);
 
 const char *SkipArgumentSpaces(const char *p) {
@@ -133,6 +144,16 @@ char *ParseArgumentToken(char *p, char delim, char **out) {
     }
     return p;
 }
+
+extern i32 g_unk0094d3f4;
+extern char g_unk009d1388[264];
+extern char g_009d11a0[400];
+extern char PcExecutableFilename[];
+extern i32 g_nuWin32Unk009d1354;
+extern i32 g_unk009d1334;
+extern i32 g_unk0094c0c4;
+extern i32 g_unk009d1338;
+extern i32 g_unk009d133c;
 
 #include <errno.h>
 extern const GUID PcPlatformPolicyClassId;

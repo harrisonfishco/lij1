@@ -487,9 +487,6 @@ int Unklb1x006d3060(int file);
 int Unklb1x006d2fe0(int file, int offset, int whence);
 
 inline __int64 NuFileOpenSize(int id) {
-    if (id >= 0x2000) {
-        return Unklb1x006d3060(id);
-    }
     if (id >= 0x1000) {
         return 0;
     }
@@ -1318,12 +1315,33 @@ __int64 NuMemFileSeek(int file, __int64 offset, int whence) {
     return memfiles[file].i8 - memfiles[file].start;
 }
 
+int Unk006d2fe0(int file, int offset, int whence);
+
+// from lb1 nu2api/nucore/nufile_gen.cpp
+__int64 NuFilePos(int file) {
+    __int64 pos;
+
+    if (file >= 0x1000) {
+        return 0;
+    }
+    if (file >= 0x400) {
+        return NuMemFilePos(file);
+    }
+    file -= 1;
+    FILEINFO *info = &file_info[file];
+    if (info->use_buf != 0) {
+        return info->pos;
+    }
+    pos = NuPSFileLSeek(file, 0, 1);
+    while (pos < 0) {
+        pos = NuPSFileLSeek(file, 0, 1);
+    }
+    return pos;
+}
+
 inline __int64 NuFileSeek(int file, __int64 offset, int whence) {
     FILEINFO *info;
 
-    if (file >= 0x2000) {
-        return Unklb1x006d2fe0(file, (int)offset, whence);
-    }
     if (file >= 0x1000) {
         return 0;
     }
@@ -1337,11 +1355,11 @@ inline __int64 NuFileSeek(int file, __int64 offset, int whence) {
             default:
                 info->pos = offset;
                 break;
-            case 1:
-                info->pos += offset;
-                break;
             case 2:
                 info->pos = info->file_len - offset;
+                break;
+            case 1:
+                info->pos += offset;
                 break;
         }
     } else {
@@ -1408,6 +1426,42 @@ int NuFileInitEx(int device_id, int reboot_iop, int eject) {
 
 void NuFileInit(int device_id) {
     NuFileInitEx(device_id, 1, 0);
+}
+
+extern int g_nuFileUnk0b038a4;
+
+// ids 0x2000..
+struct NuFileUnk0b00878 {
+    int i0;
+    int i4;
+    int i8;
+    int ic;
+};
+
+extern NuFileUnk0b00878 g_nuFileUnk0b00878[256];
+void NuFileUnk006b02c0(int id);
+void Unk006a94f0(...);
+
+// from lb1 nu2api/nucore/nufile_gen.cpp
+void NuFileClose(int file) {
+    FILEINFO *info;
+
+    if (file >= 0x1000) {
+        return;
+    }
+    if (file >= 0x400) {
+        NuFileUnk006b02c0(file);
+        return;
+    }
+    file -= 1;
+    while (NuPSFileClose(file) < 0) {
+        Unk006a94f0();
+    }
+    info = &file_info[file];
+    if (info->buf != 0) {
+        info->buf->file_info = 0;
+    }
+    memset(info, 0, sizeof(FILEINFO));
 }
 
 inline int NuMemFileWrite(int file, void *data, int size) {

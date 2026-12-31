@@ -152,6 +152,56 @@ nuvec_s *Tube_GetPos(GIZMO *gizmo) {
     return &((TUBE *)gizmo->object)->position;
 }
 
+struct Unk005e54c0A {
+    char pad0[0x80];
+    f32 f80;
+    char pad84[4];
+    f32 f88;
+    char pad8c[0x17c - 0x8c];
+    f32 f17c;
+    char pad180[0x188 - 0x180];
+    f32 f188;
+    char pad18c[0x1dc - 0x18c];
+    f32 f1dc;
+};
+
+struct Unk005e54c0B {
+    char pad0[0x1c];
+    f32 f1c;
+    f32 f20;
+    f32 f24;
+    char pad28[0x2c - 0x28];
+    f32 f2c;
+    char pad30[4];
+    f32 f34;
+};
+
+// from lb1 gameapi/unk_005e4dd0.cpp
+i32 FUN_005c7d90(Unk005e54c0A *a, Unk005e54c0B *b, f32 *out, i32 force) {
+    if (b == 0 || a == 0) {
+        return 0;
+    }
+    if (force == 0) {
+        if (a->f188 < b->f20) {
+            return 0;
+        }
+        if (a->f17c > b->f34) {
+            return 0;
+        }
+    }
+    f32 dx = a->f80 - b->f1c;
+    f32 dz = a->f88 - b->f24;
+    f32 d2 = dx * dx + dz * dz;
+    f32 r = a->f1dc + b->f2c;
+    if (d2 > r * r) {
+        return 0;
+    }
+    if (out != 0) {
+        *out = d2;
+    }
+    return 1;
+}
+
 struct Unk5e5570P24 {
     char pad0[0x13c];
     u32 flags; // 0x13c
@@ -214,9 +264,125 @@ i32 BitsObj005e57f0Test(BitsObj005e57f0 *o, i32 idx) {
     return (o->bits[idx / 32] & (1 << (idx & 0x1f))) != 0;
 }
 
+int NuSpecialExistsFn(nuhspecial_s *sp);
+nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *sp);
+void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume);
+
+struct GAMECHARACTERDATA_s {
+    u8 pad0[0xf8 - 0x0];
+    u32 flags144;
+    u8 padfc[0x1cc - 0xfc];
+};
+
+extern GAMECHARACTERDATA_s *GCDataList;
+i32 FUN_005e5570(Unk5e5570Obj *player, TUBE *tube, f32 *out, i32 force);
+i32 NuAtan2D(f32 dx, f32 dy);
+f32 NuSinApprox(i32 angle);
+
+static f32 NuCosApprox(i32 angle) {
+    return NuSinApprox(angle + 0x4000);
+}
+
+static f32 NuFabs(f32 f) {
+    u32 bits = *(u32 *)&f & 0x7fffffff;
+    return *(f32 *)&bits;
+}
+
+extern "C" f32 NuFsqrt(f32 f);
+i32 GameAudio_GetPlrSfxBits(void *object_ptr);
+void BitsObj005e57f0Set(BitsObj005e57f0 *o, i32 idx);
+
+typedef struct TUBE_s_5c8230 {
+    char name[0x10];
+    u32 special[3];
+    nuvec_s position;
+    f32 height;
+    f32 radius;
+    f32 f34;
+    f32 top;
+    f32 radius_sq;
+    f32 f3c;
+    u8 active : 1;
+    u8 visible : 1;
+    u8 b2 : 1;
+    u8 reversed : 1;
+    u8 b4 : 1;
+    u8 b5 : 1;
+    u8 pad41[0x44 - 0x41];
+    u32 occupied_object_masks[2];
+} TUBE_s_5c8230;
+
+// from lb1 gameapi/unk_005e4dd0.cpp
+static void Tubes_Update(void *world_ptr, void *unused, f32 dt) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    TUBE_s_5c8230 *tube;
+    i32 i;
+    i32 j;
+    if (world == NULL || world->tubes == NULL) {
+        return;
+    }
+    tube = (TUBE_s_5c8230 *)world->tubes;
+    for (i = 0; i < world->tube_count; ++i, ++tube) {
+        if (NuSpecialExistsFn((nuhspecial_s *)tube->special)) {
+            tube->position = *NuSpecialGetDrawPos((nuhspecial_s *)tube->special);
+        }
+        if (tube->f3c > 0.0f) {
+            tube->f3c -= dt;
+        }
+        if (tube->f3c < 0.0f) {
+            tube->f3c = 0.0f;
+        }
+        if (tube->b2 && tube->active && tube->visible) {
+            GameObject_s *object;
+            GameAudio_PlaySfx(0x37, &tube->position, 0, 0);
+            object = (GameObject_s *)Obj;
+            for (j = 0; j < HIGHGAMEOBJECT; ++j, ++object) {
+                f32 distance;
+                f32 tx;
+                f32 tz;
+                f32 inverse;
+                u16 angle;
+                if ((object->flags1fc & 1) == 0 || (object->flags1fc & 0x1000) == 0 || object->b257 != 0 ||
+                    !(object->p54->model_flags & 0x10) || (GCDataList[object->type15b0].flags144 & 0x400)) {
+                    continue;
+                }
+                if (FUN_005e5570((Unk5e5570Obj *)object, (TUBE *)tube, &distance, 0) == 0) {
+                    continue;
+                }
+                nuvec_s *object_pos = &object->v80;
+                tx = tube->position.x - object_pos->x;
+                tz = tube->position.z - object_pos->z;
+                angle = (u16)NuAtan2D(tx, tz);
+                object->v200.x = NuSinApprox(angle);
+                object->v200.z = NuCosApprox(angle);
+                object->context_target_position = &tube->position;
+                if (BitsObj005e57f0Test((BitsObj005e57f0 *)tube, object->b259) != 0 || object->contact_count == 0 ||
+                    !(distance < 0.1224999949336052)) {
+                    continue;
+                }
+                f32 ny = NuFabs(object->contact_normal.y);
+                if (ny < NuSinApprox(0x78e3)) {
+                    inverse = 1.0f / NuFsqrt(distance);
+                    tx *= inverse;
+                    tz *= inverse;
+                    if (tx * object->contact_normal.x + tz * object->contact_normal.z < -NuSinApprox(0x471c)) {
+                        GameAudio_PlaySfx(0x37, object_pos, GameAudio_GetPlrSfxBits(object), 0);
+                        BitsObj005e57f0Set((BitsObj005e57f0 *)tube, object->b259);
+                    }
+                }
+            }
+        }
+        memset(tube->occupied_object_masks, 0, sizeof(tube->occupied_object_masks));
+    }
+}
+
+void Unk_InlineUser_005c8230(void *world_ptr, void *unused, f32 dt) {
+    Tubes_Update(world_ptr, unused, dt);
+}
+
 i32 Tubes_Load(void *world, void *unused);
 
-void Tubes_Update(void *world, void *unused, f32 dt);
+static void Tubes_Update(void *world, void *unused, f32 dt);
 
 inline NUVEC4 operator*(f32 s, const NUVEC4 &v) {
     NUVEC4 r;

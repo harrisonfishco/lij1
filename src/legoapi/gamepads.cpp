@@ -341,6 +341,85 @@ extern "C" i32 GamePad_InputAllowed(i32 index, i32 require_ready) {
     return 1;
 }
 
+struct PlrB {
+    char pad0[0x64];
+    u32 flags64;
+};
+
+struct PlrA {
+    char pad0[0x7c];
+    u32 flags7c;
+};
+
+struct PlrView {
+    char pad0[0x12c];
+    PlrB *b;
+    PlrA *a;
+};
+
+extern GAMEPAD_s GamePad[64];
+extern i32 g_unk00963088;
+extern i32 g_unk00963094;
+extern i32 NewMode;
+extern i32 (*g_unk00a97bb4)(void *);
+extern i32 g_unk00acb788;
+
+int CutScene_IsSkippable(struct CUTINFO_s *cut);
+extern void *g_unk00ace880;
+
+// from lb1 gameapi/gamepads_unk.cpp
+static void FUN_005986c0(i32 pad, PlrView *plr) {
+    if (Paused != 0) {
+        return;
+    }
+    i32 menu = GetMenuID();
+
+    if (GamePad[pad].input_ready == 0) {
+        return;
+    }
+    if ((GamePad[pad].bound_pad->flags & 4) != 0) {
+        return;
+    }
+    if (g_unk00963088 != -1 && menu == g_unk00963088) {
+        return;
+    }
+    if (g_unk00963094 != -1 && menu == g_unk00963094) {
+        return;
+    }
+    if (NewMode != 0 || NewLData != 0) {
+        return;
+    }
+    if (FadeSys.fade != 0.0f) {
+        return;
+    }
+    if (g_unk00a97bb4 != 0 && g_unk00a97bb4(plr) != 0) {
+        return;
+    }
+    if (MiniCutCam != 0 && MiniCutCam != 3) {
+        return;
+    }
+    if (plr->a != 0 && (plr->a->flags7c & 2) != 0) {
+        return;
+    }
+    if ((plr->b->flags64 & 0xe0) != 0) {
+        return;
+    }
+    if (GetMenuID() != -1) {
+        return;
+    }
+    if (CUTSTOPGAME != 0 && CutScene_IsSkippable((CUTINFO_s *)g_unk00ace880) == 0) {
+        return;
+    }
+    if (g_unk00acb788 != 0) {
+        return;
+    }
+    PauseGame(pad);
+}
+
+void Unk_InlineUser_005986c0(i32 pad, PlrView *plr) {
+    FUN_005986c0(pad, plr);
+}
+
 i32 (*GamePads_IgnoreInputFn)(void) = NULL;
 FRAME_PAD *pActivePad = 0;
 i32 readpads_always = 0;

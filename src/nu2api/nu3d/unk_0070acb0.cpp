@@ -1836,6 +1836,39 @@ void NuHGobjDestroy(NUHGOBJ_EVAL_7084f0 *object) {
     NuGScnRemove((NUGSCN_7084f0 *)object);
 }
 
+struct Unk00731b70Tex {
+    char pad0[0x18];
+    i32 refcnt;
+};
+
+struct Unk00731b70Scene {
+    u32 *tids;             // 0x00
+    i32 ntex;              // 0x04
+    Unk00731b70Tex **texs; // 0x08
+    u32 *mtls;             // 0x0c
+    char pad10[0x40 - 0x10];
+    u32 f40, f44;
+    char pad48[0x60 - 0x48];
+    i32 nanim;              // 0x60
+    Unk00731b70Anim *anims; // 0x64
+    u16 *idtab;             // 0x68
+    u32 f6c;
+    char pad70[0xe4 - 0x70];
+    u32 fe4;
+    char pade8[0x110 - 0xe8];
+    Unk00731b70Dl *dl; // 0x110
+    char pad114[0x168 - 0x114];
+    i32 charver; // 0x168
+    char pad16c[0x1d4 - 0x16c];
+    u32 f1d4, f1d8;
+    char pad1dc[0x1f4 - 0x1dc];
+    i32 legacy; // 0x1f4
+};
+
+Unk00731b70Scene *FUN_00731b70(char *path, u32 *buf, variptr_u end, u32 *data);
+
+Unk00731b70Scene *FUN_00707b80(char *path, u32 *buf, u32 *data);
+
 void NuVpSetPosition(f32 x, f32 y) {
     f32 pixel_height = (f32)PS2_REZ_H;
     f32 virtual_height = (f32)PS2_VREZ_H;
@@ -3932,7 +3965,7 @@ struct ShadowMtx0070d240 {
 };
 
 extern u32 g_unk00973300;
-extern u32 g_unklb1x009696a0[4];
+extern u32 g_unk0093b840[4];
 extern u32 NuDisplayHandlerTint[4];
 
 void PcUpdateGeometryCameraOrigin(numtx_s *dst, numtx_s *mtx);
@@ -4117,12 +4150,13 @@ go:
             PCDeviceSetRenderState(7, 1);
             PCDeviceSetRenderState(0xe, 1);
             PCDeviceSetRenderState(0x17, 4);
-            NuDisplayHandlerTint[0] = g_unklb1x009696a0[0];
-            NuDisplayHandlerTint[1] = g_unklb1x009696a0[1];
-            NuDisplayHandlerTint[2] = g_unklb1x009696a0[2];
-            NuDisplayHandlerTint[3] = g_unklb1x009696a0[3];
-            NuShaderManagerSetfv(0x37, g_unklb1x009696a0);
+            NuDisplayHandlerTint[0] = g_unk0093b840[0];
+            NuDisplayHandlerTint[1] = g_unk0093b840[1];
+            NuDisplayHandlerTint[2] = g_unk0093b840[2];
+            NuDisplayHandlerTint[3] = g_unk0093b840[3];
+            NuShaderManagerSetfv(0x38, g_unk0093b840);
             NuDisplayListDrawItems(set->lists[i]->first);
+            set->lists[i]->last = set->lists[i]->first;
         }
     }
     for (i32 i = 0; i < set->count; i++) {
@@ -4843,6 +4877,61 @@ extern "C" void NuGScnUpdate(void *scene, f32 delta) {
             instance->tz += special->tz;
         }
     }
+}
+
+struct Gscn738510 { // size 0x25c
+    u8 pad0[0x40];
+    Gscn738510 **copies; // 0x40
+    u8 pad44[0x110 - 0x44];
+    Scene733170 *display; // 0x110
+    u8 pad114[0x25c - 0x114];
+};
+
+void Unk_006fcea0(...);
+void FUN_00720900(NUDISPLAY_LIST_VIEW *sc);
+
+struct Unk78_733170 {
+    u8 pad0[0x12c];
+    u32 addr12c;
+};
+
+// from lb1 nu2api/nulgt_unk.cpp
+Gscn738510 *FUN_0070e340(VARIPTR *buf, VARIPTR end, char *name, i32 count) {
+    u32 original = buf->addr;
+    Gscn738510 *scene = (Gscn738510 *)FUN_00731b70(name, &buf->addr, end, 0);
+    if (scene == 0 || count == 1) {
+        return scene;
+    }
+    Gscn738510 **copies = (Gscn738510 **)((buf->addr + 0x1f) & 0xffffffe0);
+    buf->addr = ((buf->addr + 0x1f) & 0xffffffe0) + count * 4;
+    i32 i;
+    for (i = 0; i < count - 1; i++) {
+        copies[i] = (Gscn738510 *)((buf->addr + 0x1f) & 0xffffffe0);
+        buf->addr = ((buf->addr + 0x1f) & 0xffffffe0) + sizeof(Gscn738510);
+    }
+    if (buf->addr > end.addr) {
+        NuGScnRemove((nugscn_s *)scene);
+        buf->addr = original;
+        Unk_006fcea0(name);
+        return 0;
+    }
+    for (i = 0; i < count - 1; i++) {
+        *copies[i] = *scene;
+        copies[i]->display = NuDisplaySceneClone(scene->display, buf, end);
+        if (copies[i]->display == 0) {
+            for (i32 j = 0; j < i; j++) {
+                FUN_00720900((NUDISPLAY_LIST_VIEW *)copies[j]->display);
+            }
+            NuGScnRemove((nugscn_s *)scene);
+            buf->addr = original;
+            Unk_006fcea0(name);
+            return 0;
+        }
+        copies[i]->display->p78 = (Unk78_lb1x_733_170 *)copies[i];
+    }
+    copies[count - 1] = 0;
+    scene->copies = copies;
+    return scene;
 }
 
 struct Gscnlb1x_738_510 { // size 0x25c

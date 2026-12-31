@@ -84,29 +84,25 @@ struct GIZMOBLOWUP_s {
     i8 b11c;       // 0x11c
     u8 b11d;       // 0x11d
     u8 b11e;       // 0x11e
-    u8 b11f;       // 0x11f
-    u8 b120;       // 0x120
-    i8 b121;       // 0x121
 
     union {
         struct {
-            u16 b122_0 : 1;         // 0x122
-            u16 transform_type : 2; // 0x122 bits 1-2
-            u16 b122_3 : 1;         // 0x122 bit 3
-            u16 b122_4 : 1;         // 0x122 bit 4
-            u16 b122_5 : 1;         // 0x122 bit 5
-            u16 b122_6 : 1;         // 0x122 bit 6
-            u16 b122_7 : 1;         // 0x122 bit 7
-            u16 b122_8 : 1;         // 0x122 bit 8
-            u16 b122_9 : 1;         // 0x122 bit 9
-            u16 b122_10 : 1;        // 0x122 bit 10
+            u8 b122_0 : 1;         // 0x11f
+            u8 transform_type : 2; // 0x11f bits 1-2
+            u8 b122_3 : 1;         // 0x11f bit 3
+            u8 b122_4 : 1;         // 0x11f bit 4
+            u8 b122_5 : 1;         // 0x11f bit 5
+            u8 b122_6 : 1;         // 0x11f bit 6
+            u8 b122_7 : 1;         // 0x11f bit 7
         };
 
-        u16 b122; // 0x122
+        u8 b122; // 0x11f
     };
 
-    u8 b124; // 0x124
-    u8 pad125[0x126 - 0x125];
-    u16 torpedo_type : 3; // 0x126
-    f32 scale;            // 0x128
+    u8 b122_8 : 1;        // 0x120
+    u8 b122_9 : 1;        // 0x120 bit 1
+    u8 b122_10 : 1;       // 0x120 bit 2
+    u8 b124;              // 0x121
+    u16 torpedo_type : 3; // 0x122
+    f32 scale;            // 0x124
 };

@@ -163,8 +163,8 @@ struct TurretCandidate {
     u32 player_active : 1;
     u8 pad200[0x254 - 0x200];
     u8 model_draw_result; // 0x254
-    u8 pad255[0x112c - 0x255];
-    TurretPad *pad; // 0x112c
+    u8 pad255[0x1114 - 0x255];
+    TurretPad *pad; // 0x1114
     u8 pad1130[0x1158 - 0x1130];
     void *rider; // 0x1158
 };
@@ -263,7 +263,7 @@ struct Unklb1x_661_d60Pad {
 struct Unklb1x_661_d60Player {
     char pad0[0x1fc];
     u32 flags;
-    char pad200[0x112c - 0x200];
+    char pad200[0x1114 - 0x200];
     Unklb1x_661_d60Pad *pad;
 };
 
@@ -286,7 +286,7 @@ extern "C" void Hint_SetComplete(i32 id);
 
 extern "C" void NewBuzz(nupad_s *pad, f32 duration, i32 a);
 extern "C" nuvec_s v010;
-extern i32 g_unklb1x00960d98;
+extern i32 g_unk00936948;
 extern "C" Unklb1x_661_d60Player *Player[];
 
 extern "C" i32 GizTurrets_Hit(void *world, GIZTURRET_s *turret, nuvec_s *hit_position, i32 player, i32 damage) {
@@ -296,10 +296,7 @@ extern "C" i32 GizTurrets_Hit(void *world, GIZTURRET_s *turret, nuvec_s *hit_pos
     nuvec_s position;
     nuvec_s direction;
     char *t = (char *)turret;
-    if ((*(u16 *)(t + 0x13a) & 2) == 0) {
-        return 1;
-    }
-    if (damage != 0 && (i8)t[0x12e] > 0) {
+    if ((i8)t[0x12e] > 0) {
         if (damage == -1) {
             t[0x12e] = 0;
         } else {
@@ -343,8 +340,8 @@ extern "C" i32 GizTurrets_Hit(void *world, GIZTURRET_s *turret, nuvec_s *hit_pos
             AddPickups(*(u16 *)(t + 0x10c), 0, 0, 0, &position, &direction, 2.0f, -1, *(f32 *)(t + 0x120), 2000000.0f, NULL, 1, 0);
             *(u16 *)(t + 0x13a) |= 0x400;
         }
-        if ((*(u32 *)(t + 0x108) & 0x4000) && !(*(u32 *)(t + 0x108) & 0x10) && g_unklb1x00960d98 != -1) {
-            Hint_SetComplete(g_unklb1x00960d98);
+        if ((*(u32 *)(t + 0x108) & 0x4000) && !(*(u32 *)(t + 0x108) & 0x10) && g_unk00936948 != -1) {
+            Hint_SetComplete(g_unk00936948);
         }
     } else if (player != -1 && (Player[player]->flags & 0x80) != 0) {
         NewBuzz((nupad_s *)Player[player]->pad->bound_pad, 0.1f, 0);

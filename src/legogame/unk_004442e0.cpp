@@ -290,10 +290,10 @@ struct Unk448a10Obj {
     u8 pad200[0x374 - 0x200];
     Unk448a10Api *opponent;
     u8 pad378[0x1378 - 0x378];
-    u8 flags_1416;
-    u8 pad1379[0x1528 - 0x1379];
+    u32 flags_1416; // 0x1378
+    u8 pad137c[0x1528 - 0x137c];
     u8 slot;
-    u8 pad1529[0x15a8 - 0x1529];
+    u8 pad1529[0x15b0 - 0x1529];
 };
 
 struct Unk448a10Ent {
@@ -396,6 +396,75 @@ void UnkSetClampedF32B(f32 x) {
         x = 0.0f;
     }
     g_unk0090d4f4 = x;
+}
+
+extern Unk448a10Row g_unk009bbf00[8];
+
+// from lb1 legogame/gameai_unk.cpp
+void oneAtOnce_MaintainArray(void) {
+    Unk448a10Obj *previous_attackers[8][4];
+    i32 attacker_count[8] = {0, 0, 0, 0};
+    i32 previous_count[8] = {0, 0, 0, 0};
+    Unk448a10Obj *object;
+    i32 index;
+    i32 player_index;
+    i32 slot;
+    i32 previous;
+    i32 sort_slot;
+    u8 old_player;
+    f32 distance;
+
+    for (index = 0; index < HIGHGAMEOBJECT; ++index) {
+        object = &((Unk448a10Obj *)Obj)[index];
+        if (object == NULL || (object->flags_1fc & 1) == 0 || (object->flags_1fc & 0x1000) == 0 || object->opponent == NULL ||
+            (object->flags_1416 & 0x4000) == 0) {
+            continue;
+        }
+        old_player = object->slot;
+        if (old_player != 0xff) {
+            previous_attackers[old_player][previous_count[old_player]++] = object;
+        }
+        object->slot = 0xff;
+        for (player_index = 0; player_index < 8; ++player_index) {
+            if (Player[player_index] != NULL && object->opponent->owner == (Unklb1x_448_a10Obj *)Player[player_index]) {
+                slot = attacker_count[player_index];
+                g_unk009bbf00[player_index].ents[slot].obj = object;
+                g_unk009bbf00[player_index].ents[slot].distance =
+                    NuVecDistSqr(&((Unk448a10Obj *)Player[player_index])->collision_position, &object->collision_position, NULL);
+                ++attacker_count[player_index];
+                break;
+            }
+        }
+    }
+    for (player_index = 0; player_index < 8; ++player_index) {
+        g_unk009bbf00[player_index].ents[attacker_count[player_index]].obj = NULL;
+        g_unk009bbf00[player_index].ents[attacker_count[player_index]].distance = 1e9f;
+    }
+    for (player_index = 0; player_index < 8; ++player_index) {
+        if (Player[player_index] == NULL) {
+            continue;
+        }
+        for (slot = 0; g_unk009bbf00[player_index].ents[slot].obj != NULL; ++slot) {
+            for (previous = 0; previous < 4; ++previous) {
+                if (previous_attackers[player_index][previous] == g_unk009bbf00[player_index].ents[slot].obj) {
+                    g_unk009bbf00[player_index].ents[slot].distance = (f32)((f64)g_unk009bbf00[player_index].ents[slot].distance * 0.75);
+                }
+            }
+            for (sort_slot = 0; sort_slot < attacker_count[player_index] - slot; ++sort_slot) {
+                if (g_unk009bbf00[player_index].ents[sort_slot].distance > g_unk009bbf00[player_index].ents[sort_slot + 1].distance) {
+                    distance = g_unk009bbf00[player_index].ents[sort_slot].distance;
+                    object = g_unk009bbf00[player_index].ents[sort_slot].obj;
+                    g_unk009bbf00[player_index].ents[sort_slot].obj = g_unk009bbf00[player_index].ents[sort_slot + 1].obj;
+                    g_unk009bbf00[player_index].ents[sort_slot].distance = g_unk009bbf00[player_index].ents[sort_slot + 1].distance;
+                    g_unk009bbf00[player_index].ents[sort_slot + 1].obj = object;
+                    g_unk009bbf00[player_index].ents[sort_slot + 1].distance = distance;
+                }
+            }
+        }
+        for (slot = 0; slot < AtOnce_maxAttackers && g_unk009bbf00[player_index].ents[slot].obj != NULL; ++slot) {
+            g_unk009bbf00[player_index].ents[slot].obj->slot = (u8)player_index;
+        }
+    }
 }
 
 struct Unk445de0Inner {
@@ -786,6 +855,43 @@ void GameAISysReset(AISYS_s *system) {
     }
     g_unk0090d678 = g_unk0090d674 = -1;
 }
+
+struct TeleportNodeView {
+    u8 pad0[4];
+    nuvec_s position; // 0x04
+    u8 pad10[0x28 - 0x10];
+    u8 count28; // 0x28
+    u8 pad29[0x34 - 0x29];
+    u32 **flags_list; // 0x34, entries whose words 0 and 1 may carry bit 0x4000
+};
+
+#define TELEPORT_AT(type, base, off) (*(type *)((char *)(base) + (off)))
+extern i32 g_unk009ca7dc;
+extern f32 g_unk0093af9c;
+extern f32 drop_back_in_timer;
+i32 NuCameraClipTestSphere(nuvec_s *pos, f32 radius, numtx_s *mtx);
+
+struct UnkAIResetView {
+    u8 gap0[0x418 - 0x0];
+    u32 f418;
+    u8 gap41c[0x152a - 0x41c];
+    u8 b152a;
+    u8 b152b;
+    u8 pad152c[0x1534 - 0x152c];
+    f32 f1534;
+    u32 f1538;
+};
+
+void UnkAIReset(UnkAIResetView *o);
+extern i16 id_DUMMYCHAR;
+extern i16 id_DUMMYCHARB;
+extern i16 id_DUMMYCHARC;
+extern "C++" i32 FUN_0064b500(GameObject_s *obj, nuvec_s *pos);
+extern nuvec_s plr_lastpos;
+extern "C++" void InitSurfaceInfo(GameObject_s *obj);
+i32 SetObjOnSurface(GameObject_s *o_, i32 mode);
+void Player_ClearContext(GameObject_s *object, i32 mode);
+void Player_ResetContexts(GameObject_s *object);
 
 // Local views for GameAIProcess (offsets from the disassembly).
 struct GameAIPad {

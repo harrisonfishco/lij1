@@ -358,3 +358,36 @@ void FUN_005f20f0(i32 id, i32 idx, f32 t) {
         CompleteLevel(WORLD);
     }
 }
+
+i32 FUN_0060f420(i32 id, f32 t, i32 idx);
+
+struct StreamState00ab39d0 {
+    i32 abort;            // 0x0
+    f32 timer;            // 0x4
+    i32 target;           // 0x8
+    volatile i32 current; // 0xc, waiting_for_level
+};
+
+extern StreamState00ab39d0 g_unk00aae250;
+extern i32 g_unk00aae260;
+
+// from lb1 legogame/unk_0060d0d0.cpp
+void FUN_005f2120(i32 id, i32 idx, f32 t, i32 level) {
+    if (FUN_005f2080(id, t, idx)) {
+        NewLData = &LDataList[level];
+        if (g_unk00aae250.current != -1) {
+            g_unk00aae260 = 1;
+        }
+    }
+}
+
+void *NewCutScene(void *info, struct cutsys_s *system, char *name);
+
+// from lb1 legogame/unk_0060d0d0.cpp
+i32 FUN_005f2170(i32 id, i32 idx, f32 t, char *name) {
+    if (FUN_005f2080(id, t, idx)) {
+        ((void *(*)(void *, void *, char *, i32))NewCutScene)(NULL, WORLD->cutscene_sys, name, 1);
+        return 1;
+    }
+    return 0;
+}

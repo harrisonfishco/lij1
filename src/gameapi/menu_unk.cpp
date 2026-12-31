@@ -18,6 +18,7 @@ typedef struct MENUFNINFO_s {
 
 #include "lb1/nu2api/nu3d/numtl.h"
 #include "lb1/gameapi/menu_unk.h"
+#include "lb1/legogame/windowoptions_unk.h"
 extern MENUFNINFO MenuInfo[0x64]; // first 0x1f reserved
 extern i32 MenusUsed;
 extern i32 MenuLanguages;
@@ -121,6 +122,10 @@ struct Unk_006960d0_s {
     i32 value; // 0x434
     i32 Get();
 };
+
+extern i32 g_pcStringsInit;
+void PCInitStrings(void);
+extern const char *g_pcStringTable[40];
 
 i32 Unk_006960d0_s::Get() {
     return value;
@@ -273,6 +278,19 @@ struct Unk_00696210_s {
 i32 Unk_00696210_s::Get() {
     return value;
 }
+
+struct Unk6befa0 {
+    i32 f0, f4, f8, fc, f10, f14, f18, f1c, f20, f24;
+    void Fill();
+    void Apply();
+    bool Differs();
+};
+
+extern "C" PC_WINDOW_OPTIONS PcWindowOptions;
+
+struct Unk_005329c0 {
+    i32 FUN_005329c0();
+};
 
 struct Unk6963e0Settings {
     void SetV(i32 v);

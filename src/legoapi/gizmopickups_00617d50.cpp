@@ -162,6 +162,131 @@ void SpecialMiniKits_Reset(WORLDINFO *world) {
     }
 }
 
+struct MiniKitScene {
+    char pad0[0x54];
+    void **anim_data;
+};
+
+struct MiniKitSpecial {
+    MiniKitScene *scene;
+    i32 pad4;
+    i32 pad8;
+};
+
+struct MiniKitInstAnim {
+    char pad0[0x5c];
+    u16 anim_index;
+};
+
+struct MiniKit {
+    MiniKitSpecial special;
+    MiniKitInstAnim *inst_anim;
+    void *anim_data;
+    f32 end_frame;
+    char special_name[16];
+    char pickup_name[8];
+    void *at_gizmo;
+    void *pickup;
+    u32 flags;
+};
+
+struct MiniKitSys {
+    MiniKit *items;
+    i32 count;
+};
+
+struct MiniKitWorld {
+    u8 gap0[0x104 - 0x0];
+    u32 buf;
+    u8 gap108[0x140 - 0x108];
+    void *current_gscn;
+    u8 gap144[0x5158 - 0x144];
+    MiniKitSys *minikits;
+};
+
+f32 NuSinApprox(i32 angle);
+
+struct GIZMOPICKUPTYPE_s {
+    u8 pad0[0xe - 0x0];
+    u8 flags; // 0xe
+    u8 padf[0x3c - 0xf];
+};
+
+// from lb1 gameapi/unk_006334f0.cpp
+void SpecialMiniKits_Draw(MiniKitWorld *world) {
+    MiniKit *item;
+    nuvec_s scale;
+    nuvec_s *position;
+    numtx_s matrix;
+    scale.x = AreaPickupScale;
+    scale.y = AreaPickupScale;
+    scale.z = AreaPickupScale;
+    if (world->minikits == NULL || (*(i8 *)((u8 *)(GizmoPickupSys) + 0xb)) == -1 ||
+        ((u8 *)&GizmoPickupSys->types[(*(i8 *)((u8 *)(GizmoPickupSys) + 0xb))])[0xf] != 0) {
+        return;
+    }
+    u16 spin = (u16)(i32)((f64)NuFmod(GameTimer.time_elapsed, 4.0f) * 0.25 * 65536.0);
+    u16 tilt = (u16)(i32)((f64)NuSinApprox(spin * 2) * 1820.0);
+    item = world->minikits->items;
+    for (i32 index = 0; index < world->minikits->count; ++index, ++item) {
+        if ((item->flags & 0x20) != 0) {
+            if (item->at_gizmo == NULL) {
+                continue;
+            }
+            if (GizmoGetVisibility(*(GIZMOSYS **)((u8 *)world + 0x2ad8), (GIZMO *)item->at_gizmo) == 0) {
+                continue;
+            }
+            position = (nuvec_s *)GizmoGetPos(*(GIZMOSYS **)((u8 *)world + 0x2ad8), (GIZMO *)item->at_gizmo);
+            if (position == NULL) {
+                continue;
+            }
+            NuMtxSetScale(&matrix, &scale);
+            NuMtxTranslate(&matrix, position);
+        } else {
+            if (NuSpecialGetVisibilityFn((nuhspecial_s *)&item->special) == 0) {
+                continue;
+            }
+            if ((item->flags & 1) == 0 && item->inst_anim != NULL && item->anim_data != NULL) {
+                u8 *animation = (u8 *)item->inst_anim;
+                if (!(((item->flags & 2) != 0 && (animation[0x50] & 8) == 0 && *(f32 *)(animation + 0x4c) <= 1.0f) ||
+                      ((item->flags & 8) != 0 && (animation[0x50] & 8) == 0 && *(f32 *)(animation + 0x4c) >= item->end_frame) ||
+                      ((item->flags & 4) != 0 && (animation[0x50] & 1) != 0))) {
+                    continue;
+                }
+            }
+            position = NuSpecialGetDrawPos((nuhspecial_s *)&item->special);
+            matrix = *NuSpecialGetDrawMtx((nuhspecial_s *)&item->special);
+            NuVecNorm((nuvec_s *)&matrix, (nuvec_s *)&matrix);
+            NuVecNorm((nuvec_s *)((f32 *)&matrix + 4), (nuvec_s *)((f32 *)&matrix + 4));
+            NuVecNorm((nuvec_s *)((f32 *)&matrix + 8), (nuvec_s *)((f32 *)&matrix + 8));
+            NuMtxPreScale(&matrix, &scale);
+        }
+        if (item->pickup == NULL) {
+            continue;
+        }
+        u8 *pickup = *(u8 **)item->pickup;
+        GIZMOPICKUPTYPE_s *type;
+        if ((pickup[0x17] & 0x40) != 0 && (*(i8 *)((u8 *)(GizmoPickupSys) + 0xc)) != -1) {
+            type = (GIZMOPICKUPTYPE_s *)&GizmoPickupSys->types[(*(i8 *)((u8 *)(GizmoPickupSys) + 0xc))];
+        } else {
+            type = (GIZMOPICKUPTYPE_s *)&GizmoPickupSys->types[pickup[0x25]];
+        }
+        if (type == NULL) {
+            continue;
+        }
+        if ((item->flags & 0x10) == 0) {
+            NuMtxSetScale(&matrix, &scale);
+            NuMtxRotateY(&matrix, spin);
+            NuMtxRotateX(&matrix, tilt);
+            NuMtxTranslate(&matrix, position);
+        }
+        NuSpecialDrawAt((nuhspecial_s *)(*(u8 **)((u8 *)world + 0x2ad0) + *(i16 *)((u8 *)type + 0x10) * 0x10), &matrix);
+    }
+}
+
+f32 NuFsqrt(f32 value);
+void GameAudio_PlaySfxAndSetVolume(i32 sfx, nuvec_s *position, f32 volume);
+
 static void GizmoPickups_UpdateList(WORLDINFO *world, GIZMOPICKUP *pickup, i32 count, i32 play_nearby) {
     i32 detectors;
     i32 index;
@@ -177,10 +302,11 @@ static void GizmoPickups_UpdateList(WORLDINFO *world, GIZMOPICKUP *pickup, i32 c
     NUVEC position;
     f32 distance;
     f32 timer;
+    f32 volume;
     if (pickup == NULL || Missions_PickupsOff(MissionSys)) {
         return;
     }
-    nearest_distance = 100000.0f;
+    nearest_distance = 10000.0f;
     nearest = NULL;
     detectors = 0;
     if (play_nearby && FadeSys.fade == 0.0f && NuFmod(GameTimer.time_elapsed_mod_seconds, 0.2f) < (f64)0.1f) {
@@ -234,7 +360,7 @@ static void GizmoPickups_UpdateList(WORLDINFO *world, GIZMOPICKUP *pickup, i32 c
                     counter->processed_flags |= 2;
                 }
                 if (eligible) {
-                    if (((detectors & 1) && (effect_flags & 4)) || ((detectors & 2) && (effect_flags & 4))) {
+                    if ((detectors & 1) && (effect_flags & 4)) {
                         position.x = pickup->position.x;
                         position.y = pickup->position.y + 0.2f;
                         position.z = pickup->position.z;
@@ -272,7 +398,11 @@ static void GizmoPickups_UpdateList(WORLDINFO *world, GIZMOPICKUP *pickup, i32 c
         }
     }
     if (nearest != NULL) {
-        GameAudio_PlaySfx(0x25, nearest, 0, 0);
+        volume = 1.0f - NuFsqrt(nearest_distance) / 10.0;
+        if (volume < (f64)0.1f) {
+            volume = 0.1f;
+        }
+        GameAudio_PlaySfxAndSetVolume(0x2e, nearest, volume);
     }
 }
 

@@ -293,10 +293,7 @@ int Unklb1x006d3060(int file);
 
 int Unklb1x006d2fe0(int file, int offset, int whence);
 
-static __int64 NuFileOpenSize(int id) {
-    if (id >= 0x2000) {
-        return Unklb1x006d3060(id);
-    }
+__int64 NuFileOpenSize(int id) {
     if (id >= 0x1000) {
         return 0;
     }
@@ -442,9 +439,6 @@ __int64 NuDatFileSeek(int file, __int64 offset, int whence);
 static __int64 NuFileSeek(int file, __int64 offset, int whence) {
     FILEINFO *info;
 
-    if (file >= 0x2000) {
-        return Unklb1x006d2fe0(file, (int)offset, whence);
-    }
     if (file >= 0x1000) {
         return 0;
     }
@@ -458,11 +452,11 @@ static __int64 NuFileSeek(int file, __int64 offset, int whence) {
             default:
                 info->pos = offset;
                 break;
-            case 1:
-                info->pos += offset;
-                break;
             case 2:
                 info->pos = info->file_len - offset;
+                break;
+            case 1:
+                info->pos += offset;
                 break;
         }
     } else {
@@ -664,6 +658,7 @@ struct NUDATHDR {
 
 int NuDatFileOpen(NUDATHDR *hdr, char *filepath, int mode);
 
+extern "C" void Unk_006a9500(...);
 extern "C" void Unk_006a9510(...);
 extern int nufile_lsn_allowed;
 
@@ -689,9 +684,6 @@ static __forceinline int NuFileSmallSeekStart(int file, int offset) {
 static __forceinline __int64 NuFileSeekStart(int file, __int64 offset) {
     FILEINFO *info;
 
-    if (file >= 0x2000) {
-        return NuFileSmallSeekStart(file, (int)offset);
-    }
     if (file >= 0x1000) {
         return 0;
     }
@@ -722,9 +714,6 @@ static __forceinline __int64 NuMemFileSeekFromDat(int file, __int64 offset) {
 static __forceinline __int64 NuFileSeekFromDat(int file, __int64 offset) {
     FILEINFO *info;
 
-    if (file >= 0x2000) {
-        return NuFileSmallSeekStart(file, (int)offset);
-    }
     if (file >= 0x1000) {
         return 0;
     }
@@ -1699,7 +1688,7 @@ static char NuGetChar(NUFPAR *parser) {
     int read_to = parser->buf_end >= 0 ? parser->buf_end : 0;
 
     if (parser->char_pos > parser->buf_end) {
-        if (parser->buf_end < parser->size) {
+        if (parser->buf_end + 1 <= parser->size) {
             len = NuFileRead(parser->file_handle, parser->file_buf, parser->size - read_to <= 0x1000 ? parser->size - read_to : 0x1000);
             parser->buf_start = parser->buf_end + 1;
             parser->buf_end += len;
@@ -1891,9 +1880,6 @@ static __forceinline __int64 NuMemFileSeekLoad(int file, __int64 offset) {
 static __forceinline __int64 NuFileSeekLoad(int file, __int64 offset) {
     FILEINFO *info;
 
-    if (file >= 0x2000) {
-        return NuFileSmallSeekStart(file, (int)offset);
-    }
     if (file >= 0x1000) {
         return 0;
     }
@@ -1909,7 +1895,7 @@ static __forceinline __int64 NuFileSeekLoad(int file, __int64 offset) {
     return NuPSFileLSeek(file, offset, 0);
 }
 
-static int NuPPLoadBuffer(int file, void *buf, int buf_size) {
+int NuPPLoadBuffer(int file, void *buf, int buf_size) {
     int size;
     int loaded;
     unsigned char *source;
@@ -1946,7 +1932,7 @@ static int NuPPLoadBuffer(int file, void *buf, int buf_size) {
     } else {
         size = (int)NuFileOpenSize(file);
         if (size > buf_size) {
-            NuFileError(buf_size, size);
+            Unk_006a9500(buf_size, size);
         }
         do {
             while (NuFileSeekLoad(file, 0) < 0) {

@@ -149,3 +149,301 @@ RTL_SET *Unk005853e0Set::GetIndexedSet(u32 i) {
     }
     return 0;
 }
+
+struct MemoryBuffer {
+    VARIPTR *position; // 0x0
+    VARIPTR *end;      // 0x4
+    u8 pad8[0x10 - 0x8];
+};
+
+class EdStream {
+  public:
+    EdStream();
+
+    EdStream(MemoryBuffer *buffer, MemoryBuffer *secondary) {
+        memory_buffer = buffer;
+        secondary_buffer = secondary;
+        mode = 0;
+        swap_endianness = 0;
+        flags = 0;
+    }
+
+    virtual ~EdStream() {
+    }
+
+    virtual i32 Eat(i32, i32) = 0;
+    virtual i32 SerialiseBuffer(void *data, i32 size, i32 count) = 0;
+
+    virtual i32 SerialiseString(char *text, i32 count) = 0;
+    virtual i32 SerialiseString(char **text) = 0;
+    virtual i32 SerialiseString(char **text, i32 count) = 0;
+    virtual char const *BeginBlock(char const *name) = 0;
+    virtual void EndBlock() = 0;
+    i32 SerialiseU8(u8 &value);
+    i32 SerialiseI32(i32 &value);
+
+    EdStream(MemoryBuffer *buffer);
+    i32 GetMode();
+    i32 HasFlags(i32 mask);
+    void SetMemoryBuffer(MemoryBuffer *buffer);
+    i32 SerialiseInt32(i32 &value);
+    i32 SerialiseByte(u8 &value);
+
+    i32 version;
+    i32 mode;
+    i32 swap_endianness;
+    i32 led_file;
+    MemoryBuffer *memory_buffer;
+    MemoryBuffer *secondary_buffer;
+    i32 flags;
+};
+struct VuVec;
+struct EdControl;
+
+struct EdRef {
+    virtual void *GetMemberObject(void *object);
+    virtual void GetMemberData(void *object, i32 type, void *data, i32 size);
+    virtual void SetMemberData(void *object, i32 type, void *data, i32 size, i16 *changed);
+
+    void CheckType(i32 requested_type);
+    i32 GetTypeSize(i32 requested_type, i32 data_size);
+
+    EdRef *next;
+    EdRef *previous;
+    i32 type_id;
+    char *name;
+    i32 member_offset;
+    i32 size;
+    i32 attributes;
+    EdControl *control;
+    i32 replication_group;
+};
+
+struct EdClass {
+    void AddType(EdRef *member);
+};
+
+struct EdClassInterface {
+    EdClassInterface() : object_class(NULL) {
+    }
+
+    virtual ~EdClassInterface() {
+    }
+
+    virtual void ClearScene() = 0;
+    virtual i32 GetObjectCount() = 0;
+    // MSVC lays overloads out in reverse: the filtered one takes the first slot.
+    virtual void *GetNextObject(void *current) = 0;
+    virtual void *GetNextObject(void *current, i32 (*filter)(void *));
+    virtual void *CreateObject(void *data, i32 index, i32 flags) = 0;
+    virtual void DestroyObject(void *object, i32 flags) = 0;
+    virtual void DefunctObject(void *object);
+    virtual void ReviveObject(void *object);
+    virtual void SetObjectGuid(void *object, i32 guid);
+    virtual i32 v10(i32 a);
+    virtual i32 v11(i32 a, i32 b, i32 c);
+    virtual void v12(i32 a, i32 b);
+    virtual void v13(i32 a, i32 b);
+    virtual void v14(i32 a, i32 b);
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void LoadLevel(u32 slot);
+    virtual void ClearLevel(i32 level);
+    virtual void Unk54(i32 a, i32 b);
+    virtual void Unk58(i32 a, i32 b);
+    virtual void GeneratePoints(i32 a, i32 b);
+    virtual void v24();
+    virtual void v25();
+    virtual void SerialiseObject(EdStream &stream, void *object);
+
+    virtual f32 DistanceToObject(VuVec &origin, VuVec &direction, void *object, EdRef **reference);
+    virtual f32 DistanceToObject(VuVec &origin, void *object, EdRef **reference);
+    virtual i32 v29(i32 a);
+    virtual void v30();
+
+    EdClass *object_class; // 0x04
+};
+
+struct FogHelper : EdClassInterface { // size 0x8
+    FogHelper();
+
+    virtual ~FogHelper() {
+    }
+
+    virtual void ClearScene();
+    virtual i32 GetObjectCount();
+    virtual void *GetNextObject(void *current);
+    virtual void *CreateObject(void *data, i32 index, i32 flags);
+    virtual void DestroyObject(void *object, i32 flags);
+    virtual void ClearLevel(i32 level);
+};
+
+struct RtlFog00585470 {
+    f32 start;
+    f32 end;
+    u32 colour;
+    i32 low_quality_density;
+    i32 low_quality_colour;
+    i32 type;
+    u8 depth_of_field_fstop;
+    char pad19[0x1c - 0x19];
+    f32 radius;
+    i32 position[3];
+    f32 density;
+    f32 start_psp;
+    f32 end_psp;
+    u8 led_file;
+    char pad39[0x3c - 0x39];
+    f32 density_wii;
+    f32 f40;
+    f32 f44;
+    char pad48[0x4c - 0x48];
+};
+
+struct RTLHelper : EdClassInterface { // size 0x8c
+    RTLHelper();
+
+    virtual ~RTLHelper() {
+    }
+
+    virtual void ClearScene();
+    virtual i32 GetObjectCount();
+    virtual void *GetNextObject(void *current);
+    virtual void *CreateObject(void *data, i32 index, i32 flags);
+    virtual void DestroyObject(void *object, i32 flags);
+    virtual void v15();
+    virtual void ClearLevel(i32 level);
+    virtual void Unk58(i32 a, i32 b);
+    virtual void GeneratePoints(i32 a, i32 b);
+    virtual void v24();
+    virtual void v25();
+
+    char *Get(i32 i);
+    void Free(i32 i);
+    RTL_SET *GetIndexedSet(u32 index);
+
+    i32 unk_08;         // 0x08
+    char *tables[0x20]; // 0x0c
+};
+
+extern RTLHelper theRTLHelper;
+
+class MemoryManager {
+  public:
+    enum { POOLS = 139 }; // pool i holds blocks of (i + 1) * 32 bytes
+
+    // In front of a block while debugging is on, with 16 bytes of trash after it.
+    struct dbgHeader { // size 0x10
+        i32 size : 31;
+        i32 has_line : 1; // name is a source file, not a type
+        const char *name;
+        dbgHeader *next;
+        dbgHeader *previous;
+    };
+
+    struct PoolBlock {
+        PoolBlock *next;
+    };
+
+    struct FreeBlock {
+        FreeBlock *next;
+        u32 size;
+    };
+
+    MemoryManager();
+    void Initialise(VARIPTR &buffer, VARIPTR &end, i32 size);
+    i32 MemoryRemaining();
+    void Halt(const char *message) const;
+    u32 HeaderSize() const;
+    u32 TrashSize() const;
+    i32 AddToFreeList(void *memory, u32 size);
+    char *RemFreeMemory(u32 size);
+    void Print2d(f32 x, f32 y, char *text, f32 scale, u32 colour);
+    void RenderTypes();
+    void Defrag(i32 max_blocks);
+    void CheckBounds(dbgHeader *header) const;
+    void RenderMemory();
+    void VerifyAlloc();
+    void AddHeader(void *memory, u32 size, const char *name, i32 line);
+    void RemoveAlloc(void *memory, u32 size);
+
+    char *AllocMem(u32 size, i32 align, i32 clear);
+    char *_AllocMem(u32 size, i32 align, i32 clear);
+    char *_AllocPool(u32 size, i32 clear, const char *name, i32 line);
+
+    void FreePool(void *memory, u32 size, bool to_free_list) {
+        if (memory == NULL) {
+            return;
+        }
+        i32 rounded = (((i32)size - 1 > 0 ? (i32)size - 1 : 0) / 32 + 1) * 32;
+        i32 index = (rounded - 1 > 0 ? rounded - 1 : 0) / 32;
+        RemoveAlloc(memory, rounded);
+        if (index < POOLS && !to_free_list) {
+            ((PoolBlock *)memory)->next = pools[index];
+            pools[index] = (PoolBlock *)memory;
+            pool_blocks++;
+            pool_counts[index]++;
+            return;
+        }
+        i32 freed = AddToFreeList(memory, rounded);
+        if (freed > largest_free) {
+            largest_free = freed;
+        }
+    }
+
+    i32 pool_blocks;         // 0x000
+    i32 largest_free;        // 0x004
+    FreeBlock *free_list;    // 0x008, by address
+    i32 pool_counts[POOLS];  // 0x00c
+    VARIPTR own_buffer;      // 0x238
+    VARIPTR own_buffer_end;  // 0x23c
+    VARIPTR *buffer;         // 0x240
+    VARIPTR *buffer_end;     // 0x244
+    VARIPTR last;            // 0x248
+    i32 used;                // 0x24c
+    i32 remaining;           // 0x250
+    bool debug;              // 0x254
+    PoolBlock *pools[POOLS]; // 0x258
+    dbgHeader *allocs;       // 0x484
+    dbgHeader *verified;     // 0x488
+    dbgHeader *checked;      // 0x48c
+};
+
+extern MemoryManager *g_unk02a1220c;
+#define SOURCE_DIR "d:\\projects"
+
+struct RtlSet00585470 {
+    char pad0[0x4604];
+    RtlFog00585470 fog[32];
+};
+
+static inline RtlFog00585470 *fogAlloc0058f540() {
+    i32 slot = Placeable_CurrentLedFile;
+    if (theRTLHelper.tables[slot] == 0) {
+        theRTLHelper.tables[slot] = g_unk02a1220c->_AllocPool(0x6fac, 1, SOURCE_DIR "\\gameapi\\rtl\\rtleditor.cpp", 0x16d);
+        *(i32 *)(theRTLHelper.tables[slot] + 0x4f84) = 0;
+    }
+    (*(char **)&curr_set) = theRTLHelper.tables[slot];
+    if ((*(char **)&curr_set) != 0) {
+        for (i32 i = 0; i < 32; ++i) {
+            if (((RtlSet00585470 *)(*(char **)&curr_set))->fog[i].type == 0) {
+                return &((RtlSet00585470 *)(*(char **)&curr_set))->fog[i];
+            }
+        }
+    }
+    return 0;
+}
+
+extern f32 g_unk0093234c;
+
+void FUN_00581b30(char *light);
+
+void __stdcall FUN_00585560(char *light, int unused) {
+    char *set = theRTLHelper.tables[light[0x38]];
+    (*(char **)&curr_set) = set;
+    if (set) {
+        FUN_00581b30(light);
+    }
+}

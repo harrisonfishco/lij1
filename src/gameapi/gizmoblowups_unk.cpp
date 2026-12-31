@@ -8,6 +8,13 @@
 #include "lb1/gameapi/gizmo_unk.h"
 #include "lb1/gameapi/gizmoblowup_unk.h"
 #include <string.h>
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/gameapi/addpart_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/gameapi/bolt_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
 
 extern "C" void PlatOnOff(i32 id, i32 on);
 
@@ -161,11 +168,70 @@ void Unk5d95e0_SortByKey(Unk5d95e0Obj *obj) {
 void BlowupObjEmit_Stop(void *part) {
 }
 
+typedef struct UNK005EE1A0_s {
+    u8 gap0[0x30 - 0x0];
+    u64 flags;
+    u8 gap38[0xe0 - 0x38];
+    i16 blowup_sfx;
+    u8 pade2[0xe4 - 0xe2];
+} UNK005EE1A0;
+
+struct Unk5d87d0Vec {
+    i32 x;
+    i32 y;
+    i32 z;
+};
+
+struct PLAYERITEMTYPE_s {
+    u8 gap0[0xf4 - 0x0];
+    Unk5d87d0Vec v0f4;
+    u8 pad100[0x10c - 0x100];
+};
+
+PLAYERITEMTYPE_s *PlayerItemType_FindFromIx(i32 ix);
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void GizmoBlowUp_PlaySfx(GIZMOBLOWUP_s *blowup, nuvec_s *position) {
+    if (blowup == NULL || blowup->type == NULL || position == NULL) {
+        return;
+    }
+    if (blowup->type->b106 != -1) {
+        UNK005EE1A0 *info = (UNK005EE1A0 *)PlayerItemType_FindFromIx(blowup->type->b106);
+        if (info != NULL && info->blowup_sfx != -1) {
+            GameAudio_PlaySfxById(info->blowup_sfx, position, 0, 0);
+            return;
+        }
+    }
+    if (blowup->type->sfx0 != -1) {
+        GameAudio_PlaySfxById(blowup->type->sfx0, position, 0, 0);
+    } else {
+        GameAudio_PlaySfx(0x3c, position, 0, 0);
+    }
+}
+
 void GizmoBlowupAddDefaultExplosionDebris(nuvec_s *position) {
     if (g_unk0093994c != -1) {
         AddGameDebris((APIDEBRISSYS_s *)WORLD->p138, g_unk0093994c, position);
     }
 }
+
+void AddFiniteShotDebrisEffect(i32 *handle, i32 effect, nuvec_s *position, i32 count);
+i32 AddFiniteShotPART(i32 effect, nuvec_s *position, i32 count);
+i32 ReleaseHearts(void);
+void AddPickups(i32 coins, i32 hearts, i32 torpedoes, i32 powerups, nuvec_s *position, nuvec_s *direction, f32 unused, i32 player_id,
+                f32 speed, f32 lifetime, GameObject_s *owner, i32 random_types, i32 panel);
+void GameCam_NewShake(GAMECAMERA_s *camera, f32 amount, f32 duration, f32 extra);
+extern GAMECAMERA_s *GameCam;
+void NewRumbleAllPlayers(float strength, float duration, i32 frames, i32);
+extern i32 g_unk00961108;
+extern AddPartParams Default_ADDPART;
+extern f32 FRAMETIME;
+i32 PartDraw_Flickerer(PART_s *part);
+void PartStop_Flickerer(PART_s *part);
+PART_s *AddPart(AddPartParams *parameters);
+extern void (*g_unk00961220)(GIZMOBLOWUP_s *blowup, nuvec_s *position);
+struct EXPLOSION;
+EXPLOSION *AddExplosion(nuvec_s *position, float radius, float strength, GameObject_s *object, i32 effect, i32 flags, i32 b);
 
 void Blowup_ResetAtMtx(GIZMOBLOWUP_s *blowup, numtx_s *mtx) {
     if (blowup != NULL && mtx != NULL) {
@@ -173,6 +239,60 @@ void Blowup_ResetAtMtx(GIZMOBLOWUP_s *blowup, numtx_s *mtx) {
         *(numtx_s *)blowup = *mtx;
     }
 }
+
+extern i32 g_unk00ad10a4;
+
+typedef struct BLOWUPPLUG_s {
+    u8 gap0[0x28 - 0x0];
+    i32 blowup_ix;
+    u8 gap2c[0x40 - 0x2c];
+} BLOWUPPLUG;
+
+typedef struct BLOWUPPLUGSYS_s {
+    BLOWUPPLUG *plugs; // 0x00
+    i32 count;         // 0x04
+} BLOWUPPLUGSYS;
+
+void GizBlowup_Respawn(GIZMOBLOWUP_s *blowup);
+void PushAway(nuvec_s *position, f32 radius, i32 minimum, i32 maximum, i32 object_, i32 excluded, i32 excluded_count, f32 speed_multiplier,
+              i32 flags);
+numtx_s *NuSpecialGetInstanceMtx(nuhspecial_s *special);
+void UpdateMidPos(GIZMOBLOWUP_s *blowup);
+extern "C" f32 NuAnimEndFrameOld(void *anim);
+void EvaluateBlowupAnimToMtx(GIZMOBLOWUP_s *blowup, GIZMOBLOWUPTYPE_s *type, f32 base_frame, numtx_s *m, NUINSTANIM_UNK *anim,
+                             f32 end_frame);
+i32 IsSfxLooping(i32 sfx);
+i32 GizmoBlowupBlowup(GIZMOBLOWUP_s *blowup, i32 effects, i32 hit_type, i32 damage, GameObject_s *object, i32 hit_context);
+extern void AddVariableShotDebrisEffectTimed1(i32 effect, nuvec_s *position, i32 count, f32 time, i16 z_rotation, i16 y_rotation,
+                                              numtx_s *particle_orientation);
+extern void *g_unk00aca000;
+void *GameAntinode_UpdateAntiNodeUsingData(void *opaque_system, struct antinode_s *node, NUVEC *position, u16 angle, void *opaque_data,
+                                           f32 duration, i32 disabled);
+void *GameAntinode_RegisterAntiNodeUsingData(void *sys, nuvec_s *pos, u16 rot, void *data, f32 f, i32 flag);
+void GameAntinode_UnregisterAntiNode(void *sys, void *node);
+
+extern "C" void NuSpecialSetVisibility(nuhspecial_s *sp, i32 visible);
+i32 ObjHitObj(GameObject_s *a, GameObject_s *target, i32 damage, i32 b, i32 c, i32 context);
+
+typedef struct BLOWUPHITOBJ_s {
+    u8 gap0[0x80 - 0x0];
+    nuvec_s pos;
+    u8 gap8c[0x1fc - 0x8c];
+    u32 flags;
+    u8 gap200[0x257 - 0x200];
+    u8 b257;
+    u8 gap258[0x14a8 - 0x258];
+    f32 f14a8;
+} BLOWUPHITOBJ;
+
+extern GameObject_s *Player[8];
+void GizmoBlowupCreateStuff(GIZMOBLOWUP_s *blowup);
+extern void *g_unk00ac738c;
+extern void (*g_unk00ab08a0)(GameObject_s *object);
+void GameAntinode_UnregisterAntiNode(void *sys, void *node);
+void GizmoBlowUp_AddEffects(nuvec_s *position, GIZMOBLOWUP_s *blowup, i32 count, i32 flags, GameObject_s *object);
+
+extern "C" void NuSpecialGetBounds(nuhspecial_s *special, nuvec_s *min, nuvec_s *max);
 
 extern "C" nuvec_s v000;
 
@@ -191,6 +311,33 @@ void PlayAnim(NUINSTANIM_UNK *animation, f32 *playback, f32 speed, i32 backwards
     animation->tfactor = *playback * animation->fparam1;
 }
 
+extern i32 g_unk00ac7394;
+extern u8 *g_unk00ac7398;
+extern i32 g_unk00960e1c;
+HINT *Hint_FindHint(i32 id);
+extern GameObject_s *player;
+extern const f32 BlowupDetectRange;
+extern GameObject_s *player2;
+extern ADDGAMEMSG AddGameMsg_Default;
+extern f32 AreaPickupScale;
+extern char *g_unk00a95800;
+extern f32 g_unk00960c94;
+void FUN_005d4220(struct FancyView_005d4480 *v, nuvec_s *pos, f32 scale);
+struct GAMEMESSAGE_s *AddGameMsg(ADDGAMEMSG *message);
+GameObject_s *Transform_TargettedByObj(void *blowup);
+u64 Cheats_CheckFlags(u64 flags);
+extern AREASAVE_s *Game_AreaSave;
+extern GIZMOBLOWUPTYPE_s *g_unk00ac739c;
+void MiniKitDetector(nuvec_s *position);
+extern GIZMOBLOWUPTYPE_s *g_unk00ac73a0;
+extern i32 VehicleArea;
+extern i32 g_unk0096662c;
+extern i32 g_unk00966628;
+i32 ParticlesPerSecond(f32 particles_per_second, f32 frame_time);
+extern f32 g_unk00961224;
+extern "C" i32 NewShadowOnPlatform(void);
+extern void AddVariableShotDebrisEffect(i32 effect, nuvec_s *position, i32 count, i16 z_rotation, i16 y_rotation);
+
 i32 GizmoBlowupTypeNameBlank(char *name) {
     for (i32 i = 0; i < 8; i++) {
         if (((i32 *)name)[i] != 0) {
@@ -198,6 +345,70 @@ i32 GizmoBlowupTypeNameBlank(char *name) {
         }
     }
     return 1;
+}
+
+extern "C" i32 NuSpecialGetInstanceix(nuhspecial_s *special);
+
+typedef struct UNK005EE030_s {
+    u8 gap0[0xec - 0x0];
+    i16 pickup_type;
+} UNK005EE030;
+
+u8 *PlayerItemType_FindFromSpecial(nuhspecial_s *special);
+extern "C" i32 NewPlatPickupInst(void *object, i32 type);
+extern "C" i16 NewPlatInst(void *object, i32 instance);
+extern "C" i32 FindPlatInst(i32 instance);
+extern "C" void PlatInstRotate(i32 id, i32 rotate);
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+i32 GizBlowup_InitSingleTerrain(GIZMOBLOWUP_s *blowup) {
+    if (blowup != NULL && (!blowup->blown_up || blowup->sa8 != 0) && (blowup->draw_flags & 4)) {
+        if (blowup->platform_id == -1) {
+            i32 instance = NuSpecialGetInstanceix(&blowup->type->animated_special);
+            UNK005EE030 *info = (UNK005EE030 *)PlayerItemType_FindFromSpecial(&blowup->type->animated_special);
+            if (info != NULL) {
+                if (blowup->type->b106 != -1 && info->pickup_type != -1) {
+                    blowup->platform_id = NewPlatPickupInst(blowup, info->pickup_type);
+                }
+            } else if ((blowup->draw_flags & 0x2000) && !(blowup->draw_flags & 0x800000)) {
+                blowup->platform_id = NewPlatInst(blowup, instance);
+            } else if (blowup->draw_flags & 0x20000000) {
+                blowup->platform_id = FindPlatInst(instance);
+            } else {
+                blowup->platform_id = NewPlatInst(blowup, instance);
+            }
+            if (blowup->platform_id == -1) {
+                return 0;
+            }
+            if (!blowup->visible) {
+                PlatOnOff(blowup->platform_id, 0);
+            }
+        }
+        PlatInstRotate(blowup->platform_id, 1);
+        if (blowup->platform_id2 == -1 && NuSpecialExistsFn(&blowup->type->burst_special)) {
+            blowup->platform_id2 = NewPlatInst(blowup, NuSpecialGetInstanceix(&blowup->type->burst_special));
+            if (blowup->platform_id2 == -1) {
+                return -1;
+            }
+        }
+        PlatInstRotate(blowup->platform_id2, 1);
+        return 1;
+    }
+    return 0;
+}
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void GizBlowup_InitTerrain() {
+    if (WORLD->gizmo_blowups != NULL && WORLD->gizmo_blowup_count > 0) {
+        GIZMOBLOWUP_s *blowup = WORLD->gizmo_blowups;
+        for (i32 i = 0; i < WORLD->gizmo_blowup_count; i++, blowup++) {
+            blowup->platform_id = -1;
+            blowup->platform_id2 = -1;
+            if (blowup->draw_flags & 4) {
+                GizBlowup_InitSingleTerrain(blowup);
+            }
+        }
+    }
 }
 
 extern "C" i32 DeletePlatinst(i32 index);
@@ -213,6 +424,16 @@ void GizBlowup_DeleteSingleTerrain(GIZMOBLOWUP_s *blowup) {
     if (blowup->platform_id2 != -1) {
         DeletePlatinst(blowup->platform_id2);
         blowup->platform_id2 = -1;
+    }
+}
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void GizBlowup_DeleteTerrain() {
+    if (WORLD->gizmo_blowups != NULL && WORLD->gizmo_blowup_count > 0) {
+        GIZMOBLOWUP_s *blowup = WORLD->gizmo_blowups;
+        for (i32 i = 0; i < WORLD->gizmo_blowup_count; i++, blowup++) {
+            GizBlowup_DeleteSingleTerrain(blowup);
+        }
     }
 }
 
@@ -292,6 +513,66 @@ GIZMOBLOWUPTYPE_s *GizmoBlowup_FindType(char *name, WORLDINFO_s *world) {
     }
     return NULL;
 }
+
+typedef struct BlowupOpponentObj_s {
+    u8 gap0[0x50 - 0x0];
+    void *anims;
+    u8 gap54[0x5a - 0x54];
+    u16 angle;
+    u8 gap5c[0x80 - 0x5c];
+    nuvec_s pos;
+    u8 gap8c[0x188 - 0x8c];
+    f32 top;
+    u8 gap18c[0x194 - 0x18c];
+    f32 bottom;
+    u8 pad198[0x1dc - 0x198];
+    f32 radius;
+    u8 gap1e0[0x1fc - 0x1e0];
+    u8 b1fc;
+    u8 gap1fd[0x24a - 0x1fd];
+    i16 platform;
+    u8 b24c;
+    u8 gap24d[0x1514 - 0x24d];
+    i16 platform2;
+    u8 pad1516[0x1518 - 0x1516];
+} BlowupOpponentObj;
+
+extern i32 g_unk00ac7380;
+extern i32 g_unk00ac7390;
+extern i16 g_unk009618e0;
+extern f32 g_unk00ac9384;
+
+typedef struct BlowupBoltType_s {
+    u8 pad0[0x3a];
+    u8 damage; // 0x3a
+    u8 pad3b[0x58 - 0x3b];
+    u64 flags; // 0x58
+} BlowupBoltType;
+
+typedef struct BlowupBolt_s {
+    BlowupBoltType *type; // 0x00
+    u8 pad04[0x88 - 0x04];
+    nuvec_s position; // 0x88
+    u8 pad94[0xac - 0x94];
+    nuvec_s direction; // 0xac
+    u8 padb8[0xf0 - 0xb8];
+    u64 flags; // 0xf0
+} BlowupBolt;
+
+i32 SphereSphereOverlap(nuvec_s *a, f32 radius_a, nuvec_s *b, f32 radius_b);
+u64 Cheats_CheckFlags(u64 flags);
+void Hint_SetComplete(i32 id);
+extern i32 g_unk00960e2c;
+void NewRumble(nupad_s *pad, f32 strength, i32 unused);
+void GameCam_HitJudder(void);
+void Bolt_AddDeflectedBolt(bolt_s *bolt, nuvec_s *incoming, nuvec_s *normal, u8 *processed);
+
+typedef struct GizForceBoltSys {
+    u8 gap0[0x8 - 0x0];
+    void (*stop_targeting)(void *owner, nuvec_s *points, i32 flag);
+} GizForceBoltSys;
+
+extern GizForceBoltSys *BoltSys;
 
 #define CAM_F(o) (*(f32 *)((u8 *)GameCam + (o)))
 struct GameObject_s;

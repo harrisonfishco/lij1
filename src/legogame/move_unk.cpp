@@ -8,6 +8,9 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include "lb1/gameapi/gameapi_types.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
+#include "lb1/gameapi/sfx_unk.h"
 struct nupad_s;
 struct GameObject_s;
 // JOBJ-BEGIN
@@ -78,8 +81,8 @@ struct JModel {
 };
 
 struct JGameChar {
-    u32 pad0[41];
-    f32 idle_speed;   // 0xa4
+    u32 pad0[19];
+    f32 idle_speed;   // 0x4c
     f32 tiptoe_speed; // 0xa8
     f32 walk_speed;   // 0xac
     f32 run_speed;    // 0xb0
@@ -99,13 +102,13 @@ struct JGameChar {
     u32 pad118[6];
     f32 lean_factor;        // 0x130
     f32 second_lean_factor; // 0x134
-    u32 pad138[1];
+    u32 pad138[4];
     u32 flags_13c; // 0x13c
     u32 pad140[1];
     u32 flags_144; // 0x144
     u32 flags_148; // 0x148
     u32 flags_14c; // 0x14c
-    u32 pad150[42];
+    u32 pad150[33];
     i8 streak_joints[0x20][2]; // 0x1f8
 };
 
@@ -596,6 +599,29 @@ static JBolt *BlockFindBolt(JObj *object) {
     return NULL;
 }
 
+// from lb1 legogame/move_unk.cpp
+static JObj *BlockFindSpecialAttack(JObj *object) {
+    i32 i;
+    JObj *candidate;
+    JModelData *animations;
+    animations = object->character_model->model_data_b;
+    if (animations->anim68 == NULL && animations->anim6c == NULL && animations->anim70 == NULL) {
+        return NULL;
+    }
+    candidate = (JObj *)Obj;
+    for (i = 0; i < HIGHGAMEOBJECT; ++i, ++candidate) {
+        if (candidate != object && (candidate->flags_1fc & 0x1000) != 0 && candidate->dead == 0 && candidate->character_context == 0x5 &&
+            (candidate->context_flags & 0xc) == 0 && candidate->force_target == object) {
+            return candidate;
+        }
+    }
+    return NULL;
+}
+
+JObj *Unk_InlineUser_004bfc80(JObj *object) {
+    return BlockFindSpecialAttack(object);
+}
+
 JBolt *Unk_InlineUser_004bfc40(JObj *object) {
     return BlockFindBolt(object);
 }
@@ -611,6 +637,92 @@ i32 Unk4bfdf0::run() {
     }
     f32 m = p->f1e0 > p->f1dc ? p->f1e0 : p->f1dc;
     FUN_005dbd90(p, p->f80, m, 10, 0.0f);
+}
+
+void PlayJumpSfx(GameObject_s *object_, i32 type);
+void ResetAnimPacket(ANIMPACKET_s *packet, i32 animation);
+
+// from lb1 legogame/move_unk.cpp
+static void FUN_004bfe80(GameObject_s *go, i32 variant) {
+    JObj *object = (JObj *)go;
+    object->velocity_y = object->character_data->game_character->second_jump_speed;
+    object->context_flags &= 0xfffdffff;
+    object->character_context = 0;
+    object->b9df = 2;
+    if (variant) {
+        object->context_animation = 0xc;
+        object->context_flags |= 0x4000;
+    } else {
+        object->context_animation = 0x12;
+        object->context_flags &= 0xffffbfff;
+    }
+    object->flags_130c |= 0x200000;
+    object->context_timer = 0.0f;
+    object->f11e4 = 0.0f;
+    object->context_flags &= 0xffeedfff;
+    object->f11c8 = 0.0f;
+    object->b24d = 0;
+    object->w159c = 0;
+    object->p11b8 = 0;
+    PlayJumpSfx((GameObject_s *)object, 2);
+    ResetAnimPacket((ANIMPACKET_s *)((u8 *)object + 8), object->context_animation);
+    object->f978 = 0.0f;
+    if ((object->flags_1fc & 0x80) != 0) {
+        object->flags_140c |= 0x2000;
+    }
+}
+
+struct Unk63a200Obj;
+i32 NewBlockAction(Unk63a200Obj *obj);
+
+// from lb1 legogame/move_unk.cpp
+static i32 FUN_004bff80(JObj *o) {
+    if (NewBlockAction((Unk63a200Obj *)o) != 0) {
+        o->character_context = 0xc;
+        o->block_latch = 0;
+        if (o->incoming_bolt != NULL) {
+            o->blocked_bolt = o->incoming_bolt;
+            o->blocked_part = NULL;
+            o->context_timer = 0.3f;
+            o->block_attacker = NULL;
+            o->blocked_attack_stage = 0;
+        } else {
+            o->blocked_bolt = NULL;
+            if (o->incoming_part != NULL) {
+                o->blocked_part = o->incoming_part;
+                o->context_timer = 0.3f;
+                o->block_attacker = NULL;
+                o->blocked_attack_stage = 0;
+            } else if (o->incoming_special != NULL) {
+                o->blocked_part = NULL;
+                o->context_timer = 0.1f;
+                o->block_attacker = o->incoming_special;
+                o->blocked_attack_stage = (u8)o->incoming_special->context_animation;
+                o->flags_130c |= 0x40000000;
+            } else if (o->incoming_melee != NULL) {
+                o->block_attacker = o->incoming_melee;
+                o->blocked_part = NULL;
+                o->context_timer = 0.1f;
+                o->blocked_attack_stage = o->incoming_melee->combo_stage + 1;
+            } else {
+                o->blocked_part = NULL;
+                o->context_timer = 0.3f;
+                o->block_attacker = NULL;
+                o->blocked_attack_stage = 0;
+            }
+        }
+        return 1;
+    }
+    o->character_context = 0xff;
+    return 0;
+}
+
+i32 Unk_InlineUser_004bff80(JObj *o) {
+    return FUN_004bff80(o);
+}
+
+void Unk_InlineUser_004bfe80(GameObject_s *go, i32 variant) {
+    FUN_004bfe80(go, variant);
 }
 
 struct CInfoEntry {
@@ -630,6 +742,415 @@ u32 ObjBlocking(GameObject_s *object) {
         return 1;
     }
     return (o->flags1418 >> 8) & 1;
+}
+
+JObj *BlockFindAttack(JObj *object);
+
+struct Unk4c1900 {
+    char pad0[0x50];
+    Unk4c1900A *a;
+    char pad1[0x80 - 0x54];
+    char f80[0x1dc - 0x80];
+    f32 f1dc;
+    f32 f1e0;
+    char pad2[0x24c - 0x1e4];
+    u8 f24c;
+    i32 run();
+};
+
+i32 FUN_004c0900(JObj *object, f32 range, i32 update_heading, i32 mode);
+void FUN_004c1990(GameObject_s *go, i32 variant);
+i32 FUN_004c1a90(JObj *o);
+void FUN_0063a620(char *obj);
+
+struct JObj_4c0120 {
+    u32 pad0[1];
+    JCreature *creature;
+    u32 anim_packet[1];
+    u32 padc[17];
+    JModel *character_model;
+    JCharData *character_data;
+    u16 movement_facing_angle;
+    u16 facing_angle;
+    nuvec_s position;
+    f32 velocity_x;
+    f32 velocity_y;
+    f32 velocity_z;
+    u32 pad74[3];
+    nuvec_s collision_position;
+    nuvec_s start_position;
+    nuvec_s initial_position;
+    u32 pada4[54];
+    f32 unknown_17c;
+    u32 pad180[2];
+    f32 collision_max_y;
+    u32 pad18c[20];
+    f32 unknown_1dc;
+    f32 unknown_1e0;
+    u32 pad1e4[5];
+    u32 flags_1f8;
+    u32 flags_1fc;
+    f32 movement_direction_x;
+    u32 pad204[1];
+    f32 movement_direction_z;
+    u32 pad20c[4];
+    f32 unknown_21c;
+    f32 water_height;
+    u32 pad224[8];
+    u8 pad244;
+    u8 pad245;
+    u16 movement_angle;
+    u32 pad248[1];
+    u8 player_index;
+    u8 b24d;
+    u8 pad24e;
+    u8 floor_surface;
+    u8 pad250;
+    u8 pad251;
+    u8 pad252;
+    u8 water_intersects;
+    u8 pad254;
+    u8 pad255;
+    u8 pad256;
+    u8 dead;
+    u8 origin_joint_ready;
+    u8 pad259;
+    u8 pad25a;
+    u8 pad25b;
+    u32 pad25c[66];
+    JNearest *nearest_opponent;
+    f32 nearest_opponent_metric;
+    u32 pad36c[2];
+    JNearest *ai_opponent;
+    u32 pad378[318];
+    u8 pad870;
+    i8 sock_index;
+    u8 pad872;
+    u8 pad873;
+    u32 pad874[1];
+    nuvec_s sock_midpoint;
+    u32 pad884[4];
+    u16 sock_pitch;
+    u16 sock_heading;
+    u8 pad898;
+    u8 pad899;
+    u8 candidate_count;
+    u8 pad89b;
+    u32 pad89c[3];
+    f32 unknown_8a8;
+    u32 pad8ac[1];
+    f32 unknown_8b0;
+    f32 contact_normal_x;
+    f32 unknown_8b8;
+    f32 contact_normal_z;
+    u32 pad8c0[38];
+    nuvec_s ai_update_position;
+    u32 pad964[1];
+    f32 f968;
+    u32 pad96c[3];
+    f32 f978;
+    u32 pad97c[3];
+    f32 f988;
+    f32 context_timer;
+    u32 pad990[2];
+    f32 context_duration;
+    u32 pad99c[3];
+    JObj_4c0120 *force_target;
+    u32 blowup_target;
+    u32 b9b0;
+    u32 pad9b4[2];
+    JTube *attached_tube;
+    u32 pad9c0[2];
+    u8 pad9c8;
+    u8 pad9c9;
+    u16 start_angle;
+    u16 w9cc;
+    u8 pad9ce;
+    u8 pad9cf;
+    i16 context_animation;
+    u8 pad9d2;
+    u8 pad9d3;
+    u8 pad9d4;
+    u8 turn_direction;
+    u8 pad9d6;
+    u8 landing_followup;
+    u8 combo_stage;
+    u8 context_phase;
+    u8 pad9da;
+    u8 character_context;
+    u8 pad9dc;
+    u8 b9dd;
+    u8 pad9de;
+    u8 b9df;
+    u8 b9e0;
+    u8 pad9e1;
+    u8 pad9e2;
+    u8 pad9e3;
+    u32 context_flags;
+    u32 pad9e8[96];
+    u32 glow_pending;
+    u32 padb6c[3];
+    f32 glow_radius;
+    u32 padb7c[1];
+    u8 padb80;
+    u8 padb81;
+    u8 padb82;
+    u8 glow_pending_kind;
+    u32 padb84[325];
+    u8 vehicle_orientation[0x40];
+    f32 current_speed_mul;
+    f32 current_speed_bias;
+    u32 pad10e0[19];
+    JPad *pad;
+    u32 pad1130[2];
+    void *incoming_part;
+    void *blocked_part;
+    u32 pad1140[1];
+    struct JHeld *held;
+    u32 pad1148[4];
+    JObj_4c0120 *takeover_source;
+    u32 pad115c[16];
+    JObj_4c0120 *block_attacker;
+    JObj_4c0120 *incoming_melee;
+    JObj_4c0120 *incoming_special;
+    JBolt *incoming_bolt;
+    void *blocked_bolt;
+    u32 pad11b0[2];
+    u32 p11b8;
+    u32 pad11bc[3];
+    f32 f11c8;
+    u32 pad11cc[6];
+    f32 f11e4;
+    u32 pad11e8[27];
+    f32 speed_boost;
+    f32 thrust_effect_scale;
+    u32 pad125c[3];
+    f32 boundary_turn_timer;
+    u32 pad126c[35];
+    u16 current_input_angle;
+    u16 previous_boundary_angle;
+    u16 w12fc;
+    u16 alternate_animation;
+    u32 pad1300[1];
+    u16 lean_angle_1304;
+    i16 lean_angle_1306;
+    u16 lean_angle_1308;
+    u8 pad130a;
+    u8 pad130b;
+    u32 flags_130c;
+    u32 flags_1310;
+    u8 effect_noise[4];
+    u8 blocked_attack_stage;
+    u8 block_latch;
+    u8 b131a;
+    u8 pad131b;
+    u8 b131c;
+    u8 pad131d;
+    u8 pad131e;
+    u8 pad131f;
+    u32 pad1320[1];
+    u8 pad1324;
+    u8 in_narrow_socket;
+    u8 pad1326;
+    u8 pad1327;
+    u8 b1328;
+    u8 b1329;
+    u8 pad132a;
+    u8 pad132b;
+    u8 pad132c;
+    u8 pad132d;
+    u16 lean_angle_132e;
+    u32 pad1330[4];
+    f32 turn_seek;
+    u32 pad1344[42];
+    f32 run_speed_override;
+    u32 pad13f0[7];
+    u32 flags_140c;
+    u32 flags_1410;
+    u32 flags_1414;
+    u32 flags_1418;
+    u32 pad141c[1];
+    u8 use_action;
+    u8 pad1421;
+    u8 pad1422;
+    u8 pad1423;
+    u32 pad1424[7];
+    nuvec_s target_velocity;
+    u32 pad144c[68];
+    f32 hover_height_override;
+    u32 pad1560[15];
+    u16 w159c;
+    u8 pad159e;
+    u8 pad159f;
+    u32 pad15a0[2];
+    u8 pad15a8;
+    u8 pad15a9;
+    u16 previous_movement_angle;
+    u32 pad15ac[1];
+    i16 id;
+    u8 pad15b2;
+    u8 pad15b3;
+    u32 pad15b4[3];
+    u8 unknown_15c0;
+    u8 pad15c1;
+    u8 movement_mode;
+    u8 pad15c3;
+    u32 pad15c4[14];
+    JPull *pull;
+    u32 pad1600[2];
+    nuvec_s launch_origin;
+    u32 pad1614[11];
+    u16 jump_anim;
+    u8 pad1642;
+    u8 pad1643;
+    u8 pad1644;
+    u8 pad1645;
+};
+
+// from lb1 legogame/move_unk.cpp
+static void FUN_004c0120(JObj_4c0120 *object, i32 pressed, i32 held, i32 jump_pressed, i32 allow_start) {
+    JObj_4c0120 *attacker;
+    f32 remaining;
+    if ((object->flags_130c & 0x40000) != 0 && object->pad131d == 0) {
+        JBolt *bolt;
+        JObj_4c0120 *melee;
+        bolt = BlockFindBolt((JObj *)object);
+        object->incoming_bolt = bolt;
+        melee = (JObj_4c0120 *)BlockFindAttack((JObj *)object);
+        object->incoming_melee = melee;
+        object->incoming_special = (JObj_4c0120 *)BlockFindSpecialAttack((JObj *)object);
+        if (bolt == NULL && melee == NULL) {
+            object->incoming_part = (void *)((Unk4c1900 *)object)->run();
+        }
+        if ((object->flags_130c & 0x100000) == 0 &&
+            (object->incoming_bolt != NULL || object->incoming_melee != NULL || object->incoming_part != NULL) &&
+            object->character_context == 0xff) {
+            object->flags_130c |= 0x100000;
+        }
+    }
+    if (object->character_context == 0xc) {
+        attacker = object->block_attacker;
+        if (attacker != NULL && jump_pressed != 0 && ((void **)object->character_model->model_data_b)[0x12] != NULL) {
+            FUN_004c0900((JObj *)object, 1.0f, 0, 1);
+            FUN_004c1990((GameObject_s *)object, 0);
+            return;
+        }
+        if (object->block_latch == 0) {
+            if (attacker != NULL && object->blocked_attack_stage != 0) {
+                if ((*(u32 *)((char *)attacker + 0x1fc) & 0x1000) != 0 && *((u8 *)attacker + 0x257) == 0) {
+                    if ((object->flags_130c & 0x40000000) != 0) {
+                        if (attacker->character_context == 0x26 && attacker->context_animation == (i16)object->blocked_attack_stage) {
+                            return;
+                        }
+                        object->blocked_attack_stage = 0;
+                        return;
+                    } else {
+                        if (attacker->character_context == 5 && *((u8 *)attacker + 0x9c2) + 1 <= object->blocked_attack_stage) {
+                            return;
+                        }
+                        object->blocked_attack_stage = 0;
+                        return;
+                    }
+                }
+                object->blocked_attack_stage = 0;
+                return;
+            }
+            remaining = object->context_timer - FRAMETIME;
+            object->context_timer = remaining;
+            if (remaining <= 0.0f) {
+                object->block_latch = 1;
+                object->context_timer = 0.2f;
+            }
+            return;
+        }
+        if (pressed != 0 && (object->incoming_bolt != NULL || object->incoming_melee != NULL || object->incoming_special != NULL ||
+                             object->incoming_part != NULL)) {
+            if (FUN_004c1a90((JObj *)object)) {
+                return;
+            }
+        }
+        if (held != 0 && object->incoming_bolt != NULL) {
+            object->context_timer = 0.2f;
+            return;
+        }
+        remaining = object->context_timer - FRAMETIME;
+        object->context_timer = remaining;
+        if (remaining <= 0.0f) {
+            if (held != 0) {
+                FUN_0063a620((char *)object);
+                return;
+            }
+            object->character_context = 0xff;
+        }
+        return;
+    }
+    if (*(f32 *)((char *)object + 0x1228) > 0.0f) {
+        *(f32 *)((char *)object + 0x1228) -= FRAMETIME;
+        return;
+    }
+    if (allow_start == 0 || pressed == 0 || object->b24d == 0 || (((CInfoEntry *)CInfo)[(i8)object->character_context].flags & 0x20) != 0 ||
+        (object->flags_140c & 0x20) == 0 ||
+        (object->incoming_bolt == NULL && object->incoming_melee == NULL && object->incoming_special == NULL &&
+         object->incoming_part == NULL)) {
+        return;
+    }
+    FUN_004c1a90((JObj *)object);
+}
+
+void Unk_InlineUser_004c0120(JObj_4c0120 *object, i32 pressed, i32 held, i32 jump_pressed, i32 allow_start) {
+    FUN_004c0120(object, pressed, held, jump_pressed, allow_start);
+}
+
+f32 AnimDuration(i32, i32, f32, f32, i32);
+i32 FaceOpponent(GameObject_s *object, nuvec_s *position);
+
+// from lb1 legogame/move_unk.cpp
+static void FUN_004c05b0(JObj *object) {
+    i32 previous_animation = object->context_animation;
+    JBolt *bolt = object->incoming_bolt;
+    nuvec_s perpendicular = bolt->direction;
+    f32 side;
+    f32 duration;
+    NuVecRotateY(&perpendicular, &perpendicular, 0x4000);
+    if ((object->flags_130c & 0x2000) != 0) {
+        object->context_animation = object->alternate_animation == 0x26 ? 0x4f : 0x26;
+    } else {
+        side = (object->collision_position.x - bolt->position.x) * perpendicular.x +
+               (object->collision_position.z - bolt->position.z) * perpendicular.z;
+        if (side < 0.0f) {
+            object->context_animation = 0x4f;
+        } else {
+            object->context_animation = 0x26;
+        }
+    }
+    object->alternate_animation = object->context_animation;
+    if (((void **)object->character_model->model_data_b)[object->context_animation] != 0) {
+        duration = AnimDuration((i16)object->id, object->context_animation, 0.0f, 0.0f, 0);
+        object->context_timer = duration;
+        if (duration > 0.0f) {
+            object->character_context = 0x25;
+            object->blowup_target = 0;
+            object->b9b0 = 0;
+            object->landing_followup = 0;
+            ResetAnimPacket((ANIMPACKET_s *)((u8 *)object + 8), -1);
+            if (object->context_animation == 0x58 && object->pad->input_magnitude > 0.0f) {
+                object->force_target = 0;
+            } else {
+                object->force_target = (JObj *)bolt->owner;
+                if (FaceOpponent((GameObject_s *)object, 0)) {
+                    object->movement_angle = object->facing_angle;
+                    object->movement_facing_angle = object->facing_angle;
+                }
+            }
+        }
+    }
+    if (object->character_context != 0x25) {
+        object->context_animation = previous_animation;
+    }
+}
+
+void Unk_InlineUser_004c05b0(JObj *object) {
+    FUN_004c05b0(object);
 }
 
 struct Unk4c3920World {
@@ -699,6 +1220,30 @@ void Jump_CalcLaunchVel(f32 *out, f32 *p, f32 *q, f32 *r, f32 spd, f32 grav) {
 }
 
 // from lb1 legogame/move_unk.cpp
+static i32 GetBladeJoints(JObj *object, i32 joints[2], i32 blade, i32 *streak_blade) {
+    i32 local_blade;
+    if (object->origin_joint_ready == 0 || (object->flags_130c & 0x10000000) == 0) {
+        return 0;
+    }
+    i32 *out = streak_blade ? streak_blade : &local_blade;
+    streak_blade = out;
+    *streak_blade = blade;
+    joints[0] = object->character_data->game_character->streak_joints[*out][0];
+    if (joints[0] == -1 || object->character_model->poi[joints[0]] == NULL) {
+        return 0;
+    }
+    joints[1] = object->character_data->game_character->streak_joints[*streak_blade][1];
+    if (joints[1] == -1 || object->character_model->poi[joints[1]] == NULL) {
+        return 0;
+    }
+    return 1;
+}
+
+i32 Unk_InlineUser_004c1e20(JObj *object, i32 joints[2], i32 blade, i32 *streak_blade) {
+    return GetBladeJoints(object, joints, blade, streak_blade);
+}
+
+// from lb1 legogame/move_unk.cpp
 i32 Unk_JumpSlotFromId(i32 id, i32 *next_out) {
     i32 slot = -1;
     i32 next = -1;
@@ -721,9 +1266,183 @@ i32 Unk_JumpSlotFromId(i32 id, i32 *next_out) {
     return slot;
 }
 
+i32 rtlDynamicEnable(i32 id, i32 enabled);
+i32 rtlDynamicSetRadii(i32 id, f32 inner, f32 outer);
+i32 rtlDynamicSetColours(i32 id, nuvec_s *colour, nuvec_s *secondary);
+i32 rtlDynamicSetPos(i32 id, nuvec_s *position);
+
+struct StreakConfig {
+    u8 gap0[0x188 - 0x0];
+    i8 streak_joints[4][2];
+};
+
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk009099e8[53];
+
+// The index of each cheat in the table at 0x9099e8, named after its text.
+enum CheatIndex {
+    CHEAT_EXTRATOGGLE,
+    CHEAT_POO,
+    CHEAT_DISGUISES,
+    CHEAT_DAISYCHAINS,
+    CHEAT_C3POBITS,
+    CHEAT_TOWDEATHSTAR,
+    CHEAT_SILHOUETTES,
+    CHEAT_BEEPBEEP,
+    CHEAT_ICERINK,
+    CHEAT_SUPERGONK,
+    CHEAT_POOMONEY,
+    CHEAT_WALKIETALKIEDISABLE,
+    CHEAT_POWERBRICKDETECTOR,
+    CHEAT_SUPERSLAP,
+    CHEAT_FORCEZIPUP,
+    CHEAT_COINMAGNET,
+    CHEAT_DISARMTROOPERS,
+    CHEAT_CHARACTERSTUDS,
+    CHEAT_PERFECTDEFLECT,
+    CHEAT_EXPLODINGBLASTERBOLTS,
+    CHEAT_FORCEPULL,
+    CHEAT_VEHICLESMARTBOMB,
+    CHEAT_SUPERASTROMECH,
+    CHEAT_SUPERJEDISLAM,
+    CHEAT_SUPERTHERMALDETONATOR,
+    CHEAT_DEFLECTBOLTS,
+    CHEAT_DARKSIDE,
+    CHEAT_SUPERBLASTERS,
+    CHEAT_FASTFORCE,
+    CHEAT_SUPERSABRES,
+    CHEAT_TRACTORBEAM,
+    CHEAT_INVINCIBILITY,
+    CHEAT_SCOREX2,
+    CHEAT_SELFDESTRUCT,
+    CHEAT_FASTBUILD,
+    CHEAT_SCOREX4,
+    CHEAT_REGENERATE,
+    CHEAT_MINIKITDETECTOR,
+    CHEAT_SCOREX6,
+    CHEAT_SUPERZAPPER,
+    CHEAT_ROCKETS,
+    CHEAT_SCOREX8,
+    CHEAT_SUPEREWOKCATAPULT,
+    CHEAT_INFINITETORPEDOS,
+    CHEAT_SCOREX10,
+    CHEAT_FASTDIG,
+    CHEAT_FASTMECHANIC,
+    CHEAT_SONARDISABLE,
+    CHEAT_ADAPTIVEDIFFICULTY,
+    CHEAT_SONAR360,
+    CHEAT_DETONATORSUIT,
+    CHEAT_GLIDESUIT,
+    CHEAT_MAGNETSUIT,
+};
+struct Unk426f80Obj;
+i32 FUN_00422bb0(Unk426f80Obj *obj);
+
+struct BladeColour {
+    u8 pad0[6];
+    u8 colour[3];
+    u8 pad9[7];
+};
+
+extern i16 g_unk00941770[4][8];
+
 // from lb1 legogame/move_unk.cpp
-i32 Unk_004c4170(void) {
-    return 0;
+static void FUN_004c3850(GameObject_s *go) {
+    char *o = (char *)go;
+    if (*(i32 *)(o + 0x1264) != -1) {
+        nuvec_s colour;
+        nuvec_s position;
+        nuvec_s delta;
+        char *target;
+        if (*(u8 *)(o + 0x9c5) == 0x1b && (*(u32 *)(o + 0x1288) & 0x100) != 0 && (*(u32 *)(o + 0x1288) & 0x400) == 0 &&
+            (target = *(char **)(o + 0x994)) != 0) {
+            f32 radius;
+            rtlDynamicEnable(*(i32 *)(o + 0x1264), 1);
+            radius = (f32)(NuVecDist((nuvec_s *)(target + 0x80), (nuvec_s *)(o + 0x80), &delta) * 0.5);
+            rtlDynamicSetRadii(*(i32 *)(o + 0x1264), radius, (f32)(radius + 0.5));
+            colour.x = 0.0f;
+            colour.y = qrand() < 0x8000 ? 2.0f : 0.25f;
+            colour.z = colour.y;
+            rtlDynamicSetColours(*(i32 *)(o + 0x1264), &colour, 0);
+            position.x = (f32)(delta.x * 0.5 + *(f32 *)(o + 0x80));
+            position.y = (f32)(delta.y * 0.5 + *(f32 *)(o + 0x84));
+            position.z = (f32)(delta.z * 0.5 + *(f32 *)(o + 0x88));
+            rtlDynamicSetPos(*(i32 *)(o + 0x1264), &position);
+        } else if (*(f32 *)(o + 0x11a4) > 0.0f && *(u8 *)(o + 0x129a) != 0) {
+            i32 i;
+            i32 point_count;
+            f32 radius;
+            f32 brightness;
+            i32 blade;
+            position = v000;
+            point_count = 0;
+            for (i = 0; i < 4; ++i) {
+                StreakConfig *data;
+                i32 first;
+                i32 second;
+                if (*(u8 *)(o + 0x258) == 0 || (*(u32 *)(o + 0x1288) & 0x10000000) == 0) {
+                    continue;
+                }
+                data = *(StreakConfig **)(*(char **)(o + 0x54) + 0x24);
+                first = data->streak_joints[i][0];
+                if (first == -1 || *(i32 *)(*(char **)(o + 0x50) + 0x14 + first * 4) == 0) {
+                    continue;
+                }
+                second = data->streak_joints[i][1];
+                if (second == -1 || *(i32 *)(*(char **)(o + 0x50) + 0x14 + second * 4) == 0) {
+                    continue;
+                }
+                NuVecAdd(&position, &position, (nuvec_s *)(o + 0xbb0 + first * 64));
+                NuVecAdd(&position, &position, (nuvec_s *)(o + 0xbb0 + second * 64));
+                point_count += 2;
+            }
+            if (point_count <= 0) {
+                return;
+            }
+            NuVecScale(&position, &position, 1.0f / point_count);
+            rtlDynamicEnable(*(i32 *)(o + 0x1264), 1);
+            radius = (f32)(*(f32 *)(o + 0x11ac) * 3.0 * *(f32 *)(o + 0x11a4) * *(f32 *)(o + 0xa8));
+            rtlDynamicSetRadii(*(i32 *)(o + 0x1264), (f32)(radius + 0.25), (f32)(radius + 0.5));
+            brightness = qrand() < 0x8000 ? 0.003921569f : 0.007843138f;
+            blade = -1;
+            if (*(i8 *)(o + 0x24c) != -1 && Cheat_IsOn(&g_unk009099e8[CHEAT_DARKSIDE])) {
+                blade = 0;
+            } else if (*(i8 *)(o + 0x24c) != -1 && FUN_00422bb0((Unk426f80Obj *)go)) {
+                blade = 3;
+            } else {
+                blade = *(i8 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x1a1);
+            }
+            if (blade != -1) {
+                colour.x = ((BladeColour *)((i16(*)[8]) & g_unk00941770[0][2]))[blade].colour[0] * brightness;
+                colour.y = ((BladeColour *)((i16(*)[8]) & g_unk00941770[0][2]))[blade].colour[1] * brightness;
+                colour.z = ((BladeColour *)((i16(*)[8]) & g_unk00941770[0][2]))[blade].colour[2] * brightness;
+            }
+            rtlDynamicSetColours(*(i32 *)(o + 0x1264), &colour, 0);
+            rtlDynamicSetColours(*(i32 *)(o + 0x1264), &colour, 0);
+            rtlDynamicSetPos(*(i32 *)(o + 0x1264), &position);
+        }
+    }
+}
+
+void Unk_InlineUser_004c3850(GameObject_s *go) {
+    FUN_004c3850(go);
+}
+
+typedef struct GIZFLOCKPROGRESS_s {
+    u32 a0[1];
+    u32 a4[1];
+    u8 pad8[0x1268 - 0x8];
+    u32 a8[1];
+    u32 ac[1];
+} GIZFLOCKPROGRESS;
+
+// from lb1 gameapi/gizflock_unk.cpp
+void GizFlock_ClearProgress(void *progress_ptr) {
+    GIZFLOCKPROGRESS *progress = (GIZFLOCKPROGRESS *)progress_ptr;
+    if (progress != NULL) {
+        progress->a8[0] = 0;
+        progress->ac[0] = 0;
+    }
 }
 
 // Player/creature fields the sabre (weapon) streak code reads.
@@ -757,6 +1476,7 @@ struct StreakMatrix {
 struct StreakPad {
     struct nupad_s *bound_pad;
 };
+struct Unklb1x_5d7_ee0Node;
 
 struct StreakObj {
     u8 pad0[0x39 - 0x0];
@@ -838,6 +1558,335 @@ struct StreakObj {
     u8 reflection_enabled; // 0x151f
     u8 pad1520[0x15b0 - 0x1520];
 };
+
+i32 Cheat_PowerUpActive(i32 index);
+extern i32 g_unk00962144;
+extern i32 g_unk009cb0d8;
+
+struct BladeInfo {
+    u8 pad0[4];
+    i16 hit_effect; // 0x4
+    u8 pad6[4];
+    u8 colour[3]; // 0xa
+    u8 pad0d[3];
+};
+
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk009099e8[53];
+
+struct Unk426f80Obj;
+i32 FUN_00422bb0(Unk426f80Obj *obj);
+
+struct StreakClass {
+    u8 pad0[0x1f4];
+    i8 blade_colour[4]; // 0x1f4
+    u8 pad1f8[0x240 - 0x1f8];
+};
+struct GAMECHARACTERDATA_s;
+extern GAMECHARACTERDATA_s *GCDataList;
+extern i16 g_unk00941770[4][8];
+f32 StreakTimeFloatFromChar(u8 time);
+struct Unk5d7ee0Node;
+void FUN_005d7a10(nuvec_s *points, f32 duration, u32 colour, Unk5d7ee0Node **handle, i32 mode, void *owner);
+extern i32 DAT_00965618;
+i32 SphereSphereOverlapScaleY(nuvec_s *position_a, float radius_a, float y_radius_a, nuvec_s *position_b, float radius_b, float y_radius_b);
+i32 AddGameDebrisRot(APIDEBRISSYS_s *system, i32 type, nuvec_s *position, i32 count, u16 z_rotation, u16 y_rotation);
+i32 ParticlesPerSecond(f32 particles_per_second, f32 frame_time);
+extern f32 g_unk009cb094;
+void NewRumble(struct nupad_s *pad, f32 strength, i32 frames);
+i32 AddGameDebris(APIDEBRISSYS_s *system, i32 type, nuvec_s *position);
+struct Obj005dfb50;
+i32 CannotKill(struct Obj005dfb50 *obj);
+i32 Player_HasDoubleWeaponDamage(GameObject_s *object);
+i32 ObjHitObj(GameObject_s *attacker, GameObject_s *target, i32 damage, i32 b, i32 c, i32 d);
+i32 ObjHitObj_Flags(GameObject_s *object);
+i32 GizmoBlowupBlowup(GIZMOBLOWUP_s *blowup, i32 effects, i32 hit_type, i32 damage, GameObject_s *object, i32 hit_context);
+u8 *Unk_005d8120(u8 *obj, u64 need, u64 excl, i32 c, i32 b);
+
+struct SoundOwnerInfo {
+    u8 gap0[0xe8 - 0x0];
+    i16 sfx;
+};
+
+void AlertSurroundingCreatures(GameObject_s *obj, nuvec_s *pos, int flag);
+extern int GizmoBlowUp_Hit(GameObject_s *p, nuvec_s *pos, i32 a, f32 r, nuvec_s *lo, nuvec_s *hi, bolt_s *b, i32 c, unsigned char *d);
+PART_s *HitParts(GameObject_s *excluded_owner, nuvec_s *points, i32 point_count, f32 radius, nuvec_s *minimum, nuvec_s *maximum, u32 flags);
+void KillPart(PART_s *part, i32 reason);
+struct Deflector00435ea0;
+void DeflectPart(PART_s *part, Deflector00435ea0 *object, f32 speed, f32 gravity, i32 deflect, i32 debris);
+extern f32 ForceThrowSpeed;
+extern f32 ForceThrowGravity;
+
+// from lb1 legogame/move_unk.cpp
+// Weapon streaks, pushes and hits; saga LightSabreStreakCode.
+
+// from lb1 legogame/move_unk.cpp
+i32 Unk_004c4170(void) {
+    return 0;
+}
+
+void FUN_00595d20(i32 sfx_id, char *obj, nuvec_s *position, i32 unused);
+i32 GameAudio_GetSfxId_00594f80(i32 sfx);
+
+// from lb1 legogame/move_unk.cpp
+static void Unk_PlaySfx59(char *obj) {
+    FUN_00595d20(GameAudio_GetSfxId_00594f80(0x4f), obj, (nuvec_s *)(obj + 0x80), 0);
+}
+
+struct Unk0063a5a0View;
+void FUN_0063a5a0(Unk0063a5a0View *o, u8 v);
+extern f32 g_unk009c460c;
+
+struct JObj_4c5130 {
+    u32 pad0[1];
+    JCreature *creature;
+    u32 anim_packet[1];
+    u32 padc[17];
+    JModel *character_model;
+    JCharData *character_data;
+    u16 movement_facing_angle;
+    u16 facing_angle;
+    nuvec_s position;
+    f32 velocity_x;
+    f32 velocity_y;
+    f32 velocity_z;
+    u32 pad74[3];
+    nuvec_s collision_position;
+    nuvec_s start_position;
+    nuvec_s initial_position;
+    u32 pada4[54];
+    f32 unknown_17c;
+    u32 pad180[2];
+    f32 collision_max_y;
+    u32 pad18c[20];
+    f32 unknown_1dc;
+    f32 unknown_1e0;
+    u32 pad1e4[5];
+    u32 flags_1f8;
+    u32 flags_1fc;
+    f32 movement_direction_x;
+    u32 pad204[1];
+    f32 movement_direction_z;
+    u32 pad20c[4];
+    f32 unknown_21c;
+    f32 water_height;
+    u32 pad224[8];
+    u8 pad244;
+    u8 pad245;
+    u16 movement_angle;
+    u32 pad248[1];
+    u8 player_index;
+    u8 b24d;
+    u8 pad24e;
+    u8 floor_surface;
+    u8 pad250;
+    u8 pad251;
+    u8 pad252;
+    u8 water_intersects;
+    u8 pad254;
+    u8 pad255;
+    u8 pad256;
+    u8 dead;
+    u8 origin_joint_ready;
+    u8 pad259;
+    u8 pad25a;
+    u8 pad25b;
+    u32 pad25c[66];
+    JNearest *nearest_opponent;
+    f32 nearest_opponent_metric;
+    u32 pad36c[2];
+    JNearest *ai_opponent;
+    u32 pad378[318];
+    u8 pad870;
+    i8 sock_index;
+    u8 pad872;
+    u8 pad873;
+    u32 pad874[1];
+    nuvec_s sock_midpoint;
+    u32 pad884[4];
+    u16 sock_pitch;
+    u16 sock_heading;
+    u8 pad898;
+    u8 pad899;
+    u8 candidate_count;
+    u8 pad89b;
+    u32 pad89c[3];
+    f32 unknown_8a8;
+    u32 pad8ac[1];
+    f32 unknown_8b0;
+    f32 contact_normal_x;
+    f32 unknown_8b8;
+    f32 contact_normal_z;
+    u32 pad8c0[38];
+    nuvec_s ai_update_position;
+    u32 pad964[1];
+    f32 f968;
+    u32 pad96c[3];
+    f32 f978;
+    u32 pad97c[3];
+    f32 f988;
+    f32 context_timer;
+    u32 pad990[2];
+    f32 context_duration;
+    u32 pad99c[3];
+    JObj_4c5130 *force_target;
+    u32 blowup_target;
+    u32 b9b0;
+    u32 pad9b4[2];
+    JTube *attached_tube;
+    u32 pad9c0[2];
+    u8 pad9c8;
+    u8 pad9c9;
+    u16 start_angle;
+    u16 w9cc;
+    u8 pad9ce;
+    u8 pad9cf;
+    i16 context_animation;
+    u8 pad9d2;
+    u8 pad9d3;
+    u8 pad9d4;
+    u8 turn_direction;
+    u8 pad9d6;
+    u8 landing_followup;
+    u8 combo_stage;
+    u8 context_phase;
+    u8 pad9da;
+    u8 character_context;
+    u8 pad9dc;
+    u8 b9dd;
+    u8 pad9de;
+    u8 b9df;
+    u8 b9e0;
+    u8 pad9e1;
+    u8 pad9e2;
+    u8 pad9e3;
+    u32 context_flags;
+    u32 pad9e8[96];
+    u32 glow_pending;
+    u32 padb6c[3];
+    f32 glow_radius;
+    u32 padb7c[1];
+    u8 padb80;
+    u8 padb81;
+    u8 padb82;
+    u8 glow_pending_kind;
+    u32 padb84[325];
+    u8 vehicle_orientation[0x40];
+    f32 current_speed_mul;
+    f32 current_speed_bias;
+    u32 pad10e0[19];
+    JPad *pad;
+    u32 pad1130[2];
+    void *incoming_part;
+    void *blocked_part;
+    u32 pad1140[1];
+    struct JHeld *held;
+    u32 pad1148[4];
+    JObj_4c5130 *takeover_source;
+    u32 pad115c[16];
+    JObj_4c5130 *block_attacker;
+    JObj_4c5130 *incoming_melee;
+    JObj_4c5130 *incoming_special;
+    JBolt *incoming_bolt;
+    void *blocked_bolt;
+    u32 pad11b0[2];
+    u32 p11b8;
+    u32 pad11bc[3];
+    f32 f11c8;
+    u32 pad11cc[6];
+    f32 f11e4;
+    u32 pad11e8[27];
+    f32 speed_boost;
+    f32 thrust_effect_scale;
+    u32 pad125c[3];
+    f32 boundary_turn_timer;
+    u32 pad126c[35];
+    u16 current_input_angle;
+    u16 previous_boundary_angle;
+    u16 w12fc;
+    u16 alternate_animation;
+    u32 pad1300[1];
+    u16 lean_angle_1304;
+    i16 lean_angle_1306;
+    u16 lean_angle_1308;
+    u8 pad130a;
+    u8 pad130b;
+    u32 flags_130c;
+    u32 flags_1310;
+    u8 effect_noise[4];
+    u8 blocked_attack_stage;
+    u8 block_latch;
+    u8 b131a;
+    u8 pad131b;
+    u8 b131c;
+    u8 pad131d;
+    u8 pad131e;
+    u8 pad131f;
+    u32 pad1320[1];
+    u8 pad1324;
+    u8 in_narrow_socket;
+    u8 pad1326;
+    u8 pad1327;
+    u8 b1328;
+    u8 b1329;
+    u8 pad132a;
+    u8 pad132b;
+    u8 pad132c;
+    u8 pad132d;
+    u16 lean_angle_132e;
+    u32 pad1330[4];
+    f32 turn_seek;
+    u32 pad1344[42];
+    f32 run_speed_override;
+    u32 pad13f0[7];
+    u32 flags_140c;
+    u32 flags_1410;
+    u32 flags_1414;
+    u32 flags_1418;
+    u32 pad141c[1];
+    u8 use_action;
+    u8 pad1421;
+    u8 pad1422;
+    u8 pad1423;
+    u32 pad1424[7];
+    nuvec_s target_velocity;
+    u32 pad144c[68];
+    f32 hover_height_override;
+    u32 pad1560[15];
+    u16 w159c;
+    u8 pad159e;
+    u8 pad159f;
+    u32 pad15a0[2];
+    u8 pad15a8;
+    u8 pad15a9;
+    u16 previous_movement_angle;
+    u32 pad15ac[1];
+    i16 id;
+    u8 pad15b2;
+    u8 pad15b3;
+    u32 pad15b4[3];
+    u8 unknown_15c0;
+    u8 pad15c1;
+    u8 movement_mode;
+    u8 pad15c3;
+    u32 pad15c4[14];
+    JPull *pull;
+    u32 pad1600[2];
+    nuvec_s launch_origin;
+    u32 pad1614[11];
+    u16 jump_anim;
+    u8 pad1642;
+    u8 pad1643;
+    u8 pad1644;
+    u8 pad1645;
+};
+
+void FUN_004c5130(JObj_4c5130 *object, i32 pressed, i32 held);
+
+void Unk_InlineUser_004c42e0(char *obj) {
+    Unk_PlaySfx59(obj);
+}
+
 struct Unklb1x_5d7_ee0Node;
 struct PART_s;
 struct nuvec_s;

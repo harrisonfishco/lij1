@@ -504,18 +504,18 @@ struct __declspec(novtable) Unk6ff440 : Unk7293f0Base {
 Unk6ff440::~Unk6ff440() {
 }
 
-struct Unk729390Base {
-    Unk729390Base() : enabled(false) {
+struct Unk006d6980Base {
+    Unk006d6980Base() : enabled(false) {
     }
 
-    virtual ~Unk729390Base() {
+    virtual ~Unk006d6980Base() {
     }
 
     bool enabled;
     char pad05[7];
 };
 
-struct Unk6ff3e0 : Unk729390Base {
+struct Unk6ff3e0 : Unk006d6980Base {
     Unk6ff3e0();
     virtual ~Unk6ff3e0();
     PC_EFFECT_SURFACE surface;
@@ -578,6 +578,24 @@ f32 NuPostEffectTiming(i32 *last_frame) {
 struct GraphicsRenderTexture {
     char pad0[0x38];
 };
+struct IDirect3DVertexShader9;
+struct IDirect3DPixelShader9;
+
+struct Unk006fe540Shaders {
+    IDirect3DVertexShader9 *vertex;
+    IDirect3DPixelShader9 *pixel;
+};
+
+extern Unk006fe540Shaders *g_unk029f3e44;
+extern "C" void PCGraphicsEffectTextureDimensions(void *info, void *tex, i32 *a, i32 *b);
+extern "C" void PostGaussianKernel(i32 width, i32 height, NUVEC4 *taps, f32 scale);
+extern f32 g_unk02a10c60;
+struct Unk006f4a80Tex;
+void FUN_006f4a80(Unk006f4a80Tex *color, Unk006f4a80Tex *depth, u32 level);
+void NuTexSetViewport(int x, int y, int w, int h);
+void Nu3dIncludesBindEffectTexture(UnkGraphicsRenderTexture *texture, u32 stage);
+void FUN_006e84a0();
+void Unk_006e5f60(i32, u8);
 
 struct __declspec(align(16)) NuSpeedBlurConstants {
     NuSpeedBlurConstants(NuSpeedBlurFilterGen *filter)

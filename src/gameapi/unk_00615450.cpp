@@ -2,6 +2,13 @@
 #include "lb1/gameapi/gameapi_types.h"
 #include <string.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
+#include "lb1/nu2api/numath/numtx_inline_unk.h"
+#include "lb1/gameapi/fade_unk.h"
+#include "lb1/nu2api/nu3d/pc/pc_types.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/nu2api/nu3d/nuhspecial.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -26,9 +33,9 @@ struct CollectEntry_s {
 struct GCDataView_s {
     char pad0[0x13c];
     u32 f13c;
-    char pad140[0x1c8 - 0x140];
-    i16 s1c8;
-    char pad1ca[0x240 - 0x1ca];
+    char pad140[0x16a - 0x140];
+    i16 s16a;
+    u8 pad16c[0x1cc - 0x16c];
 };
 
 static CollectEntry_s *g_unk00ad1744;
@@ -63,7 +70,7 @@ static inline i32 Unk_InList(i32 id) {
     if (id == -1 || g_unk00ad1744 == 0) {
         return -1;
     }
-    return GCDataList[id].s1c8;
+    return GCDataList[id].s16a;
 }
 
 extern "C" i32 Collection_Got(i32 id) {
@@ -84,6 +91,41 @@ extern "C" i32 Collection_Got(i32 id) {
         return 0;
     }
     return result;
+}
+
+extern CollectEntry_s *g_unk00ad1744;
+extern i32 g_unk00ad1740;
+
+// from lb1 gameapi/unk_0063feb0.cpp
+i32 FUN_00615650(i32 a, u32 mask) {
+    if (g_unk00ad1744 == 0) {
+        return 0;
+    }
+    for (i32 i = 0; i < g_unk00ad1740; i++) {
+        i32 id = *(i16 *)((char *)g_unk00ad1744 + i * 0x1c);
+        if (a == -1 || *((i8 *)(GCDataView_s *)GCDataList + id * 0x1cc + 0x1a0) == a) {
+            if (mask == 0 || (*(u32 *)((char *)(CDATA48_s *)CDataList + id * 0x48 + 4) & mask) == mask) {
+                if (Collection_Got(id) != 0) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+#define INLIST006408D0(id) ((id) == -1 || g_unk00ad1744 == 0 ? -1 : ((GCDataView_s *)GCDataList)[id].s16a)
+
+// from lb1 gameapi/unk_0063feb0.cpp
+extern "C" i32 AddToCollection(i32 id) {
+    if (id > 0 && id < CHARCOUNT && INLIST006408D0(id) != -1 && Collection_Got(id) == 0) {
+        if (Game_CharacterSave != 0) {
+            Game_CharacterSave[id] |= 2;
+            Game_CharacterSave[id] |= 1;
+        }
+        return 1;
+    }
+    return 0;
 }
 
 extern "C" i32 AddToCollection(i32);
@@ -134,6 +176,53 @@ i32 FUN_006157a0(Unk6157a0List *list, u32 mask, u32 value, i16 *out, i32 *first,
     }
     return n;
 }
+
+struct Unk00640b80Collection {
+    COLLECTID *list;
+    u16 columns; // 0x04
+    u16 count;   // 0x06
+    u8 pad8[0x14 - 0x8];
+    u16 layout_count; // 0x14
+};
+
+extern f32 g_unk00965954;
+extern f32 g_unk00965958;
+extern f32 g_unk00965960;
+extern i32 g_unk00ad0bfc;
+
+// Starts with the FADEINFO_s handed to every fade.
+struct FadeSystem : FADEINFO_s {
+    void Init();
+    void Update();
+    void Draw();
+    void SetStage(char stage);
+    i32 AddFade(FadeBase *fade);
+    i32 SetFade(FADETYPE const &type, u32 frames);
+
+    FadeBase *fades[7]; // 0x14
+    i32 current;        // 0x30
+    i32 i34;            // 0x34
+};
+
+extern FadeSystem FadeSys;
+int DivCeil(int a, int b);
+struct OPTIONSSAVE_s;
+extern OPTIONSSAVE_s *Game_OptionsSave;
+
+struct PC_DEVICE_BACKEND {
+    f32 GetActiveAspect();
+};
+
+extern CD3DCoreGrab g_d3dCoreGrab;
+extern void *g_unk00ad0c00;
+extern i32 g_unk009631a8;
+i32 InModelList(APICHARACTERMODELLIST_s *list, i32 id, i32 *out_index);
+extern i32 g_unk009631b0;
+extern i32 g_unk009631ac;
+extern struct TIMER_s g_unk00a90c38;
+struct Unk_GameObject1144;
+void FUN_0061f8f0(i32 id, Unk_GameObject1144 *name, f32 x, f32 y, f32 z, f32 scale, i32 special_index, f32 alpha_a, f32 alpha_b,
+                  i32 draw_icon, nuhspecial_s *special);
 
 typedef struct GIZMOPICKUP { // size 0x2c
     char name[8];            // 0x00
@@ -541,6 +630,8 @@ struct GIZMOPICKUPSYS_s_616130 {
 void Unk_00615d40(void) {
 }
 
+void PickupSetRotationX(f32 *matrix, i32 angle);
+
 // from lb1 gameapi/unk_006334f0.cpp
 void Unk_00616110(GIZMOPICKUPSYS_s *value) {
     GizmoPickupSys = value;
@@ -561,6 +652,10 @@ static i32 FindPickupTypeIndex(u8 type_code) {
     }
     return 0;
 }
+
+void EnableShadowMapRendering(i32 enable);
+void FUN_00633ef0(Unk_WorldInfo5220Entry *pickup, WORLDINFO_s *world, i32 count);
+void ResetShadowMapRendering(void);
 
 void Unk_InlineUser_00616130(u8 *codes, i32 *out) {
     out[0] = FindPickupTypeIndex(codes[0]);

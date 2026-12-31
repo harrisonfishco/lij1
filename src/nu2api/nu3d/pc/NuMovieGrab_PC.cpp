@@ -233,6 +233,7 @@ i32 FUN_006bf9e0(GeomStrip *g, i32 count) {
 #include "lb1/nu2api/numath/nuvec4.h"
 
 #include "lb1/nu2api/numath/numtx_api.h"
+#include "lb1/nu2api/nucore/nuapi_unk.h"
 
 // TCS layout, from saga-pc nu2api/nucore/nuvuvectype.h
 struct VuVec { // size 0x10
@@ -759,6 +760,78 @@ extern union PC_HG_SHADOW_STATE PCShadowState;
 extern u32 g_rndr_2996860;
 
 void Unk_006c0d00(void) {
+}
+
+extern i32 g_unk029dcc24;
+
+struct Unk006ea580Surface {
+    char pad0[4];
+    u16 width;
+    u16 height;
+};
+
+struct GRAPHICS_RENDER_TEXTURE {
+    u8 pad0[0x30];
+    u32 f30;
+    u32 f34;
+};
+
+extern GRAPHICS_RENDER_TEXTURE *g_unk029dcc28;
+extern i32 g_unk029dcc2c;
+void PCDeviceClear(u32 count, const void *rectangles, u32 flags, u32 colour, f32 depth, u32 stencil);
+
+struct Unk006c0d10Surface {
+    char pad0[0x34];
+    i32 f34;
+};
+typedef enum _D3DTEXTUREFILTERTYPE D3DTEXTUREFILTERTYPE;
+struct RtView;
+struct D3DSurfaceHolder;
+
+// The methods of g_d3dCoreGrab's class; the data layout is CD3DCoreGrab.
+class CD3DCore {
+  public:
+    void FUN_0052b0e0(char flag);
+    void FUN_0052b1c0();
+    i32 FUN_0052bac0();
+    i32 FUN_0052bae0();
+    void FUN_0052bb00(char a, char b, i32 mode);
+    void FUN_0052b200();
+    void FUN_0052d040();
+    void FUN_0052df40(u32 color);
+    void FUN_0052ddc0(char flag);
+    void FUN_0052b150(char *target, D3DTEXTUREFILTERTYPE filter);
+    void FUN_0052d130(RtView *rt, i32 index);
+    void SetDepthSurfaceFrom(D3DSurfaceHolder *holder);
+    i32 FUN_0052b020();
+    void DrawGrid();
+    void FUN_0052b2f0(char flag);
+    void FUN_0052b3f0(char flag);
+    void FUN_0052b470(f32 *mtx, f32 fov, f32 width, f32 depth, f32 farDepth, char flag);
+};
+
+extern CD3DCoreGrab g_d3dCoreGrab;
+
+extern i32 g_unk_00973654;
+
+struct Unk006c0df0Obj {
+    char pad0[0x30];
+    i32 f30;
+};
+struct nueffecttex_s;
+extern nueffecttex_s *g_unk029ddcf8;
+void FUN_006c0da0(Unk006c0df0Obj *obj);
+
+// from lb1 nu2api/nu3d/pc/NuMovieGrab_PC.cpp
+void FUN_006c0df0(i32 v) {
+    if (g_unk_00973654 == v) {
+        if (v != -1) {
+            return;
+        }
+    } else if (v != -1) {
+        g_unk_00973654 = v;
+    }
+    FUN_006c0da0((Unk006c0df0Obj *)g_unk029ddcf8);
 }
 
 struct Unk006c0e40Surface {
@@ -1426,28 +1499,6 @@ struct DLVertexGroupCursor {
     };
 };
 
-struct MovieRndrState {
-    u8 pad000[0x24];
-    void *light_packet_cache; // 0x024
-    u8 pad028[0x1d9 - 0x28];
-    u8 const_alpha_enabled; // 0x1d9
-    u8 state_01da;          // 0x1da
-    u8 pad1db[0x1f0 - 0x1db];
-    void *camera_packet_cache; // 0x1f0
-    u8 pad1f4[0x24c - 0x1f4];
-    void *fog_packet_cache;   // 0x24c
-    u32 fog_state_word;       // 0x250
-    f32 fog_value_0254;       // 0x254
-    f32 fog_value_0258;       // 0x258
-    u32 fog_pointer_025c;     // 0x25c
-    f32 fog_density;          // 0x260
-    f32 fog_value_0264;       // 0x264
-    f32 fog_value_0268;       // 0x268
-    void *konst_packet_cache; // 0x26c
-    u8 pad270[0x284 - 0x270];
-    void *reflection_packet_cache; // 0x284
-};
-
 struct DLVertexGroupSource {
     u8 count;
     u8 pad1;
@@ -1675,6 +1726,101 @@ void *FUN_006c1f10(NUGLOBALRNDRSTATE *o_) {
     return packet;
 }
 
+// The render state every display list is brought up to date with: the ids say
+// what changed, the caches hold the packet already built for it. Names from
+// saga-pc nu2api/nu3d/nurndrstat.h; Batman has more lights.
+struct RNDRSTATELIGHT_s {
+    nuvec_s pos;
+    f32 invw;
+};
+
+typedef struct nuglobalrndrstate_s_6c1f40 {
+    i32 unknown_000;
+    i32 unknown_004;
+    i16 unknown_008;
+    i16 konst_id;
+    i32 global_id;
+    i16 lights_id;
+    i16 unknown_012[3];
+    i16 camera_id;
+    i16 fog_id;
+    i16 vertex_groups_id;
+    i16 reflection_id;
+    i16 unknown_020;
+    void *light_packet_cache;
+    nuvec_s ambient_intensity;
+    nuvec_s light_direction[3];
+    nuvec_s light_intensity[3];
+    nuvec_s light_direction2[3];
+    nuvec_s light_intensity2[3];
+    RNDRSTATELIGHT_s lights[5];
+    nuvec_s light_colours[5];
+    nuvec_s unknown_150;
+    nuvec_s unknown_15c;
+    f32 unknown_168;
+    nuvec_s unknown_16c;
+    f32 unknown_178;
+    f32 global_specular;
+    numtx_s specular_mtx;
+    nuvec_s specular_colour;
+    nuvec_s specular_direction;
+    u8 unknown_1d8;
+    u8 const_alpha_enabled;
+    u8 const_tint_enabled;
+    f32 const_alpha;
+    i32 unknown_1e0;
+    nuvec_s const_tint;
+    void *camera_packet_cache;
+    numtx_s camera_matrix;
+    f32 projection_m00;
+    f32 projection_m11;
+    f32 projection_m22;
+    f32 projection_m23;
+    f32 projection_m32;
+    f32 projection_m33;
+    void *fog_packet_cache;
+    u32 fog_state_word;
+    f32 fog_values[2];
+    u32 fog_colour;
+    f32 unknown_260[3];
+    void *konst_packet_cache;
+    f32 viewport[4];
+    i32 reflection_state;
+    void *reflection_packet_cache;
+    f32 fog_far;
+    f32 unknown_28c;
+    f32 unknown_290;
+    i32 unknown_294;
+    void *unknown_298;
+} nuglobalrndrstate_s_6c1f40;
+
+// from lb1 nu2api/nu3d/pc/NuMovieGrab_PC.cpp
+void *FUN_006c1f40(nuglobalrndrstate_s_6c1f40 *o) {
+    nuglobalrndrstate_s_6c1f40 *state = (nuglobalrndrstate_s_6c1f40 *)o;
+    DLVertexGroupCursor *cursor;
+    void *packet;
+    f32 *field;
+    NuDisplayListStreamCursor->addr = (NuDisplayListStreamCursor->addr + 0xf) & ~0xfU;
+    cursor = NuDisplayListStreamCursor;
+    packet = cursor->void_ptr;
+    *cursor->u32_ptr = state->fog_state_word;
+    cursor->addr += sizeof(u32);
+    if (state->fog_state_word != 0) {
+        *cursor->u32_ptr = state->fog_colour;
+        cursor->addr += sizeof(u32);
+        field = cursor->f32_ptr;
+        *field = state->fog_values[0];
+        cursor->void_ptr = field + 1;
+        field = cursor->f32_ptr;
+        *field = state->fog_values[1];
+        cursor->void_ptr = field + 1;
+        field = cursor->f32_ptr;
+        *field = state->unknown_260[0];
+        cursor->void_ptr = field + 1;
+    }
+    return packet;
+}
+
 void *DisplayListBuildVertexGroupPacket(void *unused) {
     DLVertexGroupCursor *cursor;
     u32 *packet;
@@ -1702,7 +1848,15 @@ void *DisplayListBuildVertexGroupPacket(void *unused) {
 }
 
 struct MovieInitBlock {
-    int d[0xa7];
+    u8 pad000[0x24];
+    void *light_packet_cache; // 0x24
+    u8 pad028[0x1f0 - 0x28];
+    void *camera_packet_cache; // 0x1f0
+    u8 pad1f4[0x24c - 0x1f4];
+    void *fog_packet_cache; // 0x24c
+    u8 pad250[0x264 - 0x250];
+    void *konst_packet_cache; // 0x264
+    u8 pad268[0x294 - 0x268];
 };
 
 extern MovieInitBlock DAT_00b10650;
@@ -1724,6 +1878,15 @@ u32 *NuDisplayListWriteVertexOffsets(void) {
         return packet;
     }
     return 0;
+}
+
+// from lb1 nu2api/nu3d/pc/NuMovieGrab_PC.cpp
+void FUN_006c20b0(MovieInitBlock *p) {
+    *p = DAT_00b10650;
+    p->fog_packet_cache = 0;
+    p->camera_packet_cache = 0;
+    p->light_packet_cache = 0;
+    p->konst_packet_cache = 0;
 }
 
 extern u8 DAT_00b10829;
@@ -1748,6 +1911,22 @@ extern u8 g_unk00b10650[];
 
 u8 *Unk_006c2150(void) {
     return g_unk00b10650;
+}
+
+void FUN_006eb340(void);
+extern i32 g_unk00b108a0;
+
+// from lb1 nu2api/nu3d/pc/NuMovieGrab_PC.cpp
+void FUN_006c2160(void) {
+    memset(&DAT_00b10650, 0, sizeof(DAT_00b10650));
+    NuMtxSetIdentity(&RndrStateTransform);
+    NuMtxSetIdentity(&RndrStateScaledTransform);
+    RndrStateTransformScale = 1.0f;
+    PCRndrGlobalId += 1;
+    g_unk00b1066a += 1;
+    g_unk00b108a0 = 0;
+    g_unk00b1089c = 0;
+    FUN_006eb340();
 }
 
 void RndrStateSetConstAlphaTint(u8 a, u8 b, f32 c, nuvec_s *v_) {

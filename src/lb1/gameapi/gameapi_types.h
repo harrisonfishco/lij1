@@ -32,13 +32,13 @@ typedef struct AREASAVE_s {
     u8 area_complete;
     u8 pad_0x4[0x2];
     u8 minikit_complete;
-    u8 pad_0x7[0x5];
+    u8 pad_0x7[0x9];
 } AREASAVE_s;
 
 typedef struct CHEAT_s {
     char *name;
-    u32 pad4;
-    unsigned __int64 flags;
+    i16 *text_id; // the menu name
+    u32 flags;
 } CHEAT_s;
 
 typedef struct COINPACKET_s {

@@ -3,6 +3,8 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/nu2api/nucore/nufile.h"
 
 struct NuPad {
     unsigned char connected;
@@ -399,6 +401,16 @@ int NuFileAlignRead(int file, int mask) {
     }
     return count;
 }
+
+extern int nufile_buffering_enabled;
+int NuFileOpenDF(char *filepath, int mode, NUDATHDR *header, int quiet);
+int NuFileStatus(int file);
+extern int datsys_offset;
+void Unk_006d24d0(...);
+struct NuFileDevice_s;
+extern NuFileDevice_s *g_unk0099f288;
+void Unk006d24b0(...);
+void NuMemCpy(void *destination, const void *source, u32 count);
 
 char NuFilePeekCharUnk006b5880(int file) {
     char c = 0;

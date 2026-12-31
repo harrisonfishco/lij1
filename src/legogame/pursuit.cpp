@@ -13,6 +13,7 @@
 #include "nu2api/numath/nufloat.h"
 #include "nu2api/numath/nutrig.h"
 #include <string.h>
+#include "lb1/nu2api/numath/nutrig_unk.h"
 #include "nu2api/nucore/nuvuvec.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
@@ -59,10 +60,10 @@ static void UpdateZamArrow(WORLDINFO *world) {
         message = AddGameMessage(" ", &position, zamarrow_message_size, NULL, 0.0f, 0xff, 0x3f, 0x3f,
                                  GAMEMSG_WORLD_POSITION | GAMEMSG_FOLLOW | GAMEMSG_ONE_FRAME | GAMEMSG_OBJECT_ALPHA, 0.0f);
         if (message != NULL) {
-            message->alpha = (u8)(i32)(NU_SIN_LUT(zamarrow.timer * 16384.0) * 128.0);
-            message->icon = 0x134;
-            if (world->level_objects[0x134].active != 0) {
-                message->special = world->level_objects[0x134].special;
+            message->alpha = (u8)(i32)(NuSinApprox((i32)(zamarrow.timer * 16384.0)) * 128.0);
+            message->icon = 0x16e;
+            if (world->level_objects[0x16e].active != 0) {
+                message->special = world->level_objects[0x16e].special;
             }
         }
     }

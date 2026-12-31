@@ -5,6 +5,7 @@
 #include "legoapi/world/level.h"
 #include "nu2api/nucore/nustring.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "legoapi/gizmo/object/giztorpedo.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -72,6 +73,26 @@ void GizTorp_Update(void *world_ptr, void *unused, f32 elapsed) {
         }
     }
 }
+
+void EnableShadowMapRendering(i32 enable);
+extern i32 editor_active;
+i32 NuSpecialDrawAt(nuhspecial_s *sp, numtx_s *mtx);
+extern i32 g_unk00aca584;
+extern i32 Draw3DObject(WORLDINFO_s *world, i32 idx, nuvec_s *pos, u16 a, u16 b, u16 c, f32 x, f32 y, f32 z, i32 d);
+void ResetShadowMapRendering();
+
+typedef struct GIZTORPMACHINE_s_490300 {
+    char name[0x10];
+    f32 position[3];
+    f32 activation_time;
+    i16 s20;
+    u8 gap22[0x28 - 0x22];
+    i16 s28;
+    u8 gap2a[0x2b - 0x2a];
+    u8 active : 1;
+    u8 visible : 1;
+    u8 b2 : 1;
+} GIZTORPMACHINE_s_490300;
 
 // from lb1 legogame/unk_004916c0.cpp
 i32 GizTorp_GetMaxGizmos(void *world_ptr) {

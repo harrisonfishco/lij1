@@ -6,6 +6,9 @@
 #include "lb1/nu2api/nu3d/nuhspecial.h"
 #include "lb1/nu2api/nu3d/nuspecial.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/nu2api/nucore/nustring.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 extern i32 LevelHackDataSize;
@@ -192,6 +195,10 @@ HUBAREAINFO *HubAreaInfo_Get() {
     return g_unk00ace86c;
 }
 
+extern HUBAREAINFO *g_unk00acb6e4;
+nugspline_s *NuSplineFind(nugscn_s *scene, char *name);
+AREADATA_s *Area_FindByName(char *name, i32 *index);
+
 extern HUBAREAINFO *g_unk00ace86c;
 
 // from lb1 gameapi/hubareainfo_unk.cpp
@@ -206,6 +213,20 @@ HUBAREAINFO *HubAreaInfo_FindFromAreaIndex(i32 index) {
         } while (info->area != NULL);
     }
     return NULL;
+}
+
+extern AREASAVE_s *Game_AreaSave;
+i32 GizmoGetOutput(GIZMOSYS_s *gizmo_sys, GIZMO_s *gizmo, i32 a, i32 b);
+
+// from lb1 gameapi/hubareainfo_unk.cpp
+i32 HubAreaInfo_IsAreaOpen(WORLDINFO_s *world, HUBAREAINFO *info) {
+    if (((u8 *)Game_AreaSave)[info->areadata->index * 16 + 2]) {
+        return 1;
+    }
+    if (info->gizmo2_ptr != NULL && GizmoGetOutput(world->gizmoSys2b0c, info->gizmo2_ptr, 0, 0)) {
+        return 1;
+    }
+    return info->b21 == 1;
 }
 
 // Raw view of LEVELDATA_s: only the episode is evidenced.
@@ -244,3 +265,10 @@ extern HUBEPISODEINFO *g_unk00ace870;
 HUBEPISODEINFO *HubEpisodeInfo_Get() {
     return g_unk00ace870;
 }
+
+extern HUBEPISODEINFO *g_unk00acb6e8;
+
+extern HUBEPISODEINFO *g_unk00acb6e8;
+struct EDATA_s;
+extern EDATA_s *EDataList;
+nugspline_s *NuSplineFind(nugscn_s *scene, char *name);

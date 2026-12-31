@@ -800,7 +800,7 @@ u32 __fastcall Unk_006d5650(nueffecttex_s *tex) {
 
 // 56-byte effect texture; layout unknown here.
 struct nueffecttex_s {
-    u8 pad[0x38];
+    u8 pad[0x30];
     i32 GetWidth() const;
     i32 GetHeight() const;
     void SetFilter(i32 first, i32 second, i32 third);
@@ -1306,6 +1306,21 @@ void NuMainFilterGen::reset() {
     motion_blur_enabled = false;
     active_filter_count = 0;
 }
+
+struct IDirect3DVertexShader9;
+struct IDirect3DPixelShader9;
+
+struct Unk006fe540Shaders {
+    IDirect3DVertexShader9 *vertex;
+    IDirect3DPixelShader9 *pixel;
+};
+
+extern nushaderprogram_s *g_unk029f3e2c;
+void PCGraphicsEffectTextureSetFilterFields(UnkRenderTexFilter *texture, i32 first, i32 second, i32 third);
+struct PCEffectTexView;
+extern PCEffectTexView *g_unk029dcc0c;
+extern nushaderprogram_s *g_unk029f3e48;
+extern f32 g_unk009a7620[4];
 
 void PCGraphicsEffectTextureSetFilterFields(UnkRenderTexFilter *texture, i32 first, i32 second, i32 third);
 extern Unk006d5db0Shaders *g_unk029f3a88;
@@ -2171,6 +2186,44 @@ i32 NuPostEffectIsInitialised(u32 mask) {
     return (NuPostEffectInitialisedFlags & mask) != 0;
 }
 
+static __inline void Unmark6ff290(char *base, char *b) {
+    if (*b != 0) {
+        *(i32 *)(base + 0x58) -= 1;
+        *b = 0;
+    }
+}
+
+extern NuPostFilterGen *g_filterParams;
+extern NuPostFilterGen *g_unk029f3e08;
+extern NuPostFilterGen *g_unk029f3e0c;
+extern NuPostFilterGen *g_unk029f3e14;
+extern NuPostFilterGen *g_unk029f3e20;
+
+struct Unk006ff7c0Filter18 : NuPostFilterGen {
+    u8 pad0c[0x14 - 0xc];
+    u8 f14; // 0x14
+};
+
+extern NuPostFilterGen *g_unk029f3e18;
+extern NuPostFilterGen *g_unk029f3e1c;
+
+static __inline void Mark6ff1a0(char *base, char *b) {
+    if (*b == 0) {
+        *(i32 *)(base + 0x58) += 4;
+        *b = 4;
+    }
+}
+
+extern NuPostFilterGen *g_filterParams;
+extern NuPostFilterGen *g_unk029f3e08;
+extern NuPostFilterGen *g_unk029f3e0c;
+extern NuPostFilterGen *g_v6ff600B;
+extern NuPostFilterGen *g_unk029f3e14;
+extern NuPostFilterGen *g_unk029f3e20;
+
+extern NuPostFilterGen *g_unk029f3e18;
+extern NuPostFilterGen *g_unk029f3e1c;
+
 struct Blk28 {
     i32 d[7];
 };
@@ -2189,11 +2242,6 @@ struct FilterParamsDst {
 };
 
 extern FilterParamsDst *g_filterParams_29f3a64;
-
-struct Unk006ff7c0Filter18 : NuPostFilterGen {
-    u8 pad0c[0x14 - 0xc];
-    u8 f14; // 0x14
-};
 
 extern NuPostFilterGen *g_unk029f3a74;
 extern Unk006ff7c0Filter18 *g_unk029f3a78;
@@ -2241,6 +2289,7 @@ i32 Unk_006d6d70(void) {
 struct Unk_006ff540Arg {
     char pad0[0x1c];
     f32 v;
+    f32 v20;
 };
 
 struct Unk_006d6dc0Main {
@@ -2398,6 +2447,79 @@ i32 Unk_006d6ff0(void) {
 
 i32 Unk_006d7000(void) {
     return 0;
+}
+
+extern NuPostFilterGen *g_unk029f3a74;
+extern NuPostFilterGen *g_unk029f3e1c;
+extern NuPostFilterGen *g_unk029f3a68;
+extern NuPostFilterGen *g_filterParams;
+extern NuPostFilterGen *g_unk029f3a6c;
+extern NuPostFilterGen *g_v029f3a70B;
+extern NuPostFilterGen *g_unk029f3a7c;
+extern void *g_nutex_029ddcc8;
+extern void *g_nutex_029ddccc;
+void FUN_006cb410(i32 mode);
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+void FUN_006d7010(i32 final_pass) {
+    NuPostFilterGen *active[10];
+    i32 n = 0;
+    i32 i;
+    active[0] = 0;
+    if (g_unk029f3a74 && g_unk029f3a74->isEnabled()) {
+        active[0] = g_unk029f3a74;
+        n = 1;
+    }
+    if (g_unk029f3a68 && g_unk029f3a68->isEnabled()) {
+        active[n] = g_unk029f3a68;
+        n++;
+    }
+    if ((Unk006ff7c0Filter18 *)g_unk029f3a78 && ((Unk006ff7c0Filter18 *)g_unk029f3a78)->isEnabled() &&
+        ((Unk006ff7c0Filter18 *)g_unk029f3a78)->f14 == 0) {
+        active[n] = (NuPostFilterGen *)(Unk006ff7c0Filter18 *)g_unk029f3a78;
+        n++;
+    }
+    if ((NuPostFilterGen *)g_filterParams && ((NuPostFilterGen *)g_filterParams)->isEnabled()) {
+        active[n] = (NuPostFilterGen *)g_filterParams;
+        n++;
+    }
+    if (g_unk029f3a6c && g_unk029f3a6c->isEnabled()) {
+        active[n] = g_unk029f3a6c;
+        n++;
+    }
+    if ((NuPostFilterGen *)g_v029f3a70B && ((NuPostFilterGen *)g_v029f3a70B)->isEnabled()) {
+        active[n] = (NuPostFilterGen *)g_v029f3a70B;
+        n++;
+    }
+    if (g_unk029f3a7c && g_unk029f3a7c->isEnabled()) {
+        active[n] = g_unk029f3a7c;
+        n++;
+    }
+    g_nutex_029ddcc8 = 0;
+    g_nutex_029ddccc = 0;
+    PCDeviceSetRenderState(0x16, 1);
+    PCDeviceSetRenderState(0xf, 0);
+    PCDeviceSetRenderState(0x1b, 0);
+    PCDeviceSetRenderState(7, 0);
+    PCDeviceSetRenderState(0x34, 0);
+    for (i = 0; i != 8; i++) {
+        PCGraphicsBindEffectTexture(0, i);
+    }
+    for (i = 0; i < n; i++) {
+        if (final_pass == 0 || i != n - 1) {
+            FUN_006cb410(2);
+        } else {
+            FUN_006cb410(3);
+        }
+        active[i]->render();
+        active[i]->reset();
+    }
+    PCDeviceSetRenderState(0x16, 1);
+    PCDeviceSetRenderState(0xf, 1);
+    PCDeviceSetRenderState(0x1b, 1);
+    PCDeviceSetRenderState(7, 1);
+    PCDeviceSetRenderState(0x17, 4);
+    NuPostEffectsRan++;
 }
 
 void FUN_006d71f0() {
@@ -2702,7 +2824,7 @@ void FUN_006d7900(void *info, void *src, UnkGraphicsRenderTexture *tex0, i32 nib
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nu3d_includes.cpp
 struct UnkPostBlurTex { // the effect texture array element
-    u8 pad[0x38];
+    u8 pad[0x30];
 };
 
 struct UnkPostBlurVec4 {
@@ -2732,6 +2854,90 @@ void FUN_006d7a30(UnkGraphicsRenderTexture *tex0, UnkGraphicsRenderTexture *tex1
     FUN_006befb0();
     PCGraphicsBindEffectTexture(0, 0);
     PCGraphicsBindEffectTexture(0, 1);
+}
+
+extern f32 g_unk02a10628;
+extern f32 g_unk02a10624;
+struct Unk006f4a80Tex;
+void FUN_006cb4b0(Unk006f4a80Tex *color, Unk006f4a80Tex *depth, u32 level);
+void NuTexSetViewport(int x, int y, int w, int h);
+void FUN_006befb0();
+void Unk_006bcaa0(i32, u8);
+
+// from lb1 nu2api/nu3d/numainfilter_gen_unk.cpp
+extern "C" void PostBlur7x7Direct(UnkPostBlurTex *source, i32 source_lod, UnkPostBlurTex *textures, i32 first_lod, i32 iterations,
+                                  i32 levels, bool mip_chain, f32 radius, Unk006fe540Shaders *program) {
+    f32 offset = 0.0f;
+    f64 step = 1.0;
+    Nu3dSetShaders((Unk006d5db0Shaders *)program);
+    for (i32 lod = 0; lod < levels; ++lod) {
+        UnkPostBlurTex *input;
+        i32 input_lod;
+        if (lod == 0) {
+            input = source;
+            input_lod = source_lod;
+        } else {
+            input = mip_chain ? textures : textures + first_lod + lod - 1;
+            input_lod = mip_chain ? first_lod + lod - 1 : 0;
+        }
+        UnkPostBlurTex *output = mip_chain ? textures : textures + first_lod + lod;
+        i32 output_lod = mip_chain ? first_lod + lod : 0;
+        for (i32 pass = 0; pass < iterations; ++pass) {
+            i32 width;
+            i32 height;
+            i32 output_width;
+            i32 output_height;
+            PCGraphicsEffectTextureDimensions(input, (void *)input_lod, &width, &height);
+            PCGraphicsEffectTextureDimensions(output, (void *)output_lod, &output_width, &output_height);
+            f32 dx = radius / (f32)width;
+            f32 dy = radius / (f32)height;
+            __declspec(align(16)) UnkPostBlurVec4 horizontal[7];
+            UnkPostBlurVec4 vertical[7];
+            NuVec4Set((f32 *)&horizontal[0], dx * offset, 0, .34f, 0);
+            NuVec4Set((f32 *)&vertical[0], 0, dy * offset, .34f, 0);
+            NuVec4Set((f32 *)&horizontal[1], (f32)(dx * step), 0, .18f, 0);
+            NuVec4Set((f32 *)&vertical[1], 0, dy, .18f, 0);
+            NuVec4Set((f32 *)&horizontal[2], (f32)(dx * 2.0), 0, .10f, 0);
+            NuVec4Set((f32 *)&vertical[2], 0, (f32)(dy * 2.0), .10f, 0);
+            NuVec4Set((f32 *)&horizontal[3], (f32)(dx * 3.0), 0, .05f, 0);
+            NuVec4Set((f32 *)&vertical[3], 0, (f32)(dy * 3.0), .05f, 0);
+            NuVec4Set((f32 *)&horizontal[4], (f32) - (dx * (offset + step)), 0, .18f, 0);
+            NuVec4Set((f32 *)&vertical[4], 0, (f32) - (dy * (offset + step)), .18f, 0);
+            NuVec4Set((f32 *)&horizontal[5], (f32) - (dx * 2.0), 0, .10f, 0);
+            NuVec4Set((f32 *)&vertical[5], 0, (f32) - (dy * 2.0), .10f, 0);
+            NuVec4Set((f32 *)&horizontal[6], (f32) - (dx * 3.0), 0, .05f, 0);
+            NuVec4Set((f32 *)&vertical[6], 0, (f32) - (dy * 3.0), .05f, 0);
+            f32 bias[4] = {1, 1, g_unk02a10628 / (f32)width, g_unk02a10628 / (f32)height};
+            f32 output_bias[4] = {1, 1, g_unk02a10624 / output_width, g_unk02a10624 / output_height};
+            FUN_006cb4b0((struct Unk006f4a80Tex *)output, 0, (u32)output_lod);
+            NuTexSetViewport(0, 0, output_width, output_height);
+            PCGraphicsEffectTextureSetWrapFields((nueffecttex_s *)input, 2, 2);
+            if (width <= output_width && height <= output_height) {
+                PCGraphicsEffectTextureSetFilterFields((UnkRenderTexFilter *)input, 1, 1, 1);
+            } else {
+                PCGraphicsEffectTextureSetFilterFields((UnkRenderTexFilter *)input, 2, 2, 1);
+            }
+            PCGraphicsEffectTextureSetLowNibbles((UnkGraphicsRenderTexture *)input, input_lod, input_lod);
+            Nu3dIncludesBindEffectTexture((UnkGraphicsRenderTexture *)input, 0);
+            PCDeviceSetVertexShaderConstantsF(0xa0, &horizontal[0].x, 7);
+            PCDeviceSetVertexShaderConstantsF(0xad, bias, 1);
+            FUN_006befb0();
+            Unk_006bcaa0(0, 1);
+            FUN_006cb4b0((struct Unk006f4a80Tex *)output, 0, (u32)output_lod);
+            NuTexSetViewport(0, 0, output_width, output_height);
+            PCGraphicsEffectTextureSetWrapFields((nueffecttex_s *)output, 2, 2);
+            PCGraphicsEffectTextureSetFilterFields((UnkRenderTexFilter *)output, 1, 1, 1);
+            PCGraphicsEffectTextureSetLowNibbles((UnkGraphicsRenderTexture *)output, output_lod, output_lod);
+            Nu3dIncludesBindEffectTexture((UnkGraphicsRenderTexture *)output, 0);
+            PCDeviceSetVertexShaderConstantsF(0xa0, &vertical[0].x, 7);
+            PCDeviceSetVertexShaderConstantsF(0xad, output_bias, 1);
+            FUN_006befb0();
+            Unk_006bcaa0(0, 1);
+            input = output;
+            input_lod = output_lod;
+        }
+    }
+    PCGraphicsBindEffectTexture(0, 0);
 }
 
 extern "C" f32 PostGaussianWeight(f32 x, f32 y, f32 sigma) {

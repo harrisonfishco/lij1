@@ -53,19 +53,18 @@ struct NuDeferredFilterGen : NuPostFilterGen {
     u8 b1c;                  // 0x1c
     nueffecttex_s *tex20[2]; // 0x20
     nueffecttex_s *tex28[2]; // 0x28
-    nueffecttex_s *tex30[2]; // 0x30
-    i32 i38;                 // 0x38
+    i32 i38;                 // 0x30
 
     union {
-        i32 i3c; // 0x3c, zeroed as an int in resetAll
+        i32 i3c; // 0x34, zeroed as an int in resetAll
         f32 f3c; // and as a float in the ctor
     };
 
-    i32 i40;                     // 0x40
-    i32 i44;                     // 0x44
-    i32 dynamic_light_count;     // 0x48
-    i32 i4c;                     // 0x4c
-    i32 deferred_geometry_count; // 0x50
+    i32 i40;                     // 0x38
+    i32 i44;                     // 0x3c
+    i32 dynamic_light_count;     // 0x40
+    i32 i4c;                     // 0x44
+    i32 deferred_geometry_count; // 0x48
 };
 
 void NuDeferredFilterGen::initResources() {
@@ -88,6 +87,17 @@ void NuDeferredFilterGen::destroyTextureResources() {
     }
     i14 = 0;
     i10 = 0;
+}
+
+// from lb1 nu2api/nu3d/nudeferredfilter_gen_unk.cpp
+void NuDeferredFilterGen::resetAll() {
+    i38 = 0;
+    i3c = 0;
+    i40 = 0;
+    i44 = 0;
+    dynamic_light_count = 0;
+    i4c = 0;
+    deferred_geometry_count = 0;
 }
 struct UnkRenderTexFilter;
 

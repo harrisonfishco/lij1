@@ -13,6 +13,9 @@
 #include "nu2api/numath/nutrig.h"
 #include "nu2api/numath/nuvec.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/nucore/nupad.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -180,7 +183,6 @@ struct GIZMOBLOWUP_s {
     u8 b124; // 0x124
     u8 pad125[0x126 - 0x125];
     u16 torpedo_type : 3; // 0x126
-    f32 scale;            // 0x128
 };
 
 // from lb1 gameapi/gizmoblowups_unk.cpp
@@ -254,6 +256,52 @@ GIZMOBLOWUP *GizmoBlowUp_FindByName(WORLDINFO *world, char *name) {
     return NULL;
 }
 
+struct MoveObj;
+
+struct BoltTypeKw_s {
+    char name[16];
+    f32 speed;
+    f32 duration;
+    f32 gravity;
+    f32 radius;
+    f32 scale;
+    f32 scaletime;
+    i16 debris_shoot;
+    i16 debris_hit[3];
+    u8 pad30[0x32 - 0x30];
+    i16 debris_moving[66];
+    u16 debris_moving_count[66];
+    i16 part_hit;
+    u8 damage;
+    i8 reflect_type;
+    u8 pad3e[0x40 - 0x3e];
+    i32 rand_angle;
+    void (*fn[5])(struct bolt_s *);
+    u8 pad58[0x60 - 0x58];
+    unsigned __int64 flags;
+    i16 sfx_shoot;
+    i16 sfx_hit;
+    nuhspecial_s obj;
+    nuhspecial_s glow_obj;
+    nuhspecial_s ref_obj;
+    nuhspecial_s ref_glow_obj;
+    nuhspecial_s shadow_obj;
+};
+struct BTWorld_s;
+extern i32 (*g_unk00ac73b0)(WORLDINFO_s *world, MoveObj *object);
+
+void *FUN_005c3ba0(GameObject_s *object_, nuvec_s *position, nuvec_s *direction, f32 radius, f32 range_squared, i32 directional, i32 planar,
+                   i32 bolt_id, i32 require);
+
+extern i32 g_unk00ac73b4;
+extern i32 g_unk0096110c;
+struct Unk675ab0Obj;
+int FUN_00675ab0(Unk675ab0Obj *obj, void **out, int *flags, f32 *vals, int count);
+extern i32 g_unk00960e30;
+void GameCam_HitJudder(void);
+void NewBuzzFrames(nupad_s *pad, i32 frames, i32 unused);
+void NewRumble(nupad_s *pad, f32 strength, i32 unused);
+
 void GizmoBlowupVisibilityOverrides(WORLDINFO *world) {
     GIZMOBLOWUP *blowup = world->gizmo_blowups;
     GIZMOBLOWUPTYPE *type;
@@ -300,6 +348,25 @@ i32 GizmoBlowupTypeGetIndexFromName(WORLDINFO_s *world, char *name) {
         }
     }
     return -1;
+}
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void GizmoBlowUpTypeBlowUp(WORLDINFO_s *world, i32 type_index, nuvec_s *position) {
+    char *name = GizmoBlowupTypeGetNameFromIndex(world, type_index);
+    if (name != NULL) {
+        GIZMOBLOWUPTYPE_s *type = (GIZMOBLOWUPTYPE_s *)GizmoBlowup_FindType(name, world);
+        if (type != NULL) {
+            GIZMOBLOWUP_s blowup;
+            memset(&blowup, 0, sizeof(blowup));
+            blowup.type = type;
+            i32 flags = 7;
+            if (blowup.fbc > 0.0f) {
+                flags = 15;
+            }
+            GizmoBlowUp_AddEffects(position, (GIZMOBLOWUP *)&blowup, 0, flags, NULL);
+            GameAudio_PlaySfx(0x3c, position, 0, 0);
+        }
+    }
 }
 
 void GizmoBlowupResetNameTable(void) {

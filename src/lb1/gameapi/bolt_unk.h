@@ -4,7 +4,7 @@
 #include "lb1/nu2api/numath/numtx.h"
 #include "lb1/nu2api/numath/nuvec.h"
 
-typedef struct bolt_s {          // size 0x138
+typedef struct bolt_s {          // size 0x140
     struct BoltTypeKw_s *type;   // 0x000
     struct BoltObj_s *owner;     // 0x004
     NUMTX orientation;           // 0x008
@@ -27,17 +27,19 @@ typedef struct bolt_s {          // size 0x138
     f32 acceleration_y;          // 0x0ec
     unsigned __int64 flags;      // 0x0f0
     u32 hit_flags;               // 0x0f8
-    u16 surface_x_rotation;      // 0x0fc
-    u16 surface_z_rotation;      // 0x0fe
-    i16 hit_platform;            // 0x100
-    u8 active;                   // 0x102
-    u8 type_id;                  // 0x103
-    u8 drawn;                    // 0x104
-    u8 index;                    // 0x105
-    i8 impact_surface;           // 0x106
-    i8 owner_surface;            // 0x107
-    NUVEC bounds_min;            // 0x108
-    NUVEC bounds_max;            // 0x114
-    NUVEC hit_normal;            // 0x120
-    NUVEC dogfight_hit_position; // 0x12c
+    u32 unknown_0fc;             // 0x0fc
+    u16 surface_x_rotation;      // 0x100
+    u16 surface_z_rotation;      // 0x102
+    i16 hit_platform;            // 0x104
+    u8 active;                   // 0x106
+    u8 type_id;                  // 0x107
+    u8 drawn;                    // 0x108
+    u8 index;                    // 0x109
+    i8 impact_surface;           // 0x10a
+    i8 owner_surface;            // 0x10b
+    NUVEC bounds_min;            // 0x10c
+    NUVEC bounds_max;            // 0x118
+    NUVEC hit_normal;            // 0x124
+    NUVEC dogfight_hit_position; // 0x130
+    u32 unknown_13c;             // 0x13c
 } BOLT;

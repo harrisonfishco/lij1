@@ -362,6 +362,7 @@ struct Unk_0066a250_s {
 struct NuShaderObject {
     i32 marker;    // 0x0
     i32 ref_count; // 0x4
+    u8 pad8[0x5bc - 0x8];
     void IncRefCount();
     void DecRefCount();
 };
@@ -407,6 +408,43 @@ void __stdcall ReleaseShader(Unk0066a610Shader *shader) {
     --shader->ref_count;
 }
 
+struct Obj00694660;
+
+struct Unk00692f20Mgr {
+    char pad0[4];
+    NuShaderObject slots[1000];
+    int cur;               // 0x163784
+    NuShaderObject *bound; // 0x163788
+    Obj00694660 *Alloc(int *out_index);
+    void DestroyShaders();
+    void BindShader(NuShaderObject *slot);
+    NuShaderObject *FindShader(const u32 *key);
+    void DestroyShader(u32 index);
+    NuShaderObject *GetShader(u32 index);
+};
+
+void FUN_0066bc60(Obj00694660 *o);
+
+// from lb1 nu2api/nu3d/unk_00692fa0.cpp
+void Unk00692f20Mgr::DestroyShaders() {
+    NuShaderObject *slot = slots;
+    for (i32 i = 0; i < 1000; ++i, ++slot) {
+        if (slot->marker >= 0) {
+            FUN_0066bc60((Obj00694660 *)slot);
+        }
+    }
+}
+
+// from lb1 nu2api/nu3d/unk_00692fa0.cpp
+void Unk00692f20Mgr::DestroyShader(u32 index) {
+    if (index <= 999) {
+        NuShaderObject *slot = &slots[index];
+        if (slot->marker >= 0) {
+            FUN_0066bc60((Obj00694660 *)slot);
+        }
+    }
+}
+
 struct Unk_lb1x00692e40_s {
     u8 unk_00[0x163788];
     i32 value; // 0x163788
@@ -439,6 +477,14 @@ struct Unk_0066a450_s {
 
 i32 Unk_0066a450_s::Get() {
     return value;
+}
+
+// from lb1 nu2api/nu3d/unk_00692fa0.cpp
+NuShaderObject *Unk00692f20Mgr::GetShader(u32 index) {
+    if (index <= 1000) {
+        return &slots[index];
+    }
+    return 0;
 }
 
 void Unk_0066a4c0(f32 value) {
@@ -505,6 +551,24 @@ char *Unk_0066a6b0(u32 index) {
     return 0;
 }
 
+struct ShaderPair {
+    u8 pad0[0x5b0 - 0x0];
+    void *vs;
+    void *ps;
+};
+
+// from lb1 nu2api/nu3d/unk_00692fa0.cpp
+void NuShaderManagerBindShader(ShaderPair *s) {
+    Unk00692f20Mgr *r = (Unk00692f20Mgr *)PCShaderSlots;
+    if ((ShaderPair *)r->bound != s) {
+        r->bound = (NuShaderObject *)s;
+        if (s) {
+            PCDeviceSetVertexShader(s->vs);
+            PCDeviceSetPixelShader(s->ps);
+        }
+    }
+}
+
 extern char *g_unk00ad58fc;
 extern f32 g_unk0093c0a0;
 
@@ -544,12 +608,6 @@ char *FUN_0066a390(void) {
     return g_unk00ad58fc;
 }
 
-struct ShaderPair {
-    u8 pad0[0x5b0 - 0x0];
-    void *vs;
-    void *ps;
-};
-
 struct RenderState {
     char pad0[0x163788];
     ShaderPair *cur;
@@ -562,10 +620,6 @@ void Unk_0066a710(f32 value) {
 f32 NuVec4Unk0093c0a0(void) {
     return g_unk0093c0a0;
 }
-
-extern PcShaderSlotsView *PCShaderSlots;
-struct nushadermtldesc_s;
-struct numtl_s;
 
 struct ShaderSlotEntry {
     i32 unk0;
@@ -583,6 +637,40 @@ class ShaderSlotsRetr {
     ShaderSlotEntry *FUN_lb1x00692f20(u32 *out);
     ShaderSlotEntry *Retrieve(nushadermtldesc_s const *desc, numtl_s const *mtl, i32 a, i32 b, char c);
 };
+
+void FUN_0066b270(u32 *out, class ShaderMtlDescFilter *filter_, i32 pixel_stage);
+
+// from lb1 nu2api/nu3d/unk_00692fa0.cpp
+ShaderSlotEntry *ShaderSlotsRetr::Retrieve(nushadermtldesc_s const *desc, numtl_s const *mtl, i32 a, i32 b, char c) {
+    ShaderSlotsRetr *self = this;
+    self->v2(desc, mtl);
+    ShaderMtlDescFilter filter(desc, mtl, a, b);
+    u32 key = 0;
+    u32 out;
+    ShaderSlotEntry *slot;
+    i32 i;
+    FUN_0066b270(&key, &filter, c != 0);
+    for (i = 0; i < 1000; i++) {
+        if (key == self->entries[i].key) {
+            slot = &self->entries[i];
+            if (slot) {
+                slot->refcount++;
+                return slot;
+            }
+            break;
+        }
+    }
+    slot = (ShaderSlotEntry *)((Unk00692f20Mgr *)self)->Alloc((int *)&out);
+    if (self->v1(&filter, c, slot, out)) {
+        slot->refcount++;
+        return slot;
+    }
+    return 0;
+}
+
+extern PcShaderSlotsView *PCShaderSlots;
+struct nushadermtldesc_s;
+struct numtl_s;
 
 extern "C" void *NuShaderManagerRetrieveShader(const void *desc, const void *material) {
     return PCShaderSlots->Retrieve(desc, material, 0, 0, false);

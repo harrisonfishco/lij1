@@ -748,6 +748,13 @@ void PCGraphicsEffectTextureSetWrapFields(UnkRenderTexWrap *texture, i32 first, 
     texture->address_v = PCGraphicsAddressMode(second);
 }
 
+// from lb1 nu2api/nu3d/pc/nutex_pc.cpp
+void PCGraphicsTextureSetAddressModes(UnkRenderTexWrap *texture, i32 u, i32 v, i32 w) {
+    texture->address_u = PCGraphicsAddressMode(u);
+    texture->address_v = PCGraphicsAddressMode(v);
+    texture->address_w = PCGraphicsAddressMode(w);
+}
+
 struct Unklb1x_6e4_dd0Tex {
     IUnknown *a;
     u16 w;
@@ -870,8 +877,6 @@ void PCGraphicsInitRenderTexture(Unklb1x_6e4_dd0Tex *t, i32 w, i32 h, i32 levels
     t->f1c = pool;
     t->f2c = -1;
     t->b = NULL;
-    t->f30 = 0;
-    t->f34 = 0;
     SamplerReset_lb1x006e5060(&t->f20);
     if (PCGraphicsFormatToD3d(format) == D3DFMT_D24S8) {
         t->f1c = 0;
@@ -894,6 +899,45 @@ void Unk_006bbbd0(void) {
 
 void Unk_006bbbe0(void) {
 }
+
+struct Unk6e5060Out {
+    IDirect3DTexture9 *tex;
+    u16 w;
+    u16 h;
+    u16 f8;
+    u16 fa;
+    u16 fc;
+    char pade[0x10 - 0xe];
+    i32 f10;
+    i32 f14;
+    i32 f18;
+    i32 f1c;
+    void *f20;
+    i32 f24;
+    char pad28[4];
+    i32 f2c;
+    i32 f30;
+    i32 f34;
+};
+
+struct Unk6e5060Src {
+    char pad0[0x7c];
+    IDirect3DTexture9 *d3dtex;
+};
+
+struct NuTexUnk006e6880Tex {
+    char pad0[0x7c];
+    IDirect3DTexture9 *d3dtex;
+};
+
+i32 Unk_006e4630(i32 format);
+
+struct Unk_006e4500_s {
+    char *name;
+    i32 value;
+};
+
+void FUN_006e4500(Unk_006e4500_s *tuple);
 
 typedef struct Unk_006bbcd0_s {
     u8 unk_00[0x2c];
@@ -1574,14 +1618,14 @@ static void FUN_006bc810(Unk6bc810 *t, i32 zero) {
         colour.w = (f32)((f32)((packed >> 24) & 255) / 255.0);
         params.x = t->f8;
         params.y = t->fc;
-        params.z = t->f14;
+        params.z = t->fc - t->f8;
         params.w = t->f10;
         NUVEC4 black = {0.0f, 0.0f, 0.0f, 1.0f};
-        NuShaderManagerSetfv(0x43, (zero != 0 ? &black.x : &colour.x));
-        NuShaderManagerSetfv(0x44, &params.x);
+        NuShaderManagerSetfv(0x44, (zero != 0 ? &black.x : &colour.x));
+        NuShaderManagerSetfv(0x45, &params.x);
     } else {
         NUVEC4 params = {0.0f, 0.0f, 0.0f, 0.0f};
-        NuShaderManagerSetfv(0x44, &params.x);
+        NuShaderManagerSetfv(0x45, &params.x);
     }
 }
 

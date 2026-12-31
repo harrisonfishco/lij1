@@ -15,6 +15,7 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "lb1/nu2api/nu3d/nuspecial.h"
 
 struct PUSHBOUNDS {
     nuvec_s min;
@@ -96,7 +97,7 @@ typedef struct PUSHBLOCK_s {
     u8 complete;    // 0xec, bit n = target n reached
     u8 num_parts;   // 0xed
     u8 num_outputs; // 0xee
-    u8 padef[0xf4 - 0xef];
+    u8 padef[0xf0 - 0xef];
 } PUSHBLOCK;
 
 typedef struct PUSHBLOCKPROGRESS_s {
@@ -146,17 +147,7 @@ extern f32 g_unklb1x00aca790;
 
 extern "C" PUSHBLOCK *BlockInBlock(void *world_ptr, void *block_ptr, i32 excluded, PUSHBLOCK **support);
 
-void *PushBlocks_ReserveBufferSpace(void *world_ptr) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    world->pushblocks = NULL;
-    world->pushblock_count = 0;
-    if (world->current_level->max_pushblocks > 0) {
-        world->buf104.addr = (world->buf104.addr + 3) & ~3;
-        world->pushblocks = (PUSHBLOCK *)world->buf104.void_ptr;
-        world->buf104.addr += world->current_level->max_pushblocks * sizeof(PUSHBLOCK);
-    }
-    return world->pushblocks;
-}
+void *PushBlocks_ReserveBufferSpace(void *world_ptr);
 
 void PushBlocks_Reset(void *world, void *unused, void *progress);
 
@@ -409,5 +400,193 @@ void FUN_005ef400(void *a, Unk5ef400Obj *o, void *c) {
     if (t > k + 0.0) {
         o->p58->f4 = o->p58->f4 - t;
         o->f0 = 0.0f;
+    }
+}
+
+struct Unk60c770Level {
+    char pad0[0x112];
+    u8 max_endpos; // 0x112
+};
+
+struct Unk60c770World {
+    u8 gap0[0x104 - 0x0];
+    variptr_u buffer;
+    u8 gap108[0x12c - 0x108];
+    Unk60c770Level *level;
+    u8 gap130[0x479c - 0x130];
+    PUSHBLOCK *blocks;
+    i32 block_count;
+    nuvec_s *positions;
+    i32 position_count;
+};
+
+extern i32 g_unk00aca780;
+extern i32 g_unk00aca784;
+void PushBlocks_ResetUnk00608d30(void *world, void *progress);
+
+struct Unk60c770Anim {
+    char pad0[0x50];
+    u32 flags; // 0x50
+    char pad54[0x5c - 0x54];
+    u16 animation_index; // 0x5c
+};
+struct nuinstanim_s *NuSpecialGetInstAnim(struct nuhspecial_s *sp);
+extern "C" float NuAnimEndFrameOld(void *animation_data);
+
+struct Unk60c770Scene {
+    char pad0[0x54];
+    void **animations; // 0x54
+};
+
+struct Unk60c770Special {
+    Unk60c770Scene *scene;
+};
+
+void EvalAnim(nuhspecial_s *special, f32 frame, numtx_s *matrix, i32 flags);
+numtx_s *NuSpecialGetMtx(nuhspecial_s *sp);
+void PushBlock_ActivateUnk00608c40(WORLDINFO_s *world, PUSHBLOCK *block, i32 index);
+extern f32 g_unk0096307c;
+extern f32 g_unk00963078;
+void PlatOnOff(i32 index, i32 enabled);
+void NewTerrPlatformsOff(void);
+f32 GameShadow(GameObject_s *object, nuvec_s *position, f32 probe_height, i32 terrain_mask);
+i32 ShadowInfo(void);
+i32 EShadowInfo(void);
+extern f32 g_unk0081dfe4;
+
+struct Unk60c6f0Pos {
+    char pad0[4];
+    f32 f4;
+};
+
+struct Unk60c6f0Obj {
+    f32 f0;
+    f32 f4;
+    char pad8[0x1c - 8];
+    Unk60c6f0Obj *p1c;
+    char pad20[0x58 - 0x20];
+    Unk60c6f0Pos *p58;
+    char pad5c[0xcc - 0x5c];
+    f32 fcc;
+    char padd0[0xd8 - 0xd0];
+    f32 fd8;
+};
+
+void FUN_0060c6f0(void *a, Unk60c6f0Obj *o, void *c);
+
+// from lb1 legogame/unk_00608b00.cpp
+void FUN_005ef480(Unk60c770World *opaque, void *progress) {
+    Unk60c770World *world = opaque;
+    NUMTX evaluated;
+    nuvec_s centre;
+    nuvec_s corners[4];
+    world->position_count = 0;
+    g_unk00aca780 = 0;
+    g_unk00aca784 = 0;
+    variptr_u *buffer = &world->buffer;
+    world->positions = (nuvec_s *)buffer->void_ptr;
+    world->buffer.addr = (buffer->addr + world->level->max_endpos * sizeof(nuvec_s) + 3) & ~3u;
+    PUSHBLOCK *block = world->blocks;
+    PushBlocks_ResetUnk00608d30(opaque, progress);
+    i32 part;
+    for (i32 index = 0; index < world->block_count; ++block, ++index) {
+        block->anim_count = 0;
+        Unk60c770Anim *animation = (Unk60c770Anim *)NuSpecialGetInstAnim(&block->special);
+        if (animation != NULL) {
+            i32 end_frame = (i32)NuAnimEndFrameOld(((Unk60c770Special *)&block->special)->scene->animations[animation->animation_index]);
+            block->anim_count = end_frame;
+            block->num_outputs = static_cast<u8>(block->anim_count);
+            i32 required = world->position_count + block->anim_count;
+            if (required > world->level->max_endpos) {
+                if (g_unk00aca780 != 0) {
+                    g_unk00aca784 += block->anim_count;
+                } else {
+                    g_unk00aca780 = 1;
+                    g_unk00aca784 += required - world->level->max_endpos;
+                }
+            }
+            if (block->anim_count > 0 && g_unk00aca780 == 0) {
+                block->snap_positions = &world->positions[world->position_count];
+                f32 frame = 1.0f;
+                for (part = 0; part < (i32)block->anim_count; ++part, frame += 1.0) {
+                    EvalAnim(&block->special, frame, &evaluated, 0);
+                    block->snap_positions[part] = *(nuvec_s *)&evaluated.m30;
+                    evaluated = *NuSpecialGetMtx(&block->special);
+                    block->snap_positions[part].x += evaluated.m30;
+                    block->snap_positions[part].y += evaluated.m31;
+                    block->snap_positions[part].z += evaluated.m32;
+                    ++world->position_count;
+                }
+            }
+        }
+        PushBlock_ActivateUnk00608c40((WORLDINFO_s *)opaque, block, index);
+    }
+    block = world->blocks;
+    for (i32 index = 0; index < world->block_count; ++index, ++block) {
+        for (part = 0; part < (i32)block->num_parts; ++part) {
+            nuhspecial_s *special = &block->parts[part];
+            Unk60c770Anim *inst = (Unk60c770Anim *)NuSpecialGetInstAnim(special);
+            nuvec_s *translation = (nuvec_s *)&NuSpecialGetInstanceMtx(special)->m30;
+            block->origins[part].x = translation->x - block->position->x;
+            block->origins[part].y = translation->y - block->position->y;
+            block->origins[part].z = translation->z - block->position->z;
+            if (block->c1 == 0 && inst != NULL) {
+                inst->flags |= 8;
+            }
+        }
+        centre = *block->position;
+        block->velocity = v000;
+        block->target_velocity = v000;
+        block->snap_origin = centre;
+        f32 left = PushblocksFabs(block->bounds.min.x) + g_unk0096307c;
+        f32 right = PushblocksFabs(block->bounds.max.x) + g_unk0096307c;
+        f32 back = PushblocksFabs(block->bounds.min.z) + g_unk0096307c;
+        f32 front = PushblocksFabs(block->bounds.max.z) + g_unk0096307c;
+        corners[1] = corners[2] = corners[3] = corners[0] = centre;
+        corners[0].y = (corners[0].y - PushblocksFabs(block->bounds.min.y)) - g_unk00963078;
+        corners[1].y = corners[2].y = corners[3].y = corners[0].y;
+        for (i32 corner = 0; corner < 4; ++corner) {
+            corners[corner].y += 0.025f;
+        }
+        corners[0].x -= left;
+        corners[0].z -= back;
+        corners[1].x += right;
+        corners[1].z -= back;
+        corners[2].x += right;
+        corners[2].z += front;
+        corners[3].x -= left;
+        corners[3].z += front;
+        PlatOnOff(block->platform_id, 0);
+        NewTerrPlatformsOff();
+        f32 height0 = GameShadow(NULL, &corners[0], 0.1f, -1);
+        block->terrain_info[0] = (i8)ShadowInfo();
+        block->extra_terrain_info.bytes[0] = (i8)EShadowInfo();
+        NewTerrPlatformsOff();
+        f32 height1 = GameShadow(NULL, &corners[1], 0.1f, -1);
+        block->terrain_info[1] = (i8)ShadowInfo();
+        block->extra_terrain_info.bytes[1] = (i8)EShadowInfo();
+        NewTerrPlatformsOff();
+        f32 height2 = GameShadow(NULL, &corners[2], 0.1f, -1);
+        block->terrain_info[2] = (i8)ShadowInfo();
+        block->extra_terrain_info.bytes[2] = (i8)EShadowInfo();
+        NewTerrPlatformsOff();
+        f32 height3 = GameShadow(NULL, &corners[3], 0.1f, -1);
+        block->terrain_info[3] = (i8)ShadowInfo();
+        block->extra_terrain_info.bytes[3] = (i8)EShadowInfo();
+        PlatOnOff(block->platform_id, 1);
+        if (height0 == height1 && height1 == height2 && height2 == height3) {
+            NewTerrPlatformsOff();
+            centre.y = GameShadow(NULL, &centre, g_unk0081dfe4, -1);
+            if (centre.y == 2000000.0) {
+                centre.y = 0.0f;
+            }
+            block->ground_height = centre.y;
+        } else {
+            block->ground_height = (height0 + height1 + height2 + height3) * 0.25;
+        }
+        block->previous_extra_terrain_info = block->extra_terrain_info.word;
+    }
+    for (i32 index = 0; index < world->block_count; ++index) {
+        FUN_0060c6f0(opaque, (Unk60c6f0Obj *)&world->blocks[index], (void *)index);
     }
 }
