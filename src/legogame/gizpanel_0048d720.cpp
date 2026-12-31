@@ -7,6 +7,9 @@
 #include "nu2api/nucore/nustring.h"
 #include "nu2api/numusic/sfx.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "legoapi/world/level.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -97,6 +100,36 @@ i32 GizPanel_Load(void *world_pointer, void *unused) {
     return 0;
 }
 
+typedef struct GIZPANELSYS_s {
+    i32 count;          // 0x00
+    GIZPANEL_s *panels; // 0x04
+} GIZPANELSYS;
+
+// The level's object counts, at this game's offsets.
+struct PanelLevelCounts {
+    u8 pad0[0xff];
+    u8 max_levers; // 0xff
+    u8 pad100[0x10f - 0x100];
+    u8 max_gizpanels; // 0x10f
+};
+
+// from lb1 legogame/unk_0048eee0.cpp
+void *GizPanels_ReserveBufferSpace(void *world_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    world->giz_panel_sys = NULL;
+    if (((PanelLevelCounts *)world->current_level)->max_levers > 0) {
+        world->giz_buffer.addr = (world->giz_buffer.addr + 0xf) & ~0xf;
+        world->giz_panel_sys = (panel_load_system_s *)world->giz_buffer.void_ptr;
+        world->giz_buffer.addr += sizeof(GIZPANELSYS);
+        memset(world->giz_panel_sys, 0, sizeof(GIZPANELSYS));
+        world->giz_buffer.addr = (world->giz_buffer.addr + 0xf) & ~0xf;
+        world->giz_panel_sys->panels = (PANEL_MOVEMENT *)world->giz_buffer.void_ptr;
+        world->giz_buffer.addr += ((PanelLevelCounts *)world->current_level)->max_gizpanels * sizeof(PANEL_MOVEMENT);
+        memset(world->giz_panel_sys->panels, 0, ((PanelLevelCounts *)world->current_level)->max_gizpanels * sizeof(PANEL_MOVEMENT));
+    }
+    return world->giz_panel_sys;
+}
+
 void GizPanel_SetVisibility(GIZMO *gizmo, i32 visible) {
     PANEL_MOVEMENT *panel;
     i32 was_visible;
@@ -163,6 +196,45 @@ extern "C" void Hat_GetAbsTargetPos(HATMACHINE *machine, NUVEC *position) {
     }
 }
 
+struct SwObjFlags {
+    char pad0[0xfc];
+    u8 flags;
+};
+
+struct SwObjInner {
+    char pad0[0x24];
+    SwObjFlags *f;
+};
+
+struct SwObj {
+    char pad0[0x54];
+    SwObjInner *inner;
+};
+
+struct SwOther {
+    char pad0[0x61];
+    u8 f61;
+};
+
+struct GameObject_s {
+    u8 pad0[0x15b0 - 0x0];
+};
+
+i32 SuperWeirdo(GameObject_s *object);
+
+// from lb1 legogame/unk_0048eee0.cpp
+i32 GizPanel_CanUsePanel(SwObj *obj, SwOther *other) {
+    if (other != 0 && obj != 0) {
+        if (SuperWeirdo((GameObject_s *)obj) != 0) {
+            return 1;
+        }
+        if (other->f61 == 0 && (obj->inner->f->flags & 8)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 PANEL_MOVEMENT *GizPanel_FindByName(WORLDINFO *world, char *name) {
     PANEL_MOVEMENT *panel;
     i32 index;
@@ -215,6 +287,138 @@ extern "C" PANEL_MOVEMENT *GizPanel_FindNearest(WORLDINFO *world, NUVEC *positio
     }
     return nearest;
 }
+
+struct GizPanelDrawInfo {
+    i32 base;       // 0x00
+    i32 i4;         // 0x04
+    i32 lid;        // 0x08
+    i32 handle;     // 0x0c
+    i32 animated;   // 0x10
+    i32 i14;        // 0x14
+    i32 transition; // 0x18
+    i32 state_on;   // 0x1c
+    i32 state_off;  // 0x20
+    i32 target;     // 0x24
+    i32 arm;        // 0x28
+    f32 arm_y;      // 0x2c
+    f32 arm_z;      // 0x30
+    char *use_sfx;  // 0x34
+    char *sfx;      // 0x38
+};
+
+extern GizPanelDrawInfo g_unk0093e714[1];
+extern i32 editor_active;
+void EnableShadowMapRendering(i32 mode);
+void ResetShadowMapRendering(void);
+extern f32 g_unk0093e708;
+extern f32 g_unk0093e704;
+void EvalAnim(nuhspecial_s *special, float frame, numtx_s *matrix, i32 include_instance_translation);
+i32 NuSpecialDrawAtAlpha(nuhspecial_s *handle, numtx_s *matrix, f32 alpha);
+nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *special);
+
+typedef struct GIZPANEL_s_48e1d0 {
+    u8 pad0[0x40];
+    char name[0x10];
+    nuvec_s position;
+    u16 y_rotation;
+    u8 pad5e[0x61 - 0x5e];
+    u8 model_variant;
+    u8 b62_0 : 1;
+    u8 output : 1;
+    u8 b62_2 : 1;
+    u8 b62_3 : 1;
+    u8 b62_4 : 1;
+    u8 hide_base : 1;
+    u8 hide_target : 1;
+    u8 baddie : 1;
+    u8 alt_model : 1;
+    u8 no_shadow_reset : 1;
+    u8 legacy : 1;
+    u8 pad64[0x70 - 0x64];
+    nuvec_s target_offset;
+    u16 arm_pitch;
+    u16 arm_roll;
+    u16 arm_x_rotation;
+    u16 target_pitch;
+    u16 target_roll;
+    i16 platform_id;
+    f32 activation_time;
+    f32 target_scale;
+    f32 anim_time;
+} GIZPANEL_s_48e1d0;
+
+void GizPanels_Draw(void *world_pointer, void *unused, f32 unused_time);
+
+struct GizPanelPlayerData {
+    u8 pad0[0x22b];
+    u8 b22b; // 0x22b
+};
+
+struct GizPanelPlayerChar {
+    u8 pad0[0x24];
+    GizPanelPlayerData *data; // 0x24
+};
+
+struct GizPanelPlayer {
+    u8 pad0[0x58 - 0x0];
+    GizPanelPlayerChar *character;
+    u8 pad5c[0x60 - 0x5c];
+    nuvec_s position;
+    u8 pad6c[0x84 - 0x6c];
+    nuvec_s coll_pos;
+    u8 pad90[0x1e0 - 0x90];
+    f32 f1e0;
+    u8 pad1e4[0x1fc - 0x1e4];
+    u32 flags;
+    u8 pad200[0x257 - 0x200];
+    u8 dead;
+};
+
+extern GizPanelDrawInfo g_unk0093e714[1];
+nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *special);
+
+struct nugscn_s {
+    u8 pad0[0x114 - 0x0];
+};
+
+f32 NuGScnInstanceAnimEndFrame(nugscn_s *scene, nuinstanim_s *anim);
+extern nugscn_s *things_scene;
+extern i32 g_unk00960e90;
+void PlaySfx(char *name, nuvec_s *position);
+void FindAnglesXY(nuvec_s *direction, u16 *x_rotation, u16 *y_rotation);
+u16 SeekRot(u16 current, u16 target, f32 rate);
+extern f32 FRAMETIME;
+
+typedef struct GIZPANEL_s_48dd50 {
+    u8 pad0[0x40];
+    char name[0x10];
+    nuvec_s position;
+    u16 y_rotation;
+    u8 pad5e[0x61 - 0x5e];
+    u8 model_variant;
+    u8 b62_0 : 1;
+    u8 output : 1;
+    u8 b62_2 : 1;
+    u8 b62_3 : 1;
+    u8 b62_4 : 1;
+    u8 hide_base : 1;
+    u8 hide_target : 1;
+    u8 baddie : 1;
+    u8 alt_model : 1;
+    u8 no_shadow_reset : 1;
+    u8 legacy : 1;
+    u8 pad64[0x70 - 0x64];
+    nuvec_s target_offset;
+    u16 arm_pitch;
+    u16 arm_roll;
+    u16 arm_x_rotation;
+    u16 target_pitch;
+    u16 target_roll;
+    i16 platform_id;
+    f32 activation_time;
+    f32 target_scale;
+    f32 anim_time;
+} GIZPANEL_s_48dd50;
 
 void GizPanel_Reset(GIZPANEL_s *panel);
 

@@ -38,6 +38,8 @@ struct Unk00619af0Slot {
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/numath/numtx_api.h"
 #include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/legogame/worldinfo_unk.h"
 
 struct HUBMINIKITPIECE_s {
     nuhspecial_s special; // 0x00
@@ -89,6 +91,28 @@ void MiniKits_Init(VARIPTR *buffer, VARIPTR *end) {
     buffer->addr = (buffer->addr + 3) & ~3u;
     Char_MiniKit = (MINIKIT **)buffer->void_ptr;
     buffer->addr += (u32)CHARCOUNT * 4u;
+}
+
+extern char g_unk00938a9c[16];
+extern "C" i32 NuMtlSetCurrentRenderPlane(i32 render_plane);
+
+// from lb1 gameapi/carrying_unk.cpp
+void MiniKit_Load(MINIKIT *minikit, i32 id, variptr_u *buf, variptr_u *buf_end, i32 unused) {
+    char path[256];
+    minikit->gscn = 0;
+    minikit->pieces = 0;
+    minikit->piece_count = 0;
+    minikit->field_0x9 = -1;
+    minikit->id = (i16)id;
+    if (id != -1) {
+        NuStrCpy(path, g_unk00938a9c);
+        NuStrCat(path, ((MiniKitCharData_s *)CDataList)[id].file);
+        NuStrCat(path, "\\");
+        NuStrCat(path, ((MiniKitCharData_s *)CDataList)[id].file);
+        NuStrCat(path, ".gsc");
+        buf->addr = (buf->addr + 3) & ~3;
+        minikit->gscn = NuGScnRead(buf, *buf_end, path);
+    }
 }
 
 struct Unklb1x_645_660Item {
@@ -373,6 +397,39 @@ void CharacterMiniKits_Dump(Unk647660Obj *o) {
     }
 }
 
+struct AreaData006477f0 {
+    u8 pad0[0x7c - 0x0];
+    u32 flags;
+    u8 pad80[0xac - 0x80];
+};
+
+extern "C" AREADATA_s *ADataList;
+void FUN_005eb880(i32 v);
+
+// from lb1 gameapi/carrying_unk.cpp
+void CollectAllMiniKits(AREASAVE_s *save, u8 *count) {
+    if (save != NULL) {
+        if (count != NULL) {
+            *count = 0;
+        }
+        for (i32 i = 0; i < AREACOUNT; i++) {
+            if (((AreaData006477f0 *)ADataList)[i].flags & 0x10) {
+                save[i].minikit_complete = 1;
+                save[i].pad_0x4[1] = 10;
+                if (count != NULL) {
+                    save[i].pad_0x4[0] = *count;
+                    *count += 1;
+                } else {
+                    save[i].pad_0x4[0] = 0;
+                }
+            }
+        }
+        if (count != NULL) {
+            FUN_005eb880(*count);
+        }
+    }
+}
+
 extern "C" i32 ChallengeMode;
 extern i32 g_unk009361fc;
 extern i32 g_unk00936200;
@@ -448,12 +505,6 @@ struct MiniKitCollectionlb1x00647430 {
     MiniKitListlb1x00647430 *list; // 0x00
     u8 pad4[2];
     u16 count; // 0x06
-};
-
-struct AreaData006477f0 {
-    u8 pad0[0x7c - 0x0];
-    u32 flags;
-    u8 pad80[0xac - 0x80];
 };
 
 struct Unklb1x_647_660Obj {
@@ -555,6 +606,26 @@ void MiniKit_End(Unk0061edc0Msg *message) {
     GameCam_Judder(GameCam, -0.2f, 0, NULL);
 }
 
+struct Unk0061eea0Msg {
+    char pad0[0xe2];
+    u16 fe2;
+    char pade4[0xfa - 0xe4];
+    u16 ffa;
+};
+
+int FindGameMsgs(int type, int clear, int player, GAMEMESSAGE_s *after, GAMEMESSAGE_s **list);
+extern struct TIMER_s g_unk00a90c38;
+
+// from lb1 gameapi/carrying_unk.cpp
+void FUN_0061eea0(void) {
+    Unk0061eea0Msg *msgs[0x80];
+    i32 n = FindGameMsgs(6, 0, -1, 0, (GAMEMESSAGE_s **)msgs);
+    for (i32 i = 0; i < n; i++) {
+        msgs[i]->fe2 = (u16)(i32)(NuFmod(g_unk00a90c38.time_elapsed, 4.0f) * 0.25 * 65536.0);
+        msgs[i]->ffa = 0;
+    }
+}
+
 struct Unklb1x00647c10Msg {
     char pad0[0xe0];
     u16 pitch;            // 0xe0
@@ -573,6 +644,48 @@ i32 FUN_0061ef50(void) {
     return (WORLD->current_level->flags >> 25) & 1;
 }
 
+struct Unk0061ef70Save {
+    u8 pad0[0x5];
+    u8 count5; // 0x05
+    u8 pad6[0x10 - 0x6];
+};
+
+extern AREASAVE_s *Game_AreaSave;
+
+struct Unk00647f80Entry {
+    char names[0x50];
+    u8 n;
+    char pad51[3];
+};
+struct SC_LEVELSAVE;
+extern SC_LEVELSAVE *g_unk00acc97c;
+extern i32 g_unk00acc668;
+
+struct Unk0061ef70Rec {
+    char name[8];
+    i16 idx;
+    char pada[2];
+};
+struct SC_MINI;
+extern SC_MINI g_unk00ad1cc0[];
+
+// from lb1 gameapi/carrying_unk.cpp
+void FUN_0061ef70(i32 idx) {
+    if (idx != -1 && ((Unk0061ef70Save *)Game_AreaSave) != 0 && (Unk00647f80Entry *)g_unk00acc97c != 0) {
+        for (i32 i = 0; i < g_unk00acc668; i++) {
+            if (((Unk0061ef70Save *)Game_AreaSave)[idx].count5 < 10) {
+                ((Unk0061ef70Save *)Game_AreaSave)[idx].count5++;
+            }
+            i32 k = ((Unk0061ef70Rec *)g_unk00ad1cc0)[i].idx;
+            if (((Unk00647f80Entry *)g_unk00acc97c)[k].n < 10) {
+                NuStrCpy(((Unk00647f80Entry *)g_unk00acc97c)[k].names + ((Unk00647f80Entry *)g_unk00acc97c)[k].n * 8,
+                         ((Unk0061ef70Rec *)g_unk00ad1cc0)[i].name);
+                ((Unk00647f80Entry *)g_unk00acc97c)[k].n++;
+            }
+        }
+    }
+}
+
 struct Unklb1x00647f80Save {
     char pad0[5];
     u8 count5;
@@ -583,12 +696,6 @@ struct Unklb1x00647f80Rec {
     char name[8];
     i16 idx;
     char pada[2];
-};
-
-struct Unk00647f80Entry {
-    char names[0x50];
-    u8 n;
-    char pad51[3];
 };
 
 struct Unk00648040Ent {

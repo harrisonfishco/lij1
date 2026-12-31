@@ -9,6 +9,9 @@
 #include <stddef.h>
 #include <stdio.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numusic/numusic_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 extern "C" f32 CreditsAlpha;
@@ -400,6 +403,85 @@ extern LEVELDATA_s *NewLData; // NewLData
 
 void Credits_DrawPanel(void) {
     FUN_00625750(g_unk00ad2598, CreditsTime);
+}
+
+extern OPTIONSSAVE_s *Game_OptionsSave;
+f32 SetMusicVolumeFromOptions005950a0(OPTIONSSAVE_s *options);
+void legoSetMusicVolume(float v);
+extern f32 FRAMETIME;
+void MusicClearAll(void);
+void FUN_00551170(void);
+extern LEVELDATA_s *g_unk00acb6e0;
+extern LEVELDATA_s *BatcaveLevelE;
+extern FadeSystem FadeSys;
+extern i32 g_unk00933150;
+
+// from lb1 gameapi/unk_00651200.cpp
+void Credits_UpdateMenu(MENU_s *menu) {
+    f32 volume = Game_OptionsSave != NULL ? SetMusicVolumeFromOptions005950a0(Game_OptionsSave) : 1.0f;
+    f32 previous_time = CreditsTime;
+    if (CreditsFlag != 0) {
+        f32 progress;
+        legoSetMusicVolume(0.0f);
+        CreditsTime += FRAMETIME;
+        switch (CreditsFlag) {
+            case 1:
+                if (previous_time < (f64)0.1f && CreditsTime >= (f64)0.1f) {
+                    music_man.StopAll(0);
+                    MusicClearAll();
+                    FUN_00551170();
+                }
+                if (CreditsTime >= 1.0f) {
+                    CreditsFlag = 2;
+                    GameAudio_PlaySfx(0x34, NULL, 0, 0);
+                    progress = 1.0f;
+                } else {
+                    progress = CreditsTime;
+                }
+                break;
+            case 2:
+                if (CreditsTime >= 3.0f) {
+                    CreditsFlag = 3;
+                    CreditsTime = 0.0f;
+                }
+                progress = 1.0f;
+                break;
+            default:
+                if (CreditsTime >= 1.1f) {
+                    FADETYPE fade_type;
+                    (*(LEVELDATA_s **)&NewLData) = BatcaveLevelE;
+                    fade_type.type = 3;
+                    FadeSys.SetFade(fade_type, 0);
+                }
+                progress = 1.0f - CreditsTime;
+                if (progress < 0.0f) {
+                    progress = 0.0f;
+                }
+                break;
+        }
+        CreditsAlpha = NuSinApprox((i32)(progress * 16384.0));
+    } else {
+        if (FadeSys.fade == 0.0f) {
+            CreditsTime += FRAMETIME;
+        }
+        if (CreditsFinishedTime > 0.0f) {
+            CreditsFinishedTime += FRAMETIME;
+            if (CreditsFinishedTime >= 1.1f) {
+                CreditsFlag = 1;
+                CreditsAlpha = 0.0f;
+                CreditsTime = 0.0f;
+            }
+            if (CreditsAlpha > 0.0f) {
+                CreditsAlpha -= FRAMETIME;
+                if (CreditsAlpha < 0.0f) {
+                    CreditsAlpha = 0.0f;
+                }
+            }
+        } else if ((menu->buttons_pressed & g_unk00933150) != 0 || CreditsTime >= Credits_Duration) {
+            CreditsFinishedTime = 0.001f;
+        }
+        legoSetMusicVolume(CreditsAlpha * volume);
+    }
 }
 
 // from saga-pc legoapi/credits.cpp

@@ -1335,6 +1335,35 @@ void FUN_006f5630(f32 x, f32 y, f32 z, f32 size) {
     NuRndrLine3d((RndrVtx3d_s *)line, 0, 0);
 }
 
+i32 FUN_006ee2c0(nuvec_s *pts, i32 count, numtx_s *m);
+extern i32 g_unk029f23ec;
+extern u32 g_unk029f2304;
+
+// from lb1 nu2api/nuvp_unk.cpp
+void FUN_006f5710(f32 *p, f32 r, u16 a, u16 b, u16 c, u16 d) {
+    struct E {
+        u32 x, y, z;
+        f32 r;
+        u16 a, b, c, d;
+    };
+
+    if (FUN_006ee2c0((nuvec_s *)p, 1, 0) != 0) {
+        return;
+    }
+    if (g_unk029f23ec < 0x80) {
+        E *e = &((E *)g_unk029f2304)[g_unk029f23ec];
+        e->x = ((u32 *)p)[0];
+        e->y = ((u32 *)p)[1];
+        e->z = ((u32 *)p)[2];
+        ((E *)g_unk029f2304)[g_unk029f23ec].r = r;
+        ((E *)g_unk029f2304)[g_unk029f23ec].a = a;
+        ((E *)g_unk029f2304)[g_unk029f23ec].b = b;
+        ((E *)g_unk029f2304)[g_unk029f23ec].c = c;
+        ((E *)g_unk029f2304)[g_unk029f23ec].d = d;
+        g_unk029f23ec++;
+    }
+}
+
 #define MARKER_UV(pu, pv)                                                                                                                  \
     {                                                                                                                                      \
         PrimVtx_s *o = NuPrimStreamBufferPointer->vertex_ptr;                                                                              \

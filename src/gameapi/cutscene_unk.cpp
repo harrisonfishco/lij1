@@ -102,7 +102,8 @@ struct CUTINFO_s {
 static CUTINFO_s *CS_CutInfo;
 
 extern "C" i32 NuFParGetWord(NUFPAR *parser);
-extern void *g_unk00ace880;
+struct CutStopInfo_unk;
+extern CutStopInfo_unk *g_unk00ace880;
 
 void CS_playonce(NUFPAR *parser) {
     CS_CutInfo->end_flags |= 1;
@@ -114,6 +115,8 @@ void CS_nextcutscene_inplayablelevel(NUFPAR *parser) {
 
 #include "lb1/legogame/leveldata_unk.h"
 #include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/nu2api/nu3d/nuhgobj_unk.h"
+#include "lb1/gameapi/anim_unk.h"
 
 struct CS_WORLDINFO_s {
     u8 pad0[0x140];
@@ -263,8 +266,8 @@ struct CutPlayerObj {
     CutPlayerName *info; // 0x54
     u8 pad58[0x1fc - 0x58];
     u32 flags; // 0x1fc
-    u8 pad200[0x112c - 0x200];
-    CutPlayerPad *pad; // 0x112c
+    u8 pad200[0x1114 - 0x200];
+    CutPlayerPad *pad; // 0x1114
 };
 
 struct CutLevelChar {
@@ -273,17 +276,17 @@ struct CutLevelChar {
 };
 
 struct CutLevelChars {
-    u8 pad0[0xa3];
-    u8 count;           // 0xa3
-    CutLevelChar *list; // 0xa4
+    u8 pad0[0x9b];
+    u8 count;           // 0x9b
+    CutLevelChar *list; // 0x9c
 };
 
 struct CutWorld2 {
     u8 pad0[0x130];
     CutLevelChars *level_chars; // 0x130
-    u8 pad134[0x5398 - 0x134];
-    CutCharEntry *chars; // 0x5398
-    i32 char_count;      // 0x539c
+    u8 pad134[0x531c - 0x134];
+    CutCharEntry *chars; // 0x531c
+    i32 char_count;      // 0x5320
 };
 
 extern "C" CutCharList *apicharsys;
@@ -368,6 +371,33 @@ static void CutScene_FindCharacters(CutLoadSys *scene) {
         CutSceneFindCharacterPrivate(scene, CS_cutsys, &system->characters[i]);
     }
 }
+
+extern i32 CS_area;
+extern i32 g_unk00acb7f8;
+
+struct CutNameEntry_unk {
+    char *directory;
+    const char *name;
+    i16 id;
+    i16 pad2;
+};
+
+extern CutNameEntry_unk *g_unk00acb7f4;
+void CutScene_Configure(CUTINFO_s *cut, char *name, VARIPTR *buf, VARIPTR *buf_end);
+i32 InStory(void);
+extern LEVELDATA_s *LDataList;
+void *FUN_006ce9a0(char *path, VARIPTR *buf, VARIPTR *buf_end, i32 zero);
+void NuGCutSceneFixUp(void *asset, void *gscene, void *extra, i32 mode);
+void NuGCutSceneFixUpExtra(void *asset, nugscn_s *gscene);
+extern nugscn_s *area_scene;
+struct instnugcutscene_s *FUN_006ceef0(void *scene, i32 a, i32 b, char *name, VARIPTR *buf, i32 c, i32 d);
+extern f32 g_unk00a95fe4;
+void NuMemCpy(void *destination, const void *source, u32 count);
+
+NUFPAR *NuFParCreateMem(char *name, char *buffer, i32 size);
+i32 NuFParGetLine(NUFPAR *parser);
+extern void (*g_unk00acb7dc)(char *, i32, i32);
+void NuFParDestroy(NUFPAR *parser);
 
 // from saga-pc legoapi/cutscenes.cpp
 void *CutScene_FindInst(CUTSYS *system, char *name) {
@@ -473,6 +503,38 @@ void CutSceneRebindPlayerCharactersPrivate(CutRbSys *system) {
     }
 }
 
+extern i32 texanimbits;
+
+// from lb1 gameapi/cutscene_unk.cpp
+static void CutSceneResetTextureAnimationsPrivate(CUTINFO *cut) {
+    for (i32 i = 0; i < 4; ++i) {
+        i32 index = cut->texture_animations[i].index;
+        if (index != -1) {
+            texanimbits &= ~(1U << index);
+        }
+    }
+}
+
+void Unk_InlineUser_005fd1c0(CUTINFO *cut) {
+    CutSceneResetTextureAnimationsPrivate(cut);
+}
+
+// from lb1 gameapi/cutscene_unk.cpp
+static void CutSceneUpdateTextureAnimationsPrivate(CUTINFO *cut) {
+    for (i32 i = 0; i < 4; ++i) {
+        i32 index = cut->texture_animations[i].index;
+        if (index != -1) {
+            if ((texanimbits & (1U << index)) == 0 && cut->instance->current_frame >= cut->texture_animations[i].frame) {
+                texanimbits |= (1U << index);
+            }
+        }
+    }
+}
+
+void Unk_InlineUser_005fd230(CUTINFO *cut) {
+    CutSceneUpdateTextureAnimationsPrivate(cut);
+}
+
 typedef struct cut_load_character_s CUT_LOAD_CHARACTER;
 
 struct cut_load_character_s {
@@ -519,6 +581,46 @@ static void CutScene_CreateCharacterInstance(CUT_LOAD_CHARACTER *character, CutE
     if ((character->flags & 2) != 0) {
         instance->model = character->model;
     }
+}
+
+struct CutLevelProgress {
+    u8 pad0[0x2800];
+    u8 flags; // 0x2800
+    u8 pad2801[0x2824 - 0x2801];
+    u32 progress_state; // 0x2824
+};
+
+struct CutWorld {
+    u8 gap0[0x120 - 0x0];
+    i32 level_index;
+    i32 area_index;
+    u8 gap128[0x12c - 0x128];
+    struct LEVELDATA_s *current_level;
+    AREADATA *area;
+    CutLevelProgress *level_progress;
+    u8 gap138[0x2ac0 - 0x138];
+    CUTSYS *cutscene_sys;
+};
+
+// from lb1 gameapi/cutscene_unk.cpp
+i32 CutScenePlayOncePrivate(CutWorld *world, CUTINFO *cut) {
+    CUTSYS *system = world->cutscene_sys;
+    i16 index = -1;
+    if (system != NULL) {
+        for (i32 i = 0; i < system->count; ++i) {
+            if (system->records[i] == cut) {
+                index = i;
+            }
+        }
+        if (world->level_progress != NULL) {
+            u32 bit = 1 << index;
+            if (index != -1 && (cut->end_flags & 1) != 0 && (world->level_progress->progress_state & bit) != 0) {
+                return 1;
+            }
+            world->level_progress->progress_state |= bit;
+        }
+    }
+    return 0;
 }
 
 extern "C" void *NewCutScene(void *info, CUTSYS *system, char *name) {
@@ -595,6 +697,26 @@ i32 FUN_005fd4f0(i32 *key) {
         }
     }
     return 0;
+}
+
+extern CutStopInfo_unk *g_unk00acb71c;
+extern i32 g_unk00acb798;
+extern i32 g_unk00acb728;
+void SetUnk00a28cd0(i32 v);
+extern f32 g_unk00aca83c;
+extern f32 g_unk00aca890;
+void PcSetFlag009d58f8(u8 v);
+
+// from lb1 gameapi/cutscene_unk.cpp
+void SetStopCutFlags(CUTINFO *cut) {
+    CUTSTOPGAME = 1;
+    (*(void **)&g_unk00acb71c) = cut;
+    g_unk00acb798 = cut->flags & 2;
+    g_unk00acb728 = cut->flags & 4;
+    SetUnk00a28cd0(cut->render_group);
+    g_unk00aca83c = 0.0f;
+    g_unk00aca890 = 0.0f;
+    PcSetFlag009d58f8(1);
 }
 
 void instNuGCutSceneStop(struct instnugcutscene_s *);
@@ -755,6 +877,40 @@ void CutScene_ResetCharacters(CutResetInstance *instance) {
         state->current_animation = 0xff;
     }
 }
+
+struct CutDrawWorld {
+    u8 gap0[0x12c - 0x0];
+    LEVELDATA *current_level;
+    u8 gap130[0x140 - 0x130];
+    void *current_gscn;
+    u8 gap144[0x2ac0 - 0x144];
+    void *cutscene_sys;
+    void *rtl_set;
+};
+
+extern i32 g_unk00acb7ac;
+void SetLevelLights(void *set, f32 scale);
+struct CutStopInfo_unk;
+extern u8 g_unk00acb724;
+extern f32 g_unk00acb780;
+extern f32 g_unk00acb7a0;
+extern f32 g_unk00acb734;
+extern f32 g_unk00acb730;
+void NuGCutSceneSysRender(i32 paused);
+extern i32 g_unk00acb798;
+void FUN_006f04f0(nugscn_s *scene);
+
+void GizmoSysDraw(GIZMOSYS_s *gizmo_sys, void *world, f32 delta_time);
+extern f32 FRAMETIME;
+
+// from lb1 gameapi/cutscene_unk.cpp
+void CutScene_DrawGizmos(char *world) {
+    GIZMOSYS_s *gizmo_sys;
+    if (world != NULL && (gizmo_sys = *(GIZMOSYS_s **)(world + 0x2ad8)) != NULL && (*(void **)&g_unk00ace880) != NULL &&
+        (*(u32 *)((char *)(*(void **)&g_unk00ace880) + 0x50) & 0x8000)) {
+        GizmoSysDraw(gizmo_sys, world, FRAMETIME);
+    }
+}
 struct GCutscene;
 
 typedef void (*GCutsceneCallback)(void *);
@@ -898,17 +1054,35 @@ void CutScene_Cb_005fd9c0(void *rigid, nuhspecial_s *instance, NUMTX *matrix) {
     NuRndrEndReflectionRender();
 }
 
-struct CutDrawCharacter { // size 0x64
-    u8 pad0[0x48];
-    void *face_animation;  // 0x48
-    void *extra_animation; // 0x4c
+struct CutDrawCharacter {
+    u8 pad0[0x48 - 0x0];
+    void *face_animation;
+    void *extra_animation;
     u8 pad50[0x5c - 0x50];
-    u8 flags; // 0x5c: 2 model only, 0x10 shadow, 0x20 reflection
+    u8 flags;
     u8 animation_index;
-    u8 locator_count; // 0x5e
-    u8 pad5f;
-    u8 locator_index; // 0x60
-    u8 pad61[3];
+    u8 locator_count;
+    u8 pad5f[0x64 - 0x5f];
+    u8 locator_index;
+    u8 pad65[0x68 - 0x65];
+};
+
+struct CutDrawLocator { // size 0x64
+    u8 pad0[0x5a];
+    u8 joint_index; // 0x5a
+    u8 pad5b[0x64 - 0x5b];
+};
+
+struct CutDrawLocatorSys {
+    CutDrawLocator *locators;
+};
+
+struct CutDrawScene {
+    u8 pad0[0x18];
+    CutDrawCharacter **characters;     // 0x18
+    CutDrawLocatorSys *locator_system; // 0x1c
+    u8 pad20[0x41 - 0x20];
+    u8 unknown_41; // 0x41
 };
 
 struct CutDrawCharInst { // size 0x18
@@ -923,30 +1097,12 @@ struct CutDrawCharInst { // size 0x18
     u8 animation_b;       // 0x17
 };
 
-struct CutDrawLocator { // size 0x64
-    u8 pad0[0x5a];
-    u8 joint_index; // 0x5a
-    u8 pad5b[0x64 - 0x5b];
-};
-
-struct CutDrawLocatorSys {
-    CutDrawLocator *locators;
-};
-
 struct CutDrawLocatorInst { // size 0x08
     u32 pad[2];
 };
 
 struct CutDrawLocatorInstSys {
     CutDrawLocatorInst *locators;
-};
-
-struct CutDrawScene {
-    u8 pad0[0x18];
-    CutDrawCharacter **characters;     // 0x18
-    CutDrawLocatorSys *locator_system; // 0x1c
-    u8 pad20[0x41 - 0x20];
-    u8 unknown_41; // 0x41
 };
 
 struct GCutscene {
@@ -959,6 +1115,265 @@ struct GCutscene {
     CutDrawCharInst **character_instance;    // 0xa4
     CutDrawLocatorInstSys *locator_instance; // 0xa8
 };
+
+struct CutDrawHier {
+    u8 pad0[0x168];
+    i32 layer_count; // 0x168
+    u8 pad16c[0x1a0 - 0x16c];
+    u8 suppress_shadow_points; // 0x1a0
+};
+
+struct CutDrawAnimConfig {
+    u32 pad0;
+    u8 flags; // 0x04: 2 cycle
+};
+
+struct CutDrawModel {
+    i16 model_id; // 0x00
+    u8 pad2[2];
+    CutDrawHier *hierarchy;                // 0x04
+    CutDrawAnimConfig **animation_configs; // 0x08
+    void **model_data_b;                   // 0x0c
+    void **model_data_c;                   // 0x10
+    void *points_of_interest[20];          // 0x14
+    u8 pad64[0x6c - 0x64];
+};
+
+struct CutDrawSuit {
+    u8 pad0[0x14 - 0x0];
+    u32 flags;
+    u32 pad18;
+    i32 layer_mask;
+    u8 pad20[0x8000 - 0x20];
+};
+
+struct CutDrawObject {
+    u8 gap0[0x50 - 0x0];
+    CutDrawModel *character_model;
+    u8 gap54[0x5c - 0x54];
+    NUVEC position;
+    u8 gap68[0xb8 - 0x68];
+    NUMTX transform;
+    u8 gapf8[0x112c - 0xf8];
+    CutDrawSuit *suit;
+    u8 pad1130[0x150c - 0x1130];
+    i16 character_id;
+    u8 pad150e[0x1510 - 0x150e];
+};
+
+extern i32 (*g_unk00acb7d8)(CUTINFO_s *cut, CutDrawCharacter *character);
+
+struct CutDrawGameData {
+    i32 (*make_layer_list)(CutDrawModel *model, i16 *indices, u32 layer_mask);
+    u8 gap4[0xc8 - 0x4];
+    f32 shadow_radius;
+    u8 padcc[0xf0 - 0xcc];
+    u32 flags_13c;
+    u8 padf4[0xf8 - 0xf4];
+    u32 flags_144;
+    u8 padfc[0x108 - 0xfc];
+    i32 layer_mask_special;
+    i32 layer_mask;
+    u8 pad110[0x124 - 0x110];
+    u32 shadow_locators;
+    u8 pad128[0x17e - 0x128];
+    u8 blob_shadow_alpha;
+    u8 pad17f[0x196 - 0x17f];
+    i8 head_locator;
+    u8 pad197[0x198 - 0x197];
+    i8 thingy_locator;
+    u8 pad199[0x1c2 - 0x199];
+};
+
+struct CutDrawCharData { // size 0x48
+    u32 pad0;
+    u32 model_flags; // 0x04
+    u8 pad8[0x24 - 8];
+    CutDrawGameData *game_character; // 0x24
+    u8 pad28[0x30 - 0x28];
+    f32 collision_radius; // 0x30
+    u8 pad34[0x3c - 0x34];
+    f32 model_scale; // 0x3c
+    u8 flags;        // 0x40
+    u8 pad41[0x48 - 0x41];
+};
+
+struct CutDrawCharSys {
+    u8 pad0[0x18];
+    CutDrawModel *models;       // 0x18
+    i16 *playermodelids;        // 0x1c
+    CutDrawCharData *char_data; // 0x20
+};
+
+struct CutDrawSystem {
+    void *cheat; // 0x00
+    u32 pad4;
+    i16 object_id;    // 0x08
+    u8 normal_layers; // 0x0a
+};
+
+extern f32 g_unk00ad0c04;
+extern f32 g_unk00ad0c08;
+extern i32 g_unk00966470;
+
+struct CutDrawItem { // size 0x50
+    u8 pad0[0x1a];
+    i16 model_id; // 0x1a
+    u8 pad1c[0x50 - 0x1c];
+};
+
+struct CutDrawItemList {
+    CutDrawItem *items;
+};
+struct SuitRouteList;
+extern SuitRouteList *g_itemTable;
+i32 FUN_005e7ab0(i32 key);
+void FUN_00737d60(i32 a, u32 *b, f32 c, i32 d, f32 e, f32 f, i32 g, i32 h, i32 i);
+void NuHGobjEvalAnim2(struct NUHGOBJ_EVAL *object, struct ANI3_HEADER *animation, f32 time, i32 override_count,
+                      NUHGOBJ_JOINT_OVERRIDE *overrides, NUMTX *matrices);
+void NuHGobjEval(NUHGOBJ_EVAL *hierarchy, i32 override_count, void *overrides, numtx_s *matrices);
+void **NuHGobjEvalDwaBlend2(i32 count, i16 *indices, struct DwaAnim *animation_a, f32 frame_a, struct DwaAnim *animation_b, f32 frame_b,
+                            f32 blend);
+extern CutStopInfo_unk *g_unk00acb71c;
+extern i32 g_unk00acb788;
+f32 AnimEndFrame(CHARACTERMODEL_s *model, i32 animation);
+void **NuHGobjEvalDwaBlend(i32 count, i16 *indices, struct DwaAnim *animation, f32 frame);
+void StoreLocatorCoordinates(CutDrawModel *model, NUMTX *world, NUMTX *joints, NUVEC *positions, NUMTX *matrices);
+void EnableShadowMapRendering(i32 enable);
+unsigned __int64 Cheats_CheckFlags(unsigned __int64 flags);
+void SetZeroLights(void);
+void FUN_0063e330(void *position, f32 scale, void *set, void *buf);
+extern i32 (*g_unk00acb7ec)(CutDrawWorld *world, CUTINFO_s *cut, i32 character_id);
+void FUN_0059b860(struct CutDrawHier *hierarchy_, int world, int render_count, short *indices, int joints, int weights, int render_flags);
+void SetUnk029f400c(u8 a, u8 b);
+i32 NuHGobjRndrMtxDwa(NUHGOBJ_EVAL *model, NUMTX *world, i32 render_count, i16 *render_indices, NUMTX *joints,
+                      struct DWA_WEIGHT_BLOCK **weights_, i32 flags);
+void CharScene_Draw(struct CSWORLD_s *world, i32 id, struct numtx_s *mtx, struct numtx_s *reflection_mtx);
+void ResetShadowMapRendering(void);
+
+struct PCSettingsManager {
+    i32 file_version;
+    char path[0x400];
+    const char *p404;
+    u8 f408;
+    u8 gap409[0x40c - 0x409];
+    i32 screen_width;
+    i32 screen_height;
+    i32 window_width;
+    i32 window_height;
+    i32 window_left;
+    i32 window_top;
+    i32 screen_refresh_rate;
+    u8 vertical_sync;
+    u8 gap429[0x42c - 0x429];
+    i32 fsaa;
+    i32 widescreen;
+    i32 texture_quality;
+    bool force_multithreaded_d3_d;
+    bool ignore_vendor_presets;
+    u8 gap43a[0x43c - 0x43a];
+    i32 f43c;
+    i32 sfxvolume;
+    i32 music_volume;
+    i32 master_volume;
+    bool music_enabled;
+    u8 gap44d[0x450 - 0x44d];
+    bool invert_y;
+    bool vibration;
+    bool f452;
+    bool bloom_enabled;
+    bool f454;
+    u8 f455;
+    bool dof_enabled;
+    u8 pad457[0x458 - 0x457];
+    i32 f458;
+    i32 desired_shadow_method;
+    bool shadows_enabled;
+    u8 pad461[0x464 - 0x461];
+    i32 f464;
+    i32 desired_dynamic_light_quality;
+    u8 f46c;
+    u8 f46d;
+    bool speed_blur_enabled;
+    u8 f46f;
+    bool process_colour_enabled;
+    u8 f471;
+    bool edge_aaenabled;
+    u8 f473;
+    bool ssaoenabled;
+    u8 f475;
+    bool allow_vendor_extensions;
+    u8 f477;
+    u8 f478;
+    PCSettingsManager();
+    void FUN_00524140();
+    void FUN_00524330();
+    void SetV(i32 v);
+    void SetFlag(bool v);
+    void Validate();
+    void FUN_00524d80(const char *a, bool b, u8 c);
+    void FUN_00524df0();
+    static void xReadFileVersion(nufpar_s *parser);
+    static void xReadScreenWidth(nufpar_s *parser);
+    static void xReadScreenHeight(nufpar_s *parser);
+    static void xReadWindowWidth(nufpar_s *parser);
+    static void xReadWindowHeight(nufpar_s *parser);
+    static void xReadWindowLeft(nufpar_s *parser);
+    static void xReadWindowTop(nufpar_s *parser);
+    static void xReadScreenRefreshRate(nufpar_s *parser);
+    static void xReadVerticalSync(nufpar_s *parser);
+    static void xReadFSAA(nufpar_s *parser);
+    static void xReadWidescreen(nufpar_s *parser);
+    static void xReadTextureQuality(nufpar_s *parser);
+    static void xReadForceMultithreadedD3D(nufpar_s *parser);
+    static void xReadIgnoreVendorPresets(nufpar_s *parser);
+    static void xReadSFXVolume(nufpar_s *parser);
+    static void xReadMusicVolume(nufpar_s *parser);
+    static void xReadMasterVolume(nufpar_s *parser);
+    static void xReadMusicEnabled(nufpar_s *parser);
+    static void xReadMouseSensitivity(nufpar_s *parser);
+    static void xReadInvertY(nufpar_s *parser);
+    static void xReadVibration(nufpar_s *parser);
+    static void xReadBloomEnabled(nufpar_s *parser);
+    static void xReadDofEnabled(nufpar_s *parser);
+    static void xReadDesiredShadowMethod(nufpar_s *parser);
+    static void xReadShadowsEnabled(nufpar_s *parser);
+    static void xReadDesiredDynamicLightQuality(nufpar_s *parser);
+    static void xReadSpeedBlurEnabled(nufpar_s *parser);
+    static void xReadProcessColourEnabled(nufpar_s *parser);
+    static void xReadEdgeAAEnabled(nufpar_s *parser);
+    static void xReadSSAOEnabled(nufpar_s *parser);
+    static void xReadAllowVendorExtensions(nufpar_s *parser);
+    static void xReadUseHires(nufpar_s *parser);
+    static void xReadUseHiresPending(nufpar_s *parser);
+    static void xReadForceShaderModel(nufpar_s *parser);
+};
+
+extern PCSettingsManager g_PCSettings;
+f32 BlobShadowFade(NUVEC *position, f32 fade_start, f32 fade_end, f32 alpha);
+extern f32 g_unk009ca98c;
+extern "C" NUVEC ShadNorm;
+void FindAnglesZX(NUVEC *normal, u16 *x_rotation, u16 *z_rotation);
+void FUN_006f5710(nuvec_s *p_, f32 r, i32 a, u16 b, u16 c, u16 d);
+extern "C" i32 NewShadowOnPlatform(void);
+extern TERRSURFACE_s SurfaceTypes[32];
+f32 FindReflectionNoPlatforms(NUVEC *position);
+i32 MatrixReflection(NUMTX *matrix, i32 axis, f32 plane, f32 override_plane, NUMTX *out);
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern i32 dco_id;
+extern void *dco_gcdata;
+struct DcoModel;
+extern DcoModel *dco_cmodel;
+extern i32 dco_reflectaxis;
+extern f32 dco_reflectcoord;
+void DrawObjectOnCharacter(struct WORLDINFO_s *world, struct GameObject_s *gobj, i32 object_id, struct nuhspecial_s *special, i32 locator,
+                           i32 second_locator, struct numtx_s *joints, i32 reflect, u32 layers, struct numtx_s *rotation,
+                           struct nuvec_s *translation, f32 alpha, f32 scale, i32 extra, struct numtx_s *out);
+struct APICHARACTERMODEL *APICharacterLoaded(i32 character_id);
+struct GAMECHARACTERDATA_s;
+extern GAMECHARACTERDATA_s *GCDataList;
+i32 NuHGobjRndr(NUHGOBJ_EVAL *hierarchy, numtx_s *matrix, i32 count, i16 *layers);
+void FUN_006d0ba0(instnugcutscene_s *, CutDrawLocatorSys *, CutDrawLocatorInst *, CutDrawLocator *, f32, numtx_s *, i32);
 
 struct numtx_s;
 

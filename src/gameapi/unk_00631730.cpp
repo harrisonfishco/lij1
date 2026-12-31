@@ -8,6 +8,13 @@
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "lb1/nu2api/nucore/nupad.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/nu2api/numath/nutrig.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/gameapi/timer_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -114,6 +121,16 @@ void FUN_006318a0(Unk6318a0Obj *o, i32 i) {
     }
 }
 
+// from lb1 gameapi/unk_0065c4a0.cpp
+i32 Unk_00631a40(char *obj) {
+    char *p = *(char **)(obj + 0x112c);
+    if (p != 0 && (*(u8 *)(p + 0xc) & 0x10) != 0) {
+        return 1;
+    }
+    char *a = *(char **)(*(char **)(obj + 0x54) + 0x24);
+    return (*(u32 *)(a + 0xfc) >> 22) & 1;
+}
+
 extern f32 g_unk00939a0c;
 extern f32 g_unk00939a10;
 
@@ -125,6 +142,31 @@ f32 Unk_00631a70(struct JObj *object) {
         return g_unk00939a0c;
     }
     return g_unk00939a10;
+}
+
+extern f32 g_unk00939a0c;
+extern f32 g_unk00939a10;
+
+// from lb1 gameapi/unk_0065c4a0.cpp
+static f32 Unk_00631b60(char *obj) {
+    f32 s;
+    f32 t;
+    char *a = *(char **)(obj + 0x54);
+    if ((*(u32 *)(a + 4) & 0x2000) == 0 && (*(u32 *)(*(char **)(a + 0x24) + 0xfc) & 0x100000) == 0) {
+        s = g_unk00939a0c;
+    } else {
+        s = g_unk00939a10;
+    }
+    t = *(f32 *)(obj + 0x220) - (*(f32 *)(obj + 0x188) - *(f32 *)(obj + 0x17c)) * s;
+    t = t - (*(f32 *)(obj + 0x21c) + (f64)0.05f);
+    if (t > 1.0f) {
+        t = 1.0f;
+    }
+    return t;
+}
+
+f32 Unk_InlineUser_00631b60(char *obj) {
+    return Unk_00631b60(obj);
 }
 
 struct Obj65c720Tab {
@@ -295,6 +337,31 @@ i32 Unk00631f40(char *obj, f32 *out) {
     return 1;
 }
 
+extern i32 g_unk00933cec;
+extern TERRSURFACE_s LayerTypes[17];
+extern i32 (*g_unk00939a18)(char *obj, nuvec_s *v);
+
+// from lb1 gameapi/unk_0065c4a0.cpp
+i32 FUN_00631f90(struct JObj *object) {
+    char *obj = (char *)object;
+    nuvec_s v;
+    if ((*(u8 *)(obj + 0x1fc) & 0x80) != 0 && g_unk00933cec != -1 && *(signed char *)(obj + 0x9c5) == g_unk00933cec) {
+        {
+            if (*(signed char *)(obj + 0x24f) == 1) {
+                v = v000;
+                if (g_unk00939a18 != 0 && g_unk00939a18(obj, &v) != 0) {
+                    u16 a = (u16)NuAtan2D(v.x, v.z);
+                    f32 d = NuFsqrt(v.x * v.x + v.z * v.z);
+                    *(f32 *)(obj + 0x13a4) += NuSinApprox(a) * d * *(f32 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x58);
+                    *(f32 *)(obj + 0x13ac) += NuCosApprox(a) * d * *(f32 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x58);
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 struct AnimInfo006320b0 {
     u8 pad0[0x58 - 0x0];
     f32 speed;
@@ -322,6 +389,74 @@ f32 Obj_GetAnimSpeed(Obj006320b0 *obj) {
     }
     return (f32)(obj->anims->info->speed * 0.6666666865348816);
 }
+
+extern i32 g_unk00ad1db4;
+i32 AddGameDebrisXYZ(APIDEBRISSYS_s *system, i32 type, f32 x, f32 y, f32 z);
+#define O65_DEBRIS(type)                                                                                                                   \
+    AddGameDebrisXYZ(*(APIDEBRISSYS_s **)(((char *)WORLD) + 0x138), type, *(f32 *)(o + 0x80), *(f32 *)(o + 0x220), *(f32 *)(o + 0x88))
+extern i32 g_unk009665f0;
+extern i32 g_unk009665f8;
+void FUN_0065c900(GameObject_s *o);
+extern u32 g_unk00933128;
+void FUN_005cf760(char *obj, i32 type, i32 sfx);
+extern f32 g_unk00ad1dbc;
+void FUN_00439bf0(struct SplashObjView *obj, nuvec_s *pos, i32 flag);
+extern i32 (*g_unk00ad1dc0)(char *obj);
+
+struct Obj0065c5e0 {
+    u8 gap0[0x60 - 0x0];
+    f32 f60;
+    u8 gap64[0xa8 - 0x64];
+    f32 fa8;
+    u8 gapac[0x220 - 0xac];
+    f32 f220;
+    u8 gap224[0x1488 - 0x224];
+    f32 f1488;
+    f32 f148c;
+    i32 Check();
+};
+
+struct Obj0065c570 {
+    u8 gap0[0x97c - 0x0];
+    f32 f97c;
+    u8 pad980[0x9c3 - 0x980];
+    char b9c3;
+    u8 pad9c4[0x9c6 - 0x9c4];
+    void Tick();
+};
+
+nuvec_s *FUN_0063a750(struct Unk63a750Obj *attacker, struct Unk63a750Obj *target, f32 unused, f32 gap);
+extern u32 g_unk0093312c;
+extern i16 g_unk00961a9c;
+
+struct Opp00632100 {
+    u32 a, b, c, d;
+};
+
+f32 AnimDuration(i32 id, i32 anim, f32 a, f32 b, i32 c);
+struct CONTEXTOPPONENT_s;
+void SelectOpponent(GameObject_s *obj, f32 range, f32 angle, i32 a, i32 b, CONTEXTOPPONENT_s *out, u32 flags);
+f32 Unk_0065c6a0(char *obj);
+extern u32 g_unk00933130;
+extern i32 g_unk00ad1db8;
+void FUN_0065c720(Obj65c720 *p);
+extern i32 g_unk00933c08;
+extern i32 g_unk00933c1c;
+extern i32 g_unk0096048c;
+extern i32 g_unk00933c20;
+extern i32 g_unk00960494;
+extern i32 g_unk009604c4;
+extern i32 g_unk00960578;
+f32 SeekLinearF(f32 current, f32 target, f32 step);
+void Player_ClearContext(GameObject_s *object, i32 mode);
+void FastWeaponIn(GameObject_s *object, i32 force_sound);
+void FUN_004c5b50(GameObject_s *obj_, i32 arg);
+extern i32 g_unk00aca588;
+extern i32 g_unk009665f4;
+
+// from lb1 gameapi/unk_0065c4a0.cpp
+// Per w climb/ledge-grab update for a character (the ledge-hang state is
+// context g_unk00933cec).
 
 // from lb1 gameapi/unk_0066e490.cpp
 void Unk_00632a80(void) {

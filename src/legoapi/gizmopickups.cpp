@@ -145,7 +145,7 @@ extern "C" void GizmoPickups_ClearProgress(void *owner, void *progress_ptr) {
 }
 
 static void SetAreaPickupScale(i32 area) {
-    u16 flags;
+    u32 flags;
     AreaPickupScale = 1.0f;
     if (area < 0 || area >= AREACOUNT) {
         return;

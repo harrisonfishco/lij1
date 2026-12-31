@@ -342,25 +342,25 @@ void CS_tex_anim(NUFPAR *parser) {
     }
 }
 
-static i32 g_unklb1x00acb79c;
+static i32 g_unk00ace900;
 
 static void CS_fade(NUFPAR *parser, i32 type) {
     f32 f;
-    if (g_unklb1x00acb79c < 2) {
+    if (g_unk00ace900 < 2) {
         f = NuFParGetFloat(parser);
-        CS_CutInfo->fades[g_unklb1x00acb79c].time = f;
+        CS_CutInfo->fades[g_unk00ace900].time = f;
         if (f >= 0.0f) {
             f = NuFParGetFloat(parser);
-            CS_CutInfo->fades[g_unklb1x00acb79c].r = f;
+            CS_CutInfo->fades[g_unk00ace900].r = f;
             if (f >= 0.0f) {
                 f = NuFParGetFloat(parser);
-                CS_CutInfo->fades[g_unklb1x00acb79c].g = f;
+                CS_CutInfo->fades[g_unk00ace900].g = f;
                 if (f >= 0.0f) {
                     f = NuFParGetFloat(parser);
-                    CS_CutInfo->fades[g_unklb1x00acb79c].b = f;
+                    CS_CutInfo->fades[g_unk00ace900].b = f;
                     if (f >= 0.0f) {
-                        CS_CutInfo->fade_type[g_unklb1x00acb79c] = type;
-                        g_unklb1x00acb79c++;
+                        CS_CutInfo->fade_type[g_unk00ace900] = type;
+                        g_unk00ace900++;
                     }
                 }
             }

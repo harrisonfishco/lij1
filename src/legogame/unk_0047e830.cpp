@@ -762,6 +762,12 @@ void GizActions_GoThroughDoor(GIZFLOW_s *unused0, FLOWBOX_s *unused1, char **par
     }
 }
 
+extern "C" i32 obstacle_gizmotype_id;
+void GizObstacle_JumpToEnd(GIZOBSTACLE *obstacle);
+void GizObstacle_PlayForwards(GIZOBSTACLE *obstacle);
+void GizObstacle_JumpToStart(GIZOBSTACLE *obstacle);
+void GizObstacle_PlayBackwards(GIZOBSTACLE *obstacle);
+
 struct NuMusic {
     struct Track {
         char *filenames[2];  // 0x00, [1] from NOMUSIC

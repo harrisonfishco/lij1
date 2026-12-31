@@ -7,6 +7,8 @@
 #include "lb1/nu2api/nucore/common.h"
 
 #include <stdarg.h>
+#include "lb1/legogame/windowoptions_unk.h"
+#include "lb1/nu2api/nu3d/pc/pc_types.h"
 
 i32 Unk006d3a70(i32 count, va_list shaders);   // creates a program
 extern i32 PCDeviceHardwareVertexProcessingPC; // pixel shader model
@@ -161,6 +163,142 @@ void InitPostFilterPrograms(u32 *unused0, i32 unused1, u32 unused2, u32 unused3)
     }
 }
 
+struct NuMainFilterGen : NuPostFilterGen {
+    virtual void initResources();
+
+    i32 f0c;
+    i32 f10;
+    i32 f14;
+    i32 f18;
+    i32 f1c;
+    i32 f20;
+    i32 f24;
+    i32 f28;
+    i32 f2c;
+    i32 f30[5];
+    i32 f44;
+    i32 f48;
+    i32 f4c;
+    i32 f50;
+    i32 f54[63];
+    i32 f150;
+    i32 f154;
+    i32 f158;
+    i32 f15c;
+    i32 f160;
+    i32 f164;
+};
+
+struct NuMainFilter : NuMainFilterGen {
+    virtual void initResources();
+};
+
+extern PC_WINDOW_OPTIONS PcWindowOptions;
+
+struct Unk6f3d80Tex {
+    void *tex;
+    char pad4[0x1c];
+    u32 sampler[2];
+};
+
+extern CD3DCoreGrab g_d3dCoreGrab;
+i32 Unk006fc310(i32 count, ...);
+extern u32 g_unk00877448[];
+extern u32 g_unk00878668[];
+extern u32 g_unk00877540[];
+extern u32 g_unk00878890[];
+extern u32 g_unk00877810[];
+extern u32 g_unk00875a00[];
+extern u32 g_unk00876b78[];
+extern u32 g_unk00876d38[];
+extern u32 g_unk00876fe0[];
+extern u32 g_unk008771a0[];
+extern u32 g_unk00878138[];
+extern u32 g_unk00878360[];
+extern u32 g_unk008763c8[];
+extern u32 g_unk00876548[];
+extern u32 g_unk008767a0[];
+extern u32 g_unk00876920[];
+extern u32 g_unk00877c08[];
+extern u32 g_unk00877e30[];
+extern u32 g_unk00875af8[];
+extern u32 g_unk00875cb8[];
+extern u32 g_unk00875f60[];
+extern u32 g_unk00876120[];
+void Unk_006e40d0(...);
+extern u32 g_unk008736f0[];
+extern u32 g_unk00878b98[];
+extern u32 g_unk00874418[];
+extern u32 g_unk008746b8[];
+extern u32 g_unk008749b0[];
+extern u32 g_unk00874890[];
+extern u32 g_unk00874dc8[];
+extern u32 g_unk00874ea8[];
+extern u32 g_unk00873120[];
+extern u32 g_unk00875000[];
+extern u32 g_unk00875118[];
+extern u32 g_unk008753c8[];
+extern u32 g_unk008755e0[];
+extern u32 g_unk008754f0[];
+
+// from lb1 nu2api/nu3d/unk_006e8ec0.cpp
+void NuMainFilter::initResources() {
+    NuMainFilterGen::initResources();
+    if (PcWindowOptions.usehires) {
+        if (((Unk6f3d80Tex *)((u32 *)((u8 *)(&g_d3dCoreGrab) + 0x720))[2]) != 0) {
+            if (!(*(char *)((u8 *)(&g_d3dCoreGrab) + 0x751))) {
+                f1c = Unk006fc310(2, g_unk00877448, g_unk00878668);
+                f24 = Unk006fc310(2, g_unk00877540, g_unk00878890);
+                f2c = Unk006fc310(2, g_unk00877810, g_unk00878890);
+                program = Unk006fc310(2, g_unk00875a00, g_unk00876b78);
+                f10 = Unk006fc310(2, g_unk00875a00, g_unk00876d38);
+                f14 = Unk006fc310(2, g_unk00875a00, g_unk00876fe0);
+                f18 = Unk006fc310(2, g_unk00875a00, g_unk008771a0);
+            } else {
+                f1c = Unk006fc310(2, g_unk00877448, g_unk00878138);
+                f24 = Unk006fc310(2, g_unk00877540, g_unk00878360);
+                f2c = Unk006fc310(2, g_unk00877810, g_unk00878360);
+                program = Unk006fc310(2, g_unk00875a00, g_unk008763c8);
+                f10 = Unk006fc310(2, g_unk00875a00, g_unk00876548);
+                f14 = Unk006fc310(2, g_unk00875a00, g_unk008767a0);
+                f18 = Unk006fc310(2, g_unk00875a00, g_unk00876920);
+            }
+        } else if (!PcWindowOptions.allowvendorextensions || !(*(char *)((u8 *)(&g_d3dCoreGrab) + 0x751))) {
+            f1c = Unk006fc310(2, g_unk00877448, g_unk00877c08);
+            f24 = Unk006fc310(2, g_unk00877540, g_unk00877e30);
+            f2c = Unk006fc310(2, g_unk00877810, g_unk00877e30);
+            program = Unk006fc310(2, g_unk00875a00, g_unk00875af8);
+            f10 = Unk006fc310(2, g_unk00875a00, g_unk00875cb8);
+            f14 = Unk006fc310(2, g_unk00875a00, g_unk00875f60);
+            f18 = Unk006fc310(2, g_unk00875a00, g_unk00876120);
+        } else {
+            Unk_006e40d0();
+        }
+        f44 = Unk006fc310(2, g_unk008736f0, g_unk00878b98);
+        if (PcWindowOptions.usehires) {
+            f20 = Unk006fc310(2, g_unk00874418, g_unk008746b8);
+            f28 = Unk006fc310(2, g_unk008749b0, g_unk008746b8);
+            f150 = Unk006fc310(2, g_unk00874418, g_unk00874890);
+            f154 = Unk006fc310(2, g_unk008749b0, g_unk00874890);
+            f50 = Unk006fc310(2, g_unk00874dc8, g_unk00874ea8);
+            f48 = Unk006fc310(2, g_unk00873120, g_unk00875000);
+            f158 = 0x82;
+            f15c = 0x88;
+            f160 = 0x89;
+            f164 = 0x8a;
+            return;
+        }
+    }
+    f20 = Unk006fc310(2, g_unk00875118, g_unk008753c8);
+    f28 = Unk006fc310(2, g_unk008755e0, g_unk008753c8);
+    f150 = Unk006fc310(2, g_unk00875118, g_unk008754f0);
+    f154 = Unk006fc310(2, g_unk008755e0, g_unk008754f0);
+    f158 = 0;
+    f15c = 1;
+    f160 = 2;
+    f164 = 3;
+}
+
 extern u8 g_unk00842fa8[];
 extern u8 g_unk00843110[];
 extern u8 g_unk00843378[];
@@ -207,36 +345,6 @@ extern i32 g_unk029f3ae0;
 extern i32 g_unk029f3ae4;
 extern i32 g_unk029f3aec;
 extern i32 g_unk029f3af0;
-
-struct NuMainFilterGen : NuPostFilterGen {
-    virtual void initResources();
-
-    i32 f0c;
-    i32 f10;
-    i32 f14;
-    i32 f18;
-    i32 f1c;
-    i32 f20;
-    i32 f24;
-    i32 f28;
-    i32 f2c;
-    i32 f30[5];
-    i32 f44;
-    i32 f48;
-    i32 f4c;
-    i32 f50;
-    i32 f54[63];
-    i32 f150;
-    i32 f154;
-    i32 f158;
-    i32 f15c;
-    i32 f160;
-    i32 f164;
-};
-
-struct NuMainFilter : NuMainFilterGen {
-    virtual void initResources();
-};
 
 struct NuDeferredFilterGen : NuPostFilterGen {
     virtual void initResources();
@@ -322,4 +430,13 @@ void NuProcessColourFilter::initResources() {
         program = Unk006d3c00(2, g_unk008649c0, g_unk00864a68);
         i18 = 0;
     }
+}
+
+extern u8 g_unk0083d700[];
+extern u32 g_unk00864bb8[];
+
+// from lb1 nu2api/nu3d/unk_006e8ec0.cpp
+void NuEdgeAAFilter::initResources() {
+    NuEdgeAAFilterGen::initResources();
+    program = Unk006d3c00(2, ((u32 *)&g_unk0083d700), g_unk00864bb8);
 }

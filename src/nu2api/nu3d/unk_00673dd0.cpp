@@ -41,5 +41,33 @@ ShaderUniformRecord *NuShaderUniformGetByString(const char *name) {
 }
 
 // from lb1 nu2api/nu3d/unk_0069c950.cpp
+static void Unk_00673e90(i32 *p) {
+    *p = 0;
+}
+
+void Unk_InlineUser_00673e90(i32 *p) {
+    Unk_00673e90(p);
+}
+
+// from lb1 nu2api/nu3d/unk_0069c950.cpp
 void Unk_00673ea0(void) {
+}
+
+struct Unk0069c990Entry {
+    i16 index;
+    u8 pad2[12 - 2];
+};
+
+struct Unk00673eb0Table {
+    u8 pad0[0x1c];
+    Unk0069c990Entry entries[1];
+};
+
+// from lb1 nu2api/nu3d/unk_0069c950.cpp
+static i32 Unk_00673eb0(Unk00673eb0Table *table, i32 i) {
+    return table->entries[i].index >= 0;
+}
+
+i32 Unk_InlineUser_00673eb0(Unk00673eb0Table *table, i32 i) {
+    return Unk_00673eb0(table, i);
 }

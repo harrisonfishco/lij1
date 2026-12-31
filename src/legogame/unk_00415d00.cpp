@@ -174,6 +174,15 @@ struct Unklb1x_41a_080Obj {
 #include <string.h>
 
 #include "lb1/nu2api/numath/nuinline_unk.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/nu2api/numusic/sfx_id.h"
+#include "lb1/gameapi/fade_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
+#include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "lb1/nu2api/gamelib/sock_unk.h"
 
 struct WORLDINFO_s;
 struct GAMEANIMSET_s;
@@ -198,6 +207,61 @@ struct Detonator_415e20 { // size 0x60
 };
 
 Detonator_415e20 *FUN_005bc850(i32 *count);
+
+struct CABLE_s {
+    GameObject_s *source;
+    GameObject_s *target;
+    nuvec_s points[1];
+    u8 pad14[0xcc - 0x14];
+    nuvec_s velocities[1];
+    u8 padd8[0x1c4 - 0xd8];
+    f32 max_length;
+    u8 pad1c8[0x1eb - 0x1c8];
+    u8 point_count;
+    u8 pad1ec[0x1ed - 0x1ec];
+    u8 flags1f9;
+    u8 flags1fa;
+    u8 pad1ef[0x1f0 - 0x1ef];
+};
+
+extern GameObject_s *player2;
+struct GAMECAMERA_s;
+void GameCam_Blend(GAMECAMERA_s *cam, f32 time, f32 delay, i32 flags);
+extern GAMECAMERA_s *GameCam;
+
+// from lb1 legogame/cable_unk.cpp
+static void ReleaseCable(CABLE_s *cable, int snap) {
+    i32 i;
+    if (cable->flags1f9 & 4) {
+        cable->flags1fa |= 8;
+    } else {
+        cable->flags1fa |= 4;
+    }
+    if (cable->target) {
+        cable->target->flags1414 &= ~0x40;
+        cable->target->flags1414 &= ~0x400;
+    }
+    if (snap) {
+        GameAudio_PlaySfxById(GetSfxId("TowCable_Snap"), &cable->points[0], 1, 0);
+    } else {
+        GameAudio_PlaySfxById(GetSfxId("TowCable_Detach"), &cable->points[0], 1, 0);
+    }
+    if (cable->source && (cable->source == (GameObject_s *)player || cable->source == player2)) {
+        GameCam_Blend(GameCam, 1.0f, 0.0f, 1);
+    }
+    if ((cable->flags1fa & 4) && cable->source && cable->source->cable157c == cable) {
+        cable->source->cable157c = 0;
+        cable->source = 0;
+    }
+    cable->target = 0;
+    for (i = 0; i < cable->point_count; i++) {
+        cable->velocities[i].x = 0.0f;
+    }
+}
+
+void Unk_InlineUser_00413940(CABLE_s *cable, int snap) {
+    ReleaseCable(cable, snap);
+}
 
 static f32 NuSinApprox(i32 angle) {
     f32 x;
@@ -412,6 +476,301 @@ static void FUN_004166b0(i32 arg, nuvec_s *out) {
     }
     if (count > 0) {
         ((void (*)(void *, void *, f32 s))NuVecScale)(out, out, 1.0f / (f32)count);
+    }
+}
+
+extern i32 g_unk00ab0938;
+
+struct Unk4199a0Def {
+    u8 pad0[4];
+    u8 flags4; // 0x04
+};
+
+struct Unk4199a0Ent {
+    u8 pad0[8];
+    u8 count; // 0x08
+    u8 pad9[0x24 - 9];
+    u8 *items; // 0x24, stride 0x28, handle at +4
+};
+
+struct Unk4199a0Link {
+    u8 pad0[0x34];
+    Unk4199a0Ent *ent; // 0x34
+    u8 pad38[0xac - 0x38];
+    i16 plat; // 0xac
+};
+
+struct Unk4199a0Surf {
+    u8 pad0[0x14];
+    u8 flags14; // 0x14
+};
+
+struct Unk4199a0Flags {
+    u32 low : 23;
+    u32 grounded : 1;
+    u32 settled : 1;
+};
+
+struct Unk4199a0Obj {
+    u8 gap0[0x54 - 0x0];
+    Unk4199a0Def *def;
+    u8 gap58[0x5c - 0x58];
+    f32 x, y, z;
+    u8 gap68[0xa8 - 0x68];
+    f32 fa8;
+    u8 padac[0x1dc - 0xac];
+    f32 f1dc;
+    f32 f1e0;
+    u8 gap1e4[0x1fc - 0x1e4];
+    u8 f1fc;
+    u8 gap1fd[0x257 - 0x1fd];
+    u8 f257;
+    u8 gap258[0x9a8 - 0x258];
+    Unk4199a0Link *link;
+    u8 pad9ac[0x9c5 - 0x9ac];
+    u8 f9c5;
+    u8 pad9c6[0x112c - 0x9c6];
+    Unk4199a0Surf *surf;
+    u8 pad1130[0x1140 - 0x1130];
+    i32 f1140;
+    u8 pad1144[0x11a0 - 0x1144];
+    f32 f11a0;
+    u8 pad11a4[0x11c8 - 0x11a4];
+    f32 f11c8;
+    u8 pad11cc[0x128c - 0x11cc];
+    u8 f128c;
+    u8 pad128d[0x1364 - 0x128d];
+    f32 f1364;
+    f32 f1368;
+    u8 pad136c[0x1374 - 0x136c];
+    Unk4199a0Flags fl;
+    u8 pad1378[0x1488 - 0x1378];
+    f32 f1488;
+};
+
+// Starts with the FADEINFO_s handed to every fade.
+struct FadeSystem : FADEINFO_s {
+    void Init();
+    void Update();
+    void Draw();
+    void SetStage(char stage);
+    i32 AddFade(FadeBase *fade);
+    i32 SetFade(FADETYPE const &type, u32 frames);
+
+    FadeBase *fades[7]; // 0x14
+    i32 current;        // 0x30
+    i32 i34;            // 0x34
+};
+
+extern FadeSystem FadeSys;
+i32 GetMenuID();
+extern i32 (*g_unk00ab3998)(void *obj);
+
+struct Unk4198e0Vec {
+    f32 x, y, z;
+};
+
+extern "C" i32 NewRayCastScaleYMask(Unk4198e0Vec *, Unk4198e0Vec *, f32, f32, i32, u32);
+extern "C" i32 TerrainPlatId(void);
+extern "C" i32 FindPlatInst(i32 instance);
+i32 NuSpecialGetInstanceix(struct nuhspecial_s *handle);
+struct Unk608fc0Obj;
+struct Unk609660Obj *FUN_00608fc0(WORLDINFO_s *world, Unk608fc0Obj *object, f32 range);
+
+struct Unk4199a0Piece {
+    u8 pad0[0x34];
+    i32 plat; // 0x34
+};
+
+i32 Obj_CheckSurfaceHeight(struct Obj005f8fb0 *obj);
+
+struct Unk4199a0Level {
+    u8 pad0[0x64];
+    u32 flags64; // 0x64
+};
+
+struct Unk4199a0World {
+    u8 pad0[0x12c];
+    Unk4199a0Level *level; // 0x12c
+};
+
+extern f32 FRAMETIME;
+f32 SeekLinearF(f32 current, f32 target, f32 step);
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+typedef struct GAMECAMERA_s {
+    SOCKPOSITION sock_position;
+    NUMTX mtx;
+    NUMTX target_mtx;
+    NUMTX render_mtx;
+    NUVEC shaken_right;
+    NUVEC shaken_up;
+    NUVEC dir;
+    NUVEC position;
+    NUVEC target;
+    NUVEC blend_start_position;
+    NUVEC desired_position;
+    NUVEC blend_end_position;
+    NUVEC blend_destination_position;
+    NUVEC blend_start_target;
+    u8 pad170[0x17c - 0x170];
+    NUVEC blend_end_target;
+    NUVEC blend_destination_target;
+    NUVEC shake_offset;
+    NUVEC shake_direction;
+    NUVEC shake_target;
+    i32 seek_override;
+    f32 blend_time;
+    f32 blend_duration;
+    f32 blend_curve;
+    f32 judder_time;
+    f32 judder_duration;
+    f32 shake_amplitude;
+    f32 shake_intensity;
+    f32 shake_decay;
+    f32 shake_freq;
+    f32 position_seek;
+    f32 angle_seek;
+    f32 pullback_target;
+    f32 pullback;
+    f32 lateral_target;
+    f32 lateral;
+    i32 pitch;
+
+    union {
+        i32 yaw;
+        i32 input_yaw;
+    };
+
+    i32 roll;
+    u8 pad204[0x21c - 0x204];
+    u16 blend_start_pitch;
+    u16 desired_pitch;
+    u16 blend_start_yaw;
+    u16 desired_yaw;
+    u16 blend_start_roll;
+    u16 desired_roll;
+    u8 judder_reverse;
+    u8 judder_axis;
+    u8 reset_blend;
+    u8 blend_mode;
+    i8 mode;
+    i8 previous_mode;
+    i8 previous_camera_mode;
+    u8 pad22f[0x230 - 0x22f];
+    f32 unknown_218[4];
+    f32 look_pitch_target;
+    f32 look_yaw_target;
+    f32 look_pitch;
+    f32 look_yaw;
+    f32 adjusted_pitch_offset;
+    f32 adjusted_yaw_offset;
+} GAMECAMERA;
+
+// from lb1 legogame/unk_00418d80.cpp
+void FUN_00416770(void) {
+    if (VehicleArea != 0 && g_unk00ab0938 != 0) {
+        return;
+    }
+    for (i32 i = 0; i < 2; i++) {
+        Unk4199a0Obj *p = (Unk4199a0Obj *)Player[i];
+        if (p == 0 || (p->f1fc & 0x80) == 0) {
+            continue;
+        }
+        if (FadeSys.fade != 0.0f || p->f257 != 0 || p->f9c5 == 0x2b || p->f11c8 > 0.0f || GetMenuID() != -4194304 || p->f9c5 == 0xf ||
+            p->f1140 != 0 || (p->f128c & 0x10) == 0 || ((p->def->flags4 & 0x40) != 0 && p->f11a0 > 0.0f)) {
+            p->fl.grounded = 0;
+            p->fl.settled = 0;
+            p->f1364 = 0.0f;
+            p->f1368 = 0.0f;
+        } else {
+            i32 prev = p->fl.grounded;
+            if (g_unk00ab3998 != 0 && g_unk00ab3998(p) != 0) {
+                p->fl.grounded = 0;
+            } else if ((GameTimer.update_count & 4194304) == i) {
+                Unk4198e0Vec a;
+                Unk4198e0Vec e;
+                Unk4198e0Vec c;
+                a.x = a.y = 0.0f;
+                a.z = qrand() * (f64)(1.0f / 65535.0f) * p->f1dc;
+                NuVecRotateX((nuvec_s *)&a, (nuvec_s *)&a, (i32)(qrand() * (f64)(1.0f / 65535.0f) * -16384.0));
+                a.y = p->f1e0 / p->f1dc * a.y;
+                NuVecRotateY((nuvec_s *)&a, (nuvec_s *)&a, qrand());
+                a.x = p->x + a.x;
+                a.y = p->f1488 * p->fa8 + p->y + p->f1e0 + a.y;
+                a.z = p->z + a.z;
+                NuVecSub((nuvec_s *)&c, (nuvec_s *)&a, (nuvec_s *)&GameCam->position);
+                NuVecSub((nuvec_s *)&e, (nuvec_s *)&GameCam->position, (nuvec_s *)&a);
+                p->fl.grounded = 0;
+                i32 plat = -4194304;
+                if (p->f9c5 == 0x59 || p->f9c5 == 0x28 || p->f9c5 == 0x27) {
+                    if (NewRayCastScaleYMask(&a, &e, 0.0f, 1.0f, 0, 0)) {
+                        plat = TerrainPlatId();
+                        if (p->f9c5 == 0x59) {
+                            Unk4199a0Link *l = p->link;
+                            if (l != 0 && l->ent != 0) {
+                                for (i32 k = 0; k < l->ent->count; k++) {
+                                    if (plat ==
+                                        FindPlatInst(NuSpecialGetInstanceix((struct nuhspecial_s *)(l->ent->items + k * 0x28 + 4)))) {
+                                        p->fl.grounded = 0;
+                                        break;
+                                    }
+                                }
+                            }
+                        } else if (p->f9c5 == 0x28) {
+                            if (p->link != 0 && plat == p->link->plat) {
+                                p->fl.grounded = 0;
+                            } else {
+                                plat = -4194304;
+                            }
+                        } else if (p->f9c5 == 0x27) {
+                            Unk4199a0Link *o = (Unk4199a0Link *)FUN_00608fc0((WORLDINFO_s *)WORLD, (Unk608fc0Obj *)p, 2.0f);
+                            if (o != 0 && plat == ((Unk4199a0Piece *)o)->plat) {
+                                p->fl.grounded = 0;
+                            } else {
+                                plat = -4194304;
+                            }
+                        }
+                    }
+                }
+                if (plat == -4194304) {
+                    p->fl.grounded = NewRayCastScaleYMask((Unk4198e0Vec *)&GameCam->position, &c, 0.0f, 1.0f, 0, 0);
+                }
+            }
+            if (Obj_CheckSurfaceHeight((struct Obj005f8fb0 *)p) != 0 && p->surf != 0 && (p->surf->flags14 & 0x10) != 0 &&
+                (((Unk4199a0World *)WORLD)->level->flags64 & 0x10000000) != 0) {
+                p->fl.grounded = 4194304;
+            }
+            if ((i32)p->fl.grounded == prev) {
+                if (p->f1364 < 0.3f) {
+                    p->f1364 += FRAMETIME;
+                    if (p->f1364 >= 0.3f) {
+                        p->f1364 = 0.3f;
+                        p->fl.settled = p->fl.grounded;
+                    }
+                }
+            } else {
+                p->f1364 = 0.0f;
+            }
+        }
+        p->f1368 = SeekLinearF(p->f1368, p->fl.settled ? 1.0f : 0.0f, (f32)(FRAMETIME * 3.0));
     }
 }
 

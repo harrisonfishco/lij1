@@ -3,6 +3,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include "lb1/nu2api/nufile/nupsfile.h"
 
 struct NuPad {
     unsigned char connected;
@@ -196,6 +197,9 @@ int NuMemFileRead(int file, void *buf, int size) {
     }
     return size;
 }
+
+int Unk006d2f80(int file, void *buf, int size);
+void AquireFileBuffer(FILEINFO *info);
 
 #define CLAMP_WIDE_LINE(pos) pos &((parser->line_buf_size >> 1) - 1)
 #define CLAMP_WIDE_WORD(pos) pos &((parser->word_buf_size >> 1) - 1)

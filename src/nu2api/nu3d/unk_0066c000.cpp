@@ -6,6 +6,7 @@
 #include <string.h>
 #include "lb1/nu2api/nu3d/shader_alloc_unk.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/nucore/numem.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 struct nushadermtldesc_s;
@@ -87,6 +88,7 @@ struct PC_SHADER_PARAMETER_LOCAL {
     void SetClassValues(i32 first_element, i32 count, const f32 *values);
     void SetMatrixValues(i32 first_element, i32 count, const f32 *values);
     void FUN_lb1x006943b0(i32 first_element, i32 count, const f32 *values);
+    void FUN_0066b9b0(i32 first_element, i32 count, const f32 *values);
 };
 
 struct ShaderParamTableView {
@@ -111,6 +113,23 @@ void PC_SHADER_PARAMETER_LOCAL::SetValuesByType(i32 first_element, i32 count, co
     }
 }
 
+// from lb1 nu2api/nu3d/unk_00694a00.cpp
+void PC_SHADER_PARAMETER_LOCAL::FUN_0066b9b0(i32 first_element, i32 count, const f32 *values) {
+    switch ((i32)(metadata << 4) >> 28) {
+        case 1:
+            SetValues(first_element, count, values);
+            return;
+        case 2:
+            SetClassValues(first_element, count, values);
+            return;
+        case 3:
+            SetTransposedMatrixValues(first_element, count, values);
+            return;
+        case 4:
+            return;
+    }
+}
+
 extern "C" void NudxFw_D3DBeginCriticalSection(void);
 
 extern "C" void NudxFw_D3DEndCriticalSection(void);
@@ -124,7 +143,7 @@ struct ComLike {
 };
 
 struct Obj0066bc60 {
-    char pad0[0x5a4];
+    char pad0[0x5b0];
     ComLike *a;
     ComLike *b;
 };
@@ -145,9 +164,9 @@ struct IDirect3DVertexShader9;
 struct IDirect3DPixelShader9;
 
 struct PCShaderObjectView {
-    char pad0[0x5a4];
-    IDirect3DVertexShader9 *vertex_shader; // 0x5a4
-    IDirect3DPixelShader9 *pixel_shader;   // 0x5a8
+    char pad0[0x5b0];
+    IDirect3DVertexShader9 *vertex_shader; // 0x5b0
+    IDirect3DPixelShader9 *pixel_shader;   // 0x5b4
 };
 
 extern "C" __declspec(dllimport) void __stdcall Sleep(unsigned long ms);
@@ -268,6 +287,15 @@ void PCShaderObjectInitHLSLPc(NUSHADEROBJECT *shader, const u32 *key, i32 index,
         pixel_constants = NULL;
     }
 }
+
+struct Obj0066bc60_66bc60 {
+    u8 gap0[0x5b0 - 0x0];
+    IDirect3DVertexShader9 *a;
+    IDirect3DPixelShader9 *b;
+};
+
+void ReleaseCom(D3dxBuffer **p);
+void FUN_00696130(void *p);
 
 struct Unk_lb1x006947c0_s {
     u8 unk_00[0x15];
@@ -852,6 +880,10 @@ struct ShaderManagerHLSL : ShaderManagerTemplate<NuShaderObject> {
     void FUN_00695610(u32 idx, u32 off, f32 *data);
     void FUN_00695760(u32 idx, u32 first, i32 count, f32 *data);
     void FUN_00695920(u32 idx, u32 first, i32 count, f32 *data);
+    void FUN_0066cae0(u32 idx, f32 *data);
+    void FUN_0066cc10(u32 idx, u32 off, f32 *data);
+    void FUN_0066cd60(u32 idx, u32 first, i32 count, f32 *data);
+    void FUN_0066cf20(u32 idx, u32 first, i32 count, f32 *data);
 };
 
 // from lb1 nu2api/nu3d/unk_006951b0.cpp
@@ -996,6 +1028,33 @@ ShaderManagerHLSL::~ShaderManagerHLSL() {
         }
     }
 }
+
+struct Unk6954e0Ent {
+    char pad0[8];
+    i32 count;
+    i32 kind;
+    u32 flags;
+    u32 reg;
+    i32 mode;
+    char data[0x40];
+};
+struct ShaderUniformRecord;
+extern ShaderUniformRecord ShaderUniformRecords[118];
+char *FUN_006930a0(void);
+
+template <class T> void Unk_006951a0(T *shader) {
+}
+
+struct Unk_00694b60_s {
+    u8 unk_00[0x1c];
+    Unk_00694b60Elem elems[1]; // 0x1c
+};
+
+i32 Unk_00694b60(Unk_00694b60_s *p, i32 index);
+extern "C" void PCDeviceSetVertexShaderConstantsF(u32 reg, const f32 *data, u32 count);
+extern "C" void PCDeviceSetPixelShaderConstantsF(u32 reg, const f32 *data, u32 count);
+
+void FUN_00694740(struct ShaderParamTableView *t, i32 index, i32 first_element, i32 count, const f32 *values);
 
 template <class T> struct ShaderManagerTemplate_66c740 {
     virtual bool CreateShader(const struct PC_SHADER_MATERIAL_FILTER *filter, bool a, T *shader, i32 b);

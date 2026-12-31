@@ -87,6 +87,28 @@ extern "C" void Attracto_Activate(GIZMO *gizmo, i32 active) {
     }
 }
 
+// from lb1 legogame/unk_0040a860.cpp
+void Attracto_SetVisibility(GIZMO *gizmo, i32 visible) {
+    if (gizmo == NULL || gizmo->object == NULL) {
+        return;
+    }
+    ATTRACTO *attracto = (ATTRACTO *)gizmo->object;
+    attracto->visible = visible != 0;
+    if (attracto->visible && attracto->platform_id == -1) {
+        FindPlatInst(NuSpecialGetInstanceix(&WORLD->level_objects[75].special));
+        numtx_s matrix;
+        NuMtxSetIdentity(&matrix);
+        NuMtxSetRotationY(&matrix, 0);
+        NuMtxRotateY(&matrix, attracto->angle);
+        NuMtxTranslate(&matrix, &attracto->position);
+        attracto->transform = matrix;
+        attracto->platform_id = NewPlatPickupInst(&attracto->transform, 4);
+    } else if (!attracto->visible && attracto->platform_id != -1) {
+        DeletePlatinst(attracto->platform_id);
+        attracto->platform_id = -1;
+    }
+}
+
 static void AttractoInitRecord(ATTRACTO *attracto) {
     f32 height;
     attracto->active_position.y = 0.0f;

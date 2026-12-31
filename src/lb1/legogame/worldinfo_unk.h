@@ -22,23 +22,21 @@ struct Unk_WorldInfo5220Entry { // GIZMOPICKUP_s
     char type_code;             // 0x14
     u8 b15;                     // 0x15, bit 1: add as a gizmo
     u8 b16;
-    u8 b17; // 0x17
 
     union {
         struct {
-            u16 state_bit0 : 1;  // 0x18
-            u16 enabled : 1;     // bit 1
-            u16 visible : 1;     // bit 2
-            u16 collected : 1;   // bit 3
-            u16 state_bits4 : 3; //
-            u16 activated : 1;   // bit 7
-            u16 state_hi : 8;    //
+            u8 state_bit0 : 1;  // 0x17
+            u8 enabled : 1;     // bit 1
+            u8 visible : 1;     // bit 2
+            u8 collected : 1;   // bit 3
+            u8 state_bits4 : 3; //
+            u8 activated : 1;   // bit 7
         };
 
-        u16 state; // 0x18
+        u8 state; // 0x17
     };
 
-    u8 pad1[0x1c - 0x1a];
+    u8 pad18[0x1c - 0x18];
     f32 shadow_y;  // 0x1c
     u16 rot_x;     // 0x20
     u16 rot_z;     // 0x22
@@ -85,9 +83,9 @@ struct WORLDINFO_s { // size 0x5330, the stride of WorldInfo[]
     struct LEVELDATA_s *current_level; // 0x12c
     struct AREADATA_s *area;           // 0x130
     u8 pad1b[0x138 - 0x134];
-    void *p138; // 0x138
-    u8 pad2[0x140 - 0x13c];
-    nugscn_s *scn140; // 0x140
+    void *p138;                  // 0x138
+    struct APIDEBRISSYS_s *p13c; // 0x13c
+    nugscn_s *scn140;            // 0x140
     u8 pad3[0x148 - 0x144];
     nugscn_s *scn148; // 0x148
     u8 pad4[0x2964 - 0x14c];

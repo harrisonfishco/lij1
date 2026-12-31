@@ -16,5 +16,5 @@ typedef struct AREADATA_s {
     u8 pad8c[0x8e - 0x8c];    // 0x8c
     i16 minikit_id;           // 0x8e
     i32 true_hero_targets[2]; // 0x90, indexed by FreePlay (TrueHeroBarActive)
-    u8 pad98[0xb8 - 0x98];    // 0x98
+    u8 pad98[0xac - 0x98];    // 0x98
 } AREADATA;

@@ -20,6 +20,9 @@ struct BOLT_s;
 #include <stdlib.h>
 #include "lb1/nu2api/nucore/numem.h"
 #include "lb1/gameapi/area_unk.h"
+#include "lb1/gameapi/fade_unk.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/gameapi/sfx_unk.h"
 struct GAMECAMERA_s;
 
 extern "C" GameObject_s *Player[8];
@@ -348,6 +351,161 @@ struct HINT_s {
 extern "C" i32 FreePlay;
 extern "C" GameObject_s *player2;
 
+struct Unk005c2250Area {
+    u8 pad0[0x7c];
+    u8 flags7c; // 0x7c
+};
+
+struct Unk005b29e0World {
+    u8 pad0[0x130];
+    Unk005c2250Area *area; // 0x130
+};
+
+struct Unk005c2250Block {
+    u32 words[0x27];
+};
+
+extern i32 FULLDEBUGTOGGLE;
+i32 Customiser_GetSlotState_00610300(i32 i);
+
+// Starts with the FADEINFO_s handed to every fade.
+struct FadeSystem : FADEINFO_s {
+    void Init();
+    void Update();
+    void Draw();
+    void SetStage(char stage);
+    i32 AddFade(FadeBase *fade);
+    i32 SetFade(FADETYPE const &type, u32 frames);
+
+    FadeBase *fades[7]; // 0x14
+    i32 current;        // 0x30
+    i32 i34;            // 0x2c
+};
+
+extern FadeSystem FadeSys;
+extern CHARCONTEXTINFO *CInfo;
+struct Unk631c30Obj;
+i32 FUN_00631c30(Unk631c30Obj *o);
+extern i32 MiniCutCam;
+i32 GetUnk0093618c(void);
+extern f32 TOGGLEHOLDTIME;
+extern i32 LEGOCONTEXT_SUPERCARRY;
+extern i32 g_unk00933c1c;
+extern u32 GAMEPAD_TOGGLELEFT;
+extern u32 g_unk0095f73c;
+extern i32 LIFTPLAYER;
+extern u32 GAMEPAD_LIFT;
+
+struct Unk005b29e0Pad {
+    u32 pad0;
+    u32 buttons_held;    // 0x04
+    u32 buttons_pressed; // 0x08
+};
+
+extern f32 FRAMETIME;
+extern f32 TOGGLEREPEATTIME;
+extern i32 (*Player_ToggleSubCharacterFn)(GameObject_s *, i32, i32);
+void Hint_SetComplete(i32 id);
+extern i32 LEGOHINT_FREEPLAYTOGGLE;
+
+struct Unk005b29e0Model {
+    i16 id;     // 0x00
+    u8 flags02; // 0x02
+    u8 pad3[0x6c - 3];
+};
+
+struct Unk005c2250CharSys {
+    u8 pad0[0x10];
+    i32 count; // 0x10
+    u8 pad14[4];
+    Unk005b29e0Model *models; // 0x18
+};
+
+struct Unk00a94740Entry {
+    u8 pad0[0xc];
+    i32 *abilities; // 0x0c
+    u8 pad10[0x6c - 0x10];
+};
+
+struct Unk00a94740 {
+    i32 count;
+    u8 pad4[0x18 - 0x4];
+    Unk00a94740Entry *entries;
+    i16 *character_entry;
+    u8 pad20[0x8000000 - 0x20];
+};
+struct APICHARSYS_s;
+extern APICHARSYS_s *apicharsys;
+
+struct Unk005c2250CharData {
+    u8 pad0[4];
+    u32 model_flags; // 0x04
+    u8 pad8[4];
+    char *file; // 0x0c
+    u8 pad10[0x34 - 0x10];
+    f32 bottom; // 0x34
+    f32 top;    // 0x38
+    u8 pad3c[0x48 - 0x3c];
+};
+
+struct CHARACTERDATA_s {
+    u8 pad0[4];
+    u32 model_flags; // 0x04
+    u8 pad8[0x16 - 8];
+    i16 icon_special; // 0x16
+    u8 pad18[0x48 - 0x18];
+};
+struct CHARACTERDATA;
+extern CHARACTERDATA *CDataList;
+extern i32 FreePlayModelCount;
+
+struct Unk005c2250FreePlay {
+    i16 id;
+    i16 pad2;
+};
+struct APICHARACTERMODELLIST;
+extern APICHARACTERMODELLIST FreePlayModelList[];
+struct CollectEntry_s;
+i32 InCollectList_Index(i32 id, CollectEntry_s *list, i32 count);
+
+struct Unk005b29e0GameChar {
+    u8 pad0[0x64 - 0x0];
+    f32 hover_height;
+    u8 pad68[0xf0 - 0x68];
+    u32 flags13c;
+    u8 padf4[0xf8 - 0xf4];
+    u32 flags148;
+    u8 padfc[0x1cc - 0xfc];
+};
+
+extern GAMECHARACTERDATA_s *GCDataList;
+extern i32 VehicleArea;
+u32 Cheats_CheckFlags(u32 flags);
+i32 AreaFromMiniKitID(i32 minikitId);
+extern AREASAVE_s *Game_AreaSave;
+
+struct Unk005c2250AreaSave {
+    u8 pad0[6];
+    u8 minikit_complete; // 0x06
+    u8 pad7[5];
+};
+
+extern TERRSURFACE_s LayerTypes[17];
+i32 Collection_Got(i32 id);
+
+struct Unk005c2250CharData54 {
+    u8 pad0[0x18];
+    void (*move_fn)(GameObject_s *); // 0x18
+};
+
+void Move_DEFAULT(GameObject_s *object);
+void GameCam_Blend(GAMECAMERA_s *camera, f32 duration, f32 curve, i32 mode);
+extern GAMECAMERA_s *GameCam;
+extern i32 g_unk00933c5c;
+i32 NewPlayerCharacter(char *object, i32 id, i32 old_id, i32 unused);
+void RememberPlayerIDs(i32 a, i32 b, i32 c);
+extern void (*Player_ToggledCharacterFn)(GameObject_s *, i32);
+
 // from lb1 gameapi/unk_005c1280.cpp
 i32 PlayerToggle_UpdateHint(HINT_s *hint) {
     if ((WORLD->area != NULL && (WORLD->area->flags & 0x40)) || hint->b16 != 0 || FreePlay == 0 ||
@@ -365,10 +523,23 @@ i32 Players_BothActive() {
     return 0;
 }
 
-typedef struct BOLT_s {
+typedef struct bolt {
     u8 pad0[0xf0];
     unsigned __int64 flags; // 0xf0
-} BOLT_s;
+} bolt;
+
+i32 Player_HasDoubleBoltDamage(GameObject_s *object);
+
+// from lb1 gameapi/unk_005c1280.cpp
+i32 Player_HasFastMech(GameObject_s *object) {
+    if (Cheats_CheckFlags(0x10000000) != 0) {
+        return 1;
+    }
+    if (object != 0 && object->f1278 > 0.0f) {
+        return 1;
+    }
+    return 0;
+}
 
 i32 ActivePlayerInRange(nuvec_s *position, float range_squared, float *distance_squared) {
     f32 distance;

@@ -163,6 +163,92 @@ extern "C" {
             TerrainChatterWait = (f32)(qrand() * (1.0f / 65535.0f) * 2.0 + NuTimeBarColumnStep);
         }
     }
+
+    struct GameObject_s {
+        u8 gap0[0x54 - 0x0];
+        struct Unk_GameObject54 *p54;
+        u8 gap58[0x80 - 0x58];
+        nuvec_s v80;
+        u8 pad8c[0x19c - 0x8c];
+        nuvec_s lower_position; // 0x19c
+        u8 gap1a8[0x1fc - 0x1a8];
+        u32 flags1fc;
+        u8 pad200[0x254 - 0x200];
+        u8 b254;
+        u8 pad255[0x1370 - 0x255];
+        u32 flags140c;
+        u8 gap1374[0x1378 - 0x1374];
+        u32 flags1414;
+        u8 pad137c[0x15b0 - 0x137c];
+    };
+
+    struct PlayJumpObj {
+        u8 pad0[0x54 - 0];
+
+        struct {
+            u8 p[4];
+            u32 model_flags;
+        } *character_data;
+
+        u8 pad58[0x19c - 0x58];
+        nuvec_s lower_position;
+    };
+
+    // from lb1 gameapi/unk_0059f140.cpp
+    void PlayJumpSfx(struct gameobject_s *object__, i32 type) {
+        GameObject_s *object_ = (GameObject_s *)object__;
+        PlayJumpObj *object = (PlayJumpObj *)object_;
+        i32 sfx;
+        const u32 flags = object->character_data->model_flags;
+        if ((flags & 0x40) != 0) {
+            sfx = GameAudio->sfx_ids[1];
+        } else if ((flags & 8) != 0) {
+            switch (type) {
+                case 0:
+                    sfx = GameAudio->sfx_ids[2];
+                    break;
+                case 1:
+                    sfx = GameAudio->sfx_ids[3];
+                    break;
+                case 3:
+                    sfx = GameAudio->sfx_ids[4];
+                    break;
+                case 4:
+                    sfx = GameAudio->sfx_ids[5];
+                    break;
+                case 2:
+                    sfx = GameAudio->sfx_ids[6];
+                    break;
+                default:
+                    return;
+            }
+        } else {
+            sfx = GameAudio->sfx_ids[0];
+        }
+        if (sfx != -1) {
+            if ((((u8 *)object)[0x1fc] & 0x80) == 0 && (*(u32 *)((u8 *)object + 0x1370) & 0x20000000) == 0) {
+                PlaySfxByIdAndSetVolume(sfx, &object->lower_position, 0.5f);
+            } else {
+                PlaySfxById(sfx, &object->lower_position);
+            }
+        }
+    }
+
+    struct Unk_GameObject54_24 {
+        u8 pad0[0xf0 - 0x0];
+        u32 flags13c; // 0xf0
+        u8 padf4[0x100 - 0xf4];
+        u32 flags14c; // 0x100
+        u8 pad104[0x19c - 0x104];
+    };
+
+    struct Unk_GameObject54 {
+        u8 pad0[0x4 - 0x0];
+        u32 model_flags; // 0x4
+        u8 pad8[0x24 - 0x8];
+        Unk_GameObject54_24 *p24; // 0x24
+        u8 pad28[0x3c - 0x28];
+    };
 }
 extern "C" {
     void AddLevelSfxFromName(char *name, i32 *ids, i32 *count, i32 capacity) {

@@ -166,6 +166,9 @@ struct FlagTarget {
 extern "C" f32 NuFParGetFloat(NUFPAR *parser);
 
 #include <stdlib.h>
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/nu2api/nucore/numem.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 struct CCEntry00602ff0;
 
 struct CCEntry00602ff0 {
@@ -200,15 +203,15 @@ struct CCTab00621e10 {
     u32 flags;
 };
 
-extern CCTab00621e10 *g_unklb1x00942cb0;
+extern CCTab00621e10 *g_unk00917eb8;
 struct CCCharacter_s;
 extern CCCharacter_s *g_unk00ace9b8;
-extern CCEntry00602ff0 *g_unklb1x00acb870;
+extern CCEntry00602ff0 *g_unk00ace9c8;
 extern u32 g_unk00ace9cc;
-extern i32 g_unklb1x00acb87c;
-extern u16 g_unklb1x00acb888;
-extern i32 *g_unklb1x00acb88c;
-extern char g_unklb1x00acb894[][32];
+extern i32 g_unk00ace9d4;
+extern u16 g_unk00ace9e0;
+extern i32 *g_unk00ace9e4;
+extern char g_unk00ace9ec[][32];
 
 #define CCL ((CCList00602ff0 *)g_unk00ace9b8)
 
@@ -220,19 +223,19 @@ static __inline CCEntry00602ff0 *CCEntries00602ff0() {
 }
 
 static void FUN_00602ff0(CCEntry00602ff0 *src, char *name) {
-    g_unklb1x00942cb0[*(i16 *)((char *)src + 8)].flags |= 0x40000;
-    if (g_unk00ace9cc & 0x40) {
-        g_unklb1x00acb87c += NuStrLen(name) + 1;
-        NuStrCpy(g_unklb1x00acb894[g_unklb1x00acb888], name);
+    g_unk00917eb8[*(i16 *)((char *)src + 8)].flags |= 0x40000;
+    if (g_unk00ace9cc & 0x20) {
+        g_unk00ace9d4 += NuStrLen(name) + 1;
+        NuStrCpy(g_unk00ace9ec[g_unk00ace9e0], name);
         CCEntry00602ff0 *dst;
         if (CCL != 0) {
-            dst = CCL->entries + g_unklb1x00acb888;
+            dst = CCL->entries + g_unk00ace9e0;
         } else {
-            dst = g_unklb1x00acb870 + g_unklb1x00acb888;
+            dst = g_unk00ace9c8 + g_unk00ace9e0;
         }
         *dst = *src;
-        g_unklb1x00acb888++;
-        *g_unklb1x00acb88c += 0x28;
+        g_unk00ace9e0++;
+        *g_unk00ace9e4 += 0x28;
     } else if (CCL != 0 && CCEntries00602ff0() != 0) {
         i32 i;
         for (i = 0; CCL->entries[i].name != 0; i++) {
@@ -301,6 +304,251 @@ static void ParseFlagOnOff(FlagTarget *t, u32 mask, NUFPAR *parser) {
     }
 }
 
+struct CCEntry00621e10 {
+    char *name;
+    i32 f4;
+    i16 f8;
+    u8 fa;
+    u8 fb;
+    u8 fc;
+    u8 fd;
+    u8 fe;
+    u8 ff;
+    f32 f10;
+    f32 f14;
+    f32 f18;
+    f32 f1c;
+    f32 f20;
+    u8 f24;
+    u8 f25;
+    u8 f26;
+    u8 f27;
+};
+
+struct CCEffect00602650 {
+    i16 character_id;
+    i16 debris_id;
+    i16 action_id;
+    u8 bits_on;
+    u8 bits_off;
+    f32 frame[2];
+    u8 particle_rate;
+    u8 rumble : 1;
+    u8 buzz : 1;
+    u8 judder : 1;
+    u8 aim_up : 1;
+    u8 if_not_blending : 1;
+    u32 flags;
+    u32 locators;
+    u32 surfaces;
+    u8 random;
+    u8 particle_count;
+    i16 sound_id;
+    f32 minimum;
+    f32 maximum;
+};
+
+i32 NuFParGetLine(NUFPAR *parser);
+extern APIDEBRISSYS_s *perm_debrissys;
+i32 FindGameDebris(APIDEBRISSYS_s *debris_sys, char *name);
+extern "C" i32 NuFParGetInt(NUFPAR *parser);
+extern "C" i32 GetSfxId(const char *name);
+static f32 NuFabs(f32 f);
+extern u32 g_unkaca1e8;
+
+// from lb1 gameapi/charconfig_unk.cpp
+static void CC_anim_start(NUFPAR *parser, CCEntry00621e10 *animation, i32 character_id, CCEffect00602650 *effects, i32 *effect_count) {
+    CCEffect00602650 *effect;
+    i16 action_id = *(i16 *)((char *)animation + 8);
+    if (action_id == -1) {
+        return;
+    }
+    effect = &effects[*effect_count];
+    effect->character_id = character_id;
+    effect->debris_id = -1;
+    effect->action_id = *(i16 *)((char *)animation + 8);
+    effect->rumble = 0;
+    effect->buzz = 0;
+    effect->judder = 0;
+    effect->aim_up = 0;
+    effect->if_not_blending = 0;
+    effect->flags = 0x0;
+    effect->locators = 0;
+    effect->random = 0;
+    effect->particle_count = 0;
+    effect->sound_id = -1;
+    effect->surfaces = 0xffffffff;
+    effect->bits_on = 0;
+    effect->bits_off = 0;
+    effect->frame[0] = 1.0f;
+    effect->frame[1] = 1.0f;
+    effect->minimum = 0.0f;
+    effect->maximum = 0.0f;
+    while (NuFParGetLine(parser) != 0) {
+        if (NuFParGetWord(parser) == 0) {
+            continue;
+        }
+        if (NuStrICmp(parser->word_buf, "deb_name") == 0) {
+            if (NuFParGetWord(parser) != 0) {
+                if (perm_debrissys != 0) {
+                    effect->debris_id = (i16)FindGameDebris((APIDEBRISSYS_s *)perm_debrissys, parser->word_buf);
+                } else {
+                    effect->debris_id = -1;
+                }
+            }
+        } else if (NuStrICmp(parser->word_buf, "condition") == 0) {
+            if (NuFParGetWord(parser) != 0) {
+                if (NuStrICmp(parser->word_buf, "on_ground") == 0) {
+                    effect->flags |= 0x10;
+                } else if (NuStrICmp(parser->word_buf, "under_water") == 0) {
+                    effect->flags |= 0x20;
+                } else if (NuStrICmp(parser->word_buf, "above_water") == 0) {
+                    effect->flags |= 0x40;
+                } else if (NuStrICmp(parser->word_buf, "intersect_water") == 0) {
+                    effect->flags |= 0x80;
+                }
+            }
+        } else if (NuStrICmp(parser->word_buf, "in_only") == 0) {
+            effect->flags |= 0x100;
+        } else if (NuStrICmp(parser->word_buf, "not_in") == 0) {
+            effect->flags |= 0x200;
+        } else if (NuStrICmp(parser->word_buf, "player_only") == 0) {
+            effect->flags |= 0x400;
+        } else if (NuStrICmp(parser->word_buf, "num_particles") == 0) {
+            const i32 count = NuFParGetInt(parser);
+            if (count > 0) {
+                effect->flags |= 1;
+                effect->particle_count = (u8)count;
+            }
+        } else if (NuStrICmp(parser->word_buf, "aim_particles") == 0 || NuStrICmp(parser->word_buf, "aim_particle") == 0) {
+            effect->flags |= 0x8000000;
+            if (NuFParGetWord(parser) != 0 && NuStrICmp(parser->word_buf, "up") == 0) {
+                effect->aim_up = 1;
+            }
+        } else if (NuStrICmp(parser->word_buf, "frame") == 0 || NuStrICmp(parser->word_buf, "frame1") == 0) {
+            effect->frame[0] = NuFParGetFloat(parser);
+        } else if (NuStrICmp(parser->word_buf, "frame2") == 0) {
+            effect->frame[1] = NuFParGetFloat(parser);
+        } else if (NuStrICmp(parser->word_buf, "random") == 0) {
+            effect->random = (u8)(NuFParGetFloat(parser) * 255.0f);
+        } else if (NuStrICmp(parser->word_buf, "rumble") == 0) {
+            effect->rumble = 1;
+        } else if (NuStrICmp(parser->word_buf, "buzz") == 0) {
+            effect->buzz = 1;
+        } else if (NuStrICmp(parser->word_buf, "judder") == 0) {
+            effect->judder = 1;
+        } else if (NuStrICmp(parser->word_buf, "timing") == 0) {
+            while (NuFParGetWord(parser) != 0) {
+                if (NuStrICmp(parser->word_buf, "constant") == 0) {
+                    effect->flags |= 4;
+                } else if (NuStrICmp(parser->word_buf, "between") == 0) {
+                    effect->flags |= 8;
+                } else if (NuStrICmp(parser->word_buf, "if_not_blending") == 0) {
+                    effect->if_not_blending = 1;
+                }
+            }
+        } else if (NuStrICmp(parser->word_buf, "particles_per_frame") == 0) {
+            i32 rate = abs(NuFParGetInt(parser));
+            if (rate > 255) {
+                rate = 255;
+            }
+            effect->flags |= 1;
+            effect->particle_rate = (u8)rate;
+        } else if (NuStrICmp(parser->word_buf, "particles_per_second") == 0) {
+            i32 rate = abs(NuFParGetInt(parser));
+            if (rate > 255) {
+                rate = 255;
+            }
+            effect->flags |= 0x800001;
+            effect->particle_rate = (u8)rate;
+        } else if (NuStrICmp(parser->word_buf, "locators") == 0) {
+            while (NuFParGetWord(parser) != 0) {
+                const u32 locator = NuAToI(parser->word_buf);
+                if (locator <= 19) {
+                    effect->locators |= 1u << locator;
+                }
+            }
+        } else if (NuStrICmp(parser->word_buf, "sfx") == 0) {
+            if (NuFParGetWord(parser) != 0) {
+                effect->sound_id = (i16)GetSfxId(parser->word_buf);
+            }
+        } else if (NuStrICmp(parser->word_buf, "sfx_2d") == 0) {
+            effect->flags &= ~0x0;
+        } else if (NuStrICmp(parser->word_buf, "volume") == 0) {
+            effect->minimum = NuFabs(NuFParGetFloat(parser));
+            effect->flags |= 0x10000;
+        } else if (NuStrICmp(parser->word_buf, "surfaces") == 0) {
+            if (NuFParGetWord(parser) != 0 && NuStrICmp(parser->word_buf, "non_solid") == 0) {
+                effect->surfaces = ~g_unkaca1e8;
+            }
+        } else if (NuStrICmp(parser->word_buf, "at_ter_surface") == 0) {
+            effect->flags |= 0x2000;
+        } else if (NuStrICmp(parser->word_buf, "at_obj_bottom") == 0) {
+            effect->flags |= 0x1000;
+        } else if (NuStrICmp(parser->word_buf, "at_locator_average") == 0) {
+            effect->flags |= 0x800;
+        } else if (NuStrICmp(parser->word_buf, "at_ter_layer") == 0) {
+            effect->flags |= 0x4000;
+        } else if (NuStrICmp(parser->word_buf, "min_mode") == 0) {
+            if (NuFParGetWord(parser) != 0) {
+                if (NuStrICmp(parser->word_buf, "xz_speed") == 0) {
+                    effect->flags |= 0x40000;
+                } else if (NuStrICmp(parser->word_buf, "xyz_speed") == 0) {
+                    effect->flags |= 0x100000;
+                }
+            }
+        } else if (NuStrICmp(parser->word_buf, "max_mode") == 0) {
+            if (NuFParGetWord(parser) != 0) {
+                if (NuStrICmp(parser->word_buf, "xz_speed") == 0) {
+                    effect->flags |= 0x80000;
+                } else if (NuStrICmp(parser->word_buf, "xyz_speed") == 0) {
+                    effect->flags |= 0x200000;
+                }
+            }
+        } else if (NuStrICmp(parser->word_buf, "min_val") == 0) {
+            effect->minimum = NuFParGetFloat(parser);
+        } else if (NuStrICmp(parser->word_buf, "max_val") == 0) {
+            effect->maximum = NuFParGetFloat(parser);
+        } else if (NuStrICmp(parser->word_buf, "at_obj_speed") == 0) {
+            effect->flags |= 0x400000;
+        } else if (NuStrICmp(parser->word_buf, "left_footprint") == 0 || NuStrICmp(parser->word_buf, "left_footstep") == 0 ||
+                   NuStrICmp(parser->word_buf, "footstep") == 0) {
+            effect->flags |= 0x1000000;
+        } else if (NuStrICmp(parser->word_buf, "right_footprint") == 0 || NuStrICmp(parser->word_buf, "right_footstep") == 0) {
+            effect->flags |= 0x2000000;
+        } else if (NuStrICmp(parser->word_buf, "use_locator_matrix") == 0) {
+            effect->flags |= 0x4000000;
+        } else if (NuStrICmp(parser->word_buf, "bits_on") == 0) {
+            while (NuFParGetWord(parser) != 0) {
+                const u32 bit = NuAToI(parser->word_buf);
+                if (bit <= 7) {
+                    effect->bits_on |= 1 << bit;
+                }
+            }
+        } else if (NuStrICmp(parser->word_buf, "bits_off") == 0) {
+            while (NuFParGetWord(parser) != 0) {
+                const u32 bit = NuAToI(parser->word_buf);
+                if (bit <= 7) {
+                    effect->bits_off |= 1 << bit;
+                }
+            }
+        } else if (NuStrICmp(parser->word_buf, "hair_layer_on") == 0) {
+            effect->flags |= 0x10000000;
+        } else if (NuStrICmp(parser->word_buf, "hair_layer_off") == 0) {
+            effect->flags |= 0x20000000;
+        } else if (NuStrICmp(parser->word_buf, "hat_layer_off") == 0) {
+            effect->flags |= 0x40000000;
+        } else if (NuStrICmp(parser->word_buf, "effect_end") == 0) {
+            ++*effect_count;
+            break;
+        }
+    }
+}
+
+void Unk_InlineUser_00602650(NUFPAR *parser, CCEntry00621e10 *animation, i32 character_id, CCEffect00602650 *effects, i32 *effect_count) {
+    CC_anim_start(parser, animation, character_id, effects, effect_count);
+}
+
 void Unk_InlineUser_00602610(FlagTarget *t, u32 mask, NUFPAR *parser) {
     ParseFlagOnOff(t, mask, parser);
 }
@@ -314,6 +562,103 @@ static f32 CC_get_abs_byte_float(NUFPAR *parser) {
     }
     return v;
 }
+
+struct CCAnimlb1x00628a70 {
+    char *name; // 0x00
+    u8 pad4[4];
+    i16 action_id; // 0x08
+    u8 pada[0x28 - 0xa];
+};
+
+// No byte arrays here: /GS would move the array of these up beside the cookie.
+struct CCEffectlb1x00628a70 {
+    i16 character_id; // 0x00
+    i16 f2;
+    i32 f4[10];
+};
+
+struct CCData00628a70 {
+    u8 pad0[4];
+    u32 model_flags; // 0x04
+    u8 pad8[0x10 - 8];
+    CCAnimlb1x00628a70 *animations; // 0x10
+    u16 animation_count;            // 0x14
+    u8 pad16[0x24 - 0x16];
+    CHARCONFIG_RUNTIME_s *runtime; // 0x24
+    CCEffectlb1x00628a70 *effects; // 0x28
+    u8 pad2c[0x48 - 0x2c];
+};
+
+struct CCState00628a70 {
+    CCData00628a70 *character;     // 0x00
+    CHARCONFIG_RUNTIME_s *runtime; // 0x04
+    CCLAYER *layer_scratch;        // 0x08
+    u8 named_layers;               // 0x0c
+    u8 padd[3];
+    CCAnimlb1x00628a70 *animations; // 0x10
+
+    union {
+        u32 flags;
+
+        struct {
+            u32 flags_low : 7;
+            u32 permanent : 1;
+        };
+    }; // 0x14
+
+    i32 effect_count; // 0x18
+    i32 f1c;
+    CCEffectlb1x00628a70 *effect_scratch; // 0x20
+    i16 character_id;                     // 0x24
+    i16 source_id;                        // 0x26
+    u16 animation_count;                  // 0x28
+    u8 pad2a[2];
+    VARIPTR *arena;                // 0x2c
+    VARIPTR *arena_end;            // 0x30
+    char animation_names[246][32]; // 0x34
+};
+
+#define CCS (*(CCState00628a70 *)&g_unk00ace9b8)
+
+static void CharConfigLimitDiagnostic(...) {
+}
+
+extern i32 g_unk00acd758;
+extern i32 g_unk00acd75c;
+
+static void CharConfigWordDiagnostic(...) {
+}
+
+extern i32 g_unk00acd764;
+void NuMemCpy(void *destination, const void *source, u32 count);
+i32 ActionFromName(const char *name);
+u32 ParseAnimStance(char *name, i32 alternate);
+
+struct CCEffect006213c0 {
+    i16 character_id;
+    i16 debris_id;
+    i16 action_id;
+    u8 bits_on;
+    u8 bits_off;
+    f32 frame[2];
+    u8 particle_rate;
+    u8 rumble : 1;
+    u8 buzz : 1;
+    u8 judder : 1;
+    u8 aim_up : 1;
+    u8 if_not_blending : 1;
+    u32 flags;
+    u32 locators;
+    u32 surfaces;
+    u8 random;
+    u8 particle_count;
+    i16 sound_id;
+    f32 minimum;
+    f32 maximum;
+};
+
+extern i32 g_unk00963fe8;
+void FUN_00621e10(CCEntry00621e10 *src, char *name);
 
 f32 Unk_InlineUser_00603170(NUFPAR *parser) {
     return CC_get_abs_byte_float(parser);
@@ -581,6 +926,27 @@ void CC_headlight_colour(NUFPAR *parser) {
     charconfig.runtime->headlight_colour[0] = NuFParGetFloat(parser);
     charconfig.runtime->headlight_colour[1] = NuFParGetFloat(parser);
     charconfig.runtime->headlight_colour[2] = NuFParGetFloat(parser);
+}
+
+extern i32 g_unk00963fec;
+
+typedef struct HEADLIGHT_s {
+    unsigned char pad0[8];
+    f32 colour[3];      // 0x08
+    f32 angle;          // 0x14
+    f32 flash_on_time;  // 0x18
+    f32 flash_off_time; // 0x1c
+    unsigned char pad20[4];
+    i32 yrot_speed; // 0x24
+    u16 xang;       // 0x28
+    i8 locator;     // 0x2a
+    unsigned char pad2b[1];
+} HEADLIGHT_s;
+
+// from lb1 gameapi/charconfig_unk.cpp
+void CC_headlight_angle(NUFPAR *parser) {
+    f32 angle = NuSinApprox(0x4000 - (i32)((NuFParGetFloat(parser) * 65536.0f) / -360.0f));
+    *(f32 *)((u8 *)(CCS.runtime) + 0xe8) = angle;
 }
 
 void CC_headlight_xang(NUFPAR *parser) {
@@ -1614,6 +1980,45 @@ void CC_ai_terrain_awkwardshape(NUFPAR *parser) {
     ((CCBits *)&charconfig.runtime->flags100)->b4 = NuFParGetWord(parser) == 0 || NuStrICmp(parser->word_buf, "off") != 0;
 }
 
+// Inlined in every caller. The dead `from_end` arm and `align` are inferred:
+// the arm is what makes AnimInclude_Init keep a /GS shadow copy of its last
+// parameter.
+#define AlignCharConfigBuffer(buf, buf_end, from_end)                                                                                      \
+    do {                                                                                                                                   \
+        i32 align = 4;                                                                                                                     \
+        if ((from_end)) {                                                                                                                  \
+            (buf_end)->addr = (buf_end)->addr & ~(align - 1);                                                                              \
+        } else {                                                                                                                           \
+            (buf)->addr = ((buf)->addr + align - 1) & ~(align - 1);                                                                        \
+        }                                                                                                                                  \
+    } while (0)
+extern void *g_unk00acd760;
+extern i32 g_unk00acb858;
+NUFPAR *NuFParCreate(char *filename);
+void NuFParDestroy(NUFPAR *parser);
+extern "C" i32 NuFileLoadBuffer(char *filepath, void *buf, i32 buf_size);
+extern char ConfigBuffer[];
+i32 Text_StripComments(char *text, char *destination, i32 separators);
+
+#define CCS (*(CCState00628a70 *)&g_unk00ace9b8)
+
+struct CCAnim00628a70 {
+    char *name; // 0x00
+    u8 pad4[4];
+    i16 action_id; // 0x08
+    u8 pada[0x28 - 0xa];
+};
+
+NUFPAR *NuFParCreateMem(char *name, char *buffer, i32 bufferSize);
+void FUN_00621fd0(NUFPAR *parser);
+
+struct AnimIncSlot {
+    char *name;
+    char pad4[0x24];
+};
+
+void NuMemCpy(void *destination, const void *source, u32 count);
+
 extern "C" i32 CHARCOUNT;
 extern "C" struct GAMECHARACTERDATA_s *GCDataList;
 
@@ -1648,61 +2053,6 @@ void CharConfig_CalculateJumpStats(float jump_speed, float gravity, float *durat
         *height = jump_speed * ascent_time + gravity * 0.5 * ascent_time * ascent_time;
     }
 }
-
-struct CCAnimlb1x00628a70 {
-    char *name; // 0x00
-    u8 pad4[4];
-    i16 action_id; // 0x08
-    u8 pada[0x28 - 0xa];
-};
-
-// No byte arrays here: /GS would move the array of these up beside the cookie.
-struct CCEffectlb1x00628a70 {
-    i16 character_id; // 0x00
-    i16 f2;
-    i32 f4[10];
-};
-
-struct CCData00628a70 {
-    u8 pad0[4];
-    u32 model_flags; // 0x04
-    u8 pad8[0x10 - 8];
-    CCAnimlb1x00628a70 *animations; // 0x10
-    u16 animation_count;            // 0x14
-    u8 pad16[0x24 - 0x16];
-    CHARCONFIG_RUNTIME_s *runtime; // 0x24
-    CCEffectlb1x00628a70 *effects; // 0x28
-    u8 pad2c[0x48 - 0x2c];
-};
-
-struct CCState00628a70 {
-    CCData00628a70 *character;     // 0x00
-    CHARCONFIG_RUNTIME_s *runtime; // 0x04
-    CCLAYER *layer_scratch;        // 0x08
-    u8 named_layers;               // 0x0c
-    u8 padd[3];
-    CCAnimlb1x00628a70 *animations; // 0x10
-
-    union {
-        u32 flags;
-
-        struct {
-            u32 flags_low : 7;
-            u32 permanent : 1;
-        };
-    }; // 0x14
-
-    i32 effect_count; // 0x18
-    i32 f1c;
-    CCEffectlb1x00628a70 *effect_scratch; // 0x20
-    i16 character_id;                     // 0x24
-    i16 source_id;                        // 0x26
-    u16 animation_count;                  // 0x28
-    u8 pad2a[2];
-    VARIPTR *arena;                // 0x2c
-    VARIPTR *arena_end;            // 0x30
-    char animation_names[246][32]; // 0x34
-};
 
 #define CCS (*(CCState00628a70 *)&g_unk00ace9b8)
 struct CharData00629270;

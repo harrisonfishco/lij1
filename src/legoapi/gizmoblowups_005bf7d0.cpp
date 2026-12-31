@@ -77,6 +77,73 @@ void GizmoBlowups_AddLevelSfx(void *world_ptr, void *unused, i32 *sfx_ids, i32 *
     }
 }
 
+typedef struct NUINSTANIM_UNK_s {
+    u8 pad0[0x40];
+    f32 tfactor; // 0x40
+    f32 tfirst;  // 0x44
+    u8 pad48[0x4c - 0x48];
+    f32 ltime;         // 0x4c
+    u32 playing : 1;   // 0x50
+    u32 bits1 : 2;     // 0x50 bits 1-2
+    u32 repeating : 1; // 0x50 bit 3
+    f32 fparam1;       // 0x54
+    u8 pad58[0x5c - 0x58];
+    u16 anim_ix; // 0x5c
+} NUINSTANIM_UNK;
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+GIZMOBLOWUPTYPE *GizmoBlowupTypeAdd(WORLDINFO_s *world, nuhspecial_s *special, i32 flags, i32 *result) {
+    i32 i;
+    GIZMOBLOWUPTYPE_s *type;
+    NUINSTANIM_UNK *anim;
+    for (i = 0; i < world->gizmo_blowup_type_count; ++i) {
+        if (NuSpecialCompare(&world->gizmo_blowup_types[i].animated_special, special) != 0 &&
+            ((world->gizmo_blowup_types[i].animation_flags & 0x2000) || flags != 0)) {
+            *result = 0;
+            return NULL;
+        }
+    }
+    if (world->gizmo_blowup_type_count >= world->current_level->max_gizmoblowuptypes) {
+        return NULL;
+    }
+    type = (GIZMOBLOWUPTYPE_s *)&world->gizmo_blowup_types[world->gizmo_blowup_type_count];
+    if (special != NULL && NuSpecialExistsFn(special)) {
+        type->animated_special = *special;
+        NuStrCpy(type->name, NuSpecialGetName(&type->animated_special));
+    }
+    for (i = 0; i < 2; ++i) {
+        type->particle_types[i] = -1;
+    }
+    for (i = 4; i < 7; ++i) {
+        type->particle_types[i] = -1;
+    }
+    for (i = 2; i < 4; ++i) {
+        type->particle_types[i] = -1;
+    }
+    type->effect_flags = 100;
+    type->bff = 1;
+    type->animation_flags = 0xc000;
+    type->b106 = -1;
+    if (flags != 0) {
+        type->animation_flags = 0xe000;
+    }
+    type->animation_start_frame = 1.0f;
+    anim = (NUINSTANIM_UNK *)NuSpecialGetInstAnim(&type->animated_special);
+    if (anim != NULL) {
+        type->animation_end_frame = NuAnimEndFrameOld((*(void ***)((u8 *)type->animated_special.scene + 0x54))[anim->anim_ix]);
+    } else {
+        type->animation_end_frame = 1.0f;
+    }
+    type->animation_base_frame = 1.0f;
+    type->f9c = 0.0f;
+    type->sfx0 = -1;
+    type->f84 = 1.0f;
+    type->sfx1 = -1;
+    GameAntiNodeData_Init(type->anti_node_data, special);
+    world->gizmo_blowup_type_count++;
+    return (GIZMOBLOWUPTYPE *)type;
+}
+
 void GizmoBlowupTypeRemove(GIZMOBLOWUPTYPE *type, WORLDINFO *world) {
     GIZMOBLOWUPTYPE *types;
     GIZMOBLOWUPTYPE *last_allocated_type;

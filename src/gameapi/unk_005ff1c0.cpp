@@ -69,34 +69,30 @@ struct CUTINFO_s {
     } *map_overlays;        // 0xf0
 
     i16 goto_level;           // 0xf4
-    i16 skip_level;           // 0xf6
-    i16 suit_character;       // 0xf8
-    u8 linked_audio;          // 0xfa
-    u8 blob_shadow_alpha;     // 0xfb
-    u8 blob_shadow_fadenear;  // 0xfc
-    u8 blob_shadow_fadefar;   // 0xfd
-    u8 reflect_range;         // 0xfe
-    i8 render_group;          // 0xff
-    char door_name[0x10];     // 0x100
-    char next_cutscene[0x40]; // 0x110
+    u8 linked_audio;          // 0xf6
+    u8 blob_shadow_alpha;     // 0xf7
+    u8 blob_shadow_fadenear;  // 0xf8
+    u8 blob_shadow_fadefar;   // 0xf9
+    u8 reflect_range;         // 0xfa
+    i8 render_group;          // 0xfb
+    char door_name[0x10];     // 0xfc
+    char next_cutscene[0x40]; // 0x10c
 
     struct CUTINFO_texanim_s {
         f32 frame;           // 0x00
         i32 index;           // 0x04
-    } texture_animations[4]; // 0x150
+    } texture_animations[4]; // 0x14c
 
     struct {
         f32 time, r, g, b;
-    } fades[2]; // 0x170
+    } fades[2]; // 0x16c
 
-    u8 fade_type[2];     // 0x190
-    u16 subtitle_count;  // 0x192
-    void *subtitle_data; // 0x194
-    i32 music_handle;    // 0x198
-    f32 stop_debris;     // 0x19c
-    f32 unknown_1a0;     // 0x1a0, cleared on start, read by CS_fade_factor
-    f32 fade_up_time;    // 0x1a4
-    f32 fade_down_time;  // 0x1a8
+    u8 fade_type[2];     // 0x18c
+    u16 subtitle_count;  // 0x18e
+    void *subtitle_data; // 0x190
+    i32 music_handle;    // 0x194
+    f32 fade_up_time;    // 0x198
+    f32 fade_down_time;  // 0x19c
 };
 
 static i32 g_unklb1x00acb75c;
@@ -106,6 +102,7 @@ struct LEVELDATA_s;
 #include "lb1/legogame/leveldata_unk.h"
 #include "lb1/legogame/worldinfo_unk.h"
 #include "lb1/nu2api/nu3d/nuhgobj_unk.h"
+#include "lb1/gameapi/fade_unk.h"
 
 struct CS_WORLDINFO_s {
     u8 pad0[0x140];
@@ -141,9 +138,11 @@ struct CutWorld {
     struct LEVELDATA_s *current_level; // 0x12c
     AREADATA *area;                    // 0x130
     CutLevelProgress *level_progress;  // 0x134
-    u8 pad138[0x2af0 - 0x138];
-    CUTSYS *cutscene_sys; // 0x2af0
+    u8 pad138[0x2ac0 - 0x138];
+    CUTSYS *cutscene_sys; // 0x2ac0
 };
+
+extern "C" i32 PcIsWindowsVistaOrLater(void);
 
 i32 CutSceneConfigMissing(char *name);
 
@@ -685,7 +684,8 @@ void FUN_005ff8f0(CutsceneOwner_s *o) {
 }
 
 extern void (*g_unklb1x00acb7c4)(CUTINFO *);
-extern i32 g_unklb1x0096399c;
+extern "C" f32 CutBorderScale;
+extern i32 g_unk00936d8c;
 extern i32 g_unk00ae05dc;
 static i32 g_unklb1x00acb784;
 extern i32 g_unklb1x00acb7a4;
@@ -726,15 +726,17 @@ static i32 CutScene_Start(CutWorld *world, CUTINFO *cut) {
     cut->end_flags &= ~4;
     cut->previous_frame = 0.0f;
     cut->current_frame = 0.0f;
-    cut->unknown_1a0 = 0.0f;
     if (cut->music_handle != -1) {
         if (!music_man.SelectTrackByHandle(16, cut->music_handle)) {
             CutSceneConfigMissing((char *)cut->music_handle);
         }
-        i32 status = music_man.PlayTrack(16, 1);
-        g_unklb1x0096399c = g_unk00ae05dc;
+        i32 status = music_man.PlayTrack(16, 0);
+        if (!PcIsWindowsVistaOrLater()) {
+            music_man.PauseTrack(16);
+        }
+        g_unk00936d8c = g_unk00ae05dc;
         if (status != 1) {
-            status = CutSceneConfigMissing((char *)status);
+            CutSceneConfigMissing((char *)status);
         }
         cut->instance->rate = 0.0f;
         if ((cut->flags & 1) != 0 && status == 1) {
@@ -773,7 +775,7 @@ static i32 CutScene_Start(CutWorld *world, CUTINFO *cut) {
         }
     }
     SetStopCutFlags(cut);
-    g_unklb1x00a97d4c = 1.0f;
+    CutBorderScale = 1.0f;
     g_unklb1x00acb7ac = 1;
     g_unklb1x00acb7a4 = 0;
     GameFog_Reset();
@@ -786,4 +788,65 @@ void CutScenes_Start(CutWorld *world) {
         CutScene_Start(world, (CUTINFO *)g_unk00ace8a0[i]);
     }
     g_unk00ace914 = 0;
+}
+
+struct Unk61d8d0Table {
+    char *entries;
+    char *cur;
+    u16 count;
+    u8 padA;
+};
+
+extern LEVELDATA *NewLData;
+
+// Starts with the FADEINFO_s handed to every fade.
+struct FadeSystem : FADEINFO_s {
+    void Init();
+    void Update();
+    void Draw();
+    void SetStage(char stage);
+    i32 AddFade(FadeBase *fade);
+    i32 SetFade(FADETYPE const &type, u32 frames);
+
+    FadeBase *fades[7]; // 0x14
+    i32 current;        // 0x30
+    i32 i34;            // 0x34
+};
+
+extern FadeSystem FadeSys;
+extern i32 CutInstEndCount;
+void FUN_006a8240(struct CutEndInst_s *inst);
+extern f32 g_unk00ad3758;
+extern i32 g_unk00ad33f0;
+extern void *g_unk00ace8d0[4];
+extern i32 g_unk00ace890;
+struct CutStopInfo_unk;
+extern CutStopInfo_unk *g_unk00ace880;
+void GameCam_Reset(GAMECAMERA_s *cam);
+extern GAMECAMERA_s *GameCam;
+void PcSetFlag009d58f8(u8 v);
+
+// from lb1 gameapi/cutscene_unk.cpp
+void FUN_005ffd50() {
+    if ((*(Unk61d8d0Table **)&CutScenePlayer) != NULL && (*(Unk61d8d0Table **)&CutScenePlayer)->cur != NULL && NewLData != 0 &&
+        (NewLData->flags & 0x1000000)) {
+        FADETYPE type;
+        g_unk00ad3758 = 0.0f;
+        g_unk00ad33f0 = 0;
+        type.type = 6;
+        FadeSys.SetFade(type, 2);
+        FadeSys.i34 = 1;
+        return;
+    }
+    if (CutInstEndCount > 0) {
+        for (i32 i = 0; i < CutInstEndCount; i++) {
+            FUN_006a8240((struct CutEndInst_s *)g_unk00ace8d0[i]);
+            if (i == g_unk00ace890) {
+                CUTSTOPGAME = 0;
+                (*(void **)&g_unk00ace880) = NULL;
+                GameCam_Reset(GameCam);
+                PcSetFlag009d0cd0(0);
+            }
+        }
+    }
 }

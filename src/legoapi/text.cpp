@@ -441,6 +441,38 @@ void TextCrawl_Init(TEXTCRAWL *crawl, i32 id, i32 reset) {
     }
 }
 
+struct TextCrawlArea {
+    u8 gap0[0x78 - 0x0];
+    i16 name_id;
+    u8 gap7a[0x7c - 0x7a];
+    i32 flags;
+    u8 gap80[0x8a - 0x80];
+    i8 episode_index;
+    i8 area_index;
+    u8 pad8c[0x98 - 0x8c];
+    i16 text_id;
+    u8 paragraph_count;
+    u8 pad9b[0xac - 0x9b];
+};
+
+struct TextCrawlMission {
+    char pad0[4];
+    i16 name_id; // 0x4
+    i16 text_id; // 0x6
+};
+struct MISSIONSYS_s;
+struct MISSIONDATA_s *Mission_Active(MISSIONSYS_s *ms);
+extern i32 Arcade_TextCrawlID;
+extern i32 Arcade_TextCrawlParagraphs;
+
+struct TextCrawlEpisode { // size 0x20
+    i16 name_id;          // 0x0
+    i16 text_id;          // 0x2
+    char pad4[0x20 - 4];
+};
+struct EDATA_s;
+extern EDATA_s *EDataList;
+
 struct MENU_s {
     u8 pad0[0x0a];
     i16 selected_row; // 0x0a

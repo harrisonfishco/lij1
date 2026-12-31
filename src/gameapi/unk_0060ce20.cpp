@@ -69,8 +69,8 @@ void FUN_0060ce20(f32 *pos, f32 r, i32 extra) {
 }
 
 struct Unk0060ce80Info {
-    char pad0[0x232];
-    u8 b232;
+    char pad0[0x1c6];
+    u8 b1c6;
 };
 
 struct Unk0060ce80Mid {
@@ -83,15 +83,15 @@ struct Unk0060ce80Obj {
     Unk0060ce80Mid *mid54;
     char pad58[0x24f - 0x58];
     i8 b24f;
-    char pad250[0x1418 - 0x250];
-    u32 flags1418;
+    char pad250[0x137c - 0x250];
+    u32 flags137c;
 };
 
 extern u32 g_unk009359cc[][7];
 
 static i32 Unk_0060ce80(Unk0060ce80Obj *o) {
-    if (!(o->flags1418 & 0x100)) {
-        u8 b = o->mid54->info24->b232;
+    if (!(o->flags137c & 0x40)) {
+        u8 b = o->mid54->info24->b1c6;
         if (b) {
             u32 m = g_unk009359cc[o->b24f][0];
             if (m & 0x700000) {
@@ -165,6 +165,138 @@ void Unk0060cfb0::Update() {
     }
 }
 
+struct Unk637200Info {
+    u8 pad0[0x166 - 0x0];
+    i16 sfx; // 0x166
+    u8 pad168[0x1c6 - 0x168];
+    u8 mask; // 0x1c6
+    u8 pad1c7[0x1c8 - 0x1c7];
+};
+
+struct Unk637200Mid {
+    char pad0[0x24];
+    Unk637200Info *info; // 0x24
+};
+
+struct Unk637200Obj {
+    u8 pad0[0x54 - 0x0];
+    Unk637200Mid *mid;
+    u8 pad58[0x80 - 0x58];
+    f32 x80;
+    f32 y84;
+    f32 z88;
+    u8 pad8c[0x194 - 0x8c];
+    f32 f194;
+    u8 pad198[0x9c5 - 0x198];
+    signed char slot;
+};
+
+extern i32 g_unk00933cd0;
+
+struct Unk00637080Info {
+    u8 gap0[0x1c6 - 0x0];
+    u8 b1c6;
+};
+
+struct Unk00637080Mid {
+    char pad0[0x24];
+    Unk00637080Info *info24;
+};
+
+struct Unk00637080Obj {
+    u8 gap0[0x54 - 0x0];
+    Unk00637080Mid *mid54;
+    u8 gap58[0x24f - 0x58];
+    i8 b24f;
+    u8 gap250[0x137c - 0x250];
+    u32 flags1418;
+};
+
+extern i32 g_unk00ad0eb4;
+extern Unk00637020Entry g_unk00ad0bb0[32];
+unsigned __int64 PlayerItems_GetAllCarriedItemFlags(GameObject_s *object);
+u8 *Unk_005d8120(u8 *obj, u64 need, u64 excl, i32 c, i32 b);
+
+struct Unk006371b0 {
+    u8 gap0[0x24d - 0x0];
+    u8 flag;
+    u8 gap24e[0x9ba - 0x24e];
+    i16 result;
+    u8 pad9bc[0x1114 - 0x9bc];
+    Unk006371b0Aux *aux;
+    void Update();
+};
+
+struct Unk637200CInfo {
+    u32 pad0[2];
+    u64 flags; // 0x08
+};
+
+extern CHARCONTEXTINFO_s *CInfo;
+extern i32 g_unk00933c08;
+extern i32 g_unk00933cc0;
+extern i32 g_unk00933c20;
+extern i32 g_unk00933cec;
+void Player_ClearContext(struct GameObject_s *obj, i32 mode);
+void PlaySfxById(i32 sfx_id, nuvec_s *position);
+
+// from lb1 gameapi/unk_00636e70.cpp
+void FUN_0060d000(Unk637200Obj *o) {
+    i32 nearby;
+    i32 id = g_unk00933cd0;
+    if (id == -1) {
+        return;
+    }
+    nearby = Unk_0060ce80((Unk0060ce80Obj *)o);
+    if (nearby == 0) {
+        i32 n = g_unk00ad0eb4;
+        i32 i;
+        Unk00637020Entry *e = g_unk00ad0bb0;
+        for (i = 0; i < n; i++, e++) {
+            if ((e->extra & o->mid->info->mask) != 0) {
+                f32 dx = o->x80 - *(f32 *)&e->x;
+                f32 dz = o->z88 - *(f32 *)&e->z;
+                f32 d = dx * dx + dz * dz;
+                if (d < e->r2 && *(f32 *)&e->y - o->f194 < (f64)0.1f) {
+                    nearby = 1;
+                    break;
+                }
+            }
+        }
+    }
+    i32 slot = o->slot;
+    if (slot == id) {
+        if (PlayerItems_GetAllCarriedItemFlags((GameObject_s *)o) & 0x80) {
+            Unk_005d8120((u8 *)o, 0x80, 0, 0, 1);
+            // Written in both arms: c2 counts both stores before merging them.
+            o->slot = -1;
+        } else if (nearby != 0 && Unk_0060cef0((f32 *)((u8 *)o + 0x5c), (Unk0060ce80Obj *)o) == 0) {
+            ((Unk006371b0 *)o)->Update();
+            return;
+        } else {
+            o->slot = -1;
+        }
+        return;
+    }
+    if ((((Unk637200CInfo *)CInfo)[slot].flags & 0x8000) == 0 && (g_unk00933c08 == -1 || slot != g_unk00933c08) &&
+        (g_unk00933cc0 == -1 || slot != g_unk00933cc0) && (g_unk00933c20 == -1 || slot != g_unk00933c20) &&
+        (g_unk00933cec == -1 || slot != g_unk00933cec) && nearby != 0) {
+        if ((PlayerItems_GetAllCarriedItemFlags((GameObject_s *)o) & 0x80) != 0) {
+            Unk_005d8120((u8 *)o, 0x80, 0, 0, 1);
+            return;
+        }
+        if (Unk_0060cef0((f32 *)((u8 *)o + 0x5c), (Unk0060ce80Obj *)o) == 0) {
+            Player_ClearContext((struct GameObject_s *)o, 0);
+            o->slot = (u8)g_unk00933cd0;
+            ((Unk006371b0 *)o)->Update();
+            i16 sfx = o->mid->info->sfx;
+            if (sfx != -1) {
+                PlaySfxById(sfx, (nuvec_s *)&o->x80);
+            }
+        }
+    }
+}
+
 struct Unk0060d230Model {
     char pad0[0xc];
     i32 *tab;
@@ -216,32 +348,6 @@ i32 FUN_0060d230(Unk0060d230Obj *o) {
 
 extern i32 g_unk00933cd0;
 extern "C" GameObject_s *player;
-
-struct Unk637200Info {
-    u8 pad0[0x166 - 0x0];
-    i16 sfx; // 0x166
-    u8 pad168[0x1c6 - 0x168];
-    u8 mask; // 0x1c6
-    u8 pad1c7[0x1c8 - 0x1c7];
-};
-
-struct Unk637200Mid {
-    char pad0[0x24];
-    Unk637200Info *info; // 0x24
-};
-
-struct Unk637200Obj {
-    u8 pad0[0x54 - 0x0];
-    Unk637200Mid *mid;
-    u8 pad58[0x80 - 0x58];
-    f32 x80;
-    f32 y84;
-    f32 z88;
-    u8 pad8c[0x194 - 0x8c];
-    f32 f194;
-    u8 pad198[0x9c5 - 0x198];
-    signed char slot;
-};
 
 extern "C" GameObject_s *player2;
 
@@ -300,8 +406,8 @@ void FUN_0060d2f0(i32 a, i32 b) {
 struct Unklb1x_637_200Info {
     char pad0[0x1b8];
     i16 sfx; // 0x1b8
-    char pad1ba[0x232 - 0x1ba];
-    u8 mask; // 0x232
+    char pad1ba[0x1c6 - 0x1ba];
+    u8 mask; // 0x1c6
 };
 
 struct Unklb1x_637_200Mid {
@@ -320,11 +426,6 @@ struct Unklb1x_637_200Obj {
     f32 f194;
     char pad198[0x9db - 0x198];
     signed char slot; // 0x9db
-};
-
-struct Unk637200CInfo {
-    u32 pad0[2];
-    u64 flags; // 0x08
 };
 
 struct Unklb1x00637430Inner {

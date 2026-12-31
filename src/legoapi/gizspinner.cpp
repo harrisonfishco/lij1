@@ -194,20 +194,19 @@ extern "C" NUVEC *GizSpinner_GetPos(GIZMO *gizmo_pointer) {
     return &gizmo->spinner->position;
 }
 
-struct nuspecial_s;
+struct nugscn_s {
+    u8 pad0[0x114 - 0x0];
+};
 
-struct NUDISPLAYSPECIAL;
+struct nuspecial_s {
+    u8 pad0[0x40 - 0x0];
+    nuinstance_s *instance; // 0x40
+    u8 pad44[0x50 - 0x44];
+};
 
-struct nugscn_s;
-
-struct SpinnerAntiNode;
-
-typedef struct GIZMO_s_5a6430 {
-    void *object;   // 0x00, the type's own record (TECHNO_s, GIZOBSTACLE_s, ...)
-    i16 user_index; // 0x04
-    u8 type_id;     // 0x06
-    u8 pad7;
-} GIZMO_5a6430;
+struct NUDISPLAYSPECIAL {
+    u8 pad0[0xd0 - 0x0];
+};
 
 struct nuhspecial_s_5a6430 {
     nugscn_s *scene;
@@ -220,6 +219,11 @@ typedef struct SPINNERARM_s {
     i16 platform_id; // 0x40
     u8 pad42[2];
 } SPINNERARM;
+
+struct SpinnerAntiNode {
+    u8 pad0[0x37];
+    u8 flags37; // 0x37
+};
 
 typedef struct SPINNER_s {
     numtx_s mtx;                 // 0x00
@@ -279,6 +283,83 @@ typedef struct SPINNER_s {
     nuhspecial_s_5a6430 special308;   // 0x300
 } SPINNER;
 
+extern nuhspecial_s thingsSceneBase;
+void *GameAntinode_RegisterAntiNode(void *opaque_system, NUVEC *position, f32 radius, f32 extent_x, f32 extent_z, u16 angle, i32 shape,
+                                    f32 duration);
+void GameAntinode_UnregisterAntiNode(void *system, void *node);
+
+// from lb1 gameapi/unk_005b2ce0.cpp
+static void SpinnerSetVisibilityUnk005a61d0(SPINNER *spinner, i32 visible) {
+    numtx_s matrix;
+    if (visible != 0) {
+        spinner->flagsaa &= ~4;
+        if (spinner->platform_id == -1) {
+            i32 instance = NuSpecialGetInstanceix((nuhspecial_s *)&spinner->special);
+            FindPlatInst(instance);
+            NuMtxSetIdentity(&matrix);
+            NuMtxSetRotationY(&matrix, 0);
+            NuMtxRotateY(&matrix, spinner->s7c);
+            NuMtxTranslate(&matrix, &spinner->position);
+            spinner->mtx = matrix;
+            if (NuSpecialCompare((nuhspecial_s *)&spinner->special, &thingsSceneBase) != 0) {
+                if (LEGOTHINGSSCENE_TER_SPINBASE != -1) {
+                    spinner->platform_id = NewPlatPickupInst(&spinner->mtx, LEGOTHINGSSCENE_TER_SPINBASE);
+                } else {
+                    spinner->platform_id = -1;
+                }
+                for (i32 arm = 0; arm < spinner->type; ++arm) {
+                    if (LEGOTHINGSSCENE_TER_SPINARM != -1) {
+                        spinner->arms[arm].platform_id = NewPlatPickupInst(&spinner->arms[arm].mtx, LEGOTHINGSSCENE_TER_SPINARM);
+                    } else {
+                        spinner->arms[arm].platform_id = -1;
+                    }
+                    PlatInstRotate(spinner->arms[arm].platform_id, 1);
+                }
+            } else {
+                spinner->platform_id = (i16)NewPlatInst(&spinner->mtx, instance);
+            }
+        }
+        if (spinner->antinode == NULL) {
+            if (spinner->uflagsaa & 0x100) {
+                spinner->antinode = (SpinnerAntiNode *)GameAntinode_RegisterAntiNode(WORLD->game_antinode_sys, &spinner->position, 0.165f,
+                                                                                     1.0f, 1.0f, spinner->s7c, 0, 0.0f);
+            } else {
+                spinner->antinode = (SpinnerAntiNode *)GameAntinode_RegisterAntiNode(WORLD->game_antinode_sys, &spinner->position, 0.66f,
+                                                                                     1.0f, 1.0f, spinner->s7c, 0, 0.0f);
+            }
+        }
+    } else {
+        spinner->flagsaa |= 4;
+        DeletePlatinst(spinner->platform_id);
+        spinner->platform_id = -1;
+        for (i32 arm = 0; arm < spinner->type; ++arm) {
+            if (spinner->arms[arm].platform_id != -1) {
+                DeletePlatinst(spinner->arms[arm].platform_id);
+                spinner->arms[arm].platform_id = -1;
+            }
+        }
+        if (spinner->antinode != NULL) {
+            GameAntinode_UnregisterAntiNode(WORLD->game_antinode_sys, spinner->antinode);
+            spinner->antinode = NULL;
+        }
+    }
+}
+
+struct nuspecial_s;
+
+struct NUDISPLAYSPECIAL;
+
+struct nugscn_s;
+
+struct SpinnerAntiNode;
+
+typedef struct GIZMO_s_5a6430 {
+    void *object;   // 0x00, the type's own record (TECHNO_s, GIZOBSTACLE_s, ...)
+    i16 user_index; // 0x04
+    u8 type_id;     // 0x06
+    u8 pad7;
+} GIZMO_5a6430;
+
 void SpinnerSetVisibilityUnk005a61d0(SPINNER *spinner, i32 visible);
 
 // from lb1 gameapi/unk_005a4410.cpp
@@ -333,6 +414,149 @@ extern "C" i32 GizSpinner_UsingSpecial(void *results_ptr, WORLDINFO *world_ptr, 
         }
     }
     return count;
+}
+
+struct BoltTypeKw_s {
+    char name[16];
+    f32 speed;
+    f32 duration;
+    f32 gravity;
+    f32 radius;
+    f32 scale;
+    f32 scaletime;
+    i16 debris_shoot;
+    i16 debris_hit[3];
+    u8 pad30[0x32 - 0x30];
+    i16 debris_moving[2];
+    u16 debris_moving_count[2];
+    i16 part_hit;
+    u8 damage;
+    i8 reflect_type;
+    u8 pad3e[0x40 - 0x3e];
+    i32 rand_angle;
+    void (*fn[5])(struct bolt_s *);
+    u8 pad58[0x60 - 0x58];
+    unsigned __int64 flags;
+    i16 sfx_shoot;
+    i16 sfx_hit;
+    nuhspecial_s obj;
+    nuhspecial_s glow_obj;
+    nuhspecial_s ref_obj;
+    nuhspecial_s ref_glow_obj;
+    nuhspecial_s shadow_obj;
+};
+
+typedef struct nupad_s {
+    u8 pad0[0xa4 - 0x0];
+} NUPAD;
+
+struct Unk_GameObject112c {
+    nupad_s *pad; // 0x0
+    u8 pad4[0x5c - 0x4];
+};
+
+struct GameObject_s {
+    u8 pad0[0x5c - 0x0];
+    nuvec_s position; // 0x5c
+    nuvec_s velocity; // 0x68
+    u8 pad74[0x1114 - 0x74];
+    struct Unk_GameObject112c *p112c; // 0x1114
+    u8 pad1118[0x15b0 - 0x1118];
+};
+
+struct bolt {
+    struct BoltTypeKw_s *type;
+    struct GameObject_s *owner;
+    u8 gap8[0x88 - 0x8];
+    nuvec_s position;
+    u8 gap94[0xa0 - 0x94];
+    nuvec_s velocity;
+    u8 gapac[0x100 - 0xac];
+    u16 platform_id;
+    u8 gap102[0x10a - 0x102];
+    i8 b10a;
+    u8 pad10b[0x124 - 0x10b];
+    nuvec_s normal;
+};
+
+struct SpinnerAnimObj5b4870 {
+    char pad0[0x68];
+    GAMEANIMSET *set;
+    char pad6c[0x78 - 0x6c];
+    f32 f78;
+
+    i16 s7c;
+    i16 s7e;
+    i16 s80;
+    char pad82[2];
+    u32 flags;
+    char pad88;
+    u8 b89;
+    char pad8a;
+    u8 b8b;
+    char pad8c[4];
+    f32 f90;
+};
+
+i32 FUN_005a5c20(SpinnerAnimObj5b4870 *p, i32 dir);
+void Bolt_AddDeflectedBolt(bolt_s *bolt, nuvec_s *incoming, nuvec_s *normal, u8 *flags);
+void Bolt_PlayHitSfx(bolt_s *bolt);
+
+// from lb1 gameapi/unk_005b2ce0.cpp
+static void FUN_005a65d0(SPINNER *spinner, bolt *bolt, u8 *hit_flags) {
+    GameObject_s *owner = bolt->owner;
+    if (spinner == NULL || (spinner->flags84 & 8)) {
+        return;
+    }
+    i32 state = FUN_005a5c20((SpinnerAnimObj5b4870 *)spinner, bolt->b10a);
+    if ((state == 2 || state == 1) && hit_flags != NULL) {
+        GameAudio_PlaySfx(0x32, &bolt->position, 0, 0);
+        Bolt_AddDeflectedBolt((bolt_s *)bolt, &bolt->velocity, &bolt->normal, hit_flags);
+    }
+    NewRumble(owner->p112c->pad, 0.5f, 0);
+    Bolt_PlayHitSfx((bolt_s *)bolt);
+}
+
+void Unk_InlineUser_005a65d0(SPINNER *spinner, bolt *bolt, u8 *hit_flags) {
+    FUN_005a65d0(spinner, bolt, hit_flags);
+}
+
+struct bolt_5a6660 {
+    struct BoltTypeKw_s *type;
+    struct GameObject_s *owner;
+    u8 gap8[0x88 - 0x8];
+    nuvec_s position;
+    u8 gap94[0xa0 - 0x94];
+    nuvec_s velocity;
+    u8 gapac[0x100 - 0xac];
+    u16 platform_id;
+    u8 gap102[0x10a - 0x102];
+    i8 b10a;
+    u8 pad10b[0x124 - 0x10b];
+    nuvec_s normal;
+};
+
+void FUN_005b5230(SPINNER *spinner, bolt_5a6660 *bolt_5a6660, u8 *hit_flags);
+
+// from lb1 gameapi/unk_005b2ce0.cpp
+struct GIZSPINNER_s *GizSpinner_Find(WORLDINFO *world_, NUVEC *position_, i32 include_pushed) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_;
+    nuvec_s *position = (nuvec_s *)position_;
+    f32 best = 1.5625f;
+    SPINNER *found = NULL;
+    nuvec_s spinner_pos;
+    for (i32 i = 0; i < world->current_level->max_spinners; i++) {
+        SPINNER *spinner = (SPINNER *)&world->spinners[i];
+        if ((spinner->uflagsaa & 1) && !(spinner->uflagsaa & 0x26) && (include_pushed || !(spinner->flags84 & 8))) {
+            spinner_pos = spinner->position;
+            f32 distance = NuVecDistSqr(position, &spinner_pos, NULL);
+            if (distance < best) {
+                best = distance;
+                found = spinner;
+            }
+        }
+    }
+    return (GIZSPINNER_s *)found;
 }
 
 // from lb1 gameapi/unk_005b2ce0.cpp

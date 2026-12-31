@@ -5,6 +5,13 @@
 #include <stdlib.h>
 #include "lb1/nu2api/nucore/numem.h"
 #include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/gameapi/gamepads_unk.h"
+#include "lb1/nu2api/numath/nutrig.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/gameapi/anim_unk.h"
 
 // TCS layout, from saga-pc legoapi/actions/movement/climbing.h
 typedef struct climb_slot_s {     // size 0x20
@@ -50,6 +57,148 @@ void Unk_AdjustVec_005c6550(char *obj, nuvec_s *vec) {
     NuVecScale(vec, (nuvec_s *)(obj + 0x94c), g_unk00ac9440);
     NuVecAdd(vec, vec, (nuvec_s *)(obj + 0x958));
     NuVecSub(vec, vec, (nuvec_s *)(obj + 0x5c));
+}
+
+extern u32 g_unk00935634;
+extern u32 g_unk00acc314;
+
+// from lb1 gameapi/unk_005e23d0.cpp
+static i32 Climb_RayCheck_005c6590(char *obj, i32 type) {
+    nuvec_s a;
+    nuvec_s b;
+    a.x = *(f32 *)(obj + 0x5c);
+    a.y = *(f32 *)(obj + 0x60) + *(f32 *)(obj + 0x148c) * *(f32 *)(obj + 0xa8);
+    a.z = *(f32 *)(obj + 0x64);
+    b.y = b.x = 0.0f;
+    b.z = (f32)((f64)0.05f + *(f32 *)(obj + 0x1dc));
+    NuVecRotateY(&b, &b, *(u16 *)(obj + 0x5a));
+    if (NewRayCastScaleYMask(&a, &b, 0.0f, 1.0f, 0, 0x5f | (g_unk00935634 | g_unk00acc314)) && NewRayCastGetImpactTerrainType() == type) {
+        return 1;
+    }
+    return 0;
+}
+
+extern i32 g_unk00960494;
+void GameObjectSetCanUse(GameObject_s *obj, void *user, u8 a, u8 b, f32 time);
+extern u32 g_unk0095f728;
+i32 Climb_RayCheck_005e37b0(char *obj, i32 type);
+void FUN_005cf760(char *obj, i32 type, i32 sfx);
+void FUN_005cf890(char *obj, f32 a, i32 b);
+u16 GamePad_InputAngle(GameObject_s *object, struct GAMEPAD_s *pad);
+f32 PushingTowardsAngle(u16 input_angle, u16 direction);
+void FindAnglesXY(nuvec_s *direction, u16 *x_rotation, u16 *y_rotation);
+extern f32 FRAMETIME;
+
+struct Unk5e2de0P138 {
+    char pad0[8];
+    i32 *effects;
+};
+
+struct Unk5e2de0A {
+    char pad0[0x138];
+    Unk5e2de0P138 *p138;
+};
+
+struct Unk5e2de0Inner {
+    char pad0[0x174];
+    u32 mask;
+};
+
+struct Unk5e2de0Mid {
+    char pad0[0x24];
+    Unk5e2de0Inner *inner;
+};
+
+struct Unk5e2de0B {
+    u8 gap0[0x50 - 0x0];
+    i32 *flags;
+    Unk5e2de0Mid *mid;
+    u8 gap58[0xbb0 - 0x58];
+    f32 pos[20][16];
+};
+
+void FUN_005e2de0(Unk5e2de0A *a, Unk5e2de0B *b, f32 rate);
+extern f32 g_unk00961720;
+
+struct ClimbInfo_s {
+    u8 pad0[0x28];
+    f32 f28;
+};
+
+struct ClimbObj_s {
+    u8 gap0[0x9ba - 0x0];
+    i16 s9ba;
+    u8 pad9bc[0x1114 - 0x9bc];
+    ClimbInfo_s *info;
+};
+
+void ClimbObj_SelectAnim(ClimbObj_s *obj);
+void Unk_AdjustVec_005e3770(char *obj, nuvec_s *vec);
+i32 RotDiff(u16 current, u16 target);
+u16 SeekRot(u16 current, u16 target, f32 rate);
+extern i16 g_unk00961914;
+extern i16 g_unk00961918;
+extern i16 g_unk00961910;
+extern i32 g_unk009604a4;
+extern i32 g_unk00933cec;
+extern i32 g_unk0096049c;
+extern i32 g_unk00960478;
+i32 ClimbType_Allowed(void *obj, u32 type);
+void *FUN_0065f4b0(char *ctx, nuvec_s *pos, f32 *outDist, nuvec_s *outPt, i32 mode, void **outEntry);
+extern i32 g_unk00ad1fdc;
+
+struct Unk5e4790Hit {
+    char pad0[8];
+    nuvec_s *verts;
+};
+
+struct Unk5e4080Obj {
+    u8 gap0[0x50 - 0x0];
+    void *model;
+    u8 gap54[0x5a - 0x54];
+    u16 angle;
+    u8 gap5c[0x80 - 0x5c];
+    nuvec_s pos;
+    u8 gap8c[0x1fc - 0x8c];
+    u32 flags;
+    u8 gap200[0x3a4 - 0x200];
+    nuvec_s pos3a4;
+    u8 gap3b0[0x958 - 0x3b0];
+    nuvec_s pos958;
+    u8 gap964[0x9ba - 0x964];
+    u16 anim;
+    u8 pad9bc[0x9c5 - 0x9bc];
+    i8 b9c5;
+    u8 b9dd;
+    u8 pad9c7[0x1114 - 0x9c7];
+    ClimbInfo_s *info;
+    u8 pad1118[0x13a4 - 0x1118];
+    nuvec_s vel;
+    u8 pad13b0[0x14dc - 0x13b0];
+    Unk5e4790Hit **surf;
+};
+
+extern i16 g_unk0096191c;
+extern i16 g_unk00961920;
+extern i16 ClimbOverride;
+
+struct Unk5e4790Anims {
+    char pad0[0xc];
+    i32 *slots;
+};
+
+f32 AnimSpeedZ(struct CHARACTERMODEL_s *model, i32 animation);
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk00936f10[71];
+extern i32 g_unk00960b04;
+extern f32 g_unk00961714;
+f32 FUN_0065f200(void *surf, nuvec_s *pos, nuvec_s *out, i32 *a, i32 *b, f32 *c, f32 *d, f32 *e);
+#define UNK005c6cd0_PULL2 3.0f
+
+i32 FUN_005c6cd0(Unk5e4080Obj *o, u16 input);
+
+i32 Unk_InlineUser_005c6590(char *obj, i32 type) {
+    return Climb_RayCheck_005c6590(obj, type);
 }
 
 extern "C" void NuVecRotateY(nuvec_s *v, nuvec_s *v0, i32 a);

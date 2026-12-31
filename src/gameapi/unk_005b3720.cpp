@@ -6,6 +6,7 @@
 struct WORLDINFO_s;
 
 #include "lb1/legogame/leveldata_unk.h"
+#include "lb1/nu2api/nu3d/nuspecial.h"
 
 typedef struct AREADATA_s {
     u8 pad0[0x7c - 0x0];
@@ -90,7 +91,9 @@ typedef struct WORLDINFO_s { // size 0x5330
     u8 pad5194[0x52d4 - 0x5194];
     i32 belt_active; // 0x52d4
     u32 ripple_mtls; // 0x52d8
-    u8 pad52dc[0x5330 - 0x52dc];
+    u8 gap52dc[0x5328 - 0x52dc];
+    struct vufnt_s *font;
+    u8 pad532c[0x5330 - 0x532c];
 } WORLDINFO;
 
 // Only the room table is evidenced (WorldInfo_UpdateRoomVisibility).
@@ -163,7 +166,23 @@ void WorldInfo_UpdateRoomVisibility(WORLDINFO *world, i32 param) {
     }
 }
 
+extern "C" i32 NuFileExists(char *name);
+i32 edanimLoadPage(char *path, struct nugscn_s *scene, void *terrain);
+
+// from lb1 gameapi/terrain_unk.cpp
+void WorldInfo_LoadObjectAnimFile(WORLDINFO *world) {
+    if (world->page_anim == -1) {
+        char path[256];
+        sprintf(path, "%s.anm", world->config_file);
+        if (NuFileExists(path)) {
+            world->page_anim = ((i32(*)(char *, void *))edanimLoadPage)(path, world->current_gscn);
+        }
+    }
+}
+
 #include "lb1/nu2api/numath/nuvec_api.h"
+#include "lb1/nu2api/gamelib/sock_unk.h"
+#include "lb1/nu2api/nu2api_types.h"
 
 struct WorldScene110 {
     char pad0[0x110];
@@ -196,6 +215,224 @@ void FUN_005b38a0(WorldView140 *w) {
             WorldInfo_UpdateRoomVisibility((WORLDINFO *)w, 0);
         }
     }
+}
+
+struct CustomiserOwnerView;
+i32 CustomiserEntryLoaded(CustomiserOwnerView *o);
+struct CustOwner00612c20;
+void FUN_005f60b0(CustOwner00612c20 *owner);
+class InteractiveDisplay;
+
+class InteractiveDisplayManager {
+  public:
+    InteractiveDisplayManager();
+    static void AddDisplay(InteractiveDisplay *display);
+    static void InitializeLevel(WORLDINFO_s *world);
+    static void ActivateLevel(WORLDINFO_s *world);
+    static void DumpLevel(WORLDINFO_s *world);
+    void UpdateInputs();
+    void UpdateInternal(f32 dt);
+    static InteractiveDisplay *GetTransitioningDisplay();
+    static InteractiveDisplay *GetCameraTarget();
+    void UpdateCamera_Internal(nuvec_s &pos, nuvec_s &target);
+    static InteractiveDisplay *IsDisplayOfClassInteractiveMode(char const *name);
+    static i32 NumDisplaysOfClassRegistered(char const *name);
+    static InteractiveDisplay *GetDisplayOfClass(char const *name, i32 index);
+    static InteractiveDisplay *IsDisplayOfClassPresent(char const *name);
+    static void Render(i32 scene);
+    static void InitializePerm(variptr_u *buf, variptr_u *end);
+    static InteractiveDisplay *IsDisplayOfClassRegistered(char const *name);
+
+    // Defined in credits_unk.cpp.
+    // GLOBAL: LEGOBATMAN 0x00aca638
+    static InteractiveDisplayManager m_oSingleton;
+
+    InteractiveDisplay *displays[16]; // 0x00
+    i32 count;                        // 0x40
+    f32 time;                         // 0x44
+    f32 f48;                          // 0x48
+    f32 f4c;                          // 0x4c
+    f32 f50;                          // 0x50
+    i32 i54;                          // 0x54, confirm pressed
+    i32 i58;                          // 0x58, cancel pressed
+    i32 level_load_render;            // 0x5c
+    i32 i60;                          // 0x60
+};
+
+void NuQFntDestroy(struct vufnt_s *fontp);
+struct Unk665f10;
+void FUN_0063d780(Unk665f10 *o);
+void ClearLinkedCutSceneMusic(void *context);
+struct Unk647660Obj;
+void CharacterMiniKits_Dump(Unk647660Obj *o);
+struct Unk00648040Obj;
+void FUN_00648040(Unk00648040Obj *o);
+struct CSWORLD_s;
+void CharScenes_LevelDump(CSWORLD_s *world);
+void CutScenes_Destroy(cutsys_s *system);
+void NuGScnRemove(nugscn_s *obj);
+void edppStopPage(i8 page);
+void edppClearPage(i8 page);
+void edpartStopPage(char page);
+void FUN_0057bf90(char page);
+void edgraStopPage(i8 page);
+void edgraClearPage(i8 page);
+extern "C" void edanimStopPage(i32 page);
+void FUN_00575c00(i32 page);
+struct CutsceneOwner_s;
+void FUN_005ff8f0(CutsceneOwner_s *o);
+extern int g_unk00915eb0;
+extern i32 g_unk00a0a48c[8];
+extern i32 edpart_page_stop[];
+void FUN_00708810(int *obj, int idx);
+struct RippleMtlOwner;
+void FUN_0062c3c0(RippleMtlOwner *owner);
+
+struct LightningMtlView {
+    void DestroyMtls();
+};
+
+// from lb1 gameapi/terrain_unk.cpp
+void WorldInfo_Dump(WORLDINFO *world) {
+    if (world->unk110 == 0) {
+        return;
+    }
+    if (CustomiserEntryLoaded((CustomiserOwnerView *)world)) {
+        FUN_005f60b0((CustOwner00612c20 *)world);
+    }
+    if (world->current_level != NULL) {
+        void (*dump_fn)(WORLDINFO *) = (void (*)(WORLDINFO *))world->current_level->fns[9];
+        if (dump_fn != NULL) {
+            dump_fn(world);
+        }
+    }
+    if (world->font != NULL) {
+        NuQFntDestroy(world->font);
+        world->font = NULL;
+    }
+    FUN_0063d780((Unk665f10 *)world);
+    if (world->cutscene_sys != NULL) {
+        for (i32 i = 0; i < world->cutscene_sys->count; ++i) {
+            ClearLinkedCutSceneMusic(world->cutscene_sys->records[i]->instance);
+        }
+    }
+    CharacterMiniKits_Dump((Unk647660Obj *)world);
+    CharScenes_LevelDump((CSWORLD_s *)world);
+    CutScenes_Destroy(world->cutscene_sys);
+    if (world->icons_scene != NULL) {
+        NuGScnRemove((nugscn_s *)world->icons_scene);
+        world->icons_scene = NULL;
+    }
+    if (world->page_pp != -1) {
+        edppStopPage((i8)(u8)world->page_pp);
+        edppClearPage((i8)(u8)world->page_pp);
+    }
+    if (world->page_part != -1) {
+        edpartStopPage((u8)world->page_part);
+        FUN_0057bf90((u8)world->page_part);
+    }
+    if (world->page_grass != -1) {
+        edgraStopPage((i8)(u8)world->page_grass);
+        edgraClearPage((i8)(u8)world->page_grass);
+    }
+    if (world->page_anim != -1) {
+        edanimStopPage(world->page_anim);
+        FUN_00575c00(world->page_anim);
+    }
+    FUN_005ff8f0((CutsceneOwner_s *)world);
+    if (g_unk00915eb0 == 0) {
+        for (i32 i = 2; i < 8; ++i) {
+            if (g_unk00a0a48c[i] != 0) {
+                edppStopPage((i8)i);
+                edppClearPage((i8)i);
+            }
+        }
+        for (i32 j = 1; j < 8; ++j) {
+            if (edpart_page_stop[j] != 0) {
+                edpartStopPage((u8)j);
+                FUN_0057bf90((u8)j);
+            }
+        }
+    }
+    FUN_00708810((int *)((u8 *)world + 0x528c), 0);
+    FUN_0062c3c0((RippleMtlOwner *)world);
+    if (world->current_gscn != NULL) {
+        NuGScnRemove((nugscn_s *)world->current_gscn);
+        world->current_gscn = NULL;
+    }
+    if (world->unk148 != NULL) {
+        NuGScnRemove((nugscn_s *)world->unk148);
+        world->unk148 = NULL;
+    }
+    if (world->unk144 != NULL) {
+        NuGScnRemove((nugscn_s *)world->unk144);
+        world->unk144 = NULL;
+    }
+    world->unk110 = 0;
+}
+
+struct Line005c8350 {
+    f32 x0, y0, z0, x1, y1, z1;
+};
+
+struct Wall005b3b40 {
+    char pad0[8];
+    Line005c8350 *line;
+};
+
+struct World005c8350 {
+    u8 gap0[0x2ad4 - 0x0];
+    Wall005b3b40 **walls;
+};
+
+extern i32 g_unk00963190;
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+i32 Players_AveragePos(struct nuvec_s *position, struct SOCKPOSITION_s *socket_position);
+i32 InsideLineXZ(f32 x, f32 z, f32 x0, f32 z0, f32 x1, f32 z1);
+
+// from lb1 gameapi/terrain_unk.cpp
+extern i32 g_unk00933e9c;
+
+static i32 FUN_005b3b40(World005c8350 *world, nuvec_s *in_pos, i32 a, i32 b) {
+    Wall005b3b40 *wall;
+    nuvec_s pos;
+    if (g_unk00963190 != -1 && (wall = world->walls[g_unk00963190]) != NULL) {
+        if (in_pos != NULL) {
+            pos = *in_pos;
+        } else if (!Players_AveragePos(&pos, NULL)) {
+            return 0;
+        }
+        Line005c8350 *l = wall->line;
+        if (InsideLineXZ(pos.x, pos.z, l->x0, l->z0, l->x1, l->z1)) {
+            g_unk00933e9c = a;
+        } else {
+            g_unk00933e9c = b;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+i32 Unk_InlineUser_005b3b40(World005c8350 *world, nuvec_s *in_pos, i32 a, i32 b) {
+    return FUN_005b3b40(world, in_pos, a, b);
 }
 
 struct DOOR_s {

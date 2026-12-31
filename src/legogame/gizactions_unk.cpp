@@ -685,7 +685,7 @@ void GizmoBlowUpTypeBlowUp(WORLDINFO_s *world, i32 type, nuvec_s *pos);
 
 extern "C" nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *special);
 
-i32 GizUnklb1x00487ca0(GIZFORCE_s *force, WORLDINFO_s *world, i32 player_index) {
+i32 GizUnk00485c10(GIZFORCE_s *force, WORLDINFO_s *world, i32 player_index) {
     u32 flags = force->flags;
     u32 config;
     GAMEANIMOBJ_s *animation;

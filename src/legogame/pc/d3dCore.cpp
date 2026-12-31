@@ -1839,6 +1839,13 @@ void CD3DCore::FUN_005261f0() {
     FUN_00525ed0(1);
 }
 
+extern u8 g_unk0094c0c8;
+extern i32 g_unk0094c0cc;
+void FUN_00533400();
+extern "C" i32 PCDeviceTestCooperativeLevel();
+void Unk_00529dd0(...);
+extern HWND g_hwnd;
+
 void CD3DCoreRes::FUN_005262a0() {
     f664 = f676;
     if (f678 < f618) {
@@ -1945,6 +1952,23 @@ struct Unk_00526570_s {
 };
 
 Unk_00526570_s *Unk_00526570_s::Get() {
+    return this;
+}
+
+struct Unk_00526580_s {
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 w;
+
+    Unk_00526580_s *Set(f32 nx, f32 ny, f32 nz, f32 nw);
+};
+
+Unk_00526580_s *Unk_00526580_s::Set(f32 nx, f32 ny, f32 nz, f32 nw) {
+    x = nx;
+    y = ny;
+    z = nz;
+    w = nw;
     return this;
 }
 

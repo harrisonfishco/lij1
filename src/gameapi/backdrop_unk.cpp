@@ -17,6 +17,7 @@ extern "C" f32 NuFParGetFloat(NUFPAR *parser);
 
 #include "lb1/nu2api/nu3d/nuhspecial.h"
 #include "lb1/gameapi/anim_unk.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
 
 extern "C" i32 NuFParGetWord(NUFPAR *parser);
 
@@ -565,6 +566,64 @@ void Unk0040cf70(u8 *obj) {
         }
     }
 }
+
+struct Slot40d5f0 {
+    i32 id;
+    char pad4[0x14 - 4];
+};
+
+struct Group40d5f0 { // size 0x190
+
+    union {
+        Slot40d5f0 slots[19];
+
+        struct {
+            char pad0[0x164];
+            i32 owner; // 0x164
+            char pad168[0x174 - 0x168];
+            i32 f174;
+            char pad178[0x184 - 0x178];
+            i16 f184;
+            i16 f186;
+        };
+    };
+
+    u8 count;  // 0x188
+    u8 active; // 0x189
+    char pad18a[0x190 - 0x18a];
+};
+
+extern Group40d5f0 DAT_0098e930[8];
+
+// from lb1 legogame/unk_0040d270.cpp
+struct Group0040d370 {   // size 0x11c
+    Slot40d5f0 slots[6]; // 0x00
+    u8 pad78[0x7c - 0x78];
+    u8 count; // 0x7c
+    u8 pad7d[0x11c - 0x7d];
+};
+
+static i32 FUN_0040d370(Group0040d370 *g, i32 id) {
+    i32 n;
+    if (g != 0) {
+        n = 1;
+    } else {
+        g = (Group0040d370 *)DAT_0098e930;
+        n = 8;
+    }
+    for (i32 i = 0; i < n; i++, g++) {
+        for (i32 j = 0; j < g->count; j++) {
+            if (g->slots[j].id == id) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+i32 Unk_InlineUser_0040d370(Group0040d370 *g, i32 id) {
+    return FUN_0040d370(g, id);
+}
 struct gameobject_s;
 
 typedef struct TIMER_s {          // size 0x10
@@ -667,6 +726,351 @@ static i32 BatarangAppendTarget(BATARANG_NATIVE *batarang, void *selected, i32 t
     return 2;
 }
 
+struct BatarangSlot40e1e0 {
+    nuvec_s *object;
+    u8 type;
+    u8 lost;
+    char pad6[2];
+    nuvec_s fallback;
+};
+
+struct BatarangView40e1e0 {
+    union {
+        BatarangSlot40e1e0 slots[10];
+
+        struct {
+            char pad0[0xc8];
+            nuvec_s position;
+            nuvec_s velocity;
+        } state;
+    };
+
+    char pade0[0x164 - 0xe0];
+    char *owner;
+    char pad168[0x16c - 0x168];
+    f32 flightTime;
+    char pad170[0x188 - 0x170];
+    u8 count;
+    u8 inFlight;
+    u8 currentTarget;
+};
+
+typedef struct CHEAT_s {
+    u8 pad0[0x10 - 0x0];
+} CHEAT_s;
+
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk00936f10[71];
+
+// The index of each cheat in the table at 0x936f10, named after its text.
+enum CheatIndex {
+    CHEAT_EXTRATOGGLE,
+    CHEAT_POO,
+    CHEAT_DISGUISES,
+    CHEAT_DAISYCHAINS,
+    CHEAT_C3POBITS,
+    CHEAT_TOWDEATHSTAR,
+    CHEAT_SILHOUETTES,
+    CHEAT_BEEPBEEP,
+    CHEAT_HITBUBBLES,
+    CHEAT_ICERINK,
+    CHEAT_SUPERGONK,
+    CHEAT_POOMONEY,
+    CHEAT_WALKIETALKIEDISABLE,
+    CHEAT_POWERBRICKDETECTOR,
+    CHEAT_SUPERSLAP,
+    CHEAT_FORCEZIPUP,
+    CHEAT_COINMAGNET,
+    CHEAT_DISARMTROOPERS,
+    CHEAT_CHARACTERSTUDS,
+    CHEAT_PERFECTDEFLECT,
+    CHEAT_EXPLODINGBLASTERBOLTS,
+    CHEAT_FORCEPULL,
+    CHEAT_VEHICLESMARTBOMB,
+    CHEAT_SUPERASTROMECH,
+    CHEAT_SUPERJEDISLAM,
+    CHEAT_SUPERTHERMALDETONATOR,
+    CHEAT_DEFLECTBOLTS,
+    CHEAT_DARKSIDE,
+    CHEAT_SUPERBLASTERS,
+    CHEAT_FASTFORCE,
+    CHEAT_SUPERSABRES,
+    CHEAT_TRACTORBEAM,
+    CHEAT_INVINCIBILITY,
+    CHEAT_SCOREX2,
+    CHEAT_SELFDESTRUCT,
+    CHEAT_FASTBUILD,
+    CHEAT_SCOREX4,
+    CHEAT_REGENERATE,
+    CHEAT_MINIKITDETECTOR,
+    CHEAT_SCOREX6,
+    CHEAT_SUPERZAPPER,
+    CHEAT_ROCKETS,
+    CHEAT_SCOREX8,
+    CHEAT_SUPEREWOKCATAPULT,
+    CHEAT_INFINITETORPEDOS,
+    CHEAT_SCOREX10,
+    CHEAT_FASTDIG,
+    CHEAT_FASTMECHANIC,
+    CHEAT_INSTANTCABLEZAP,
+    CHEAT_SUPERFREEZE,
+    CHEAT_IMMUNETOFREEZE,
+    CHEAT_EXTRAHEARTS,
+    CHEAT_ALWAYSSCOREMULTIPLY,
+    CHEAT_ADAPTIVEDIFFICULTY,
+    CHEAT_SONARDISABLE,
+    CHEAT_SONAR360,
+    CHEAT_SONARBATS,
+    CHEAT_MOREDETONATORS,
+    CHEAT_GLIDESLAM,
+    CHEAT_MAGNETMOVE,
+    CHEAT_ATTRACTOSPEED,
+    CHEAT_TECHNODECOY,
+    CHEAT_HEATAURA,
+    CHEAT_MOREBATARANGTARGETS,
+    CHEAT_BATARANGMAXDMG,
+    CHEAT_FASTBATARANGS,
+    CHEAT_SHARDDETECTOR,
+    CHEAT_FASTGRAPPLE,
+    CHEAT_FLAMINGBATARANGS,
+    CHEAT_FREEZINGBATARANGS,
+    CHEAT_ARMOURPLATING,
+};
+
+f32 NuSinApprox(i32 angle);
+
+static f32 NuCosApprox(i32 angle) {
+    return NuSinApprox(angle + 0x4000);
+}
+
+struct Unk_GameObject54_24 {
+    u8 pad0[0x19c - 0x0];
+};
+
+struct Unk_GameObject54 {
+    u8 pad0[0x24 - 0x0];
+    Unk_GameObject54_24 *p24; // 0x24
+    u8 pad28[0x3c - 0x28];
+};
+
+struct GameObject_s {
+    u8 pad0[0x54 - 0x0];
+    Unk_GameObject54 *p54; // 0x54
+    u8 pad58[0x5a - 0x58];
+    i16 facing_angle; // 0x5a
+    u8 pad5c[0x80 - 0x5c];
+    nuvec_s v80; // 0x80
+    u8 pad8c[0x190 - 0x8c];
+    nuvec_s upper_position; // 0x190
+    u8 pad19c[0x1f8 - 0x19c];
+    u32 flags1f8; // 0x1f8
+
+    union {
+        u32 flags1fc;
+
+        struct {
+            u32 : 1;
+            u32 dont_push : 1;
+        };
+
+        struct {
+            u32 : 8;
+            u32 ai_override_control : 1;
+        };
+
+        u8 b1fc;
+    }; // 0x1fc
+
+    u8 pad200[0x24c - 0x200];
+    char b24c; // 0x24c
+    u8 pad24d[0x254 - 0x24d];
+    u8 b254; // 0x254
+    u8 pad255[0x257 - 0x255];
+    char b257; // 0x257
+    u8 pad258[0x9c5 - 0x258];
+    char b9db; // 0x9c5
+    u8 pad9c6[0x1370 - 0x9c6];
+
+    union {
+        u32 flags140c;
+
+        struct {
+            u32 : 6;
+            u32 keep_weapon_out : 1;
+            u32 : 4;
+            u32 can_attack : 1;
+            u32 : 7;
+            u32 predictive_aim : 1;
+            u32 : 2;
+            u32 respawnable : 1;
+            u32 respawn_at_origin : 1;
+            u32 portal_enabled : 1;
+            u32 portal_update_room : 1;
+            u32 : 1;
+            u32 catch_up_forbidden : 1;
+            u32 cannot_drop_in : 1;
+        };
+    }; // 0x1370
+
+    u8 pad1374[0x150c - 0x1374];
+    i16 type15b0; // 0x150c
+    u8 pad150e[0x15b0 - 0x150e];
+};
+
+void HitRumble(GameObject_s *object);
+void Hint_SetComplete(i32 id);
+
+struct Unk0040e190Slots {
+    char pad0[0x14];
+    i32 slots[1];
+};
+
+struct Unk0040e190Inner {
+    char pad0[0x208];
+    i8 v208;
+    char pad1[0x219 - 0x209];
+    i8 v219;
+};
+
+struct Unk0040e190Ref {
+    char pad0[0x24];
+    Unk0040e190Inner *inner;
+};
+
+struct Unk0040e190Obj {
+    u8 gap0[0x50 - 0x0];
+    Unk0040e190Slots *slots;
+    Unk0040e190Ref *ref;
+    u8 pad58[0x9c5 - 0x58];
+    u8 type;
+};
+
+i32 Unk_SelectIndex_0040e190(Unk0040e190Obj *obj);
+
+struct WORLDINFO_s {
+    u8 pad0[0x5330 - 0x0];
+};
+
+i32 FUN_0040d7a0(WORLDINFO_s *w, char *obj, i32 a);
+extern WORLDINFO_s *WORLD;
+
+void FUN_0040dd50(char *object, i32 mode);
+
+struct Level40d7a0 {
+    u8 pad0[0x7c];
+    u8 b7c;
+};
+
+struct Blowup40d7a0 {
+    u8 gap0[0x10d8 - 0x0];
+    f32 screen_x;
+    f32 screen_y;
+    u8 pad10e0[0x10e4 - 0x10e0];
+    nuvec_s mid;
+    u8 pad10f0[0x112c - 0x10f0];
+    u32 status;
+    u8 b1130;
+    u8 pad1131[0x119a - 0x1131];
+    i16 platform;
+    u8 pad119c[0x11af - 0x119c];
+    u8 b11af;
+    u8 pad11b0[0x11b8 - 0x11b0];
+};
+
+struct World40d7a0 {
+    u8 gap0[0x12c - 0x0];
+    i32 level;
+    Level40d7a0 *p130;
+    u8 gap134[0x51b8 - 0x134];
+    i32 blowup_count;
+    u8 pad51bc[0x51c0 - 0x51bc];
+    Blowup40d7a0 *blowups;
+};
+
+struct Slot40d670 {
+    void *object;
+    u8 type;
+    u8 lost;
+    u8 pad6[0x14 - 6];
+};
+
+struct Batarang40d670 {
+    Slot40d670 slots[18];
+    u8 pad168[0x170 - 0x168];
+    f32 f170;
+    u8 pad174[0x188 - 0x174];
+    u8 count;
+};
+
+extern GameObject_s *Obj;
+extern i32 HIGHGAMEOBJECT;
+
+typedef struct CHARCONTEXTINFO_s {
+    u8 pad0[8];
+    unsigned __int64 flags;
+} CHARCONTEXTINFO;
+
+extern CHARCONTEXTINFO *CInfo;
+
+struct Ctx40d7a0Inner {
+    u8 pad0[0x14c];
+    u32 pad_bits : 17;
+    u32 any_side : 1;
+};
+
+extern WORLDINFO_s *WORLD;
+extern i16 id_WEIRDO1;
+extern i16 id_WEIRDO2;
+extern i16 id_JOKER_GOON_GUN;
+extern i16 id_PENGUIN_GOON_GUN;
+extern i16 id_RIDDLER_GOON_GUN;
+i32 FUN_0040d5f0(Group40d5f0 *g, i32 id);
+extern i32 g_unk009ca814;
+struct GravityLevel;
+extern GravityLevel *g_unk009ca878;
+struct Unk4208f0Level;
+extern Unk4208f0Level *g_unk009ca870;
+
+static f32 Unk_Fabs_0040d4d0(f32 f) {
+    f32 rv;
+    *(i32 *)&rv = *(i32 *)&f & 0x7fffffff;
+    return rv;
+}
+
+typedef struct DETONATOR_s {
+    nuvec_s pos;
+    nuvec_s v0c;
+    f32 screen_x;
+    f32 screen_y;
+    u32 pad20;
+    GameObject_s *owner;
+    u8 gap28[0x29 - 0x28];
+    u8 flags;
+    u8 gap2a[0x30 - 0x2a];
+    f32 timer;
+    u8 pad34[0x38 - 0x34];
+    GameObject_s *character;
+    void *node;
+    u32 pad3c[(0x5c - 0x3c) / 4];
+} DETONATOR_s;
+
+DETONATOR_s *DetonatorSys_GetList(int *count);
+extern "C" i32 NewRayCastScaleYMask(nuvec_s *position, nuvec_s *movement, f32 radius, f32 scale_y, i32 scan_flags, u32 terrain_mask);
+extern "C" i32 TerrainPlatId(void);
+i32 FUN_0040d670(Batarang40d670 *b, void *selected, i32 type);
+
+// from lb1 legogame/unk_0040d270.cpp
+static void FUN_0040e0f0(char *p) {
+    p[0x7d] = 0;
+    p[0x7c] = 0;
+    *(i32 *)(p + 0x84) = 0;
+    *(i16 *)(p + 0x10c) = 0x35;
+}
+
+void Unk_InlineUser_0040e0f0(char *p) {
+    FUN_0040e0f0(p);
+}
+
 extern "C" void ResetAnimPacket(ANIMPACKET_s *packet, i32 animation);
 extern "C" f32 AnimDuration(i32 character_id, i32 animation, f32 start_frame, f32 end_frame, i32 subtract_blend_out);
 
@@ -677,6 +1081,104 @@ void FUN_0040e110(char *o) {
     *(i16 *)(o + 0x9ba) = 0xb3;
     *(f32 *)(o + 0x980) = AnimDuration(*(i16 *)(o + 0x150c), 0xb3, 0.0f, 0.0f, 1);
 }
+
+struct BatarangRicochet40eb80 {
+    u8 gap0[0x70 - 0x0];
+    nuvec_s velocity;
+    u8 pad7c[0x100 - 0x7c];
+    nuvec_s normal;
+    u8 pad10c[0x10e - 0x10c];
+    i8 count;
+    u8 flags;
+    u8 pad110[0x11c - 0x110];
+};
+
+void FUN_006858d0(numtx_s *m, i32 angle, nuvec_s *axis);
+f32 SeekLinearF(f32 current, f32 target, f32 step);
+
+i32 FUN_0040e270(BatarangRicochet40eb80 *batarang, nuvec_s *normal);
+
+struct Unk0040e540Obj {
+    u8 gap0[0x100 - 0x0];
+    nuvec_s vec;
+    u8 pad10c[0x10f - 0x10c];
+    u8 flags;  // 0x10f
+    f32 timer; // 0x110
+};
+
+// from lb1 legogame/unk_0040d270.cpp
+void Unk_0040e540(Unk0040e540Obj *o) {
+    if (o && (o->flags & 1)) {
+        if (o->timer < (f64)0.2f) {
+            o->timer += FRAMETIME;
+        } else {
+            o->flags &= 0xfe;
+            o->vec = v000;
+            o->timer = 0.0f;
+        }
+    }
+}
+
+struct Unk40ef70Ent {
+    void *ptr;
+    u8 type;
+    char pad5[0x14 - 5];
+};
+
+// from lb1 legogame/unk_0040d270.cpp
+static i32 Unk_0040e5d0(char *o) {
+    nuvec_s tmp2;
+    nuvec_s tmp1;
+    NuVecScale(&tmp1, (nuvec_s *)(o + 0x70), FRAMETIME * 2.0f);
+    NuVecAdd(&tmp2, (nuvec_s *)(o + 0x64), &tmp1);
+    if (NewRayCastScaleYMask((nuvec_s *)(o + 0x64), &tmp1, 0.0f, 1.0f, 0, 0x1f)) {
+        i32 id = TerrainPlatId();
+        if (*(u8 *)(o + 0x7d) != 0 && *(u8 *)(o + 0x7e) >= *(u8 *)(o + 0x7c)) {
+            return 1;
+        }
+        Unk40ef70Ent *e = &((Unk40ef70Ent *)o)[*(u8 *)(o + 0x7e)];
+        u8 t = e->type;
+        if (t == 0 || t == 1) {
+            return 1;
+        }
+        if (t == 2) {
+            return *(i16 *)((char *)e->ptr + 0x10e) != id;
+        }
+        if (t == 3) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+i32 Unk_InlineUser_0040e5d0(char *o) {
+    return Unk_0040e5d0(o);
+}
+
+struct Unk40f1e0Slot {
+    void *object;
+    u8 type;
+    u8 lost;
+    u8 pad6[2];
+    nuvec_s fallback;
+};
+
+struct Unk40f1e0Rec { // size 0x190, the DAT_009be678 entries
+    Unk40f1e0Slot slots[10];
+    u8 padc8[0x164 - 0xc8];
+    void *owner;
+    u8 pad168[0x174 - 0x168];
+    i32 f174;
+    u8 pad178[0x184 - 0x178];
+    i16 s1;
+    i16 s2;
+    u8 count;
+    u8 inFlight;
+    u8 pad18a[0x190 - 0x18a];
+};
+
+extern Group40d5f0 DAT_009be678[8];
+void FUN_0040e630(char *p);
 
 i32 Unk_InlineUser_0040d3f0(BATARANG_NATIVE *batarang, void *selected, i32 type) {
     return BatarangAppendTarget(batarang, selected, type);

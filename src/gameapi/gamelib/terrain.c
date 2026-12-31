@@ -452,6 +452,107 @@ void TerrainSetWallDeflectYScale(f32 scale) {
     TerrWallDeflectYScale = scale;
 }
 
+i32 NuFileLoadBuffer(char *name, void *buffer, i32 size);
+
+// from lb1 gameapi/gamelib/terrain.c
+i32 ReadTerrain(unsigned char *base_path, i32 first_group, i16 **buffer, TERRSET *terrain) {
+    char path[100];
+    TERRAIN_FILE_CHUNK *chunk;
+    i32 i;
+    i32 group_count;
+    i32 first;
+    i32 j;
+    TERRAIN_SPATIAL_NODE *node;
+    f32 min_x;
+    f32 max_x;
+    f32 min_z;
+    f32 max_z;
+
+    crashdata = NULL;
+    Unk_00557d10(buffer);
+    strcpy(path, (char *)base_path);
+    strcat(path, ".ter");
+    i = NuFileLoadBuffer(path, *buffer, 0x7fffffff);
+    Unk_00557d10(path, i);
+    if (i == 0) {
+        return -1;
+    }
+
+    chunk = (TERRAIN_FILE_CHUNK *)((u8 *)*buffer + 2 * *(u32 *)*buffer);
+    *buffer += 2;
+    group_count = 0;
+    for (i = 0; i < chunk->chunk_count; ++i) {
+        if (chunk[i].field_0x16 == 0x1ca) {
+            Unk_00557d10(path);
+        }
+    }
+    terrain->file_version = chunk->version;
+    terrain->spatial_nodes = NULL;
+    for (i = 0; i < chunk->chunk_count; ++i) {
+        switch (chunk[i].chunk_type) {
+            case 0:
+            case 1:
+                terrain->groups[first_group].field_0x32 = chunk[i].field_0x32;
+                terrain->groups[first_group].chunk_type = chunk[i].chunk_type;
+                terrain->groups[first_group].scene_index = chunk[i].field_0x16;
+                ++group_count;
+                terrain->groups[first_group].origin.x = chunk[i].origin.x;
+                terrain->groups[first_group].origin.y = chunk[i].origin.y;
+                terrain->groups[first_group].origin.z = chunk[i].origin.z;
+                terrain->groups[first_group].data = *buffer;
+                terrain->groups[first_group].platform_flags = chunk[i].field_0x2c;
+                ++first_group;
+                break;
+            case 2:
+                if (*(u32 *)*buffer == 0x12345678) {
+                    *(TERRAIN_SPATIAL_NODE **)*buffer = terrain->spatial_nodes;
+                    terrain->spatial_nodes = (TERRAIN_SPATIAL_NODE *)(*buffer + 2);
+                    --((TERRAIN_SPATIAL_NODE *)terrain->spatial_nodes)->point_count;
+                }
+                break;
+            case 3:
+                crashdata = (u8 *)*buffer;
+                break;
+        }
+        *buffer += chunk[i].data_word_count;
+    }
+
+    // Every block covers sixteen terrain cells and therefore seventeen boundary
+    // points. The X/Z bounds go in the unused Y of the first four points.
+    for (node = terrain->spatial_nodes; node != NULL; node = ((TERRAIN_SPATIAL_NODE **)node)[-1]) {
+        for (first = 0; first < node->point_count; first += 16) {
+            if (node->points[first].y == 2147483648.0f) {
+                continue;
+            }
+            if (first + 15 < node->point_count) {
+                min_x = max_x = node->points[first].x;
+                min_z = max_z = node->points[first].z;
+                for (j = first + 1; j <= first + 16; ++j) {
+                    if (node->points[j].x < min_x) {
+                        min_x = node->points[j].x;
+                    }
+                    if (node->points[j].x > max_x) {
+                        max_x = node->points[j].x;
+                    }
+                    if (node->points[j].z < min_z) {
+                        min_z = node->points[j].z;
+                    }
+                    if (node->points[j].z > max_z) {
+                        max_z = node->points[j].z;
+                    }
+                }
+                node->points[first].y = min_x;
+                node->points[first + 1].y = max_x;
+                node->points[first + 2].y = min_z;
+                node->points[first + 3].y = max_z;
+            } else {
+                node->points[first].y = 2147483648.0f;
+            }
+        }
+    }
+    return group_count;
+}
+
 // Stand-in for 0x557d10 (lives in lsp.c): the unit's debug report, its print
 // compiled out. The store to its own parameter emits nothing but keeps every
 // call and its arguments.

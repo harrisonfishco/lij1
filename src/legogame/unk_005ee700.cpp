@@ -142,6 +142,18 @@ i32 FUN_005ee700(void) {
     return 0;
 }
 
+void *PushBlocks_ReserveBufferSpace(void *world_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    world->pushblocks = NULL;
+    world->pushblock_count = 0;
+    if (world->current_level->max_pushblocks > 0) {
+        world->buf104.addr = (world->buf104.addr + 3) & ~3;
+        world->pushblocks = (PUSHBLOCK *)world->buf104.void_ptr;
+        world->buf104.addr += world->current_level->max_pushblocks * sizeof(PUSHBLOCK);
+    }
+    return world->pushblocks;
+}
+
 void PushBlocks_Reset(void *world, void *unused, void *progress) {
     PushBlocks_ResetUnk005ebb30(world, progress);
 }

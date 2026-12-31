@@ -10,6 +10,7 @@
 #include "nu2api/platform_files.h"
 #include "pc_fmv_native.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/gizmoblowup_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 // Uncompiled PC control-flow reconstruction. All indexed records require native initialized domains.
@@ -45,6 +46,15 @@ void Torpedo_EndBolt(BOLT *bolt) {
     judder = qrand() < 0x8000 ? 0.4f : -0.4f;
     GameCam_Judder(GameCam, judder, 2, NULL);
     NewRumbleAllPlayers(0.7f, 0.0f, 0, 0);
+}
+
+void Transform_DrawTarget(i32 type, i32 flag, nuvec_s *pos, f32 a, f32 b);
+
+// from lb1 legogame/unk_004ff120.cpp
+void GizmoBlowup_TransformDraw_Game(GIZMOBLOWUP_s *blowup) {
+    if (!(blowup->flags & 0x80000000) && (blowup->b122 & 6)) {
+        Transform_DrawTarget((blowup->b122 >> 1) & 3, 0, &blowup->mid_position, blowup->fb4 * 1.4f, 0.4f);
+    }
 }
 
 extern const char *PcInputBindingKindNames[14];

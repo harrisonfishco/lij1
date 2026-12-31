@@ -563,6 +563,36 @@ i32 Unk_00522130(void) {
     return 0;
 }
 
+class CD3DCore_522150 {
+  public:
+    void FUN_0052e2d0();
+    void FUN_0052ada0();
+    void FUN_00525220();
+    void FUN_005261f0();
+    void SetNextDisplayMode(unsigned int width, unsigned int height, unsigned int depth);
+    void BuildDeviceFromResolution(i32 reposition);
+};
+
+// from lb1 nu2api/nu3d/unk_00528e10.cpp
+void FUN_00522150(void) {
+    (*(CD3DCore_522150 *)&g_d3dCoreGrab).FUN_00525220();
+}
+
+class CD3DCore_522160 {
+  public:
+    void FUN_0052e2d0();
+    void FUN_0052ada0();
+    void FUN_00525220();
+    void FUN_005261f0();
+    void SetNextDisplayMode(unsigned int width, unsigned int height, unsigned int depth);
+    void BuildDeviceFromResolution(i32 reposition);
+};
+
+// from lb1 nu2api/nu3d/unk_00528e10.cpp
+void FUN_00522160(void) {
+    (*(CD3DCore_522160 *)&g_d3dCoreGrab).FUN_005261f0();
+}
+
 extern "C" i32 PcApiGetCallBufferCount(void) {
     return PcApiCallBufferCount;
 }

@@ -8,6 +8,14 @@
 #include <stdio.h>
 #include <string.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/nu2api/nucore/numem.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/nu2api/nu3d/nuspecial.h"
+#include "lb1/legogame/worldinfo_unk.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/nu2api/nu3d/nuhspecial.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -42,8 +50,8 @@ struct WORLDINFO_s;
 
 class Customiser {
   public:
-    static void Configure(char *filename, variptr_u *buffer, variptr_u *buffer_end, i32 first_character, i32 second_character, i32 menu_id,
-                          i32 special_index, i32 camera_index, i32 (*weapon_from_name)(char *));
+    static void Configure(char *filename, variptr_u *buffer, variptr_u *buffer_end, i32 first_character, i32 second_character,
+                          i32 (*weapon_from_name)(char *));
     static i32 HasChangedSinceSave();
     static void MenuEnd();
     static void MenuSaveAndExit();
@@ -192,9 +200,142 @@ void Unk_005f2ad0(i32 i, i32 v) {
     g_unk_936664[i] = v;
 }
 
-struct Cust006130b0Obj {};
+extern "C" i32 NuWindowsConfigValues[19];
 
-extern "C" Cust006130b0Obj g_obj00909c84;
+// from lb1 legogame/pc/windows.cpp
+i32 Customiser_GetSlotState_005f2af0(i32 index) {
+    return NuWindowsConfigValues[index];
+}
+
+struct CustomiserOwnerView {
+    u8 pad0[0x2ad4 - 0x0];
+    i32 *table;
+};
+
+struct CustomiserChars {
+    u8 pad0[0x78 - 0x0];
+    i16 id_a;
+    i16 id_b;
+};
+
+extern CustomiserChars *g_unk00936660;
+extern i32 g_unk00995620;
+extern i32 g_unk00936518;
+
+// from lb1 gameapi/customiser_unk.cpp
+i32 CustomiserEntryLoaded(CustomiserOwnerView *o) {
+    if (g_unk00995620 == 0 && g_unk00936518 > -1 && o != NULL && o->table != NULL && o->table[g_unk00936518] != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+extern "C" u8 *g_obj00909c84;
+extern u8 *g_unk00909c80;
+
+// from lb1 gameapi/customiser_unk.cpp
+u8 *Unk_005f2b40(i32 idx, i32 saved) {
+    if (saved) {
+        return (u8 *)((i32(*)[14])g_obj00909c84 + idx);
+    }
+    return (u8 *)((i32(*)[14])g_unk00909c80 + idx);
+}
+
+struct CamObjlb1x005f2b70 {
+    char pad0[8];
+    f32 *pos;
+};
+
+struct CamWorld00611d20 {
+    u8 pad0[0x2ad4 - 0x0];
+    CamObjlb1x005f2b70 **table;
+};
+
+struct Entlb1x00610ce0 {
+    i32 v;
+    char padA[0x10];
+    i32 w;
+    char padB[12];
+};
+
+struct World00610ce0 {
+    char pad0[0x5294];
+    Entlb1x00610ce0 *tbl[1];
+};
+
+struct Obj00672ad0 {
+    void GetModes(i32 *a, i32 *b);
+};
+
+extern i32 g_unk0093651c;
+extern i32 g_unk009366d0;
+extern nuvec_s g_unk00936724[2];
+extern f32 g_unk009367b0;
+extern f32 g_unk009367b4;
+extern f32 g_unk009367b8;
+extern f32 g_unk009367bc;
+extern f32 g_unk009367c0;
+extern i32 g_unk00accd54;
+extern u8 HubMissionActive0;
+
+struct V4_005f2b70 {
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 w;
+};
+
+// from lb1 gameapi/customiser_unk.cpp
+void FUN_005f2b70(nuvec_s *position, nuvec_s *target) {
+    __declspec(align(16)) nuvec_s look;
+    __declspec(align(16)) nuvec_s cur;
+    i32 mode_a = 0;
+    i32 mode_b = 0;
+    if (g_unk0093651c >= 0) {
+        f32 *p = ((CamWorld00611d20 *)(World00610ce0 *)WORLD)->table[g_unk0093651c]->pos;
+        cur.x = p[0];
+        cur.y = p[1];
+        cur.z = p[2];
+        cur.y = cur.y + g_unk009367c0;
+        ((Obj00672ad0 *)&g_unk00936660)->GetModes(&mode_a, &mode_b);
+        look.x = g_unk00936724[0].x;
+        look.y = g_unk00936724[0].y;
+        look.z = g_unk00936724[0].z;
+        NuVecAddInline(&look.x, &g_unk00936724[1].x, &look.x);
+        NuVecScaleInline(&look.x, &look.x, 0.5f);
+        look.y = look.y + g_unk009367bc;
+        if (mode_b == 1 && g_unk00accd54 == 0) {
+            i32 idx = g_unk009366d0;
+            if (HubMissionActive0 == 0) {
+                idx = (idx + 1) % 2;
+            }
+            look.x = g_unk00936724[idx].x;
+            look.z = g_unk00936724[idx].z;
+            V4_005f2b70 diff;
+            V4_005f2b70 step;
+            NuVecSubInline(&diff.x, &look.x, &cur.x);
+            step.x = diff.x * g_unk009367b8;
+            step.y = diff.y * g_unk009367b8;
+            step.z = diff.z * g_unk009367b8;
+            NuVecAddInline(&cur.x, &cur.x, &step.x);
+        } else {
+            V4_005f2b70 diff;
+            V4_005f2b70 step;
+            NuVecSubInline(&step.x, &look.x, &cur.x);
+            diff.x = step.x * g_unk009367b4;
+            diff.y = step.y * g_unk009367b4;
+            diff.z = step.z * g_unk009367b4;
+            NuVecAddInline(&cur.x, &cur.x, &diff.x);
+        }
+        cur.x = cur.x + NuSinApprox((u16)(NuFmod(GameTimer.time_elapsed, 9.321f) / (f64)9.321f * 65536.0)) * (g_unk009367b0 * 0.5 * 0.1f);
+        cur.y = cur.y + NuSinApprox((u16)(NuFmod(GameTimer.time_elapsed, 5.792f) / (f64)5.792f * 65536.0)) * (g_unk009367b0 * 0.5 * 0.05f);
+        cur.z = cur.z + NuSinApprox((u16)(NuFmod(GameTimer.time_elapsed, 7.183f) / (f64)7.183f * 65536.0)) * (g_unk009367b0 * 0.5 * 0.05f);
+        *position = cur;
+        *target = look;
+    }
+}
+
+extern "C" u8 *g_obj00909c84;
 extern u8 *g_unk00909c80;
 
 static i32 Unk_BytesDiffer005f2f20(const void *a, const void *b, u32 size) {
@@ -203,7 +344,7 @@ static i32 Unk_BytesDiffer005f2f20(const void *a, const void *b, u32 size) {
 
 // from lb1 gameapi/customiser_unk.cpp
 i32 Customiser::HasChangedSinceSave() {
-    u8 *saved = (*(u8 **)&g_obj00909c84);
+    u8 *saved = g_obj00909c84;
     u8 *cur = g_unk00909c80;
     i32 changed = 0;
     if (Unk_BytesDiffer005f2f20(cur, saved, 0x70) != 0 || Unk_BytesDiffer005f2f20(cur + 0x14, saved + 0x14, 0x20) != 0) {
@@ -287,11 +428,264 @@ void Mtx005f32a0::Unk_005f32a0() {
     NuMtxCopyInline(m, g_unk0093b7d0);
 }
 
-struct CustomiserChars {
-    u8 pad0[0x78 - 0x0];
-    i16 id_a;
-    i16 id_b;
+struct NuVecAng_s;
+struct CustomPieceAnim;
+struct Out00672220;
+struct Obj00672220;
+
+struct CustomPiece005f3370 {
+    char *name;
+    i16 character_id;
+    i16 icon_character_id;
+    i16 weapon_model;
+    i16 part_slots[3];
+    i8 bonus_group;
+    i8 variant;
+    u16 flags;
+    u32 name_flags_a;
+    u32 name_flags_b;
+    u8 pad1c[0x28 - 0x1c];
 };
+
+NUFPAR *NuFParCreate(char *filename);
+int NuFParGetLine(NUFPAR *parser);
+int NuFParGetWord(NUFPAR *parser);
+
+struct CustomSet00936520 {
+    const char *name;
+    i32 f4;
+    const char *scene_path;
+};
+
+extern CustomSet00936520 g_unk00936520[10];
+i32 CharIDFromName(char *name);
+i32 CharVariant_Find(char *name);
+i32 NuFParGetInt(NUFPAR *parser);
+f32 NuFParGetFloat(NUFPAR *parser);
+void NuFParDestroy(NUFPAR *parser);
+
+struct Customiser005f3370 { // size 0xe00
+    CustomSet00936520 *categories[10];
+    CustomPiece005f3370 *piece_sets[10];
+    i32 piece_counts[10];
+    i16 character_ids[2]; // 0x78
+    char pad7c[0x15c - 0x7c];
+    i8 locator_indices[12]; // 0x15c
+    i8 layer_indices[12];   // 0x168
+    char pad174[0xd60 - 0x174];
+    i16 default_pieces[2][10]; // 0xd60
+    f32 x_offsets[10];
+    f32 y_offsets[10];
+    f32 z_offsets[10];
+};
+
+extern "C" void PCByteCopy(void *destination, const void *source, u32 count);
+
+struct CustomiserInternal_5f3370 {
+    i32 FindSetFromName(char *name);
+    void Vec_SetRandomZ(NuVecAng_s *v);
+    void UpdateCustomPieceAnim(CustomPieceAnim *anim, u16 minimum, u16 maximum);
+    void Obj_ApplyNameFlags(Out00672220 *out, Obj00672220 *obj);
+};
+
+// from lb1 gameapi/customiser_unk.cpp
+void Customiser::Configure(char *filename, variptr_u *buffer, variptr_u *buffer_end, i32 first_character, i32 second_character,
+                           i32 (*weapon_from_name)(char *)) {
+    NUFPAR *parser;
+    i32 category;
+    i32 index;
+    i32 locators[10];
+    i32 layers[10];
+    f32 x_offsets[10];
+    f32 y_offsets[10];
+    f32 z_offsets[10];
+    u8 categories[440];
+    CustomPiece005f3370 pieces[440];
+    char *names;
+    i32 count;
+
+    if (first_character == -1 && second_character == -1) {
+        return;
+    }
+    if (g_unk00936660 != NULL) {
+        return;
+    }
+    parser = NuFParCreate(filename);
+    if (parser == NULL) {
+        return;
+    }
+
+    for (i32 i = 0; i < 10; i++) {
+        locators[i] = -1;
+        layers[i] = -1;
+        x_offsets[i] = 0.0f;
+        y_offsets[i] = 0.0f;
+        z_offsets[i] = 0.0f;
+    }
+    memset(pieces, 0, sizeof(pieces));
+    count = 0;
+    names = buffer->char_ptr;
+    while (count < 440) {
+        if (NuFParGetLine(parser) == 0) {
+            break;
+        }
+        if (NuFParGetWord(parser) == 0) {
+            break;
+        }
+        category = ((CustomiserInternal_5f3370 *)&g_unk00936660)->FindSetFromName(parser->word_buf);
+        if (category != -1 && NuFParGetWord(parser) != 0) {
+            CustomPiece005f3370 *piece = &pieces[count];
+            categories[count] = category;
+            piece->name = names;
+            piece->weapon_model = -1;
+            piece->character_id = -1;
+            piece->icon_character_id = -1;
+            piece->part_slots[0] = -1;
+            piece->part_slots[1] = -1;
+            piece->part_slots[2] = -1;
+            piece->bonus_group = -1;
+            piece->variant = -1;
+            piece->flags = 0;
+            piece->name_flags_a = 0;
+            piece->name_flags_b = 0;
+            NuStrCpy(names, parser->word_buf);
+            names += NuStrLen(parser->word_buf) + 1;
+            NuStrLen(parser->word_buf);
+            if (g_unk00936520[category].name == NULL && weapon_from_name != NULL) {
+                piece->weapon_model = weapon_from_name(piece->name);
+            }
+            while (NuFParGetWord(parser) != 0) {
+                if (NuStrICmp(parser->word_buf, "from") == 0) {
+                    if (NuFParGetWord(parser) != 0) {
+                        piece->character_id = CharIDFromName(parser->word_buf);
+                    }
+                } else if (NuStrICmp(parser->word_buf, "icon_from") == 0) {
+                    if (NuFParGetWord(parser) != 0) {
+                        piece->icon_character_id = CharIDFromName(parser->word_buf);
+                    }
+                } else if (NuStrICmp(parser->word_buf, "from_variant") == 0) {
+                    if (NuFParGetWord(parser) != 0) {
+                        piece->variant = CharVariant_Find(parser->word_buf);
+                    }
+                } else if (NuStrICmp(parser->word_buf, "no_hat") == 0) {
+                    piece->flags |= 1;
+                } else if (NuStrICmp(parser->word_buf, "hat_off") == 0) {
+                    piece->flags |= 0x20;
+                } else if (NuStrICmp(parser->word_buf, "cape_off") == 0) {
+                    piece->flags |= 0x40;
+                } else if (NuStrICmp(parser->word_buf, "helmet") == 0) {
+                    piece->flags |= 2;
+                } else if (NuStrICmp(parser->word_buf, "big_head") == 0) {
+                    piece->flags |= 4;
+                } else if (NuStrICmp(parser->word_buf, "big_hat") == 0) {
+                    piece->flags |= 8;
+                } else if (NuStrICmp(parser->word_buf, "not_demo") == 0) {
+                    piece->flags |= 0x10;
+                } else if (NuStrICmp(parser->word_buf, "100_percent") == 0) {
+                    if (NuFParGetWord(parser) != 0) {
+                        i32 side = NuAToI(parser->word_buf);
+                        if (side == 1) {
+                            piece->flags |= 0x80;
+                        } else if (side == 2) {
+                            piece->flags |= 0x100;
+                        }
+                    }
+                } else if (NuStrICmp(parser->word_buf, "default") == 0) {
+                    if (NuFParGetWord(parser) != 0) {
+                        i32 side = NuAToI(parser->word_buf);
+                        if (side == 1) {
+                            piece->flags |= 0x200;
+                        } else if (side == 2) {
+                            piece->flags |= 0x400;
+                        }
+                    }
+                } else {
+                    ((CustomiserInternal_5f3370 *)&g_unk00936660)->Obj_ApplyNameFlags((Out00672220 *)piece, (Obj00672220 *)parser);
+                }
+            }
+            count++;
+        } else if (NuStrICmp(parser->word_buf, "locator") == 0) {
+            if (NuFParGetWord(parser) != 0) {
+                category = ((CustomiserInternal_5f3370 *)&g_unk00936660)->FindSetFromName(parser->word_buf);
+                if (category != -1) {
+                    locators[category] = NuFParGetInt(parser);
+                    if (locators[category] < 0 || locators[category] >= 20) {
+                        locators[category] = -1;
+                    }
+                    while (NuFParGetWord(parser) != 0) {
+                        if (NuStrICmp(parser->word_buf, "xoffset") == 0) {
+                            x_offsets[category] = NuFParGetFloat(parser);
+                        } else if (NuStrICmp(parser->word_buf, "yoffset") == 0) {
+                            y_offsets[category] = NuFParGetFloat(parser);
+                        } else if (NuStrICmp(parser->word_buf, "zoffset") == 0) {
+                            z_offsets[category] = NuFParGetFloat(parser);
+                        }
+                    }
+                }
+            }
+        } else if (NuStrICmp(parser->word_buf, "layer") == 0) {
+            if (NuFParGetWord(parser) != 0) {
+                category = ((CustomiserInternal_5f3370 *)&g_unk00936660)->FindSetFromName(parser->word_buf);
+                if (category != -1) {
+                    layers[category] = NuFParGetInt(parser);
+                    if (layers[category] < 0 || layers[category] >= 32) {
+                        layers[category] = -1;
+                    }
+                }
+            }
+        }
+    }
+    NuFParDestroy(parser);
+    if (count > 0) {
+        Customiser005f3370 *customiser;
+        buffer->addr = ((u32)names + 3) & ~3u;
+        customiser = (Customiser005f3370 *)buffer->void_ptr;
+        memset(customiser, 0, sizeof(*customiser));
+        buffer->addr = (buffer->addr + sizeof(*customiser) + 3) & ~3u;
+        customiser->character_ids[0] = first_character;
+        customiser->character_ids[1] = second_character;
+        for (category = 0; category < 10; category++) {
+            CustomPiece005f3370 *output;
+            customiser->categories[category] = &g_unk00936520[category];
+            customiser->piece_sets[category] = (CustomPiece005f3370 *)buffer->void_ptr;
+            customiser->piece_counts[category] = 0;
+            customiser->locator_indices[category] = locators[category];
+            customiser->layer_indices[category] = layers[category];
+            customiser->x_offsets[category] = x_offsets[category];
+            customiser->y_offsets[category] = y_offsets[category];
+            customiser->z_offsets[category] = z_offsets[category];
+            output = customiser->piece_sets[category];
+            for (index = 0; index < count; index++) {
+                if (categories[index] == category) {
+                    PCByteCopy(output, &pieces[index], sizeof(*output));
+                    customiser->piece_counts[category]++;
+                    output++;
+                }
+            }
+            if (customiser->piece_counts[category] > 0) {
+                buffer->addr = ((u32)output + 3) & ~3u;
+            }
+        }
+        for (category = 0; category < 10; category++) {
+            i32 second_found = 0;
+            i32 first_found = 0;
+            for (index = 0; index < customiser->piece_counts[category]; index++) {
+                if (first_found && second_found) {
+                    break;
+                }
+                if (customiser->piece_sets[category][index].flags & 0x200) {
+                    customiser->default_pieces[0][category] = index;
+                    first_found = 1;
+                }
+                if (customiser->piece_sets[category][index].flags & 0x400) {
+                    customiser->default_pieces[1][category] = index;
+                    second_found = 1;
+                }
+            }
+        }
+        g_unk00936660 = (CustomiserChars *)customiser;
+    }
+}
 
 namespace CustomiserMenu {
     struct Head {
@@ -345,15 +739,297 @@ void Customiser_ClearFlags_005f3bf0(i32 keep) {
     }
 }
 
+struct CustSlotMtlList611070 {
+    char pad0[0xc];
+    void **arr;
+};
+
+struct CustSlotHolder611070 {
+    char pad0[4];
+    CustSlotMtlList611070 *list;
+};
+
+struct CustSlot611070 {
+    i32 ptr0;
+    char pad4[0xc];
+    i16 v10;
+    char pad12[2];
+    i32 p14;
+    char pad18[4];
+    i32 idx1c;
+    struct CustSlotHolder611070 *h20;
+};
+
+struct CustApiChars611070 {
+    char pad0[0x1c];
+    i16 *tab;
+};
+struct APICHARSYS_s;
+extern APICHARSYS_s *apicharsys;
+
+struct CustCategory611070 {
+    i32 name;
+};
+
+struct CustomiserCfg611070 {
+    CustCategory611070 *categories[10];
+    u8 gap28[0x78 - 0x28];
+    i16 ids[2];
+};
+
+extern CustSlot611070 g_unk00acc9f8[2][10];
+void NuGScnRemove(nugscn_s *p);
+
+struct CustSlotMtl611070 {
+    char pad0[0x74];
+    i16 v74;
+};
+
+void NuMtlUpdate(numtl_s *mtl);
+void NuTexDestroy(i32 tex_id);
+
+// from lb1 gameapi/customiser_unk.cpp
+void CustomiserFlushMaterials(void) {
+    i32 side;
+    i32 category;
+    CustSlot611070 *resource;
+    if (g_unk00936660 == NULL || g_unk00accd1c != 1) {
+        return;
+    }
+    g_unk00accd1c = 0;
+    for (side = 0; side < 2; ++side) {
+        if (((CustApiChars611070 *)apicharsys)->tab[((CustomiserCfg611070 *)g_unk00936660)->ids[side]] == -1) {
+            continue;
+        }
+        resource = g_unk00acc9f8[side];
+        for (category = 0; category < 10; ++category, ++resource) {
+            if (((CustomiserCfg611070 *)g_unk00936660)->categories[category]->name == NULL) {
+                continue;
+            }
+            if (resource->ptr0 != 0) {
+                NuGScnRemove((nugscn_s *)resource->ptr0);
+                resource->ptr0 = 0;
+            } else if (resource->p14 != 0) {
+                i32 material_index = resource->idx1c;
+                ((CustSlotMtl611070 *)resource->h20->list->arr[material_index])->v74 = resource->v10;
+                NuMtlUpdate((numtl_s *)resource->h20->list->arr[material_index]);
+                NuTexDestroy((i32)resource->p14);
+            }
+        }
+    }
+}
+
+struct Res005f4450;
+
+struct World006111a0 {
+    char pad0[0x104];
+    variptr_u buf;
+    variptr_u buf_end;
+    char pad10c[0x5224 - 0x10c];
+    Res005f4450 *res[10];
+    void *shared[10];
+    void *pack;
+};
+
+struct Cat005f4450_5f4450 {
+    char *name;
+    u8 uses_special;
+    i8 material_tag;
+    i16 pad6;
+    char *scene_file;
+};
+
+struct Piece006111a0 {
+    char *name;
+    i32 pad4[9];
+};
+
+struct Cust005f4450_5f4450 {
+    Cat005f4450_5f4450 *cats[10];
+    Piece006111a0 *sets[10];
+    i32 counts[10];
+};
+
+extern i32 g_unk00accd18;
+
+struct Res005f4450 {
+    void *scene;
+    i32 special[4];
+    i32 tex;
+    i32 pad18[3];
+};
+
+extern i32 g_unk00936598;
+extern i32 g_unk00937304;
+void *NuFilePakLoad(char *path, variptr_u *buf, variptr_u buf_end, i32 align);
+void Unk_0060f8d0(char *path);
+extern "C" int NuFileExtConvert(char *dest, char *path, i32 size);
+i32 NuFilePakGetItem(void *hdr_ptr, char *item_name);
+i32 NuFilePakGetItemInfo(void *hdr_ptr, i32 item_handle, void **addr, i32 *size);
+void *NuPtrBlockFix(void *block);
+i32 NuTexCreateNative(void *tex);
+int NuTexRead(char *path, struct Unk6e6060Tex **cursor, void *buf_end);
+numtl_s *NuMtlCreate(i32 count);
+
+struct Chars005f48a0 {
+    u8 gap0[0x10c - 0x0];
+    i32 v[22];
+};
+
+// from lb1 gameapi/customiser_unk.cpp
+// Returns the -1 it stores (that keeps it in eax); nothing without a
+// customiser.
+i32 FUN_005f48a0() {
+    if (g_unk00936660 != 0) {
+        Chars005f48a0 *c = (Chars005f48a0 *)g_unk00936660;
+        c->v[19] = c->v[18] = c->v[17] = c->v[16] = c->v[15] = c->v[14] = c->v[13] = c->v[12] = c->v[11] = c->v[10] = c->v[9] = c->v[8] =
+            c->v[7] = c->v[6] = c->v[5] = c->v[4] = c->v[3] = c->v[2] = c->v[1] = c->v[0] = -1;
+        return -1;
+    }
+}
+
+struct Unklb1x_611_640Slot {
+    char pad0[5];
+    i8 f5;
+};
+
+struct Unk611640Chars {
+    Unklb1x_611_640Slot *slots[11];
+    u8 pad2c[0x78 - 0x2c];
+    i16 ids[2];
+    u8 pad7c[0x10c - 0x7c];
+    i32 vals[2][10];
+};
+
+struct Unk611640Mtl {
+    char pad0[0x74];
+    u16 f74;
+    char pad76[0x9a - 0x76];
+    u8 f9a;
+};
+
+struct Unk611640List {
+    char pad0[0xc];
+    Unk611640Mtl **arr;
+    i32 count;
+};
+
+struct Unk611640Model {
+    char pad0[3];
+    u8 loaded;
+    Unk611640List *list;
+};
+struct APICHARACTERMODEL *APICharacterLoaded(i32 character_id);
+
+// from lb1 gameapi/customiser_unk.cpp
+void FUN_005f4930() {
+    Unk611640Chars *obj = (Unk611640Chars *)g_unk00936660;
+    if (obj) {
+        for (i32 i = 0; i < 2; i++) {
+            Unk611640Model *model = (Unk611640Model *)APICharacterLoaded(obj->ids[i]);
+            if (model && model->loaded) {
+                for (i32 j = 0; j < 10; j++) {
+                    if (obj->vals[i][j] != -1) {
+                        for (i32 k = 0; k < model->list->count; k++) {
+                            if (model->list->arr[k]->f9a == obj->slots[j]->f5) {
+                                model->list->arr[k]->f74 = (u16)obj->vals[i][j];
+                                NuMtlUpdate((numtl_s *)model->list->arr[k]);
+                                obj->vals[i][j] = -1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct Unk005f4a20Piece {
+    u8 pad0[0x12 - 0x0];
+    u16 flags;
+    u8 pad14[0x28 - 0x14];
+};
+
+struct Unk00611730Cust {
+    char pad0[0x28];
+    Unk005f4a20Piece *sets[10];
+    i32 counts[10];
+};
+
+u8 *Unk_005f2b40(i32 idx, i32 saved);
+
+// from lb1 gameapi/customiser_unk.cpp
+void FUN_005f4a20() {
+    Unk00611730Cust *c = (Unk00611730Cust *)g_unk00936660;
+    if (c != NULL) {
+        for (i32 cat = 0; cat < 10; cat++) {
+            if (c->counts[cat] > 0) {
+                for (i32 i = 0; i < c->counts[cat]; i++) {
+                    if (c->sets[cat][i].flags & 0x80) {
+                        ((u16 *)Unk_005f2b40(0, 0))[cat] = i;
+                    }
+                    if (c->sets[cat][i].flags & 0x100) {
+                        ((u16 *)Unk_005f2b40(1, 0))[cat] = i;
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct Unk005f4aa0Piece {
+    const char *name;
+    u8 gap4[0x28 - 0x4];
+};
+
+struct Unklb1x005f4aa0Piece {
+    const char *name;
+    u8 pad4[0x28 - 0x4];
+};
+
+struct Unk006117b0Cust {
+    char pad0[0x28];
+    Unklb1x005f4aa0Piece *sets[10];
+    i32 counts[10];
+};
+
+// from lb1 gameapi/customiser_unk.cpp
+Unk005f4aa0Piece *FUN_005f4aa0(char *name, i32 *category, i32 *index) {
+    if (g_unk00936660 == NULL) {
+        return NULL;
+    }
+    for (i32 i = 0; i < 10; i++) {
+        for (i32 j = 0; j < ((Unk006117b0Cust *)g_unk00936660)->counts[i]; j++) {
+            if (NuStrICmp(name, ((Unk006117b0Cust *)g_unk00936660)->sets[i][j].name) == 0) {
+                if (category != NULL) {
+                    *category = i;
+                }
+                if (index != NULL) {
+                    *index = j;
+                }
+                return (Unk005f4aa0Piece *)&((Unk006117b0Cust *)g_unk00936660)->sets[i][j];
+            }
+        }
+    }
+    return NULL;
+}
+
 struct CustomiserModel {
     char pad0[3];
     u8 loaded;
 };
 
-struct CustomiserOwnerView {
-    u8 pad0[0x2ad4 - 0x0];
-    i32 *table;
-};
+// from lb1 gameapi/customiser_unk.cpp
+i32 CustomiserCharactersLoaded() {
+    CustomiserModel *a;
+    CustomiserModel *b;
+    a = (CustomiserModel *)APICharacterLoaded(g_unk00936660->id_a);
+    b = (CustomiserModel *)APICharacterLoaded(g_unk00936660->id_b);
+    if (g_unk00936660 != NULL && a != NULL && a->loaded != 0 && b != NULL) {
+        return 1;
+    }
+    return 0;
+}
 
 struct Chars005f2af0 {
     char pad0[0x84];
@@ -404,21 +1080,6 @@ struct Unk610260Chars {
     Unklb1x_610_260Item *items;
 };
 
-struct CustomPiece00610360 {
-    char *name;
-    i16 character_id;
-    i16 icon_character_id;
-    i16 weapon_model;
-    i16 part_slots[3];
-    i8 bonus_group;
-    i8 variant;
-    u16 flags;
-    u32 name_flags_a;
-    u32 name_flags_b;
-    u8 pad1c[0x24 - 0x1c];
-    i32 all_minikits;
-};
-
 struct CustomSetlb1x00963510 {
     const char *name;
     i32 f4;
@@ -427,7 +1088,7 @@ struct CustomSetlb1x00963510 {
 
 struct Customiserlb1x00610360 {
     CustomSetlb1x00963510 *categories[11];
-    CustomPiece00610360 *piece_sets[11];
+    CustomPiece005f3370 *piece_sets[11];
     i32 piece_counts[11];
     i16 character_ids[2];
     char pad88[0x170 - 0x88];
@@ -443,19 +1104,7 @@ struct Customiserlb1x00610360 {
 struct CustomiserInternal {
     void MenuDrawNames();
     i32 FindSetFromName(char *name);
-    void FUN_0064b030(CustomPiece00610360 *piece, NUFPAR *parser);
-};
-
-struct Entlb1x00610ce0 {
-    i32 v;
-    char padA[0x10];
-    i32 w;
-    char padB[12];
-};
-
-struct World00610ce0 {
-    char pad0[0x5294];
-    Entlb1x00610ce0 *tbl[1];
+    void FUN_0064b030(CustomPiece005f3370 *piece, NUFPAR *parser);
 };
 
 struct CustSlotlb1x_611_070 {
@@ -572,32 +1221,10 @@ struct Cat005f4450 {
     char *scene_file;
 };
 
-struct Piece006111a0 {
-    char *name;
-    i32 pad4[10];
-};
-
 struct Cust005f4450 {
     Cat005f4450 *cats[11];
     Piece006111a0 *sets[11];
     i32 counts[11];
-};
-
-struct Res005f4450 {
-    void *scene;
-    i32 special[4];
-    i32 tex;
-    i32 pad18[3];
-};
-
-struct World006111a0 {
-    char pad0[0x104];
-    variptr_u buf;
-    variptr_u buf_end;
-    char pad10c[0x5294 - 0x10c];
-    Res005f4450 *res[11];
-    void *shared[11];
-    void *pack;
 };
 
 struct Mtl005f4450 {
@@ -658,42 +1285,6 @@ struct Unklb1x_611_640Model {
     char pad0[3];
     u8 loaded;
     Unklb1x_611_640List *list;
-};
-
-struct Unklb1x_611_640Slot {
-    char pad0[5];
-    i8 f5;
-};
-
-struct Unk611640Chars {
-    Unklb1x_611_640Slot *slots[11];
-    u8 pad2c[0x78 - 0x2c];
-    i16 ids[2];
-    u8 pad7c[0x10c - 0x7c];
-    i32 vals[2][11];
-};
-
-struct Unk005f4a20Piece {
-    char pad0[0x12];
-    u16 flags;
-    char pad14[0x2c - 0x14];
-};
-
-struct Unk00611730Cust {
-    char pad0[0x2c];
-    Unk005f4a20Piece *sets[11];
-    i32 counts[11];
-};
-
-struct Unklb1x006117b0Piece {
-    const char *name;
-    char pad4[0x2c - 0x4];
-};
-
-struct Unk006117b0Cust {
-    char pad0[0x2c];
-    Unklb1x006117b0Piece *sets[11];
-    i32 counts[11];
 };
 
 // Mac: class VuVec (16 bytes, 16-aligned).
@@ -818,16 +1409,6 @@ struct V4_lb1x00611d20 {
     f32 w;
 };
 
-struct CamObjlb1x00611d20 {
-    char pad0[8];
-    f32 *pos;
-};
-
-struct CamWorld00611d20 {
-    u8 pad0[0x2ad4 - 0x0];
-    CamObjlb1x00611d20 **table;
-};
-
 struct Obj0064ba80 {
     void GetModes(i32 *a, i32 *b);
 };
@@ -895,6 +1476,93 @@ void Customiser::MenuSaveAndExit() {
         return;
     }
     MenuEnd();
+}
+
+struct CustItem005f60b0 {
+    i32 ptr0;
+    char pad4[0x10];
+    i32 p14;
+    char pad18[0xc];
+};
+
+struct CustOwner005f60b0 {
+    char pad0[0x5224];
+    CustItem005f60b0 *items[10];
+    i32 slots[10];
+    i32 f5274;
+};
+
+struct CustCounts005f60b0 {
+    u8 gap0[0x50 - 0x0];
+    i32 counts[10];
+};
+
+void NuMtlDestroy(struct MtlFlags *material);
+
+// from lb1 gameapi/customiser_unk.cpp
+void FUN_005f60b0(CustOwner005f60b0 *owner) {
+    if (g_unk00936660 != NULL && g_unk00accd1c == 2) {
+        g_unk00accd1c = 0;
+        FUN_005f4930();
+        if (owner == NULL) {
+            owner = (CustOwner005f60b0 *)g_unk00accd18;
+            if (owner == NULL) {
+                return;
+            }
+        }
+        for (i32 i = 0; i < 0xa; i++) {
+            CustItem005f60b0 *it = owner->items[i];
+            if (it != NULL) {
+                for (i32 j = 0; j < ((CustCounts005f60b0 *)g_unk00936660)->counts[i]; j++, it++) {
+                    if (it->ptr0 != 0) {
+                        if (it->ptr0 != owner->slots[i]) {
+                            NuGScnRemove((nugscn_s *)it->ptr0);
+                        }
+                        it->ptr0 = 0;
+                    } else if (it->p14 != 0) {
+                        NuTexDestroy((i32)it->p14);
+                    }
+                }
+                if (owner->slots[i] != 0) {
+                    NuGScnRemove((nugscn_s *)owner->slots[i]);
+                    owner->slots[i] = 0;
+                }
+            }
+        }
+        if (owner->f5274 != 0) {
+            NuGScnRemove((nugscn_s *)owner->f5274);
+            owner->f5274 = 0;
+        }
+        g_unk00accd18 = 0;
+    }
+}
+
+extern u8 *g_unk009c59d0;
+void Customiser_UpperNames_005f61c0(void);
+
+// from lb1 gameapi/customiser_unk.cpp
+struct CustomiserDefaults {
+    u8 pad0[0xd60];
+    u16 default_pieces[2][10]; // 0xd60
+};
+
+struct CustomiserSaved { // size 0x38
+    u8 pad0[0x36];
+    u8 changed; // 0x36
+    u8 pad37;
+};
+
+void Customiser_CopyNames_005f6240(void) {
+    if (g_unk00936660 != NULL) {
+        for (i32 i = 0; i < 2; i++) {
+            for (i32 k = 0; k < 10; k++) {
+                u16 *current = (u16 *)Unk_005f2b40(i, 0);
+                current[k] = ((CustomiserDefaults *)g_unk00936660)->default_pieces[i][k];
+            }
+            ((CustomiserSaved *)g_unk00909c80)[i].changed = 1;
+        }
+    }
+    Customiser_UpperNames_005f61c0();
 }
 
 // from lb1 gameapi/customiser_unk.cpp
@@ -1020,7 +1688,7 @@ struct CustOwnerlb1x00612c20 {
 
 struct CustCountslb1x00612c20 {
     char pad0[0x58];
-    i32 counts[0xb];
+    i32 counts[10];
 };
 
 struct Pllb1x00612dd0 {

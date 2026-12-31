@@ -13,6 +13,8 @@
 #include "nu2api/numath/nuvec.h"
 #include <string.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/gameapi/gameobject_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -104,6 +106,151 @@ static void TorpedoHitDispatch(void *target, NUVEC *position, i32 player, u8 tar
     }
 }
 
+struct TORPEDOPACKET_s {
+    u8 count;
+    u8 flags;
+    u8 ricochet_count;
+    u8 pickup_state;
+    u8 target_type;
+    u8 pad5[0x8 - 0x5];
+    f32 pickup_timer;
+    f32 ricochet_time;
+    f32 steal_timer;
+    u32 pickup_data[5];
+    u8 pad28[0x58 - 0x28];
+    u32 pickup_flags[5];
+    nuvec_s pickup_positions[5];
+    nuvec_s ricochet_position;
+
+    union {
+        void *target;
+        struct GIZMOBLOWUP *target_blowup;
+        struct GIZTURRET_s *target_turret;
+        struct gizobstacle_s *target_obstacle;
+    };
+};
+
+struct TorpBoltOwner {
+    u8 gap0[0x80 - 0x0];
+    NUVEC position;
+    u8 gap8c[0x1dc - 0x8c];
+    f32 bounds_radius;
+    u8 gap1e0[0x24c - 0x1e0];
+    i8 player_index;
+    u8 gap24d[0x964 - 0x24d];
+    f32 f964;
+    u8 gap968[0x1134 - 0x968];
+    TORPEDOPACKET_s *packet;
+};
+
+struct TorpBolt {
+    u8 gap0[0x4 - 0x0];
+    TorpBoltOwner *owner;
+    f32 orientation[16];
+    u8 gap48[0x88 - 0x48];
+    NUVEC position;
+    u8 gap94[0xa0 - 0x94];
+    NUVEC velocity;
+    NUVEC direction;
+    u8 gapb8[0xc8 - 0xb8];
+    f32 time;
+    f32 speed;
+    f32 lifetime;
+    u8 gapd4[0xd8 - 0xd4];
+    f32 collision_radius;
+    u8 gapdc[0xf0 - 0xdc];
+    i32 target_arg;
+    u32 target_mask;
+    u8 gapf8[0x118 - 0xf8];
+    NUVEC bounds_min;
+    NUVEC bounds_max;
+};
+
+struct TorpBoltType {
+    char pad0[0x14];
+    f32 lifetime; // 0x14
+};
+
+struct BoltTypeKw_s {
+    char name[16];
+    f32 speed;
+    f32 duration;
+    f32 gravity;
+    f32 radius;
+    f32 scale;
+    f32 scaletime;
+    u8 pad28[0x58 - 0x28];
+    i16 debris_shoot;
+    i16 debris_hit[3];
+    u8 pad60[0x62 - 0x60];
+    i16 debris_moving[2];
+    u16 debris_moving_count[2];
+    i16 part_hit;
+    u8 damage;
+    i8 reflect_type;
+    u8 pad6e[0x70 - 0x6e];
+    i32 rand_angle;
+    void (*fn[5])(struct bolt_s *);
+    u8 pad88[0x90 - 0x88];
+    unsigned __int64 flags;
+    i16 sfx_shoot;
+    i16 sfx_hit;
+    nuhspecial_s obj;
+    nuhspecial_s glow_obj;
+    nuhspecial_s ref_obj;
+    nuhspecial_s ref_glow_obj;
+    nuhspecial_s shadow_obj;
+};
+struct BTWorld_s;
+struct BoltTypeKw_s *BoltType_FindByName(char *name, struct BTWorld_s *world);
+
+// 0x13c-byte entries of the list at world+0x47cc
+struct Unk004fcca0Anim {
+    char pad0[0x1c];
+    char *f1c; // 0x1c, special at +4
+    char pad20[0x108 - 0x20];
+    u32 f108; // 0x108
+    char pad10c[0x13a - 0x10c];
+    u16 f13a; // 0x13a
+};
+
+struct Unk004fcca0AnimList {
+    Unk004fcca0Anim *items; // 0x00
+    char pad4[4];
+    u16 count; // 0x08
+};
+
+struct Unk004fcca0Ent {
+    u8 pad0[0x58 - 0x0];
+    f32 pos[3];
+    u8 pad64[0xa0 - 0x64];
+    u32 fa0;
+    u32 fa4;
+    u8 pada8[0x126 - 0xa8];
+    u16 f126;
+    u8 pad128[0x12c - 0x128];
+};
+
+struct Unk004fcca0World {
+    u8 gap0[0x12c - 0x0];
+    u32 f12c;
+    u8 gap130[0x47cc - 0x130];
+    Unk004fcca0AnimList *anims;
+    u8 gap47d0[0x51b8 - 0x47d0];
+    i32 count;
+    u8 pad51bc[0x51c0 - 0x51bc];
+    Unk004fcca0Ent *list;
+};
+
+void *Unk_004fcca0(Unk004fcca0World *world, nuvec_s *pos, f32 radius, u8 *out_type, u64 mask, GameObject_s *self);
+void FindAnglesXY(nuvec_s *direction, u16 *x_rotation, u16 *y_rotation);
+u16 SeekRot(u16 current, u16 target, f32 rate);
+void FUN_006921e0(numtx_s *m, i32 *a);
+float SeekLinearF(float current, float target, float step);
+extern f32 g_unk009450dc;
+
+void HomeNearestTorpTarget(TorpBolt *bolt, TORPEDOPACKET_s *packet);
+
 void HomeNearestTorpTarget(BOLT *bolt, TORPEDOPACKET *packet);
 
 void Torpedo_InitRicochet(BOLT *bolt, NUVEC *position) {
@@ -186,6 +333,26 @@ void TorpedoHitTarget(BOLT *bolt) {
     }
     packet->flags = 1;
 }
+
+struct FancyView_005d4480 {
+    char pad0[0xf4];
+    u8 f4;
+    u8 f5;
+    u8 f6;
+    u8 f7;
+    char pad1[0x100 - 0xf8];
+    u8 f100;
+};
+
+struct Unk00502240Opts {
+    char pad0[0xc];
+    u8 fc;
+};
+struct OPTIONSSAVE_s;
+extern OPTIONSSAVE_s *Game_OptionsSave;
+void Text3DEx(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz, u32 alignment, u32 red, u32 green, u32 blue, u8 alpha);
+extern char *g_unk00a95800;
+extern char *g_unk00a957fc;
 
 extern "C" void fun_004d3450(void) {
 }

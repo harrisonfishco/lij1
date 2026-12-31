@@ -31,17 +31,15 @@ typedef struct GIZOBSTACLE_s {
     nuvec_s v84;            // 0x80
     u32 flags90;            // 0x8c
     i32 i94;                // 0x90
-    u8 pad98[0x98 - 0x94];
-    u32 i9c;     // 0x98
-    u32 ia0;     // 0x9c
-    nuvec_s va4; // 0xa0
-    f32 fb0;     // 0xac
-    i16 sb4;     // 0xb0
-    i16 sb6;     // 0xb2
-    i16 sb8;     // 0xb4
-    i16 sba;     // 0xb6
-    i16 sbc;     // 0xb8, resolved in PostLoad when flags bit 12 is set
-    i16 sbe;     // 0xba
+    u8 pad94[0x9c - 0x94];
+    u32 i9c;     // 0x9c
+    u32 ia0;     // 0xa0
+    nuvec_s va4; // 0xa4
+    f32 fb0;     // 0xb0
+    i16 sb4;     // 0xb4
+    i16 sb6;     // 0xb6
+    i16 sb8;     // 0xb8, resolved in PostLoad when flags bit 12 is set
+    i16 sba;     // 0xba
     i16 sfx[2];  // 0xbc
     u8 bc4;      // 0xc0
     u8 mode;     // 0xc1

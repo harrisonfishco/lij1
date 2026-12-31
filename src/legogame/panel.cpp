@@ -12,6 +12,7 @@
 #include "legoapi/menus/screens/gamestatus_lsw.h"
 #include "nu2api/nucore/nucore_includes.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -136,6 +137,63 @@ extern "C" {
                 DrawCharIcon(targets[i], x, y, 0.0f, size, 0xd1, alpha, alpha, 1, NULL);
             }
             x += spacing;
+        }
+    }
+
+    i32 NuSpecialExistsFn(nuhspecial_s *special);
+    extern f32 g_unk00918afc;
+    extern f32 g_unk00918b00;
+    extern f32 g_unk00918b08;
+    i32 TrueHeroBarActive(void);
+    extern f32 g_unk00918b10;
+    struct Unk_GameObject1144;
+    void DrawCharIcon(i32 id, f32 x, f32 y, f32 z, f32 scale, i32 special_index, f32 alpha_a, f32 alpha_b, i32 draw_icon,
+                      nuhspecial_s *special);
+    void FUN_00600cc0(i32 id, Unk_GameObject1144 *name, f32 x, f32 y, f32 z, f32 scale, i32 special_index, f32 alpha_a, f32 alpha_b,
+                      i32 draw_icon, nuhspecial_s *special);
+
+    // from lb1 legogame/unk_004dbbc0.cpp
+    void FUN_004e1a20(i16 *ids, nuvec_s *flags_, f32 *alphas, i32 count, void *normal, void *special) {
+        u8 *flags = (u8 *)flags_;
+        i32 i = 0;
+        i32 has_special = 0;
+        f32 y;
+        f32 base;
+        f32 x;
+        f32 step;
+        f32 icon_scale;
+        if (FadeSys.fade == 0.0f && count > 0) {
+            if (special != 0 && NuSpecialExistsFn((nuhspecial_s *)special) != 0) {
+                has_special = 1;
+            }
+
+            icon_scale = g_unk00918afc * g_unk00918b00;
+            step = g_unk00918b00 * g_unk00918b08;
+            base = STATSPOSY;
+            y = base;
+            if (((u32(*)())TrueHeroBarActive)() > 0) {
+                f32 sine = NuSinApprox(0x4000 - (i32)(builduptime * -32768.0));
+                y = (f32)((1.0 - (sine + 1.0) * 0.5) * ((f32)(g_unk00918b10 + STATSPOSY) - base) + base);
+            }
+            x = (f32)((1 - count) * step * 0.5);
+            for (; i < count; i++) {
+                if (alphas != 0) {
+                    if (has_special != 0 && flags[i] != 0) {
+                        DrawCharIcon(ids[i], x, y, 0.0f, icon_scale, 0xd1, alphas[i], alphas[i], 1, (nuhspecial_s *)special);
+                    } else {
+                        DrawCharIcon(ids[i], x, y, 0.0f, icon_scale, 0xd1, alphas[i], alphas[i], 1, (nuhspecial_s *)normal);
+                    }
+                } else {
+                    f32 a = flags[i] != 0 ? 0.25f : 1.0f;
+                    DrawCharIcon(ids[i], x, y, 0.0f, icon_scale, 0xd1, a, a, 1, 0);
+                    if (has_special != 0 && flags[i] != 0) {
+                        DrawCharIcon(ids[i], x, y, 0.0f, icon_scale, 0xd1, a, a, 1, (nuhspecial_s *)special);
+                    } else {
+                        DrawCharIcon(ids[i], x, y, 0.0f, icon_scale, 0xd1, a, a, 1, (nuhspecial_s *)normal);
+                    }
+                }
+                x += step;
+            }
         }
     }
 

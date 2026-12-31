@@ -104,9 +104,6 @@ void GizPanels_AddLevelSfx(void *world_ptr, void *unused, i32 *sfx_ids, i32 *sfx
     if (g_unklb1x0093e748 != NULL) {
         AddLevelSfxFromName(g_unklb1x0093e748, sfx_ids, sfx_count, max_sfx);
     }
-    if (g_unklb1x0093e74c != NULL) {
-        AddLevelSfxFromName(g_unklb1x0093e74c, sfx_ids, sfx_count, max_sfx);
-    }
 }
 
 extern "C" void GizPanel_Reset(GIZPANEL_s *panel);

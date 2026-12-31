@@ -270,9 +270,6 @@ int Unklb1x006d3060(int file);
 int Unklb1x006d2fe0(int file, int offset, int whence);
 
 inline __int64 NuFileOpenSize(int id) {
-    if (id >= 0x2000) {
-        return Unklb1x006d3060(id);
-    }
     if (id >= 0x1000) {
         return 0;
     }
@@ -586,9 +583,6 @@ __int64 NuMemFileSeek(int file, __int64 offset, int whence);
 static __int64 NuFileSeek(int file, __int64 offset, int whence) {
     FILEINFO *info;
 
-    if (file >= 0x2000) {
-        return Unklb1x006d2fe0(file, (int)offset, whence);
-    }
     if (file >= 0x1000) {
         return 0;
     }
@@ -602,11 +596,11 @@ static __int64 NuFileSeek(int file, __int64 offset, int whence) {
             default:
                 info->pos = offset;
                 break;
-            case 1:
-                info->pos += offset;
-                break;
             case 2:
                 info->pos = info->file_len - offset;
+                break;
+            case 1:
+                info->pos += offset;
                 break;
         }
     } else {
@@ -902,9 +896,6 @@ static __forceinline int NuFileSmallSeekStart(int file, int offset) {
 static __forceinline __int64 NuFileSeekStart(int file, __int64 offset) {
     FILEINFO *info;
 
-    if (file >= 0x2000) {
-        return NuFileSmallSeekStart(file, (int)offset);
-    }
     if (file >= 0x1000) {
         return 0;
     }
@@ -2574,9 +2565,6 @@ static __forceinline __int64 NuMemFileSeekLoad(int file, __int64 offset) {
 static __forceinline __int64 NuFileSeekLoad(int file, __int64 offset) {
     FILEINFO *info;
 
-    if (file >= 0x2000) {
-        return NuFileSmallSeekStart(file, (int)offset);
-    }
     if (file >= 0x1000) {
         return 0;
     }

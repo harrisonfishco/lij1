@@ -196,6 +196,15 @@ static i32 CC_ReadOnOff(NUFPAR *parser) {
     return 1;
 }
 
+// One flag word of CHARCONFIG_RUNTIME_s seen as bits (CC_hero and friends
+// assign single bits from an on/off keyword).
+struct CCBits {
+    u32 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+    u32 b8 : 1, b9 : 1, b10 : 1, b11 : 1, b12 : 1, b13 : 1, b14 : 1, b15 : 1;
+    u32 b16 : 1, b17 : 1, b18 : 1, b19 : 1, b20 : 1, b21 : 1, b22 : 1, b23 : 1;
+    u32 b24 : 1, b25 : 1, b26 : 1, b27 : 1, b28 : 1, b29 : 1, b30 : 1, b31 : 1;
+};
+
 struct CCAnimlb1x00628a70 {
     char *name; // 0x00
     u8 pad4[4];
@@ -254,6 +263,18 @@ struct CCState00628a70 {
 #define CCS (*(CCState00628a70 *)&g_unk00ace9b8)
 
 // from lb1 gameapi/charconfig_unk.cpp
+void CC_fixed_layers(NUFPAR *parser) {
+    ((CCBits *)&CCS.runtime->flags144)->b5 = NuFParGetWord(parser) == 0 || NuStrICmp(parser->word_buf, "off") != 0;
+}
+
+// from lb1 gameapi/charconfig_unk.cpp
+void CC_crowd_character(NUFPAR *parser) {
+    ((CCBits *)&CCS.runtime->flags144)->b6 = NuFParGetWord(parser) == 0 || NuStrICmp(parser->word_buf, "off") != 0;
+}
+
+#define CCS (*(CCState00628a70 *)&g_unk00ace9b8)
+
+// from lb1 gameapi/charconfig_unk.cpp
 void CC_hair_layer_index(NUFPAR *parser) {
     if (NuFParGetWord(parser) != 0) {
         CCS.runtime->hair_layer = NuAToI(parser->word_buf);
@@ -287,6 +308,13 @@ void CC_hair_layer(NUFPAR *parser) {
 void CC_cape_layer(NUFPAR *parser) {
     if (NuFParGetWord(parser) != 0) {
         CCS.runtime->cape_layer = (i8)LayerFromName((CHARCONFIG_RUNTIME_s *)((struct GCDATA_s *)CCS.runtime), parser->word_buf);
+    }
+}
+
+// from lb1 gameapi/charconfig_unk.cpp
+void CC_hat_layer(NUFPAR *parser) {
+    if (NuFParGetWord(parser) != 0) {
+        CCS.runtime->hat_layer = (i8)LayerFromName((CHARCONFIG_RUNTIME_s *)CCS.runtime, parser->word_buf);
     }
 }
 

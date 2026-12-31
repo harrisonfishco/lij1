@@ -46,6 +46,8 @@ void FUN_00408cc0(char *p) {
 }
 
 #include "lb1/nu2api/numath/nuvec_api.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
 struct AISYS_s;
 
 struct Gizmolb1x004092e0 {
@@ -315,6 +317,85 @@ static AITriggerSetView00408cc0 *FUN_00408d30(AITriggerSetSys00408cc0 *system, i
     return 0;
 }
 
+struct Gizmo004092e0 {
+    void *object;
+    u8 pad4[2];
+    u8 type_id; // 0x6
+};
+
+struct LeverFlags00409370 {
+    u8 pad0[0x94];
+    u16 flags; // 0x94
+};
+
+struct AnimSet00409370 {
+    u8 pad0[0x18];
+    i32 state; // 0x18
+};
+
+struct ObstacleFlags00409370 {
+    u8 gap0[0x34 - 0x0];
+    AnimSet00409370 *anim_set;
+    u8 gap38[0xc4 - 0x38];
+    u8 progress_flags;
+    u8 padc5[0xc8 - 0xc5];
+};
+
+struct SpinnerRoom00409370 {
+    u8 pad0[0x89];
+    i8 room_index; // 0x89
+};
+
+struct ForceFlags00409370 {
+    u8 pad0[0x38];
+    void *using_object; // 0x38
+    i32 reset_word;     // 0x3c
+    u8 pad40[0xa0 - 0x40];
+    u8 runtime_flags; // 0xa0
+};
+
+char *FindGameObjectByOwner(i32 a, char *skip, i32 c);
+extern i32 lever_gizmotype_id, obstacle_gizmotype_id, spinner_gizmotype_id, force_gizmotype_id, grapple_gizmotype_id, techno_gizmotype_id;
+i32 Unk5a7b30(struct Unk5a7b30Obj *obj);
+
+// from lb1 legogame/unk_00409200.cpp
+static i32 FUN_00409370(Gizmo004092e0 *gizmo) {
+    if (gizmo->type_id == lever_gizmotype_id) {
+        LeverFlags00409370 *lever = (LeverFlags00409370 *)gizmo->object;
+        if ((lever->flags & 0x80) && !(lever->flags & 2)) {
+            return 1;
+        }
+    } else if (gizmo->type_id == obstacle_gizmotype_id) {
+        ObstacleFlags00409370 *obstacle = (ObstacleFlags00409370 *)gizmo->object;
+        if ((obstacle->progress_flags & 1) && obstacle->anim_set->state != 2) {
+            return 1;
+        }
+    } else if (gizmo->type_id == spinner_gizmotype_id) {
+        if (((SpinnerRoom00409370 *)gizmo->object)->room_index == -1) {
+            return 1;
+        }
+    } else if (gizmo->type_id == force_gizmotype_id) {
+        ForceFlags00409370 *force = (ForceFlags00409370 *)gizmo->object;
+        if ((force->runtime_flags & 1) && force->using_object == 0 && force->reset_word == 0) {
+            return 1;
+        }
+    } else if (gizmo->type_id == grapple_gizmotype_id) {
+        void *grapple = gizmo->object;
+        if (FindGameObjectByOwner((i32)((char *)grapple), 0, 0) == 0) {
+            return 1;
+        }
+    } else if (gizmo->type_id == techno_gizmotype_id) {
+        if (Unk5a7b30((struct Unk5a7b30Obj *)gizmo->object)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+i32 Unk_InlineUser_00409370(Gizmo004092e0 *gizmo) {
+    return FUN_00409370(gizmo);
+}
+
 struct Obj00409480 {
     u8 pad0[0x9a8 - 0x0];
     i32 f9a8;
@@ -330,11 +411,394 @@ i32 Obj004099f0Check(Obj00409480 *o, i32 v) {
     return 0;
 }
 
-struct Gizmo004092e0 {
-    void *object;
+struct FlowBox004094b0 {
+    u8 pad0[0xa];
+    u8 b0 : 1; // 0xa
+    u8 finished : 1;
+};
+
+struct Spinner004094b0 {
+    u8 pad0[0x70];
+    f32 progress; // 0x70
+    u8 pad74[0x84 - 0x74];
+    u8 state_flags; // 0x84
+    u8 pad85[0x89 - 0x85];
+    i8 room_index; // 0x89
+    u8 pad8a[0xaa - 0x8a];
+    u16 b0 : 1; // 0xaa
+    u16 b1 : 1;
+    u16 b2 : 1;
+};
+struct TriggerSet004094b0;
+
+struct Object004094b0 {
+    u8 gap0[0x1fc - 0x0];
+    u32 flags_1fc;
+    u8 gap200[0x257 - 0x200];
+    u8 dead;
+    u8 gap258[0x3c0 - 0x258];
+    u64 route_mask;
+    u8 gap3c8[0x3dc - 0x3c8];
+    nuvec_s terrain_origin;
+    u8 gap3e8[0x48c - 0x3e8];
+    u32 capabilities;
+    u8 gap490[0x9a8 - 0x490];
+    void *grapple;
+    u8 pad9ac[0x9c5 - 0x9ac];
+    i8 character_context;
+    u8 pad9c6[0x136c - 0x9c6];
+    u32 ignore_trigger_sets;
+    u32 flags_140c;
+    u32 flags_1410;
+    u32 flags_1414;
+    u8 pad137c[0x1580 - 0x137c];
+    struct TriggerSet004094b0 *active_trigger_set;
+    u8 pad1584[0x15b0 - 0x1584];
+};
+
+struct Techno004094b0 {
+    u8 pad0[0x70];
+    Object004094b0 *user; // 0x70
+};
+
+struct Gizmo004094b0 {
+    union {
+        void *object;
+        Obstacle00409a20 *obstacle;
+        Spinner004094b0 *spinner;
+        Techno004094b0 *techno;
+    };
+
     u8 pad4[2];
     u8 type_id; // 0x6
 };
+
+struct Path004094b0 {
+    u8 pad0[0x14];
+    u8 route_count; // 0x14
+    u8 pad15[0x88 - 0x15];
+    Route00409a20 *routes; // 0x88
+};
+
+struct Connection004094b0 {
+    u8 pad0[0x14];
+    u16 route_mask; // 0x14
+};
+
+struct Locator004094b0 { // size 0x44
+    u8 pad0[0x10];
+    nuvec_s position; // 0x10
+    i32 angle;        // 0x1c
+
+    struct {
+        Path004094b0 *path;             // 0x20
+        Connection004094b0 *connection; // 0x24
+    } path_info;
+
+    u8 pad28[0x44 - 0x28];
+};
+
+struct TriggerSet004094b0 { // size 0x254
+    FlowBox004094b0 *flowbox;
+    Gizmo004094b0 *gizmos[8];    // 0x4
+    Locator004094b0 locators[8]; // 0x24
+    i8 trigger_indices[8];       // 0x244
+    u8 trigger_count;            // 0x24c
+    u8 pad24d;
+    u16 occupied;   // 0x24e
+    u16 flags_word; // 0x250
+    u8 pad252[2];
+};
+
+struct TriggerSetSys004094b0 { // size 0x4b04
+    TriggerSet004094b0 sets[32];
+    i8 assigned_set[64];     // 0x4a80
+    i8 assigned_trigger[64]; // 0x4ac0
+    u8 pad4b00[4];
+};
+
+extern GameObject_s *player;
+struct LEVER_s;
+extern GameObject_s *player2;
+i32 Lever_BeingPulled(LEVER_s *lever);
+
+struct Obj004099f0 {
+    u8 gap0[0x9a8 - 0x0];
+    i32 f9a8;
+    u8 pad9ac[0x9c5 - 0x9ac];
+    u8 f9c5;
+};
+
+i32 GizForce_GameObjUsingForce(GameObject_s *o_, struct GIZFORCE_s *p_);
+i32 GizForce_Complete(struct GIZFORCE_s *force);
+extern i32 g_unk00933c5c;
+extern i32 g_unk00933c60;
+extern i32 g_unk00933c64;
+i32 FUN_004098e0(Gizmo004092e0 *gizmo);
+extern i32 FreePlay;
+extern u32 LEGO_AIPATHCNX_UNK8;
+i32 GizTechno_CanUseTechno(GameObject_s *obj, struct TECHNO_s *techno_);
+
+// from lb1 legogame/unk_00409200.cpp
+// Per frame update of the AI trigger sets (32 sets of up to 8 trigger
+// gizmos): tracks which gizmos the players occupy, drops stale AI
+// assignments, and sends the nearest free AI character to each free gizmo.
+// Twin: saga-pc AITriggerSetSysProcess.
+static void FUN_004094b0(char *sys) {
+    TriggerSetSys004094b0 *system = (TriggerSetSys004094b0 *)sys;
+    u64 character_mask = 0;
+    TriggerSet004094b0 *set;
+    i32 set_index;
+    i32 complete;
+    i32 has_assignments;
+    i32 index;
+    i32 player_count;
+    i32 count;
+    i8 assigned;
+    Object004094b0 *object;
+    if (system == 0 || ((Object004094b0 *)player) == 0) {
+        return;
+    }
+    set = system->sets;
+    for (set_index = 0; set_index < 32; ++set_index, ++set) {
+        if ((set->flags_word & 1) == 0) {
+            continue;
+        }
+        complete = has_assignments = 0;
+        if (set->flowbox != 0 && set->flowbox->finished) {
+            complete = 1;
+        }
+        for (index = 0; index < set->trigger_count; ++index) {
+            assigned = set->trigger_indices[index];
+            if (assigned != -1) {
+                has_assignments = 1;
+            }
+            if (set->gizmos[index] != 0) {
+                if (set->gizmos[index]->type_id == lever_gizmotype_id) {
+                    LEVER_s *lever = (LEVER_s *)set->gizmos[index]->object;
+                    if (((Object004094b0 *)player)->character_context == 0x4a && ((Object004094b0 *)player)->grapple == lever) {
+                        set->occupied |= 1 << index;
+                    } else if ((struct Object004094b0 *)player2 != 0 && (((struct Object004094b0 *)player2)->character_context == 0x4a &&
+                                                                         ((struct Object004094b0 *)player2)->grapple == lever)) {
+                        set->occupied |= 1 << index;
+                    } else if ((set->occupied & (1 << index)) != 0 && !Lever_BeingPulled(lever)) {
+                        set->occupied &= ~(1 << index);
+                    }
+                    if (Lever_BeingPulled(lever) && set->trigger_indices[index] != -1) {
+                        object = &((Object004094b0 *)Obj)[set->trigger_indices[index]];
+                        if ((object->flags_1fc & 1) == 0 || (object->flags_1fc & 0x1000) == 0 ||
+                            !Obj004099f0Check((Obj00409480 *)object, (i32)lever)) {
+                            if (set->trigger_indices[index] != -1) {
+                                system->assigned_set[set->trigger_indices[index]] = -1;
+                                system->assigned_trigger[set->trigger_indices[index]] = -1;
+                                set->trigger_indices[index] = -1;
+                            }
+                        }
+                    }
+                } else if (set->gizmos[index]->type_id == obstacle_gizmotype_id) {
+                    if (((Object004094b0 *)player) == (Object004094b0 *)set->gizmos[index]->obstacle->triggering_object) {
+                        set->occupied |= 1 << index;
+                    } else if ((struct Object004094b0 *)player2 != 0 &&
+                               (struct Object004094b0 *)player2 == (Object004094b0 *)set->gizmos[index]->obstacle->triggering_object) {
+                        set->occupied |= 1 << index;
+                    } else if ((set->occupied & (1 << index)) != 0) {
+                        if (set->gizmos[index]->obstacle->anim_set != 0 &&
+                            (set->gizmos[index]->obstacle->anim_set->state == 0 || set->gizmos[index]->obstacle->anim_set->state == 3 ||
+                             set->gizmos[index]->obstacle->anim_set->state == 4 ||
+                             (set->gizmos[index]->obstacle->progress_flags & 0x2000))) {
+                            set->occupied &= ~(1 << index);
+                        }
+                    } else if ((set->gizmos[index]->obstacle->progress_flags & 2) == 0 ||
+                               (set->gizmos[index]->obstacle->progress_flags & 1) == 0) {
+                        if (set->trigger_indices[index] != -1) {
+                            system->assigned_set[set->trigger_indices[index]] = -1;
+                            system->assigned_trigger[set->trigger_indices[index]] = -1;
+                            set->trigger_indices[index] = -1;
+                        }
+                    }
+                } else if (set->gizmos[index]->type_id == spinner_gizmotype_id) {
+                    Spinner004094b0 *spinner = set->gizmos[index]->spinner;
+                    if (spinner->b1 || spinner->b2 || spinner->progress == 1.0f || (spinner->state_flags & 0x20) != 0) {
+                        set->occupied &= ~(1 << index);
+                    } else if (((Object004094b0 *)player)->character_context == 0x28 && ((Object004094b0 *)player)->grapple == spinner) {
+                        set->occupied |= 1 << index;
+                    } else if ((struct Object004094b0 *)player2 != 0 && ((struct Object004094b0 *)player2)->character_context == 0x28 &&
+                               ((struct Object004094b0 *)player2)->grapple == spinner) {
+                        set->occupied |= 1 << index;
+                    } else if ((set->occupied & (1 << index)) != 0 && spinner->room_index == -1) {
+                        set->occupied &= ~(1 << index);
+                    }
+                } else if (set->gizmos[index]->type_id == force_gizmotype_id) {
+                    char *force = (char *)set->gizmos[index]->object;
+                    if (GizForce_GameObjUsingForce((GameObject_s *)player, (struct GIZFORCE_s *)force)) {
+                        set->occupied |= 1 << index;
+                    } else if (GizForce_GameObjUsingForce((GameObject_s *)((char *)(struct Object004094b0 *)player2),
+                                                          (struct GIZFORCE_s *)force)) {
+                        set->occupied |= 1 << index;
+                    } else if ((set->occupied & (1 << index)) != 0) {
+                        set->occupied &= ~(1 << index);
+                    } else if (GizForce_Complete((struct GIZFORCE_s *)force)) {
+                        if (set->trigger_indices[index] != -1) {
+                            system->assigned_set[set->trigger_indices[index]] = -1;
+                            system->assigned_trigger[set->trigger_indices[index]] = -1;
+                            set->trigger_indices[index] = -1;
+                        }
+                    }
+                } else if (set->gizmos[index]->type_id == grapple_gizmotype_id) {
+                    void *grapple = set->gizmos[index]->object;
+                    object = assigned != -1 ? &((Object004094b0 *)Obj)[assigned] : 0;
+                    if (((Object004094b0 *)player)->character_context != -1 &&
+                        (((Object004094b0 *)player)->character_context == g_unk00933c5c ||
+                         ((Object004094b0 *)player)->character_context == g_unk00933c60 ||
+                         ((Object004094b0 *)player)->character_context == g_unk00933c64) &&
+                        ((Object004094b0 *)player)->grapple == grapple) {
+                        set->occupied |= 1 << index;
+                    } else if ((struct Object004094b0 *)player2 != 0 && ((struct Object004094b0 *)player2)->character_context != -1 &&
+                               (((struct Object004094b0 *)player2)->character_context == g_unk00933c5c ||
+                                ((struct Object004094b0 *)player2)->character_context == g_unk00933c60 ||
+                                ((struct Object004094b0 *)player2)->character_context == g_unk00933c64) &&
+                               ((struct Object004094b0 *)player2)->grapple == grapple) {
+                        set->occupied |= 1 << index;
+                    } else if ((set->occupied & (1 << index)) != 0) {
+                        set->occupied &= ~(1 << index);
+                    } else if (FindGameObjectByOwner((i32)((char *)grapple), (char *)object, 0) != 0) {
+                        if (set->trigger_indices[index] != -1) {
+                            system->assigned_set[set->trigger_indices[index]] = -1;
+                            system->assigned_trigger[set->trigger_indices[index]] = -1;
+                            set->trigger_indices[index] = -1;
+                        }
+                    }
+                } else if (set->gizmos[index]->type_id == techno_gizmotype_id) {
+                    Techno004094b0 *techno = set->gizmos[index]->techno;
+                    object = assigned != -1 ? &((Object004094b0 *)Obj)[assigned] : 0;
+                    if (LEGOCONTEXT_TECHNO != -1 && ((Object004094b0 *)player)->character_context == LEGOCONTEXT_TECHNO &&
+                        ((Object004094b0 *)player)->grapple == techno) {
+                        set->occupied |= 1 << index;
+                    } else if ((struct Object004094b0 *)player2 != 0 && LEGOCONTEXT_TECHNO != -1 &&
+                               ((struct Object004094b0 *)player2)->character_context == LEGOCONTEXT_TECHNO &&
+                               ((struct Object004094b0 *)player2)->grapple == techno) {
+                        set->occupied |= 1 << index;
+                    } else if ((set->occupied & (1 << index)) != 0) {
+                        set->occupied &= ~(1 << index);
+                    } else if (techno->user != 0 && techno->user != object && assigned != -1) {
+                        system->assigned_set[assigned] = -1;
+                        system->assigned_trigger[set->trigger_indices[index]] = -1;
+                        set->trigger_indices[index] = -1;
+                    }
+                } else {
+                    set->occupied &= ~(1 << index);
+                }
+            } else {
+                set->occupied &= ~(1 << index);
+                if (set->trigger_indices[index] != -1) {
+                    system->assigned_set[set->trigger_indices[index]] = -1;
+                    system->assigned_trigger[set->trigger_indices[index]] = -1;
+                    set->trigger_indices[index] = -1;
+                }
+            }
+        }
+        player_count = ((struct Object004094b0 *)player2 != 0) + 1;
+        if ((set->occupied != 0 || (set->flags_word & 2) != 0) && complete == 0) {
+            if (has_assignments != 0 && set->occupied == 0) {
+                for (index = 0; index < set->trigger_count; ++index) {
+                    if (set->trigger_indices[index] != -1 &&
+                        ((Object004094b0 *)Obj)[set->trigger_indices[index]].active_trigger_set != set) {
+                        system->assigned_set[set->trigger_indices[index]] = -1;
+                        system->assigned_trigger[set->trigger_indices[index]] = -1;
+                        set->trigger_indices[index] = -1;
+                    }
+                }
+            }
+            count = 0;
+            for (index = 0; index < set->trigger_count && set->trigger_count > count + player_count; ++index) {
+                if ((set->occupied & (1 << index)) == 0 && set->trigger_indices[index] == -1 &&
+                    FUN_004098e0((Gizmo004092e0 *)set->gizmos[index])) {
+                    u16 routes = set->locators[index].path_info.connection->route_mask;
+                    Locator004094b0 *locator = &set->locators[index];
+                    f32 best_distance = 1e9f;
+                    i32 best = -1;
+                    i32 object_index;
+                    if (routes != 0) {
+                        Path004094b0 *path = locator->path_info.path;
+                        i32 route;
+                        for (route = 0; route < path->route_count; ++route) {
+                            if (((i64)routes & ((i64)1 << route)) != 0) {
+                                character_mask |= path->routes[route].character_mask;
+                            }
+                        }
+                    }
+                    object = (Object004094b0 *)Obj;
+                    for (object_index = 0; object_index < HIGHGAMEOBJECT; ++object_index, ++object) {
+                        nuvec_s difference;
+                        f32 distance;
+                        if (system->assigned_trigger[object_index] != -1) {
+                            continue;
+                        }
+                        if ((object->flags_1fc & 1) == 0 || (object->flags_1fc & 0x1000) == 0 || object->dead != 0 ||
+                            (object->flags_1fc & 0x80) != 0 || (object->flags_1410 & 0x4000000) != 0) {
+                            continue;
+                        }
+                        if (character_mask != 0 && (object->route_mask & character_mask) == 0) {
+                            continue;
+                        }
+                        if ((object->flags_1414 & 0x40000) == 0) {
+                            continue;
+                        }
+                        if ((object->ignore_trigger_sets & (1 << set_index)) != 0) {
+                            continue;
+                        }
+                        if (set->occupied == 0 && object->active_trigger_set != set) {
+                            continue;
+                        }
+                        if (FreePlay == 0) {
+                            if (set->gizmos[index]->type_id == lever_gizmotype_id &&
+                                (((Object004094b0 *)Obj)[object_index].flags_1410 & 0x2000000) == 0) {
+                                continue;
+                            }
+                            if (set->gizmos[index]->type_id != force_gizmotype_id && set->gizmos[index]->type_id != obstacle_gizmotype_id) {
+                                if (set->gizmos[index]->type_id == grapple_gizmotype_id) {
+                                    if ((object->capabilities & LEGO_AIPATHCNX_UNK8) == 0) {
+                                        continue;
+                                    }
+                                } else if (set->gizmos[index]->type_id == techno_gizmotype_id) {
+                                    if (!GizTechno_CanUseTechno((GameObject_s *)object, (struct TECHNO_s *)set->gizmos[index]->techno)) {
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                        distance = NuVecDistSqr(&locator->position, &object->terrain_origin, &difference);
+                        if (distance < best_distance) {
+                            best_distance = distance;
+                            best = object_index;
+                        }
+                    }
+                    if (best != -1) {
+                        set->trigger_indices[index] = (i8)best;
+                        system->assigned_set[best] = (i8)set_index;
+                        system->assigned_trigger[best] = (i8)index;
+                    }
+                }
+                if (set->trigger_indices[index] != -1) {
+                    ++count;
+                }
+            }
+        } else if (has_assignments != 0) {
+            for (index = 0; index < set->trigger_count; ++index) {
+                if (set->trigger_indices[index] != -1) {
+                    system->assigned_set[set->trigger_indices[index]] = -1;
+                    system->assigned_trigger[set->trigger_indices[index]] = -1;
+                    set->trigger_indices[index] = -1;
+                }
+            }
+        }
+        set->flags_word &= ~2;
+    }
+}
+
+void Unk_InlineUser_004094b0(char *sys) {
+    FUN_004094b0(sys);
+}
 
 struct PathInfo004092e0 {
     void *path;

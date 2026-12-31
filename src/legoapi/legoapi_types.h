@@ -1339,7 +1339,7 @@ struct gameanimobj_s {              // size 0x28
             u8 reserved_21[3]; // 0x21
         };
 
-        u32 serialized_flags;
+        u16 serialized_flags;
     }; // 0x20
 
     /* The owning gizmo type's data for this object. */
@@ -2293,8 +2293,7 @@ struct GIZSPINNER_s {                       // size 0x30c
     u8 unknown_00a4[0x4];           // 0x00a4
     u8 output_count;                // 0x0a8
     u8 unknown_00a9[0x1];           // 0x00a9
-    i8 flags;                       // 0x0aa
-    u8 unknown_0ad;                 // 0x0ab
+    u16 flags;                      // 0x0aa
     i16 platform_id;                // 0x0ac
     u8 unknown_00ae[0x2];           // 0x00ae
     struct GIZSPINNERARM_s arms[8]; // 0x0b0

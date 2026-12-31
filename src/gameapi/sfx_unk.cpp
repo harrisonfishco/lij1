@@ -637,6 +637,12 @@ static __forceinline void DebGetLockInline() {
     g_unk00a236e4 = 1;
 }
 
+static inline void DebLockKeyInline(u8 *locked) {
+    if (*locked == 0) {
+        *locked = 1;
+    }
+}
+
 static inline void DebReleaseLockInline() {
     g_unk00a236e4 = 0;
 }
@@ -676,7 +682,7 @@ void DebFree(i32 *handle) {
     if (*handle == -1) {
         return;
     }
-    FUN_lb1x0055bb80(*handle);
+    DebLockKeyInline(&debkeydata[*handle].allocation_locked);
     for (i = freedebkeyptr; i < maxdebkeys; ++i) {
         if (freedebkeys[i] == *handle) {
             debkeydata[*handle].allocation_locked = 0;
@@ -690,7 +696,7 @@ void DebFree(i32 *handle) {
     }
     effect = debtab[debkeydata[*handle].effect_index];
     if (debkeydata[*handle].allocated_chunk_count != 0) {
-        DebGetLockInline();
+        FUN_00551fe0();
         for (i = 0; i < debkeydata[*handle].allocated_chunk_count; ++i) {
             RemoveAnyChunkControls(debkeydata[*handle].particle_chunks[i]);
             g_unk009e5918[g_unk00a0a250]->particle_chunk = debkeydata[*handle].particle_chunks[i];

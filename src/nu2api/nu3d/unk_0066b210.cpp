@@ -316,6 +316,28 @@ extern "C" PC_SHADER_PARAMETER_LOCAL *PCShaderAllocateParameter(PC_SHADER_PARAME
     return (PC_SHADER_PARAMETER_LOCAL *)((u8 *)base + index * 0xc + 0x1c);
 }
 
+struct D3dxUnknown {
+    virtual long __stdcall QueryInterface(const void *iid, void **object);
+    virtual u32 __stdcall AddRef();
+    virtual u32 __stdcall Release();
+};
+
+struct D3dxBuffer : public D3dxUnknown {
+    virtual void *__stdcall GetBufferPointer();
+};
+
+// from lb1 nu2api/nu3d/unk_00694a00.cpp
+static void ReleaseCom(D3dxBuffer **p) {
+    if (*p) {
+        (*p)->Release();
+        *p = 0;
+    }
+}
+
+void Unk_InlineUser_0066b8c0(D3dxBuffer **p) {
+    ReleaseCom(p);
+}
+
 // from lb1 nu2api/nu3d/unk_00694a00.cpp
 void Unk_0066b940(void) {
 }

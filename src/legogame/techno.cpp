@@ -34,6 +34,215 @@ typedef struct TECHNOTYPE {
     char b15;
 } TECHNOTYPE;
 
+struct TechnoTarget_s {
+    u8 gap0[0x7f - 0x0];
+    u8 target_mode;
+    u8 pad80[0x88 - 0x80];
+    char target_name[0x20];
+    u8 special[0xc];
+    void *controlled;
+};
+struct AISYS_s;
+GameObject_s *GetNamedGameObject(AISYS_s *sys, char *name);
+
+struct nugscn_s {
+    u8 pad0[0x114 - 0x0];
+};
+
+struct TechnoWorld_s {
+    u8 gap0[0x140 - 0x0];
+    nugscn_s *scene;
+    u8 gap144[0x2ad8 - 0x144];
+    GIZMOSYS *gizmo_sys;
+    u8 pad2adc[0x2bc4 - 0x2adc];
+    AISYS_s *ai_sys;
+};
+
+void Unk_005a63b0(char *name);
+
+// from lb1 gameapi/unk_005a63c0.cpp
+void *Technos_FindTgt(TechnoTarget_s *techno) {
+    void *target;
+    if (techno == 0) {
+        return 0;
+    }
+    if (techno->controlled != 0) {
+        return techno->controlled;
+    }
+    switch (techno->target_mode) {
+        case 1:
+            techno->controlled = GetNamedGameObject(((TechnoWorld_s *)WORLD)->ai_sys, techno->target_name);
+            if (techno->controlled == 0) {
+                techno->target_mode = 0;
+                Unk_005a63b0(techno->target_name);
+                return 0;
+            }
+            return techno->controlled;
+        case 2:
+            techno->controlled = techno->special;
+            if (NuSpecialFind((NUGSCN *)((TechnoWorld_s *)WORLD)->scene, (nuhspecial_s *)techno->special, techno->target_name, 0) == 0) {
+                techno->controlled = 0;
+                techno->target_mode = 0;
+                Unk_005a63b0(techno->target_name);
+                return 0;
+            }
+            return techno->controlled;
+        case 3:
+            techno->controlled = GizmoFindByName(((TechnoWorld_s *)WORLD)->gizmo_sys, -1, techno->target_name);
+            if (techno->controlled == 0) {
+                techno->target_mode = 0;
+                Unk_005a63b0(techno->target_name);
+                return 0;
+            }
+            return techno->controlled;
+        case 0:
+            target = GetNamedGameObject(((TechnoWorld_s *)WORLD)->ai_sys, techno->target_name);
+            if (target == 0) {
+                target = GizmoFindByName(((TechnoWorld_s *)WORLD)->gizmo_sys, -1, techno->target_name);
+                if (target == 0) {
+                    if (NuSpecialFind((NUGSCN *)((TechnoWorld_s *)WORLD)->scene, (nuhspecial_s *)techno->special, techno->target_name, 0) ==
+                        0) {
+                        techno->target_mode = 0;
+                        techno->controlled = 0;
+                        return 0;
+                    }
+                    techno->controlled = techno->special;
+                    techno->target_mode = 2;
+                    return techno->special;
+                }
+                techno->controlled = target;
+                techno->target_mode = 3;
+                return target;
+            }
+            techno->controlled = target;
+            techno->target_mode = 1;
+            return target;
+        default:
+            techno->target_mode = 0;
+            Unk_005a63b0(0);
+            break;
+    }
+}
+
+extern i32 obstacle_gizmotype_id;
+extern u32 g_unk00933130;
+extern u32 g_unk0093312c;
+extern i32 g_unk009369a0;
+extern f32 FRAMETIME;
+extern f32 g_unk00a927f0[];
+f32 SeekLinearF(f32 current, f32 target, f32 step);
+void GizObstacle_SetTechnoControlled(GIZOBSTACLE *obstacle, f32 control);
+void GameCam_Blend(GAMECAMERA *camera, f32 duration, f32 current, i32 a);
+extern GAMECAMERA *GameCam;
+
+extern char *g_unk00933234;
+
+// from lb1 gameapi/unk_005a63c0.cpp
+// Per-frame update of a techno's analogue control value (t+0x74) from the
+// controlling object's pad.
+void FUN_00599240(char *t, char *o) {
+    *(f32 *)(t + 0x74) = 0.0f;
+    i32 linked = 0;
+    i32 hold = 0;
+    if (o != 0) {
+        if ((o[0x1fc] & 0x80) == 0 && o[0x1384] == 2) {
+            *(f32 *)(t + 0x74) = 1.0f;
+        } else {
+            i32 **gizmo = *(i32 ***)(t + 0xb4);
+            if (gizmo != 0 && t[0x7f] == 3 && ((u8 *)gizmo)[6] == obstacle_gizmotype_id) {
+                char *g = *(char **)gizmo;
+                linked = *(i32 *)(*(char **)(g + 0x34) + 0x18);
+                if ((t[0x80] & 1) == 0 && g[0xc0] == 4) {
+                    hold = 1;
+                }
+            }
+            switch (*(u8 *)(t + 0x7e)) {
+                case 0: {
+                    u32 b = g_unk00933130;
+                    u32 m = *(u32 *)(*(char **)(o + 0x1114) + 4) & (g_unk0093312c | b);
+                    if (m == b) {
+                        *(f32 *)(t + 0x74) = 1.0f;
+                    } else if (m == g_unk0093312c) {
+                        *(f32 *)(t + 0x74) = -1.0f;
+                        if ((t[0x80] & 1) == 0) {
+                            Hint_SetComplete(g_unk009369a0);
+                        }
+                    } else if (hold && linked != 0) {
+                        *(f32 *)(t + 0x74) = -1.0f;
+                        t[0x87] |= 0x20;
+                    }
+                    break;
+                }
+                case 1:
+                    *(f32 *)(t + 0x74) = (*(char **)(o + 0x1114))[0x5a] & 8 ? 1.0f : 0.0f;
+                    break;
+                case 2:
+                    if ((*(u8 *)(g_unk00933234 + 0xe) & 0x10) != 0) {
+                        u32 m = *(u32 *)(*(char **)(o + 0x1114) + 4) & (g_unk0093312c | g_unk00933130);
+                        if (m == g_unk00933130) {
+                            *(f32 *)(t + 0x74) = 1.0f;
+                        } else if (m == g_unk0093312c) {
+                            *(f32 *)(t + 0x74) = -1.0f;
+                            if ((t[0x80] & 1) == 0) {
+                                Hint_SetComplete(g_unk009369a0);
+                            }
+                        }
+                    }
+                    if (*(f32 *)(t + 0x74) == 0.0f) {
+                        f32 a = *(f32 *)(*(char **)(o + 0x1114) + 0x3c);
+                        *(f32 *)(t + 0x74) = a;
+                        if (a == 0.0f && hold && linked != 0) {
+                            t[0x87] |= 0x20;
+                            *(f32 *)(t + 0x74) = -1.0f;
+                        }
+                        if ((*(u32 *)(o + 0x9cc) & 0x400000) != 0) {
+                            *(f32 *)(t + 0x74) = -*(f32 *)(t + 0x74);
+                        }
+                    }
+                    break;
+                case 3:
+                    *(f32 *)(t + 0x74) = *(f32 *)(*(char **)(o + 0x1114) + 0x30);
+                    break;
+                case 4:
+                    *(f32 *)(t + 0x74) = *(f32 *)(*(char **)(o + 0x1114) + 0x2c);
+                    break;
+            }
+        }
+    }
+    if ((t[0x80] & 1) != 0 && *(f32 *)(t + 0x74) < 0.0f) {
+        *(f32 *)(t + 0x74) = 0.0f;
+    }
+    if (*(char **)(t + 0xb4) == 0) {
+        Technos_FindTgt((TechnoTarget_s *)t);
+    }
+    if (t[0x7f] == 3 && (*(u8 *)(*(char **)(t + 0xb4) + 6)) == obstacle_gizmotype_id) {
+        char *g = **(char ***)(t + 0xb4);
+        if (t[0x7e] == 2 && o != 0 && (o[0x24c] == 0 || o[0x24c] == 1)) {
+            f32 step;
+            if (((*(u8 *)(g_unk00933234 + 0xe) & 0x10) != 0 &&
+                 (*(u32 *)(*(char **)(o + 0x1114) + 4) & (g_unk0093312c | g_unk00933130)) != 0) ||
+                *(f32 *)(*(char **)(o + 0x1114) + 0x3c) != 0.0f) {
+                step = FRAMETIME * 3.0;
+            } else {
+                step = FRAMETIME + FRAMETIME;
+            }
+            g_unk00a927f0[o[0x24c]] = SeekLinearF(g_unk00a927f0[o[0x24c]], *(f32 *)(t + 0x74), step);
+            GizObstacle_SetTechnoControlled((GIZOBSTACLE *)g, g_unk00a927f0[o[0x24c]]);
+        } else {
+            GizObstacle_SetTechnoControlled((GIZOBSTACLE *)g, *(f32 *)(t + 0x74));
+        }
+        if (g[0xc0] != 4 && o != 0 && *(i32 *)(*(char **)(g + 0x34) + 0x18) == 2) {
+            o[0x9c5] = -1;
+            if (*(f32 *)(t + 0x6c) > 0.0f) {
+                GameCam_Blend(GameCam, 0.75f, 0.0f, 1);
+            }
+            if ((t[0x80] & 8) != 0) {
+                t[0x87] &= 0xfe;
+            }
+        }
+    }
+}
+
 // from lb1 gameapi/unk_005a63c0.cpp
 void *Technos_ReserveBufferSpace(WORLDINFO_s *world) {
     world->technos = NULL;

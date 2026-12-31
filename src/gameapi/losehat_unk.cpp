@@ -8,6 +8,8 @@
 #include "lb1/gameapi/timer_unk.h"
 #include "lb1/gameapi/addpart_unk.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/gamemsg_unk.h"
+#include "lb1/gameapi/anim_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -26,6 +28,101 @@ void FUN_00490920(char *p) {
     *(u32 *)(p + 0x1c0) = 0;
     *(f32 *)(p + 0x88) *= q;
     *(f32 *)(p + 0x84) = NuFabs(*(f32 *)(p + 0x84));
+}
+
+struct HatPartHit {
+    u8 pad0[0x30];
+    nuvec_s pos; // 0x30
+    u8 pad3c[0xe4 - 0x3c];
+    f32 radius; // 0xe4
+    u8 pade8[0x148 - 0xe8];
+    u32 flags; // 0x148
+};
+extern "C" struct TERRAIN_SET *CurTerr;
+extern i32 g_unk009605a0;
+extern GameObject_s *Player[8];
+i32 ObjLandReady(GameObject_s *obj);
+extern u32 g_unk00933130;
+extern i16 g_unk00961a60;
+extern f32 AnimDuration(i32 character_id, i32 animation, f32 start_frame, f32 end_frame, i32 subtract_blend_out);
+extern i16 ClimbDefault;
+void LoseHat(GameObject_s *object);
+struct KpObj;
+void FUN_005f83e0(KpObj *obj, i32 animation, i32 excluded, i32 mode, f32 vertical_scale, i32 use_reset_velocity, u16 *angle, f32 amp,
+                  u8 arg28);
+extern ADDGAMEMSG AddGameMsg_Default;
+extern char *g_unk00a95800;
+extern char *txt_UNKNOWN;
+struct Unk62c8e0Rgb;
+extern Unk62c8e0Rgb g_unk00960694[];
+static f32 NuSinApprox(i32 angle);
+struct GAMEMESSAGE_s;
+struct GAMEMESSAGE_s *AddGameMsg(ADDGAMEMSG *message);
+
+// from lb1 gameapi/losehat_unk.cpp
+// Loose hat update: a player standing under it and facing it picks it up.
+void FUN_004909c0(void *vp) {
+    HatPartHit *p = (HatPartHit *)vp;
+    GameObject_s *other = 0;
+    i32 found = 0;
+    if (p->pos.y < *(i32 *)((char *)CurTerr + 0x1bac) - 5.0) {
+        p->flags &= ~1;
+    }
+    if ((p->flags & 2)) {
+        for (i32 i = 0; i < 8; i++) {
+            GameObject_s *obj = Player[i];
+            if (obj != 0 && (obj->flags1fc & 1) && (obj->flags1fc & 0x1000) && obj->b257 == 0 && (obj->flags1fc & 0x80) && obj->b24d != 0 &&
+                ObjLandReady((GameObject_s *)obj)) {
+                nuvec_s delta;
+                f32 dist = NuVecXZDistSqr(&p->pos, &obj->v80, &delta);
+                f32 range = obj->radius + p->radius + 0.2f;
+                if (dist < range * range) {
+                    nuvec_s forward;
+                    NuVecRotateY(&forward, &v001, (u16)obj->facing_angle);
+                    if (delta.x * forward.x + delta.z * forward.z > 0.0 && (obj->p112c->buttons_pressed & g_unk00933130)) {
+                        found = 1;
+                    }
+                    if (found) {
+                        obj->b9db = 0x61;
+                        obj->b9d8 = 0;
+                        obj->techno = (TECHNO_s *)p;
+                        obj->s9d0 = 0x19e;
+                        f32 t = AnimDuration(obj->type15b0, obj->s9d0, 0.0f, 0.0f, 1);
+                        obj->f98c = t;
+                        if (t <= 0.0f) {
+                            obj->f98c = 0.5f;
+                        }
+                        if (obj->hat != 0) {
+                            LoseHat(obj);
+                        } else {
+                            i32 locator = ((i8 *)obj->p54->p24)[0x19f];
+                            if (locator != -1) {
+                                FUN_005f83e0((KpObj *)obj, locator, -1, 1, 0.0f, 0, 0, 0.0f, 0x41);
+                            }
+                        }
+                    } else {
+                        other = obj;
+                    }
+                }
+            }
+        }
+        if (other != 0 && (p->flags & 1)) {
+            ADDGAMEMSG msg = AddGameMsg_Default;
+            msg.text = g_unk00a95800 ? g_unk00a95800 : txt_UNKNOWN;
+            msg.scale = 2.0f;
+            msg.position = &p->pos;
+            msg.flags = 0x87;
+            msg.b4f = 4;
+            if (Player[0] != 0 && (Player[0]->flags1fc & 0x80) && Player[1] != 0 && (Player[1]->flags1fc & 0x80)) {
+                msg.b4f = (other->b24c ? 2 : 8) | 4;
+            }
+            msg.red = ((u8(*)[3])g_unk00960694)[other->b24c][0];
+            msg.green = ((u8(*)[3])g_unk00960694)[other->b24c][1];
+            msg.blue = ((u8(*)[3])g_unk00960694)[other->b24c][2];
+            msg.alpha = (u8)(i32)(NuSinApprox((u16)(i32)(NuFmod(GameTimer.time_elapsed_mod_seconds, 0.5f) * 2.0f * 65536.0)) * 48.0 + 80.0);
+            AddGameMsg(&msg);
+        }
+    }
 }
 
 struct HatPartDraw {
@@ -91,17 +188,17 @@ struct HatObjView {
     u8 pad0[0x8 - 0x0];
     char packet[0x50 - 8];
     void *model;
-    u8 pad54[0x98c - 0x54];
+    u8 pad54[0x980 - 0x54];
     f32 timer;
-    u8 pad990[0x9bc - 0x990];
+    u8 pad984[0x9a8 - 0x984];
     HatPartView *part;
-    u8 pad9c0[0x9d0 - 0x9c0];
+    u8 pad9ac[0x9ba - 0x9ac];
     short anim;
-    u8 pad9d2[0x9d8 - 0x9d2];
+    u8 pad9bc[0x9c2 - 0x9bc];
     unsigned char flag;
-    u8 pad9d9[0x9db - 0x9d9];
+    u8 pad9c3[0x9c5 - 0x9c3];
     signed char slot;
-    u8 pad9dc[0x14d8 - 0x9dc];
+    u8 pad9c6[0x14d8 - 0x9c6];
     u32 f14d8;
 };
 
@@ -208,6 +305,38 @@ void Unk00491050(void *mtx, nuvec_s *vel, GameObject_s *object, i32 b) {
     char *r = (char *)AddPart((AddPartParams *)&params);
     if (r != 0) {
         *(u32 *)(r + 0x240) = o->f14d8;
+    }
+}
+
+void KillPart(PART_s *part, i32 reason);
+
+// from lb1 gameapi/losehat_unk.cpp
+void HatTimerUpdate(GameObject_s *o_) {
+    HatObjView *o = (HatObjView *)o_;
+    if (o->slot != 0x61) {
+        return;
+    }
+    o->timer = o->timer - FRAMETIME;
+    if (o->part != 0) {
+        o->part->f100 = 5.0f;
+    }
+    f32 a = AnimListFrame((CHARACTERMODEL_s *)o->model, o->anim, 0);
+    f32 b = AnimListFrame((CHARACTERMODEL_s *)o->model, o->anim, 1);
+    f32 *p = AnimPlaying((ANIMPACKET_s *)o->packet, o->anim, 1, 0);
+    if ((a > 1.0f && p != 0 && *p >= a) || o->timer <= 0.0f) {
+        if (o->part != 0) {
+            o->f14d8 = o->part->f240;
+            KillPart((PART_s *)o->part, 2);
+            o->part = 0;
+        }
+        if (o->timer <= 0.0f) {
+            o->slot = -1;
+        }
+    }
+    if (o->flag == 0) {
+        if (b > 1.0f && p != 0 && *p >= b) {
+            o->flag = 1;
+        }
     }
 }
 

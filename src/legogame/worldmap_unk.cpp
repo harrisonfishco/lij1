@@ -401,6 +401,54 @@ f32 Unk_0064f930_s::Get() {
     return value;
 }
 
+class InteractiveDisplayManager {
+  public:
+    InteractiveDisplayManager();
+    static void AddDisplay(InteractiveDisplay *display);
+    static void InitializeLevel(WORLDINFO_s *world);
+    static void ActivateLevel(WORLDINFO_s *world);
+    static void DumpLevel(WORLDINFO_s *world);
+    void UpdateInputs();
+    void UpdateInternal(f32 dt);
+    static InteractiveDisplay *GetTransitioningDisplay();
+    static InteractiveDisplay *GetCameraTarget();
+    void UpdateCamera_Internal(nuvec_s &pos, nuvec_s &target);
+    static InteractiveDisplay *IsDisplayOfClassInteractiveMode(char const *name);
+    static i32 NumDisplaysOfClassRegistered(char const *name);
+    static InteractiveDisplay *GetDisplayOfClass(char const *name, i32 index);
+    static InteractiveDisplay *IsDisplayOfClassPresent(char const *name);
+    static void Render(i32 scene);
+    static void InitializePerm(variptr_u *buf, variptr_u *end);
+    static InteractiveDisplay *IsDisplayOfClassRegistered(char const *name);
+
+    // Defined in credits_unk.cpp.
+    // GLOBAL: LEGOBATMAN 0x00aca638
+    static InteractiveDisplayManager m_oSingleton;
+
+    InteractiveDisplay *displays[16]; // 0x00
+    i32 count;                        // 0x40
+    f32 time;                         // 0x44
+    f32 f48;                          // 0x48
+    f32 f4c;                          // 0x4c
+    f32 f50;                          // 0x50
+    i32 i54;                          // 0x54, confirm pressed
+    i32 i58;                          // 0x58, cancel pressed
+    i32 level_load_render;            // 0x5c
+    i32 i60;                          // 0x60
+};
+
+struct Unk_0064f940 {
+    u8 pad0[0x38];
+    f32 f38; // 0x38
+    f32 f3c; // 0x3c
+    f32 FUN_0064f940();
+};
+
+// from lb1 legogame/unk_00679840.cpp
+f32 Unk_0064f940::FUN_0064f940() {
+    return f3c * f38;
+}
+
 u32 __stdcall Unk_0064f970(f32 r, f32 g, f32 b, u8 a) {
     return Unk_Pack((i32)(r * 255.0), (i32)(g * 255.0), (i32)(b * 255.0), a);
 }

@@ -126,6 +126,19 @@ i32 InitGizmoBlowupTypes(WORLDINFO_s *world) {
 }
 
 // from lb1 gameapi/gizmoblowups_unk.cpp
+i32 InitGizmoBlowups(WORLDINFO_s *world) {
+    world->gizmo_blowups = NULL;
+    world->gizmo_blowup_count = 0;
+    if (world->current_level->max_gizmoblowups == 0) {
+        return 0;
+    }
+    world->buf104.addr = (world->buf104.addr + 0xf) & ~0xf;
+    world->gizmo_blowups =
+        (GIZMOBLOWUP_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108, world->current_level->max_gizmoblowups * sizeof(GIZMOBLOWUP_s));
+    return world->gizmo_blowups != NULL;
+}
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
 i32 InitGizmoBlowupsMtxBuffer(WORLDINFO_s *world) {
     world->gizmo_blowup_mtx_buffer = NULL;
     world->buf104.addr = (world->buf104.addr + 0x7f) & ~0x7f;
@@ -157,6 +170,34 @@ char *Blowup_GetGizmoName(GIZMO *gizmo) {
     return gizmo != NULL ? ((GIZMOBLOWUP_s *)gizmo->object)->name : NULL;
 }
 
+// from lb1 gameapi/gizmoblowups_unk.cpp
+i32 Blowup_GetOutput(GIZMO *gizmo, i32 output_index, i32 unused) {
+    GIZMOBLOWUP_s *blowup = (GIZMOBLOWUP_s *)gizmo->object;
+    switch (output_index) {
+        case 0:
+            if (blowup->blown_up) {
+                return 1;
+            }
+            break;
+        case 1:
+            if (blowup->punched) {
+                return 1;
+            }
+            break;
+        case 2:
+            if (blowup->secondary) {
+                return 1;
+            }
+            break;
+        case 3:
+            if (blowup->b122_0) {
+                return 1;
+            }
+            break;
+    }
+    return 0;
+}
+
 extern char *Blowup_OutputName[4];
 
 char *Blowup_GetOutputName(GIZMO *gizmo, i32 output_index) {
@@ -165,6 +206,11 @@ char *Blowup_GetOutputName(GIZMO *gizmo, i32 output_index) {
 
 i32 Blowup_GetNumOutputs(GIZMO *gizmo) {
     return 4;
+}
+
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void gizmoblowup_PreLoad(void *world_ptr, f32 value) {
+    *(f32 *)((u8 *)world_ptr + 0x124) = value;
 }
 
 i32 Blowup_GetVisibility(GIZMO *gizmo) {
@@ -206,6 +252,68 @@ void Blowup_ClearProgress(void *world, void *progress_ptr) {
     }
 }
 
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void Blowup_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    BLOWUPPROGRESS *progress = (BLOWUPPROGRESS *)progress_ptr;
+    Blowup_ClearProgress(world, progress);
+    if (progress == NULL || world == NULL || world->gizmo_blowups == NULL) {
+        return;
+    }
+    GIZMOBLOWUP_s *blowup = world->gizmo_blowups;
+    for (i32 i = 0; i < world->gizmo_blowup_count; i++, blowup++) {
+        if (i >= 512) {
+            break;
+        }
+        i32 word = i / 32;
+        u32 bit = 1 << (i & 31);
+        if (blowup->blown_up) {
+            progress->blown_up[word] |= bit;
+        }
+        if (!blowup->visible) {
+            progress->visible[word] &= ~bit;
+        }
+        if (!blowup->activated) {
+            progress->activated[word] &= ~bit;
+        }
+        if (blowup->secondary) {
+            progress->secondary[word] |= bit;
+        }
+        if (blowup->b122_0) {
+            progress->b122[word] |= bit;
+        }
+        if (blowup->b122_5) {
+            progress->f140[word] |= bit;
+        }
+    }
+}
+
+typedef struct NUINSTANIM_UNK_s {
+    u8 pad0[0x40];
+    f32 tfactor; // 0x40
+    f32 tfirst;  // 0x44
+    u8 pad48[0x4c - 0x48];
+    f32 ltime;         // 0x4c
+    u32 playing : 1;   // 0x50
+    u32 bits1 : 2;     // 0x50 bits 1-2
+    u32 repeating : 1; // 0x50 bit 3
+    f32 fparam1;       // 0x54
+    u8 pad58[0x5c - 0x58];
+    u16 anim_ix; // 0x5c
+} NUINSTANIM_UNK;
+
+extern "C" nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *sp);
+
+typedef struct UNK005EE1A0_s {
+    u8 gap0[0x30 - 0x0];
+    u64 flags;
+    u8 gap38[0xe0 - 0x38];
+    i16 blowup_sfx;
+    u8 pade2[0xe4 - 0xe2];
+} UNK005EE1A0;
+
+PLAYERITEMTYPE_s *PlayerItemType_Get005d2350(i32 ix);
+
 struct GIZMOBLOWUPTYPE_s {
     nuhspecial_s emit_specials[4]; // 0x00
     nuhspecial_s animated_special; // 0x30
@@ -240,19 +348,42 @@ struct GIZMOBLOWUPTYPE_s {
     u8 pad107[0x10c - 0x107];
 };
 
-typedef struct NUINSTANIM_UNK_s {
-    u8 pad0[0x40];
-    f32 tfactor; // 0x40
-    f32 tfirst;  // 0x44
-    u8 pad48[0x4c - 0x48];
-    f32 ltime;         // 0x4c
-    u32 playing : 1;   // 0x50
-    u32 bits1 : 2;     // 0x50 bits 1-2
-    u32 repeating : 1; // 0x50 bit 3
-    f32 fparam1;       // 0x54
-    u8 pad58[0x5c - 0x58];
-    u16 anim_ix; // 0x5c
-} NUINSTANIM_UNK;
+// from lb1 gameapi/gizmoblowups_unk.cpp
+void Blowup_Reset(GIZMOBLOWUP_s *blowup) {
+    blowup->scale = 1.0f;
+    blowup->b122_5 = 1;
+    blowup->blown_up = 0;
+    blowup->b15 = 0;
+    blowup->b24 = 0;
+    blowup->b29 = 0;
+    blowup->visible = 1;
+    blowup->activated = 1;
+    blowup->b11c = blowup->b11d;
+    blowup->b11a = blowup->b11b;
+    NUINSTANIM_UNK *anim = (NUINSTANIM_UNK *)NuSpecialGetInstAnim(&blowup->type->animated_special);
+    if (anim != NULL && anim->playing) {
+        blowup->anim_playing = 1;
+        if (anim->repeating) {
+            blowup->b19 = 1;
+            blowup->b22 = 1;
+        }
+    }
+    blowup->position = blowup->initial_position;
+    blowup->b16 = 1;
+    if (blowup->type != NULL && blowup->type->b106 != -1) {
+        blowup->sa8 = 0;
+        UNK005EE1A0 *info = (UNK005EE1A0 *)PlayerItemType_Get005d2350(blowup->type->b106);
+        if (info != NULL) {
+            if (info->flags & 0x80000) {
+                blowup->sa8 = 1;
+            } else {
+                blowup->sa8 = 4;
+            }
+        }
+    } else {
+        blowup->sa8 &= ~4;
+    }
+}
 
 extern "C" nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *sp);
 

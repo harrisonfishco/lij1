@@ -161,10 +161,10 @@ struct JForce {
 };
 
 struct JObj {
-    u32 pad0[1];
+    u8 pad0[0x4 - 0x0];
     JCreature *creature; // 0x4
     u32 anim_packet[1];  // 0x8
-    u32 padc[17];
+    u8 padc[0x50 - 0xc];
     JModel *character_model;   // 0x50
     JCharData *character_data; // 0x54
     u16 movement_facing_angle; // 0x58
@@ -173,235 +173,182 @@ struct JObj {
     f32 velocity_x;            // 0x68
     f32 velocity_y;            // 0x6c
     f32 velocity_z;            // 0x70
-    u32 pad74[3];
+    u8 pad74[0x80 - 0x74];
     nuvec_s collision_position; // 0x80
     nuvec_s start_position;     // 0x8c
     nuvec_s initial_position;   // 0x98
-    u32 pada4[54];
+    u8 pada4[0x17c - 0xa4];
     f32 unknown_17c; // 0x17c
-    u32 pad180[2];
+    u8 pad180[0x188 - 0x180];
     f32 collision_max_y; // 0x188
-    u32 pad18c[20];
+    u8 pad18c[0x1dc - 0x18c];
     f32 unknown_1dc; // 0x1dc
     f32 unknown_1e0; // 0x1e0
-    u32 pad1e4[5];
+    u8 pad1e4[0x1f8 - 0x1e4];
     u32 flags_1f8;            // 0x1f8
     u32 flags_1fc;            // 0x1fc
     f32 movement_direction_x; // 0x200
-    u32 pad204[1];
+    u8 pad204[0x208 - 0x204];
     f32 movement_direction_z; // 0x208
-    u32 pad20c[4];
+    u8 pad20c[0x21c - 0x20c];
     f32 unknown_21c;  // 0x21c
     f32 water_height; // 0x220
-    u32 pad224[8];
-    u8 pad244;
-    u8 pad245;
+    u8 pad224[0x246 - 0x224];
     u16 movement_angle; // 0x246
-    u32 pad248[1];
+    u8 pad248[0x24c - 0x248];
     u8 player_index; // 0x24c
     u8 b24d;         // 0x24d
-    u8 pad24e;
+    u8 pad24e[0x24f - 0x24e];
     u8 floor_surface; // 0x24f
-    u8 pad250;
-    u8 pad251;
-    u8 pad252;
+    u8 pad250[0x253 - 0x250];
     u8 water_intersects; // 0x253
-    u8 pad254;
-    u8 pad255;
-    u8 pad256;
+    u8 pad254[0x257 - 0x254];
     u8 dead;               // 0x257
     u8 origin_joint_ready; // 0x258
-    u8 pad259;
-    u8 pad25a;
-    u8 pad25b;
-    u32 pad25c[66];
+    u8 pad259[0x364 - 0x259];
     JNearest *nearest_opponent;  // 0x364
     f32 nearest_opponent_metric; // 0x368
-    u32 pad36c[2];
+    u8 pad36c[0x374 - 0x36c];
     JNearest *ai_opponent; // 0x374
-    u32 pad378[318];
-    u8 pad870;
+    u8 pad378[0x871 - 0x378];
     i8 sock_index; // 0x871
-    u8 pad872;
-    u8 pad873;
-    u32 pad874[1];
+    u8 pad872[0x878 - 0x872];
     nuvec_s sock_midpoint; // 0x878
-    u32 pad884[4];
+    u8 pad884[0x894 - 0x884];
     u16 sock_pitch;   // 0x894
     u16 sock_heading; // 0x896
-    u8 pad898;
-    u8 pad899;
+    u8 pad898[0x89a - 0x898];
     u8 candidate_count; // 0x89a
-    u8 pad89b;
-    u32 pad89c[3];
+    u8 pad89b[0x8a8 - 0x89b];
     f32 unknown_8a8; // 0x8a8
-    u32 pad8ac[1];
+    u8 pad8ac[0x8b0 - 0x8ac];
     f32 unknown_8b0;      // 0x8b0
     f32 contact_normal_x; // 0x8b4
     f32 unknown_8b8;      // 0x8b8
     f32 contact_normal_z; // 0x8bc
-    u32 pad8c0[38];
+    u8 pad8c0[0x958 - 0x8c0];
     nuvec_s ai_update_position; // 0x958
-    u32 pad964[1];
-    f32 f968; // 0x968
-    u32 pad96c[3];
-    f32 f978; // 0x978
-    u32 pad97c[3];
-    f32 f988;          // 0x988
-    f32 context_timer; // 0x98c
-    u32 pad990[2];
-    f32 context_duration; // 0x998
-    u32 pad99c[3];
-    JObj *force_target; // 0x9a8
-    u32 blowup_target;  // 0x9ac
-    u32 b9b0;           // 0x9b0
-    u32 pad9b4[2];
-    JTube *attached_tube; // 0x9bc
-    u32 pad9c0[2];
-    u8 pad9c8;
-    u8 pad9c9;
-    u16 start_angle; // 0x9ca
-    u16 w9cc;        // 0x9cc
-    u8 pad9ce;
-    u8 pad9cf;
-    i16 context_animation; // 0x9d0
-    u8 pad9d2;
-    u8 pad9d3;
-    u8 pad9d4;
-    u8 turn_direction; // 0x9d5
-    u8 pad9d6;
-    u8 landing_followup; // 0x9d7
-    u8 combo_stage;      // 0x9d8
-    u8 context_phase;    // 0x9d9
-    u8 pad9da;
-    u8 character_context; // 0x9db
-    u8 pad9dc;
-    u8 b9dd; // 0x9dd
-    u8 pad9de;
-    u8 b9df; // 0x9df
-    u8 b9e0; // 0x9e0
-    u8 pad9e1;
-    u8 pad9e2;
-    u8 pad9e3;
-    u32 context_flags; // 0x9e4
-    u32 pad9e8[96];
-    u32 glow_pending; // 0xb68
-    u32 padb6c[3];
-    f32 glow_radius; // 0xb78
-    u32 padb7c[1];
-    u8 padb80;
-    u8 padb81;
-    u8 padb82;
-    u8 glow_pending_kind; // 0xb83
-    u32 padb84[325];
-    u8 vehicle_orientation[0x40]; // 0x1098
-    f32 current_speed_mul;        // 0x10d8
-    f32 current_speed_bias;       // 0x10dc
-    u32 plb1x_ad1_0e0[19];
-    JPad *pad; // 0x112c
-    u32 pad1130[2];
-    void *incoming_part; // 0x1138
-    void *blocked_part;  // 0x113c
-    u32 pad1140[1];
-    struct JHeld *held; // 0x1144
-    u32 pad1148[4];
-    JObj *takeover_source; // 0x1158
-    u32 plb1x_ad1_15c[16];
-    JObj *block_attacker;   // 0x119c
-    JObj *incoming_melee;   // 0x11a0
-    JObj *incoming_special; // 0x11a4
-    JBolt *incoming_bolt;   // 0x11a8
-    void *blocked_bolt;     // 0x11ac
-    u32 plb1x_ad1_1b0[2];
-    u32 p11b8; // 0x11b8
-    u32 plb1x_ad1_1bc[3];
-    f32 f11c8; // 0x11c8
-    u32 pad1da4[6];
-    f32 f11e4; // 0x11e4
-    u32 pad11e8[27];
-    f32 speed_boost;         // 0x1254
-    f32 thrust_effect_scale; // 0x1258
-    u32 plb1x_ad1_25c[3];
-    f32 boundary_turn_timer; // 0x1268
-    u32 pad126c[35];
-    u16 current_input_angle;     // 0x12f8
-    u16 previous_boundary_angle; // 0x12fa
-    u16 w12fc;                   // 0x12fc
-    u16 alternate_animation;     // 0x12fe
-    u32 pad1300[1];
-    u16 lean_angle_1304; // 0x1304
-    i16 lean_angle_1306; // 0x1306
-    u16 lean_angle_1308; // 0x1308
-    u8 pad130a;
-    u8 pad130b;
-    u32 flags_130c;          // 0x130c
-    u32 flags_1310;          // 0x1310
-    u8 effect_noise[4];      // 0x1314
-    u8 blocked_attack_stage; // 0x1318
-    u8 block_latch;          // 0x1319
-    u8 b131a;                // 0x131a
-    u8 pad131b;
-    u8 b131c; // 0x131c
-    u8 pad131d;
-    u8 pad131e;
-    u8 pad131f;
-    u32 pad1320[1];
-    u8 pad1324;
-    u8 in_narrow_socket; // 0x1325
-    u8 pad1326;
-    u8 pad1327;
-    u8 b1328; // 0x1328
-    u8 b1329; // 0x1329
-    u8 pad132a;
-    u8 pad132b;
-    u8 pad132c;
-    u8 pad132d;
-    u16 lean_angle_132e; // 0x132e
-    u32 pad1330[4];
-    f32 turn_seek; // 0x1340
-    u32 pad1344[42];
-    f32 run_speed_override; // 0x13ec
-    u32 pad13f0[7];
-    u32 flags_140c; // 0x140c
-    u32 flags_1410; // 0x1410
-    u32 flags_1414; // 0x1414
-    u32 flags_1418; // 0x1418
-    u32 pad141c[1];
-    u8 use_action; // 0x1420
-    u8 pad1421;
-    u8 pad1422;
-    u8 pad1423;
-    u32 pad1424[7];
-    nuvec_s target_velocity; // 0x1440
-    u32 pad144c[68];
-    f32 hover_height_override; // 0x155c
-    u32 pad1560[15];
-    u16 w159c; // 0x159c
-    u8 pad159e;
-    u8 pad159f;
-    u32 pad15a0[2];
-    u8 pad15a8;
-    u8 pad15a9;
-    u16 previous_movement_angle; // 0x15aa
-    u32 plb1x_ad1_5ac[1];
-    i16 id; // 0x15b0
-    u8 pad15b2;
-    u8 pad15b3;
-    u32 pad15b4[3];
-    u8 unknown_15c0; // 0x15c0
-    u8 pad15c1;
-    u8 movement_mode; // 0x15c2
-    u8 pad15c3;
-    u32 pad15c4[14];
-    JPull *pull; // 0x15fc
-    u32 pad1600[2];
-    nuvec_s launch_origin; // 0x1608
-    u32 pad1614[11];
-    u16 jump_anim; // 0x1640
-    u8 pad1642;
-    u8 pad1643;
-    u8 pad1644;
-    u8 pad1645;
+    f32 f968;                   // 0x964
+    u8 pad968[0x96c - 0x968];
+    f32 f978; // 0x96c
+    u8 pad970[0x97c - 0x970];
+    f32 f97c;          // 0x97c
+    f32 context_timer; // 0x980
+    u8 pad984[0x988 - 0x984];
+    f32 context_duration; // 0x988
+    u8 pad98c[0x994 - 0x98c];
+    JObj *force_target; // 0x994
+    u32 blowup_target;  // 0x998
+    u32 b9b0;           // 0x99c
+    u8 pad9a0[0x9a8 - 0x9a0];
+    JTube *attached_tube; // 0x9a8
+    u8 pad9ac[0x9b6 - 0x9ac];
+    u16 start_angle;       // 0x9b6
+    u16 w9cc;              // 0x9b8
+    i16 context_animation; // 0x9ba
+    u8 pad9bc[0x9bf - 0x9bc];
+    u8 turn_direction; // 0x9bf
+    u8 pad9c0[0x9c1 - 0x9c0];
+    u8 landing_followup; // 0x9c1
+    u8 combo_stage;      // 0x9c2
+    u8 context_phase;    // 0x9c3
+    u8 pad9c4[0x9c5 - 0x9c4];
+    u8 character_context; // 0x9c5
+    u8 pad9c6[0x9c7 - 0x9c6];
+    u8 b9dd; // 0x9c7
+    u8 pad9c8[0x9c9 - 0x9c8];
+    u8 b9df; // 0x9c9
+    u8 b9e0; // 0x9ca
+    u8 pad9cb[0x9cc - 0x9cb];
+    u32 context_flags; // 0x9cc
+    u8 pad9d0[0xb50 - 0x9d0];
+    u32 glow_pending; // 0xb50
+    u8 padb54[0xb60 - 0xb54];
+    f32 glow_radius; // 0xb60
+    u8 padb64[0xb6b - 0xb64];
+    u8 glow_pending_kind; // 0xb6b
+    u8 padb6c[0x1080 - 0xb6c];
+    u8 vehicle_orientation[0x40]; // 0x1080
+    f32 current_speed_mul;        // 0x10c0
+    f32 current_speed_bias;       // 0x10c4
+    u8 pad10c8[0x1114 - 0x10c8];
+    JPad *pad; // 0x1114
+    u8 pad1118[0x1120 - 0x1118];
+    void *incoming_part; // 0x1120
+    void *blocked_part;  // 0x1124
+    u8 pad1128[0x112c - 0x1128];
+    struct JHeld *held; // 0x112c
+    u8 pad1130[0x1140 - 0x1130];
+    JObj *takeover_source; // 0x1140
+    u8 pad1144[0x1184 - 0x1144];
+    JObj *block_attacker;   // 0x1184
+    JObj *incoming_melee;   // 0x1188
+    JObj *incoming_special; // 0x118c
+    JBolt *incoming_bolt;   // 0x1190
+    void *blocked_bolt;     // 0x1194
+    u8 pad1198[0x11a0 - 0x1198];
+    u32 p11b8; // 0x11a0
+    u8 pad11a4[0x11ac - 0x11a4];
+    f32 f11c8; // 0x11ac
+    f32 f11e4; // 0x11b0
+    u8 pad11b4[0x1220 - 0x11b4];
+    f32 speed_boost;         // 0x1220
+    f32 thrust_effect_scale; // 0x1224
+    u8 pad1228[0x1234 - 0x1228];
+    f32 boundary_turn_timer; // 0x1234
+    u8 pad1238[0x1274 - 0x1238];
+    u16 current_input_angle;     // 0x1274
+    u16 previous_boundary_angle; // 0x1276
+    u16 w12fc;                   // 0x1278
+    u16 alternate_animation;     // 0x127a
+    u8 pad127c[0x1280 - 0x127c];
+    u16 lean_angle_1304; // 0x1280
+    i16 lean_angle_1306; // 0x1282
+    u16 lean_angle_1308; // 0x1284
+    u8 pad1286[0x1288 - 0x1286];
+    u32 flags_130c;          // 0x1288
+    u32 flags_1310;          // 0x128c
+    u8 effect_noise[4];      // 0x1290
+    u8 blocked_attack_stage; // 0x1294
+    u8 block_latch;          // 0x1295
+    u8 b131a;                // 0x1296
+    u8 pad1297[0x1298 - 0x1297];
+    u8 b131c; // 0x1298
+    u8 pad1299[0x12a1 - 0x1299];
+    u8 in_narrow_socket; // 0x12a1
+    u8 pad12a2[0x12a4 - 0x12a2];
+    u8 b1328; // 0x12a4
+    u8 b1329; // 0x12a5
+    u8 pad12a6[0x12aa - 0x12a6];
+    u16 lean_angle_132e; // 0x12aa
+    u8 pad12ac[0x12bc - 0x12ac];
+    f32 turn_seek; // 0x12bc
+    u8 pad12c0[0x1354 - 0x12c0];
+    f32 run_speed_override; // 0x1354
+    u8 pad1358[0x1370 - 0x1358];
+    u32 flags_140c; // 0x1370
+    u32 flags_1410; // 0x1374
+    u32 flags_1414; // 0x1378
+    u32 flags_1418; // 0x137c
+    u8 pad1380[0x1384 - 0x1380];
+    u8 use_action; // 0x1384
+    u8 pad1385[0x13a4 - 0x1385];
+    nuvec_s target_velocity; // 0x13a4
+    u8 pad13b0[0x14c0 - 0x13b0];
+    f32 hover_height_override; // 0x14c0
+    u8 pad14c4[0x1500 - 0x14c4];
+    u16 w159c; // 0x1500
+    u8 pad1502[0x150c - 0x1502];
+    i16 id;                      // 0x150c
+    u16 previous_movement_angle; // 0x150e
+    u8 pad1510[0x151e - 0x1510];
+    u8 movement_mode; // 0x151e
+    u8 pad151f[0x1558 - 0x151f];
+    JPull *pull; // 0x1558
+    u8 pad155c[0x1564 - 0x155c];
+    nuvec_s launch_origin; // 0x1564
+    u8 pad1570[0x159c - 0x1570];
+    u16 jump_anim; // 0x159c
 };
 
 struct __declspec(align(16)) VuVec_4bf1b0 {
@@ -672,6 +619,81 @@ extern "C" void LetGoOfBalloon(Unk4befc0Obj *o) {
     }
 }
 
+JObj *ObjOpponent(JObj *object, f32 range, f32 extra_radius, i32 allow_untargeted, i32 mode, i32 player_filter);
+extern i32 g_unk00acc978;
+extern f32 g_unk009c460c;
+BlowupTarget_s *GizmoBlowUpOpponent(GameObject_s *game_object, f32 range, f32 extra_radius, f32 minimum_radius, i32 mode, i32 mask,
+                                    i32 value, i32 require, i32 exclude, i32 no_sa8, i32 only);
+extern f32 g_unk00ac9384;
+JObj *FUN_004be840(JObj *object, f32 range, i32 arc);
+extern f32 g_unk009c45fc;
+
+// from lb1 legogame/move_unk.cpp
+static i32 FUN_004beb20(JObj *object, f32 range, i32 update_heading, i32 mode) {
+    i32 searched = 0;
+    i32 result = 0;
+    object->force_target = NULL;
+    object->blowup_target = 0;
+    object->b9b0 = 0;
+    if ((object->flags_1fc & 0x80) != 0 && mode == 0 && object->pad->input_magnitude > 0.0f) {
+        object->force_target = ObjOpponent(object, range, 0.0f, 0, 0, 1);
+        if (object->force_target != NULL) {
+            result = 1;
+        }
+        searched = 1;
+    }
+    if (g_unk00acc978 == 0 && object->force_target == NULL && object->nearest_opponent != NULL && object->nearest_opponent_metric < range) {
+        object->force_target = object->nearest_opponent->owner;
+        g_unk009c460c = object->nearest_opponent_metric;
+        result = 1;
+        goto finished;
+    }
+    if ((object->flags_1fc & 0x80) != 0) {
+        if (!searched) {
+            object->force_target = ObjOpponent(object, range, 0.0f, 0, 0, 1);
+            if (object->force_target != NULL) {
+                result = 1;
+            }
+        }
+        if (object->force_target == NULL) {
+            object->blowup_target = (u32)GizmoBlowUpOpponent((GameObject_s *)object, range, 0.0f, 0.0f, mode, 0, 0, 0, 0x42, 1, 0);
+            if (object->blowup_target != 0) {
+                g_unk009c460c = g_unk00ac9384;
+                result = 4;
+                goto finished;
+            }
+            object->force_target = FUN_004be840(object, range, 0x2000);
+            if (object->force_target != NULL) {
+                g_unk009c460c = g_unk009c45fc;
+                result = 2;
+                goto finished;
+            }
+        }
+        if (!result && !searched) {
+            object->force_target = ObjOpponent(object, range, 0.0f, 0, 0, 1);
+            if (object->force_target != NULL) {
+                result = 1;
+            }
+        }
+    } else if ((object->flags_140c & 0x100) != 0 || object->use_action == 5) {
+        object->blowup_target = (u32)GizmoBlowUpOpponent((GameObject_s *)object, range, 0.0f, 0.0f, mode, 0, 0, 0, 0x42, 1, 0);
+        if (object->blowup_target != 0) {
+            g_unk009c460c = g_unk00ac9384;
+            result = 4;
+        }
+    }
+finished:
+    if (update_heading != 0 && object->force_target == NULL && object->pad->input_magnitude > 0.0f &&
+        (object->flags_130c & 0x400000) != 0) {
+        object->facing_angle = object->current_input_angle;
+    }
+    return result;
+}
+
+i32 Unk_InlineUser_004beb20(JObj *object, f32 range, i32 update_heading, i32 mode) {
+    return FUN_004beb20(object, range, update_heading, mode);
+}
+
 // from lb1 legogame/move_unk.cpp
 void SetBallooningHeight(GameObject_s *p, f32 v) {
     if (p->b9db == 0x5d) {
@@ -681,6 +703,18 @@ void SetBallooningHeight(GameObject_s *p, f32 v) {
 
 void FUN_004bf1b0(GameObject_s *object) {
     LetGoOfBalloon((Unk4befc0Obj *)object);
+}
+
+// from lb1 legogame/move_unk.cpp
+void FUN_004bf1c0(JObj *o, f32 elapsed) {
+    if (o->character_context != 0x5d || o->context_phase != 2) {
+        return;
+    }
+    f32 remaining = o->context_duration - elapsed * 2.0f;
+    o->context_duration = remaining;
+    if (remaining <= 0.0f) {
+        o->character_context = 0xff;
+    }
 }
 
 struct FlagView {

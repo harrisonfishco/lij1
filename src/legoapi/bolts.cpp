@@ -199,6 +199,25 @@ static void Bolt_OrientationPrivate(BOLT *bolt) {
     NuMtxRotateY(&bolt->orientation, y);
 }
 
+extern i32 g_unk00acbd78;
+
+// from lb1 gameapi/bolts_unk.cpp
+BOLT *Bolt_Alloc() {
+    BOLT *bolt = NULL;
+    i32 attempts = 0;
+    while (Bolt[g_unk00acbd78].active != 0 && (Bolt[g_unk00acbd78].flags & 8) != 0 && attempts < 32) {
+        if (++g_unk00acbd78 == 32) {
+            g_unk00acbd78 = 0;
+        }
+        ++attempts;
+    }
+    if (attempts <= 32) {
+        bolt = &Bolt[g_unk00acbd78];
+        g_unk00acbd78 = (g_unk00acbd78 + 1) % 32;
+    }
+    return bolt;
+}
+
 void Unk_InlineUser_005cc930(BOLT *bolt) {
     Bolt_OrientationPrivate(bolt);
 }

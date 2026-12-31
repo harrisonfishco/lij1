@@ -72,3 +72,60 @@ void CheckMissionEnd(MISSIONSYS *system) {
         }
     }
 }
+
+struct Unk6addf0Ent {
+    char pad0[4];
+    nuvec_s pos;
+    char pad1[0x14 - 0x10];
+    f32 radius;
+    char pad2[0x5c - 0x18];
+};
+
+struct Unk6addf0Set {
+    char pad0[0x7c];
+    Unk6addf0Ent *ents;
+};
+
+struct Unk6addf0Sel {
+    char pad0[0x10];
+    u8 a;
+    u8 b;
+};
+
+struct Unk6addf0Obj {
+    char pad0[0x104];
+    nuvec_s v104;
+    f32 f110;
+    char pad1[0x158 - 0x114];
+    Unk6addf0Set *set;
+    Unk6addf0Sel *cur;
+    char pad2[0x1b8 - 0x160];
+    nuvec_s v1b8;
+    f32 f1c4;
+    char pad3[0x1d4 - 0x1c8];
+    Unk6addf0Sel *sel;
+};
+
+extern i32 g_unk009c45c4;
+extern i32 g_unk009c45c8;
+extern i32 g_unk009c45cc;
+extern i32 g_unk009c45d0;
+extern i32 g_unk009c45d4;
+extern i32 g_unk009c45d8;
+extern i32 g_unk009c45dc;
+extern i32 g_unk009c45e0;
+extern i32 g_unk009c45e4;
+extern i32 g_unk009c45e8;
+
+void Unk_004b7550(void) {
+    g_unk009c45c8 = 0;
+    g_unk009c45cc = 0;
+    g_unk009c45c4 = 0;
+    g_unk009c45d0 = 0;
+    g_unk009c45e4 = 0;
+    g_unk009c45d8 = 0;
+    g_unk009c45dc = 0;
+    g_unk009c45d4 = 0;
+    g_unk009c45e0 = 0;
+    g_unk009c45e8 = 0;
+}

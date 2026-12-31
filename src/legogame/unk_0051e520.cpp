@@ -75,9 +75,9 @@ struct Unk525eb0Device {
 };
 
 extern "C" Unk525eb0Device PCDeviceBackend;
-extern u8 g_unklb1x009d10d0;
+extern u8 g_unk009cc4d0;
 extern i32 PCDeviceHardwareVertexProcessingPC;
-extern u8 g_unklb1x009d10c8;
+extern u8 g_unk009cc4c8;
 // PcWindowOptions.forceshadermodel (the struct is declared further down).
 extern i32 g_unk0092082c;
 
@@ -90,12 +90,12 @@ extern "C" CNuConsole PCNativeWarningDebugState;
 
 // from saga-pc nu2api/input_runtime.cpp (PcConfigureInputGraphicsCaps)
 extern "C" i32 FUN_0051e550(void) {
-    if (g_unklb1x009d10d0) {
+    if (g_unk009cc4d0) {
         return 1;
     }
     u32 vertex = PCDeviceBackend.vertex_shader_version;
     u32 pixel = PCDeviceBackend.pixel_shader_version;
-    g_unklb1x009d10d0 = 1;
+    g_unk009cc4d0 = 1;
     if (vertex >= 0xfffe0101 && pixel >= 0xffff0101) {
         PCDeviceHardwareVertexProcessingPC = 1;
     }
@@ -117,7 +117,7 @@ extern "C" i32 FUN_0051e550(void) {
             PCDeviceHardwareVertexProcessingPC = 1;
             if (PCDeviceBackend.GetDeviceId() == 0x2572 || PCDeviceBackend.GetDeviceId() == 0x3582 ||
                 PCDeviceBackend.GetDeviceId() == 0x2562 || PCDeviceBackend.GetDeviceId() == 0x3577) {
-                g_unklb1x009d10c8 = 1;
+                g_unk009cc4c8 = 1;
             }
         }
     }
@@ -144,7 +144,6 @@ extern "C" i32 FUN_0051e550(void) {
             case 0x2582:
             case 0x2772:
             case 0x29b2:
-            case 0x2e22:
                 PCDeviceHardwareVertexProcessingPC = 1;
                 break;
         }

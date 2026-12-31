@@ -411,11 +411,81 @@ void Plugs_ClearProgress(void *world, void *progress_ptr) {
     memset(progress->b08, 0, sizeof(progress->b08));
 }
 
+// from lb1 gameapi/unk_0066e490.cpp
+void Plugs_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    PLUGPROGRESS *progress = (PLUGPROGRESS *)progress_ptr;
+    if (progress == NULL) {
+        return;
+    }
+    memset(&progress->visible_mask, -1, sizeof(progress->visible_mask));
+    memset(&progress->active_mask, -1, sizeof(progress->active_mask));
+    memset(progress->b48, -1, sizeof(progress->b48));
+    memset(progress->b08, 0, sizeof(progress->b08));
+    if (world == NULL || world->plug_sys == NULL) {
+        return;
+    }
+    PLUG *plug = world->plug_sys->plugs;
+    if (plug == NULL) {
+        return;
+    }
+    for (i32 i = 0; i < world->plug_sys->count; i++, plug++) {
+        if (i >= 32) {
+            break;
+        }
+        i32 word = i / 32;
+        u32 bit = 1 << (i & 31);
+        if (plug->i28 != -1) {
+            progress->b48[i] = plug->i28;
+        }
+        if (!plug->visible) {
+            (&progress->visible_mask)[word] &= ~bit;
+        }
+        if (!plug->active) {
+            (&progress->active_mask)[word] &= ~bit;
+        }
+        progress->b08[i] = plug->w2c;
+    }
+}
+
 nuvec_s *Plug_GetPos(GIZMO *gizmo) {
     if (gizmo == NULL) {
         return NULL;
     }
     return &((PLUG *)gizmo->object)->position;
+}
+
+// from lb1 gameapi/unk_0066e490.cpp
+void Plugs_Reset(void *world_ptr, void *unused, void *progress_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    PLUGPROGRESS *progress = (PLUGPROGRESS *)progress_ptr;
+    if (world == NULL || world->plug_sys == NULL) {
+        return;
+    }
+    PLUG *plug = world->plug_sys->plugs;
+    if (plug == NULL) {
+        return;
+    }
+    for (i32 i = 0; i < world->plug_sys->count; i++, plug++) {
+        plug->plugged = 0;
+        plug->f3c = 0.0f;
+        plug->w2c = 0;
+        plug->active = 1;
+        plug->visible = 1;
+        plug->i28 = -1;
+        if (progress != NULL && i < 32) {
+            i32 word = i / 32;
+            u32 bit = 1 << (i & 31);
+            plug->visible = ((&progress->visible_mask)[word] & bit) != 0;
+            plug->active = ((&progress->active_mask)[word] & bit) != 0;
+            plug->w2c = progress->b08[i];
+            plug->i28 = progress->b48[i];
+            if (plug->i28 != -1) {
+                plug->b3 = 1;
+                Plug_MakeDrawMtx((CARRY_PLUG *)plug, (NUMTX *)((char *)world->gizmo_blowups + plug->i28 * 0x128));
+            }
+        }
+    }
 }
 
 i32 Plugs_Load(void *world, void *unused);

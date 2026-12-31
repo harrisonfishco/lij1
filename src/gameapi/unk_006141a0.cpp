@@ -7,6 +7,8 @@
 #include <string.h>
 
 #include "lb1/nu2api/numath/nuvec4.h"
+#include "lb1/nu2api/nufile/nufpar.h"
+#include "lb1/nu2api/nucore/nustring.h"
 
 i32 LightingSetAmbientLight(NUVEC *ambient);
 
@@ -414,3 +416,63 @@ void CollectionConfigDiagnostic(void) {
 // from lb1 gameapi/lighting_unk.cpp
 void Unk_00614d70(void) {
 }
+
+struct CollectEntry_s {
+    i16 id;
+    char pad2[0x1c - 2];
+};
+
+extern "C" CollectEntry_s *g_unk00ad1744;
+
+struct GCDataView_s {
+    char pad0[0x13c];
+    u32 f13c;
+    char pad140[0x16a - 0x140];
+    i16 s16a;
+    char pad16c[0x1cc - 0x16c];
+};
+struct GAMECHARACTERDATA_s;
+extern "C" GAMECHARACTERDATA_s *GCDataList;
+
+// from lb1 gameapi/unk_0063feb0.cpp
+i32 InCollectList_Index(i32 id, CollectEntry_s *list, i32 count) {
+    if (id == -1) {
+        return -1;
+    }
+    if (list && list != g_unk00ad1744) {
+        for (i32 i = 0; i < count; i++) {
+            if (list[i].id == id) {
+                return i;
+            }
+        }
+        return -1;
+    }
+    if (!g_unk00ad1744) {
+        return -1;
+    }
+    return ((GCDataView_s *)GCDataList)[id].s16a;
+}
+
+NUFPAR *NuFParCreate(char *filename);
+
+struct CollectCfg_s {
+    i16 id;        // 0x00
+    u8 type;       // 0x02
+    u8 area_index; // 0x03
+    i32 price;     // 0x04
+    u8 flags;      // 0x08, bit0 debug, bit1 buy, bit2 counts
+    u8 pad9;
+    u16 gold_bricks;     // 0x0a
+    char cheat_code[16]; // 0x0c
+};
+
+extern CollectEntry_s *g_unk00ad0bf4;
+extern i32 g_unk00ad0bf0;
+extern i32 g_unk00ad0bf8;
+i32 NuFParGetLine(NUFPAR *parser);
+i32 NuFParGetWord(NUFPAR *parser);
+i32 CharIDFromName(char *name);
+AREADATA_s *Area_FindByName(char *name, i32 *indexDest);
+i32 NuFParGetInt(NUFPAR *parser);
+extern "C" int abs(int);
+void NuFParDestroy(NUFPAR *parser);

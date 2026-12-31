@@ -19,6 +19,9 @@ extern Unk663db0Entry lbl_00ad2da8[4];
 #include "lb1/nu2api/numath/nufloat.h"
 #include "lb1/gameapi/timer_unk.h"
 #include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/gameapi/gizobstacle_unk.h"
+#include "lb1/gameapi/ai/ai_types.h"
 
 void FUN_0063c4b0(void) {
     memset(lbl_00ad2da8, 0, 0xe0);
@@ -364,6 +367,352 @@ Ent0063ca60 *FUN_0063ca60(Obj0063ca60 *obj, void *key) {
     return 0;
 }
 
+struct Unklb1x_663_fb0Obst {
+    char pad0[0x34];
+
+    struct {
+        char pad0[0x18];
+        i32 f18;
+    } *p34;
+};
+
+struct Unklb1x_663_fb0Pad {
+    char pad0[4];
+    u32 f4;
+    u32 f8;
+};
+
+struct Unklb1x_663_fb0Obj {
+    char pad0[0x5c];
+    nuvec_s p5c;
+    char pad68[0x80 - 0x68];
+    nuvec_s pos;
+    char pad8c[0xa8 - 0x8c];
+    f32 fa8;
+    char padac[0x1fc - 0xac];
+    u32 flags1fc;
+    char pad200[0x24c - 0x200];
+    i8 b24c;
+    char pad24d[0x98c - 0x24d];
+    f32 f98c;
+    char pad990[0x9bc - 0x990];
+    void *f9bc;
+    char pad9c0[0x9d0 - 0x9c0];
+    i16 s9d0;
+    char pad9d2[0x9d9 - 0x9d2];
+    u8 b9d9;
+    char pad9da;
+    i8 b9db;
+    char pad9dc[0x1098 - 0x9dc];
+    char mtx1098[0x30];
+    nuvec_s p10c8;
+    char pad10d4[0x112c - 0x10d4];
+    Unklb1x_663_fb0Pad *pad;
+    char pad1130[0x1418 - 0x1130];
+    u32 flags1418;
+    char pad141c[0x1524 - 0x141c];
+    f32 f1524;
+    f32 f1528;
+    char pad152c[0x15b0 - 0x152c];
+    i16 s15b0;
+    char pad15b2[0x15c2 - 0x15b2];
+    u8 b15c2;
+};
+
+struct Unk663fb0Ent {
+    Unk63c9d0Ref *ref;
+    Unklb1x_663_fb0Obst *obst;
+    struct Unklb1x_663_fb0Obj *owner;
+    char pad0c[4];
+    f32 radius;
+    void *special;
+    i32 anim18;
+    i32 anim1c;
+    i32 anim20;
+    u8 b24;
+    u8 b25;
+    i16 rot26;
+    u8 b28;
+    char pad29[3];
+    nuvec_s off;
+    char pad38[0x38 - 0x38];
+};
+
+extern i32 g_unk00933d0c;
+Unk663db0Entry *FUN_0063c950(void *key);
+void EvalAnim(nuhspecial_s *special, f32 frame, numtx_s *m, i32 flag);
+
+struct Unk663fb0Anim {
+    char pad0[0x4c];
+    f32 f4c;
+};
+
+nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *sp);
+void SeekVec(nuvec_s *result, nuvec_s *current, nuvec_s *target, f32 rate);
+f32 SeekValF(f32 current, f32 target, f32 rate);
+void ResetAnimPacket(ANIMPACKET_s *packet, i32 animation);
+f32 AnimDuration(i32 id, i32 anim, f32 a, f32 b, i32 c);
+extern f32 g_unk00ad2e88[2];
+extern f32 FRAMETIME;
+
+struct Unk663fb0Plr {
+    char pad0[0x24a];
+    u16 id;
+    char pad24c[0x278 - 0x24c];
+    i64 mask;
+};
+
+struct Unk663e30Id {
+    short pad0;
+    unsigned short val;
+};
+
+struct Unk663e30Node {
+    Unk663e30Node *next;
+    char pad4[0x20];
+    Unk663e30Id *id;
+};
+
+void GizObstacle_StopLooping(GIZOBSTACLE_s *obstacle, i32 flag);
+extern GameObject_s *player;
+extern GameObject_s *player2;
+extern i32 g_unk00ad2e90;
+AIAREA_s *AISysFindArea(AISYS_s *sys, char *name);
+
+struct Unk663fb0World {
+    u8 gap0[0x2ad8 - 0x0];
+    GIZMOSYS_s *gizmo_sys;
+    u8 pad2adc[0x2bc4 - 0x2adc];
+    AISYS_s *aisys;
+};
+
+extern u32 g_unk00933128;
+void Hint_SetComplete(i32 id);
+extern i32 g_unk009369f4;
+void PlaySfxById(i32 sfx_id, nuvec_s *position);
+f32 SeekLinearF(f32 current, f32 target, f32 rate);
+void GizObstacle_SetTechnoControlled(GIZOBSTACLE_s *obstacle, f32 amount);
+f32 NuFmax(f32 a, f32 b);
+extern f32 g_unk0093a0e4;
+void ConstantRumble(GameObject_s *obj, f32 a, f32 b);
+extern f32 g_unk0093a0e8;
+void GameCam_NewShake(GAMECAMERA_s *camera, f32 a, f32 b, f32 c);
+extern GAMECAMERA_s *GameCam;
+extern u32 g_unk00933134;
+i32 GizmoGetOutput(GIZMOSYS_s *sys, GIZMO_s *gizmo, i32 a, i32 b);
+GIZMO_s *GizmoFindByData(GIZMOSYS_s *sys, i32 type, void *data);
+extern i32 obstacle_gizmotype_id;
+void GizObstacle_JumpToStart(GIZOBSTACLE_s *obstacle);
+void GizObstacle_PlayForwards(GIZOBSTACLE_s *obstacle);
+extern "C" int MiniCutCam;
+void FUN_0063c670(Unk663ad0Obj *obj, f32 scale, f32 intensity);
+
+// from lb1 gameapi/unk_00663840.cpp
+void FUN_0063cb50(void *unused, GameObject_s *obj) {
+    Unk663fb0Ent *e;
+    nuvec_s tgt;
+    Unk664920Mtx *dm;
+    if (g_unk00933d0c == -1) {
+        return;
+    }
+    if (obj->b9db == g_unk00933d0c) {
+        e = (Unk663fb0Ent *)FUN_0063c950(obj->techno);
+        if (e == 0) {
+            return;
+        }
+        dm = (Unk664920Mtx *)NuSpecialGetDrawMtx((nuhspecial_s *)e->special);
+        NuVecAdd(&tgt, (nuvec_s *)&dm->x, &e->off);
+        obj->b15c2 = 5;
+        EvalAnim((nuhspecial_s *)e->special, ((Unk663fb0Anim * (*)(void *)) NuSpecialGetInstAnim)(e->special)->f4c,
+                 &(*(numtx_s *)((u8 *)(obj) + 0x1080)), 1);
+        NuMtxPreRotateY(&(*(numtx_s *)((u8 *)(obj) + 0x1080)), e->rot26);
+        if (obj->b9d9 != 1 && obj->b9d9 != 0) {
+            SeekVec(&obj->v80, &obj->v80, &tgt, 100.0f);
+        } else {
+            obj->v80.x = SeekValF(obj->v80.x, tgt.x, 10.0f);
+            obj->v80.y = SeekValF(obj->v80.y, tgt.y, 100.0f);
+            obj->v80.z = SeekValF(obj->v80.z, tgt.z, 10.0f);
+        }
+        *(nuvec_s *)&(*(numtx_s *)((u8 *)(obj) + 0x1080)).m30 = obj->v80;
+        obj->position = obj->v80;
+        obj->position.y = obj->v80.y - (obj->top1528 + obj->bottom1524) * obj->scale * 0.5;
+        switch (obj->b9d9) {
+            case 0: {
+                f32 t;
+                ResetAnimPacket((ANIMPACKET_s *)((char *)obj + 8), e->anim1c);
+                obj->s9d0 = (i16)e->anim1c;
+                t = AnimDuration(obj->type15b0, e->anim1c, 0.0f, 0.0f, 1);
+                obj->f98c = t;
+                if (t <= 0.0f) {
+                    obj->f98c = 0.5f;
+                }
+                obj->b9d9 = 1;
+                return;
+            }
+            case 1: {
+                f32 t;
+                if (obj->b24c == 0 || obj->b24c == 1) {
+                    g_unk00ad2e88[obj->b24c] = 0.0f;
+                }
+                t = obj->f98c - FRAMETIME;
+                obj->f98c = t;
+                if (t <= 0.0f) {
+                    obj->b9d9 = 2;
+                }
+                return;
+            }
+            case 2: {
+                Unk663fb0Plr *other;
+                Unk663fb0Plr *pa;
+                i32 ang;
+                f32 sh;
+                Unk663e30Node *n;
+                i32 found;
+                i32 inArea;
+                obj->flags1418 |= 0x400000;
+                if (obj->s9d0 != e->anim18) {
+                    ResetAnimPacket((ANIMPACKET_s *)((char *)obj + 8), e->anim18);
+                    obj->s9d0 = (i16)e->anim18;
+                }
+                if ((obj->flags1fc & 0x80) == 0) {
+                    return;
+                }
+                if (e->obst != 0 && e->obst->p34->f18 != 2) {
+                    GizObstacle_StopLooping((GIZOBSTACLE_s *)e->obst, 1);
+                    return;
+                }
+                found = 1;
+                inArea = 0;
+                pa = (Unk663fb0Plr *)player;
+                if (pa != 0 && (Unk663fb0Plr *)player2 != 0) {
+                    g_unk00ad2e90 = 1;
+                    other = (Unk663fb0Plr *)player2;
+                    if (e->owner != (Unklb1x_663_fb0Obj *)pa) {
+                        other = pa;
+                    }
+                    n = (Unk663e30Node *)e->ref->mid->list;
+                    if (n != 0) {
+                        do {
+                            if ((i16)other->id != -1 && other->id == n->id->val) {
+                                found = 1;
+                                g_unk00ad2e90 = 0;
+                                break;
+                            }
+                            found = 0;
+                            n = n->next;
+                        } while (n != 0);
+                    }
+                    {
+                        char *area = (char *)AISysFindArea(((Unk663fb0World *)WORLD)->aisys, (char *)e->ref);
+                        if (area != 0 && *(char **)(area + 0x38) != 0) {
+                            i32 idx = (area - *(char **)(*(char **)(area + 0x38) + 0x244)) >> 6;
+                            if (((i64)(1 << idx) & other->mask) != 0) {
+                                inArea = 1;
+                            }
+                        }
+                    }
+                }
+                if (((obj->p112c->buttons_held & g_unk00933128) != 0 && found != 0) || inArea != 0) {
+                    if (g_unk00ad2e88[obj->b24c] < 0.0f) {
+                        g_unk00ad2e88[obj->b24c] = 0.0f;
+                    }
+                    Hint_SetComplete(g_unk009369f4);
+                    PlaySfxById(0x87, &obj->v80);
+                    g_unk00ad2e88[obj->b24c] = SeekLinearF(g_unk00ad2e88[obj->b24c], 1.0f, FRAMETIME * 2.5);
+                    GizObstacle_SetTechnoControlled((GIZOBSTACLE_s *)obj->techno, g_unk00ad2e88[obj->b24c]);
+                    ang = (i32)(NuFmax(g_unk0093a0e4, g_unk00ad2e88[obj->b24c]) * 16384.0 + 49152.0);
+                    ConstantRumble((GameObject_s *)obj, NuCosApprox(ang), 0.0f);
+                    ang = (i32)(NuFmax(g_unk0093a0e8, g_unk00ad2e88[obj->b24c]) * 16384.0 + 32768.0);
+                    sh = NuCosApprox(ang);
+                    GameCam_NewShake(GameCam, sh + 1.0, 1.0f, 1.0f);
+                } else {
+                    if ((obj->p112c->buttons_pressed & g_unk00933134) != 0) {
+                        obj->b9d9 = 3;
+                    }
+                    g_unk00ad2e88[obj->b24c] = SeekLinearF(g_unk00ad2e88[obj->b24c], -1.0f, FRAMETIME * 2.5);
+                    GizObstacle_SetTechnoControlled((GIZOBSTACLE_s *)obj->techno, g_unk00ad2e88[obj->b24c]);
+                    ConstantRumble((GameObject_s *)obj, g_unk0093a0e4, 0.0f);
+                    ang = (i32)(NuFmax(g_unk0093a0e8, g_unk00ad2e88[obj->b24c]) * 16384.0 + 32768.0);
+                    sh = NuCosApprox(ang);
+                    GameCam_NewShake(GameCam, sh + 1.0, 1.0f, 1.0f);
+                }
+                if (e->b28 != 0 &&
+                    GizmoGetOutput(((Unk663fb0World *)WORLD)->gizmo_sys,
+                                   GizmoFindByData(((Unk663fb0World *)WORLD)->gizmo_sys, obstacle_gizmotype_id, e->ref), 0, 1) != 0) {
+                    obj->b9d9 = 3;
+                }
+                return;
+            }
+            case 3: {
+                f32 t;
+                obj->flags1418 &= ~0x400000;
+                if (obj->s9d0 != e->anim20) {
+                    ResetAnimPacket((ANIMPACKET_s *)((char *)obj + 8), e->anim20);
+                    t = AnimDuration(obj->type15b0, e->anim20, 0.0f, 0.0f, 1);
+                    obj->f98c = t;
+                    if (t <= 0.0f) {
+                        obj->f98c = 0.5f;
+                    }
+                    obj->s9d0 = (i16)e->anim20;
+                }
+                if ((obj->flags1fc & 0x80) != 0 &&
+                    GizmoGetOutput(((Unk663fb0World *)WORLD)->gizmo_sys,
+                                   GizmoFindByData(((Unk663fb0World *)WORLD)->gizmo_sys, obstacle_gizmotype_id, obj->techno), 0, 1) == 0) {
+                    g_unk00ad2e88[obj->b24c] = SeekLinearF(g_unk00ad2e88[obj->b24c], -1.0f, FRAMETIME * 2.5);
+                    GizObstacle_SetTechnoControlled((GIZOBSTACLE_s *)obj->techno, g_unk00ad2e88[obj->b24c]);
+                }
+                t = obj->f98c - FRAMETIME;
+                obj->f98c = t;
+                if (t <= 0.0f) {
+                    obj->f98c = 0.0f;
+                    obj->b9db = -1;
+                    e->owner = 0;
+                    if ((obj->flags1fc & 0x80) != 0) {
+                        if (GizmoGetOutput(((Unk663fb0World *)WORLD)->gizmo_sys,
+                                           GizmoFindByData(((Unk663fb0World *)WORLD)->gizmo_sys, obstacle_gizmotype_id, obj->techno), 0,
+                                           1) != 0) {
+                            e->b25 = 0;
+                        } else if (e->obst != 0) {
+                            GizObstacle_StopLooping((GIZOBSTACLE_s *)e->obst, 0);
+                            GizObstacle_JumpToStart((GIZOBSTACLE_s *)e->obst);
+                            GizObstacle_PlayForwards((GIZOBSTACLE_s *)e->obst);
+                        }
+                    }
+                    obj->position = tgt;
+                    obj->v80 = tgt;
+                }
+                return;
+            }
+        }
+    } else if (obj->b9db == -1) {
+        nuvec_s dd;
+        f32 d;
+        Unk663fb0Ent *e = (Unk663fb0Ent *)RideObject_FindAvailable((Unk63c9d0Obj *)obj, 1);
+        if ((obj->flags1fc & 0x80) == 0 || e == 0) {
+            return;
+        }
+        dm = (Unk664920Mtx *)NuSpecialGetDrawMtx((nuhspecial_s *)e->special);
+        tgt.x = e->off.x + dm->x;
+        tgt.y = e->off.y + dm->y;
+        tgt.z = e->off.z + dm->z;
+        d = NuVecDistSqr(&tgt, &obj->v80, &dd);
+        if (!(d < e->radius)) {
+            return;
+        }
+        if ((obj->p112c->buttons_pressed & g_unk00933134) != 0) {
+            obj->b9db = g_unk00933d0c;
+            obj->techno = (TECHNO_s *)e->ref;
+            obj->f98c = 0.0f;
+            obj->b9d9 = 0;
+            e->owner = (Unklb1x_663_fb0Obj *)obj;
+            return;
+        }
+        if (MiniCutCam == 0) {
+            ((void (*)(GameObject_s *, f32, f32, const char *))FUN_0063c670)(obj, 0.75f, 1.0f, "[T]");
+        }
+    }
+}
+
 struct Unk63d4c0Mtx {
     char pad0[0x30];
     f32 x, y, z;
@@ -419,87 +768,11 @@ struct AISYS_s;
 struct numtx_s;
 struct nuhspecial_s;
 
-struct Unk663fb0Anim {
-    char pad0[0x4c];
-    f32 f4c;
-};
-
-struct Unklb1x_663_fb0Obst {
-    char pad0[0x34];
-
-    struct {
-        char pad0[0x18];
-        i32 f18;
-    } *p34;
-};
-
-struct Unklb1x_663_fb0Pad {
-    char pad0[4];
-    u32 f4;
-    u32 f8;
-};
-
 struct Unklb1x_663_fb0Plr {
     char pad0[0x24a];
     u16 id;
     char pad24c[0x278 - 0x24c];
     i64 mask;
-};
-
-struct Unk663fb0Ent {
-    Unk63c9d0Ref *ref;
-    Unklb1x_663_fb0Obst *obst;
-    struct Unklb1x_663_fb0Obj *owner;
-    char pad0c[4];
-    f32 radius;
-    void *special;
-    i32 anim18;
-    i32 anim1c;
-    i32 anim20;
-    u8 b24;
-    u8 b25;
-    i16 rot26;
-    u8 b28;
-    char pad29[3];
-    nuvec_s off;
-    char pad38[0x38 - 0x38];
-};
-
-struct Unklb1x_663_fb0Obj {
-    char pad0[0x5c];
-    nuvec_s p5c;
-    char pad68[0x80 - 0x68];
-    nuvec_s pos;
-    char pad8c[0xa8 - 0x8c];
-    f32 fa8;
-    char padac[0x1fc - 0xac];
-    u32 flags1fc;
-    char pad200[0x24c - 0x200];
-    i8 b24c;
-    char pad24d[0x98c - 0x24d];
-    f32 f98c;
-    char pad990[0x9bc - 0x990];
-    void *f9bc;
-    char pad9c0[0x9d0 - 0x9c0];
-    i16 s9d0;
-    char pad9d2[0x9d9 - 0x9d2];
-    u8 b9d9;
-    char pad9da;
-    i8 b9db;
-    char pad9dc[0x1098 - 0x9dc];
-    char mtx1098[0x30];
-    nuvec_s p10c8;
-    char pad10d4[0x112c - 0x10d4];
-    Unklb1x_663_fb0Pad *pad;
-    char pad1130[0x1418 - 0x1130];
-    u32 flags1418;
-    char pad141c[0x1524 - 0x141c];
-    f32 f1524;
-    f32 f1528;
-    char pad152c[0x15b0 - 0x152c];
-    i16 s15b0;
-    char pad15b2[0x15c2 - 0x15b2];
-    u8 b15c2;
 };
 
 struct Unklb1x_663_fb0World {
@@ -600,6 +873,137 @@ extern "C" f32 NuFParGetFloat(NUFPAR *parser);
 // from lb1 gameapi/gizflock_unk.cpp
 void GizFlock_Config_anim_speed(NUFPAR *parser) {
     g_unk00ad321c->anim_speed = NuFParGetFloat(parser);
+}
+
+typedef struct GIZFLOCKCREATURE_s {
+    u8 pad0[0x38];
+} GIZFLOCKCREATURE;
+
+// Editor waypoints of a flock, 0x60 bytes each.
+typedef struct GIZFLOCKPOINT_s {
+    nuvec_s pos;    // 0x00
+    nuvec_s v0c;    // 0x0c
+    f32 f18;        // 0x18
+    u8 type;        // 0x1c
+    u8 flags;       // 0x1d, 1 moved to the end
+    u16 pad1e;      // 0x1e
+    u32 name[0x10]; // 0x20
+} GIZFLOCKPOINT;
+
+typedef struct sGizFlock {
+    char name[0x10]; // 0x00
+    u8 pad10[0x40 - 0x10];
+    GIZFLOCKCREATURE *creatures; // 0x40
+    u16 creature_count;          // 0x44
+    u16 pad16;
+    u32 flags_lo : 16;     // 0x48
+    u32 extra_special : 1; // 0x48 bit 16
+    u32 char_special : 1;  // 0x48 bit 17
+    u32 flags_hi : 14;
+    nuvec_s position; // 0x4c
+    u8 pad58[0x5c - 0x58];
+    f32 f2c; // 0x5c
+    u8 pad60[0x64 - 0x60];
+    f32 f34[4]; // 0x64
+    u8 pad74[0x78 - 0x74];
+    u16 w54; // 0x78
+    u16 pad56;
+    f32 f58[5]; // 0x7c
+    u8 pad90[0x9c - 0x90];
+    f32 fa0; // 0x9c
+    u8 pada0[0xb0 - 0xa0];
+    GIZFLOCKPOINT *points; // 0xb0
+    u16 point_count;       // 0xb4
+    u16 padaa;
+    void *pac; // 0xb8
+    u8 padbc[0xd8 - 0xbc];
+    f32 fb4; // 0xd8
+    u8 paddc[0xe0 - 0xdc];
+    f32 fb8;              // 0xe0
+    nuhspecial_s special; // 0xe4
+    f32 anim_speed;       // 0xf0
+    u8 padf4[0xf8 - 0xf4];
+    u16 char_id; // 0xf8
+    u8 padfa[0x168 - 0xfa];
+    f32 f188; // 0x168
+    f32 f18c; // 0x16c
+    u8 b190;  // 0x170
+    u8 b191;  // 0x171
+    u8 pad172[0x174 - 0x172];
+    nuvec_s v194; // 0x174
+    f32 f1a0;     // 0x180
+    nuvec_s v1a4; // 0x184
+    nuvec_s v1b0; // 0x190
+    u16 w1bc;     // 0x19c
+    u8 pad19e[0x1a8 - 0x19e];
+    u16 b0 : 1;
+    u16 active : 1;    // 0x1a8 bit 1
+    u16 triggered : 1; // 0x1a8 bit 2
+    u16 finished : 1;  // 0x1a8 bit 3
+    u16 b4 : 1;        // 0x1a8 bit 4
+    u8 pad1aa[0x1ac - 0x1aa];
+} GIZFLOCK;
+
+typedef struct GIZFLOCKEXTRASCENE_s {
+    nugscn_s *scene; // 0x00
+    f32 anim_speed;  // 0x04
+} GIZFLOCKEXTRASCENE;
+
+struct sGizFlockSys {
+    GIZFLOCK *flocks; // 0x00
+    u16 count;        // 0x04
+    u16 pad6;
+    GIZFLOCKCREATURE *creatures; // 0x08
+    GIZFLOCK *dyn_flocks;        // 0x0c
+    u16 dyn_count;               // 0x10
+    u16 pad12;
+    GIZFLOCKCREATURE *dyn_creatures; // 0x14
+    GIZFLOCKPOINT *points;           // 0x18
+    u16 point_count;                 // 0x1c
+    u16 pad1e;
+    GIZFLOCKPOINT *points_end; // 0x20
+    u16 moved_count;           // 0x24
+    u16 pad26;
+    GIZFLOCKPOINT *points_top; // 0x28
+    u16 w2c;                   // 0x2c
+    u16 pad2e;
+    void *p30;                    // 0x30
+    GIZFLOCKEXTRASCENE extras[5]; // 0x34
+    u8 extra_count;               // 0x5c
+    u8 pad5d;
+    u16 dyn_flock_cap;    // 0x5e
+    u16 dyn_creature_cap; // 0x60
+    u16 dyn_point_cap;    // 0x62
+};
+
+NUFPAR *NuFParCreateMem(char *name, char *buffer, i32 bufferSize);
+i32 NuFParPushCom(NUFPAR *parser, void *commands);
+extern void *g_unk00967db8[4];
+i32 NuFParGetLine(NUFPAR *parser);
+i32 NuFParGetWord(NUFPAR *parser);
+extern GIZFLOCKEXTRA *g_unk00ad258c;
+i32 NuFParInterpretWord(NUFPAR *parser);
+void NuFParDestroy(NUFPAR *parser);
+
+// from lb1 gameapi/gizflock_unk.cpp
+GIZFLOCK *GizFlock_FindByName(const char *name) {
+    WORLDINFO_s *wi = WorldInfo_CurrentlyActive();
+    sGizFlockSys *sys;
+    if (wi == NULL || (sys = *(sGizFlockSys **)((char *)wi + 0x47e4)) == NULL) {
+        return NULL;
+    }
+    i32 i;
+    for (i = 0; i < sys->count; i++) {
+        if (NuStrCmp(sys->flocks[i].name, name) == 0) {
+            return &sys->flocks[i];
+        }
+    }
+    for (i = 0; i < sys->dyn_count; i++) {
+        if (NuStrCmp(sys->dyn_flocks[i].name, name) == 0) {
+            return &sys->dyn_flocks[i];
+        }
+    }
+    return NULL;
 }
 
 struct Ent0063da50 {

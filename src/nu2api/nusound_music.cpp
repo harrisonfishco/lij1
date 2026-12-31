@@ -1255,6 +1255,23 @@ extern "C" i32 NuSound3InitDefault(SFX_FILE_INFO *samples) {
     return NuSound3InitV(NULL, end, 3, 1, samples, 2, 400, 0);
 }
 
+struct UnkStereoPacket {
+    i32 option11;
+    i32 reserved;
+    i32 stream_index;
+    i32 first_sample;
+    i32 last_sample;
+    i32 volume_left;
+    i32 volume_right;
+    i32 option9_mode;
+    f32 start_offset;
+};
+
+extern int g_nuSoundInitialised;
+void Unk00536250(...);
+struct UnkNuSoundRequest;
+void NuSoundUnk00535780(UnkNuSoundRequest *req);
+
 i32 NuMusic::SetTrackEntryTimeByClass(u32 class_mask, f32 time) {
     Album *selected_album;
     i32 index;

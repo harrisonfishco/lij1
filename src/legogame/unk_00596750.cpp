@@ -150,6 +150,9 @@ struct TextFontView {
 };
 
 #include "lb1/gameapi/timer_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/gameapi/gameobject_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
 
 struct TEXTENTRY {
     i16 *text_id;
@@ -232,6 +235,40 @@ struct GameTimingWorld {
     GameTimingArea *area;
 };
 
+i32 GetMenuID();
+extern f32 g_unk00aca83c;
+extern f32 g_unk00aca890;
+f32 SeekLinearF(f32 current, f32 target, f32 step);
+extern i32 g_unk009630cc;
+i32 MenuAutosaveBusyCheck(void);
+extern i32 g_unk00aca458;
+extern f32 g_unk00acb078;
+extern f32 g_unk00acb07c;
+extern i32 screendump;
+extern TIMER PauseTimer;
+extern f32 DoubleScoreTime;
+extern struct TIMER_s g_unk00a90ca8;
+extern TIMER g_unk00a96040;
+extern TIMER_s JoinInTimer;
+extern i32 g_unk00a97d34;
+extern GameObject_s *Player[8];
+extern TIMER g_unk00a95fa4;
+extern TIMER g_unk00a96050;
+extern TIMER g_unk00a95fd0;
+extern TIMER SuperStoryTimer;
+extern i32 ChallengeMode;
+extern TIMER ChallengeTimer;
+extern AREASAVE_s *Game_AreaSave;
+
+struct GameTimingAreaSave {
+    i32 pad0[2];
+    f32 challenge_time;
+};
+
+void EndChallenge(i32 mode, i32 b);
+typedef struct MISSIONSYS_s MISSIONSYS;
+i32 Mission_CurrentState(MISSIONSYS_s *ms);
+
 struct GameTimingMission {
     char pad0[0x10];
     u16 time;
@@ -243,10 +280,17 @@ struct GameTimingMissionSys {
     TIMER timer;
 };
 
-struct GameTimingAreaSave {
-    i32 pad0[2];
-    f32 challenge_time;
-};
+extern MISSIONSYS *MissionSys;
+struct Unk4b7890Obj;
+void FUN_004b7890(Unk4b7890Obj *obj, i32 mode, i32 b);
+void UpdateGameMessages(void);
+extern i32 g_unk009cca68;
+extern struct TIMER_s g_unk00a90c38;
+extern i32 menu_flash;
+extern f32 g_unk00a90cc0;
+extern f32 g_unk00a9607c;
+extern f32 MainRenderTime;
+extern f32 MainRenderTargetTime;
 
 // TCS layout, from saga-pc legoapi/core/input/timing.h
 typedef struct main_frame_counters_s { // size 0x5

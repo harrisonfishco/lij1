@@ -127,6 +127,9 @@ void CollectHitPoint(PowerObjView *obj, nuvec_s *pos) {
     NewBuzz((nupad_s *)(**(void ***)((char *)obj + 0x1114)), 0.1f, 0);
 }
 
+struct CHEAT_s;
+extern CHEAT_s g_unk00909c28;
+
 i32 ReleaseHearts(void) {
     GAMEOBJECT *player = Player[0];
     i32 missing_hitpoints = 0;
@@ -171,7 +174,7 @@ i32 ReleaseHearts(void) {
         missing_hitpoints = 0;
     }
     chance = (missing_hitpoints << 16) / total_hitpoints;
-    if (Cheat_IsOn(0x909c28)) {
+    if (Cheat_IsOn((i32)&g_unk00909c28)) {
         adjustment = adtab[adaptivedifficulty.level][1];
         if (adjustment == 1) {
             chance /= 2;
@@ -180,6 +183,60 @@ i32 ReleaseHearts(void) {
         }
     }
     return qrand() < chance;
+}
+
+struct Unk0048be00Obj {
+    char pad0[0x16];
+    u8 v16;
+    char pad17[0x25 - 0x17];
+    u8 v25;
+};
+
+struct Unk0093e348 {
+    char *name;
+    char *model_name;
+    char *appear_sfx;
+    u8 code;
+    u8 random_model_count;
+    u8 flags;
+    u8 disabled;
+    i16 first_model_id;
+    u16 score;
+    f32 radius;
+    f32 f18;
+    f32 f1c;
+    f32 f20;
+    void *f24;
+    void *collect;
+    i16 f2c;
+    i16 f2e;
+    i16 f30;
+    i16 pad32;
+    f32 height;
+    u32 f38;
+};
+
+// from lb1 legogame/powerup_unk.cpp
+void SetCoinType(i32 id, Unk0048be00Obj *o) {
+    if ((u32)(id - 0xe1) <= 3) {
+        o->v25 = 0;
+        o->v16 = (u8)(id - 0xe1);
+    } else if ((u32)(id - 0xe9) <= 3) {
+        o->v25 = 1;
+        o->v16 = (u8)(id - 0xe9);
+    } else if ((u32)(id - 0xf1) <= 3) {
+        o->v25 = 2;
+        o->v16 = (u8)(id - 0xf1);
+    } else {
+        o->v25 = 3;
+        o->v16 = (u8)(id - 2);
+    }
+    u8 n = ((Unk0093e348 *)&GizmoPickupType)[o->v25].random_model_count;
+    if (n > 0) {
+        o->v16 = (u8)(o->v16 % n);
+    } else {
+        o->v16 = 0;
+    }
 }
 
 extern u8 CoinTab[4];
@@ -196,6 +253,40 @@ extern "C" i32 IsACoinType(i32 type) {
         }
     }
     return 0;
+}
+
+i32 Arcade_GetMode(u32 *flags);
+struct GAMESAVE_s;
+extern GAMESAVE_s *Game_;
+extern i32 SuperStory;
+
+extern Unk0093e348 g_unk00910d28[10];
+
+// from lb1 legogame/powerup_unk.cpp
+void FUN_0048c020(void) {
+    u32 arcade_flags;
+    i32 index;
+    i32 off;
+    Arcade_GetMode(&arcade_flags);
+    for (index = 0; index < 10; ++index) {
+        if (index == 7) {
+            off = ChallengeMode != 0;
+        } else if (ChallengeMode != 0) {
+            off = 0;
+        } else {
+            off = 1;
+            if (index == 6 && *(i32 *)((char *)WORLD + 0x124) != -1 && (((u8 *)&Game)[*(i32 *)((char *)WORLD + 0x124) * 16 + 0x7833] & 1)) {
+                off = 0;
+            } else if (index == 4 && SuperStory != 0) {
+                off = 0;
+            } else if (index == 9 && WORLD->area != 0 && (WORLD->area->flags & 0x100) != 0) {
+                off = 0;
+            } else if ((arcade_flags & 0x10) != 0 && index != 5 && index != 9) {
+                off = 0;
+            }
+        }
+        g_unk00910d28[index].disabled = off == 0;
+    }
 }
 
 void Pup_CollectCoin(WORLDINFO *world, GIZMOPICKUP *pickup, i32 type, GAMEOBJECT *object, i32 flags) {

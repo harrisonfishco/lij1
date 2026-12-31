@@ -4,6 +4,12 @@
 #include "lb1/gameapi/timer_unk.h"
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/gamepads_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/legogame/leveldata_unk.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "lb1/nu2api/nu3d/nuhspecial.h"
+#include "lb1/gameapi/gameobject_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -104,7 +110,7 @@ extern "C" void SmartText(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 s
                           i32 center);
 
 struct MS_LDATA {
-    u8 pad[0x150];
+    u8 pad[0x148];
 };
 
 #define MissionActivePlayer MissionPacket
@@ -125,6 +131,142 @@ void MenuInitMissions(MENU *menu) {
     }
     UpdateMissionIconX(system, 1);
 }
+
+extern GAMEPAD_s GamePad[64];
+extern u32 g_unk00933178;
+extern u32 g_unk0093317c;
+extern u32 g_unk00933148;
+extern u32 g_unk0093314c;
+void InitMission(MISSIONSYS *system, i32 index);
+extern i32 NextArea_FreePlay;
+extern i32 FreePlay;
+extern LEVELDATA_s *NewLData;
+extern LEVELDATA_s *LDataList;
+extern f32 FRAMETIME;
+extern u8 MissionPacket[];
+
+// from lb1 legogame/unk_004b69c0.cpp
+void MenuUpdateMissions(MENU *menu) {
+    i32 previous = MissionMenuSelection;
+    i32 right = 0;
+    i32 left = 0;
+    i32 start = 0;
+    i32 cancel = 0;
+    i32 player = 0;
+    i32 index;
+    if ((MS_SYS *)MissionSys == 0) {
+        cancel = 1;
+    }
+    for (; player < 2; ++player) {
+        GAMEPAD_s *pad;
+        if (start != 0 || cancel != 0) {
+            break;
+        }
+        if (MissionActivePlayer[player] == 0) {
+            continue;
+        }
+        pad = &GamePad[player];
+        if (pad->buttons_pressed & g_unk00933178) {
+            if (MissionActivePlayer[0] == 0 || MissionActivePlayer[1] == 0) {
+                start = 1;
+            } else if (MissionSelected(player) == 0) {
+                MissionSelected(player) = 1;
+                if (MissionSelected(0) != 0 && MissionSelected(1) != 0) {
+                    start = 1;
+                } else {
+                    GameAudio_PlaySfx(0x39, 0, 0, 0);
+                }
+            }
+        } else if (pad->buttons_pressed & g_unk0093317c) {
+            if (MissionActivePlayer[0] == 0 || MissionActivePlayer[1] == 0 || MissionSelected(player) == 0) {
+                cancel = 1;
+            } else {
+                MissionSelected(player) = 0;
+                GameAudio_PlaySfx(0x3a, 0, 0, 0);
+            }
+        } else if (MissionSelected(0) == 0 && MissionSelected(1) == 0) {
+            if ((pad->left_pressed & g_unk00933148) != 0 || (pad->buttons_pressed & g_unk00933148) != 0) {
+                left = 1;
+            } else if ((pad->left_pressed & g_unk0093314c) != 0 || (pad->buttons_pressed & g_unk0093314c) != 0) {
+                right = 1;
+            }
+        }
+    }
+    if (start != 0) {
+        InitMission((MISSIONSYS *)(MS_SYS *)MissionSys, MissionMenuSelection);
+        GameAudio_PlaySfx(0x39, 0, 0, 0);
+        NextArea_FreePlay = 0;
+        FreePlay = 0;
+        (*(MS_LDATA **)&NewLData) = &((MS_LDATA *)LDataList)[((MS_SYS *)MissionSys)->active_mission->level];
+    } else if (cancel != 0) {
+        GameAudio_PlaySfx(0x3a, 0, 0, 0);
+        EndMissionsMenu();
+    } else if (left != 0) {
+        if (MissionMenuSelection > 0) {
+            --MissionMenuSelection;
+        }
+    } else if (right != 0 && MissionMenuSelection < ((MISSIONSYS *)(MS_SYS *)MissionSys)->count - 1) {
+        ++MissionMenuSelection;
+    }
+    if (MissionMenuSelection != previous) {
+        GameAudio_PlaySfx(0x38, 0, 0, 0);
+        MissionsAlpha = 0.0f;
+    } else {
+        MissionsAlpha += FRAMETIME * 2.0f;
+        if (MissionsAlpha > 1.0f) {
+            MissionsAlpha = 1.0f;
+        }
+    }
+    if ((MS_SYS *)MissionSys != 0) {
+        for (index = 0; index < ((MISSIONSYS *)(MS_SYS *)MissionSys)->count; ++index) {
+            MissionIconScale[index] = SeekValF(MissionIconScale[index], index == MissionMenuSelection ? 1.0f : 0.0f, 5.0f);
+        }
+        UpdateMissionIconX((MISSIONSYS *)(MS_SYS *)MissionSys, 0);
+    }
+}
+
+extern "C" void SmartTextEx(char *text, f32 x, f32 y, f32 z, f32 x_scale, f32 y_scale, f32 z_scale, u32 alignment, u8 red, u8 green,
+                            u8 blue, f32 max_width, i32 max_lines, void *message_box, i32 suppress_draw, i32 alpha);
+extern f32 MissionNameY;
+extern f32 MissionNameScale;
+extern i16 MissionMenuInstructionText;
+
+struct MS_SAVE {
+    u8 pad00[0x7c60];
+    f32 best_times[20]; // 0x7c60
+    u8 completed[20];   // 0x7cb0
+};
+struct GAMESAVE_s;
+extern GAMESAVE_s *Game_;
+extern i32 g_unk00ab092c;
+void Hub_DrawImportantBrick(i32 object, f32 x, f32 y, f32 alpha, i32 count, i32 total);
+extern f32 MissionBestBrickX;
+extern f32 HubEpisodeTitleY;
+void Text3DEx(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz, u32 alignment, u32 red, u32 green, u32 blue, u8 alpha);
+extern f32 MissionBestTimeX;
+extern f32 MissionBestTimeY;
+extern f32 MissionBestTimeScale;
+struct Unk_GameObject1144;
+void FUN_0061f8f0(i32 id, Unk_GameObject1144 *name, f32 x, f32 y, f32 z, f32 scale, i32 special_index, f32 alpha_a, f32 alpha_b,
+                  i32 draw_icon, nuhspecial_s *special);
+extern f32 MissionIconY;
+extern f32 MissionIconBaseSize;
+extern f32 MissionIconSelectedSize;
+extern f32 MissionDropInAlpha;
+extern i16 HubFreePlayModel[2];
+extern GameObject_s *Player[8];
+extern f32 ICONX;
+extern f32 MissionPlayerIconSize;
+extern i16 g_unk009c526c;
+extern "C" i16 g_unk009c5228;
+extern i16 g_unk009c58ac;
+extern i16 g_unk009c5274;
+extern i16 g_unk009cda6c;
+void DrawPlayerIconPrompts(i32 active0, i32 select0, f32 alpha0, i32 other0, i32 back0, i32 alternate0, i32 selecting0, i32 active1,
+                           i32 select1, f32 alpha1, i32 other1, i32 back1, i32 alternate1, i32 selecting1);
+
+void MenuDrawMissions(MENU *menu);
+
 struct IconDrawName;
 
 struct Unklb1x_4b7_890Player {
@@ -140,12 +282,6 @@ struct Unklb1x_4b7_890Player {
     char pad258[0x1144 - 0x258];
     IconDrawName *icon_name; // 0x1144
     char pad1148[0x1648 - 0x1148];
-};
-
-struct MS_SAVE {
-    u8 pad00[0x7c60];
-    f32 best_times[20]; // 0x7c60
-    u8 completed[20];   // 0x7cb0
 };
 
 struct MENU {

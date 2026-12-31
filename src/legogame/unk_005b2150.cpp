@@ -20,6 +20,10 @@ struct BOLT_s;
 #include <stdlib.h>
 #include "lb1/nu2api/gamelib/sock_unk.h"
 #include "lb1/nu2api/nu3d/nuspecial.h"
+#include "lb1/gameapi/ai/aisys_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
+#include "lb1/gameapi/bolt_unk.h"
+#include "lb1/nu2api/numath/nutrig.h"
 struct GAMECAMERA_s;
 
 extern "C" GameObject_s *Player[8];
@@ -334,6 +338,39 @@ void PortalGameObject(GameObject_s *object, i32 enabled, i32 update_room, i16 ro
     }
 }
 
+extern nuvec_s plr_lastpos;
+void InitSurfaceInfo(GameObject_s *object);
+i32 SetObjOnSurface(GameObject_s *object, i32 a);
+void AISysGetCharacterPathPos(AISYS_s *system, GameObject_s *obj, AIPACKET_s *packet, i32 checks, i32 ground);
+
+// from lb1 legogame/unk_005be5b0.cpp
+// Mac order between PortalGameObject and UpdateLastSafePosition; saga body.
+void SnapCreaturePos(GameObject_s *object, nuvec_s *position, i32 angle, AIPATHINFO *path_info, i32 set_on_surface) {
+    object->position = *position;
+    object->u246 = angle;
+    *(u16 *)((char *)object + 0x58) = angle;
+    object->facing_angle = angle;
+    object->facing_angle = angle;
+    object->v80 = object->position;
+    object->v98 = object->position;
+    plr_lastpos = object->v80;
+    object->v8c = object->v80;
+    object->respawn_position = object->position;
+    object->last_safe_position = object->position;
+    object->saved_position = object->position;
+    object->reset_velocity = v000;
+    object->velocity = object->reset_velocity;
+    InitSurfaceInfo(object);
+    if (set_on_surface != 0) {
+        SetObjOnSurface(object, 0);
+    }
+    if (path_info != NULL) {
+        *(AIPATHINFO *)((u8 *)object + 0x3e8) = *path_info;
+    } else {
+        AISysGetCharacterPathPos(WORLD->aiSys2bf8, (GameObject_s *)object, (AIPACKET_s *)object->process290, 0xff, 1);
+    }
+}
+
 // from lb1 legogame/unk_005be5b0.cpp
 void GameObjectSetCanUse(GameObject_s *object, void *target, u8 action, u8 action2, f32 parameter) {
     object->can_use_object = target;
@@ -342,11 +379,143 @@ void GameObjectSetCanUse(GameObject_s *object, void *target, u8 action, u8 actio
     object->use_action2 = action2;
 }
 
+extern i32 g_unk00aca8f8;
+
+struct BoltTypeKw_s {
+    char name[16];
+    f32 speed;
+    f32 duration;
+    f32 gravity;
+    f32 radius;
+    f32 scale;
+    f32 scaletime;
+    i16 debris_shoot;
+    i16 debris_hit[3];
+    u8 pad30[0x32 - 0x30];
+    i16 debris_moving[2];
+    u16 debris_moving_count[2];
+    i16 part_hit;
+    u8 damage;
+    i8 reflect_type;
+    u8 pad3e[0x40 - 0x3e];
+    i32 rand_angle;
+    void (*fn[5])(struct bolt_s *);
+    u8 pad58[0x60 - 0x58];
+    unsigned __int64 flags;
+    i16 sfx_shoot;
+    i16 sfx_hit;
+    nuhspecial_s obj;
+    nuhspecial_s glow_obj;
+    nuhspecial_s ref_obj;
+    nuhspecial_s ref_glow_obj;
+    nuhspecial_s shadow_obj;
+};
+struct BTWorld_s;
+BoltTypeKw_s *BoltType_FindByID(i32 id, BTWorld_s *world);
+i32 Arcade_GetMode(u32 *flags);
+extern i32 g_unk009604c0;
+extern i32 g_unk00960524;
+extern i32 g_unk009604c4;
+extern CHARCONTEXTINFO *CInfo;
+
+struct Unk_WorldApiObjSys {
+    u8 pad0[8];
+    unsigned __int64 line_of_sight[64]; // 0x8, bit per object index
+    u8 pad208[0x210 - 0x208];
+    u32 flags210; // 0x210
+};
+
+i32 SpecialMove_VictimIgnoreAttacks(GameObject_s *object);
+
+GameObject_s *TargetGameObject(GameObject_s *object, nuvec_s *position, nuvec_s *direction, f32 radius, f32 range_squared, u32 model_mask,
+                               i32 directional, i32 require_drawn, i32 bolt_id, f32 min_range_squared, GameObject_s *only, i32 any_side);
+
 // from lb1 legogame/unk_005be5b0.cpp
 void GameObjectGetRealPos(GameObject_s *object, nuvec_s *position) {
     position->x = object->position.x;
     position->y = object->bottom1524 * object->scale + object->position.y + (object->collision_max.y - object->collision_min.y) * 0.5f;
     position->z = object->position.z;
+}
+
+extern i32 g_unk00acb6c0;
+extern i32 VehicleArea;
+extern i32 GAMEDEMO;
+
+struct RememberLevelData_s {
+    u8 pad0[0x64];
+    u32 flags; // 0x64
+};
+
+struct RememberCharData_s {
+    u8 pad0[4];
+    u32 model_flags; // 0x04
+    u8 pad8[0x48 - 8];
+};
+
+struct CHARACTERDATA_s {
+    u8 pad0[4];
+    u32 model_flags; // 0x04
+    u8 pad8[0x16 - 8];
+    i16 icon_special; // 0x16
+    u8 pad18[0x48 - 0x18];
+};
+
+extern "C" CHARACTERDATA_s *CDataList;
+extern i32 PlayerID[2];
+i32 Collection_Got(i32 id);
+
+struct RememberGameCharData_s {
+    u8 gap0[0xf8 - 0x0];
+    u32 flags148;
+    u8 padfc[0x1a0 - 0xfc];
+    u8 b22b;
+    u8 pad1dc[0x1cc - 0x1a1];
+};
+
+// Mac: GAMECHARACTERDATA_s, 0x240 bytes. CanPullLevers gates on flags13c
+// bit 4; AvailableToPlayer tests flags13c bit 31 and the weapon byte.
+typedef struct GAMECHARACTERDATA_s {
+    u8 pad0[0xf0 - 0x0];
+    u32 flags13c; // 0xf0
+    u8 padf4[0x1df - 0xf4];
+    i8 weapon22b; // 0x1df
+    u8 pad1e0[0x1f4 - 0x1e0];
+} GCDATA;
+
+extern GAMECHARACTERDATA_s *GCDataList;
+extern i32 g_unk00960684[2];
+extern i32 g_unk0096068c[2];
+
+// from lb1 gameapi/unk_005c1280.cpp
+void RememberPlayerIDs(i32 a, i32 b, i32 c) {
+    if (VehicleArea != 0 || GAMEDEMO != 0) {
+        return;
+    }
+    if (a == 0) {
+        u32 flags = ((RememberLevelData_s *)WORLD->current_level)->flags;
+        if (!(flags & 2) || (flags & 0x4e0)) {
+            return;
+        }
+    }
+    i32 ids[2];
+    ids[0] = b;
+    ids[1] = c;
+    for (i32 i = 0; i < 2; i++) {
+        i32 id = ids[i];
+        if (id != -1 && !(((RememberCharData_s *)CDataList)[id].model_flags & 0x2000) && id != PlayerID[i]) {
+            i32 got = Collection_Got(id);
+            if (got != 0 && got == 1) {
+                if (((RememberGameCharData_s *)GCDataList)[id].b22b != 0 && id != PlayerID[(i - 1) & 1]) {
+                    PlayerID[i] = id;
+                }
+            }
+        }
+    }
+    if (b != c && b == PlayerID[1] && c == PlayerID[0]) {
+        i32 tmp = PlayerID[0];
+        PlayerID[0] = PlayerID[1];
+        PlayerID[1] = tmp;
+    }
 }
 
 // from lb1 gameapi/unk_005c1280.cpp
@@ -523,14 +692,6 @@ i32 Players_AveragePos(nuvec_s *position, SOCKPOSITION_s *socket_position) {
     return 0;
 }
 
-struct CHARACTERDATA_s {
-    u8 pad0[4];
-    u32 model_flags; // 0x04
-    u8 pad8[0x16 - 8];
-    i16 icon_special; // 0x16
-    u8 pad18[0x48 - 0x18];
-};
-
 extern "C" CHARACTERDATA_s *CDataList;
 
 struct Unk00a94740Entry {
@@ -586,6 +747,79 @@ i32 CanPullLevers(i32 character_id) {
     return 0;
 }
 
+void ReleaseBuildIt(GameObject_s *object, i32 a);
+void FUN_0062dfd0(GameObject_s *object);
+extern void (*Player_ClearContextFn)(GameObject_s *object, i32 mode);
+void FUN_005e64a0(GameObject_s *object);
+void SuperCarry_Release(GameObject_s *object);
+i32 FUN_0060c120(GameObject_s *object);
+void ClearInnerFlag4(GameObject_s *object);
+void Unk005d5fe0(GameObject_s *object);
+void Lever_Release(GameObject_s *object);
+void ZipUp_Release(GameObject_s *object);
+
+// from lb1 gameapi/unk_005c1280.cpp
+void Player_ClearContext(GameObject_s *object, i32 mode) {
+    ReleaseBuildIt(object, 0);
+    FUN_0062dfd0(object);
+    if (Player_ClearContextFn != 0) {
+        Player_ClearContextFn(object, mode);
+    }
+    FUN_005e64a0(object);
+    SuperCarry_Release(object);
+    FUN_0060c120(object);
+    object->flags1310 &= ~0x3000;
+    ClearInnerFlag4(object);
+    Unk005d5fe0(object);
+}
+
+extern i32 g_unk00933c3c;
+void ReleaseTakeOver(GameObject_s *object, i32 unk);
+
+// from lb1 gameapi/unk_005c1280.cpp
+void Player_ResetContexts(GameObject_s *object) {
+    object->f9e8 = 0.0f;
+    object->b9ec = -1;
+    if (object->flags130c & 0x40000) {
+        object->weapon_scale = 1.0f;
+    } else {
+        object->weapon_scale = 0.0f;
+    }
+    object->weapon_scale_rate = 5.0f;
+    object->f11cc = 0.0f;
+    object->weapon_scale_state = 0;
+    object->f11d4 = 0.0f;
+    object->b9db = -1;
+    object->f11c4 = 0.0f;
+    object->b9e0 = 0;
+    object->b9df = 0;
+    object->p112c->runtime_flags &= ~4;
+    object->p112c->runtime_flags &= ~0x10;
+    object->flags130c &= ~0x400;
+    object->i11bc = 0;
+    object->i11b0 = 0;
+    i32 r = qrand();
+    object->f1204 = 0.0f;
+    object->f1208 = 0.0f;
+    object->f11d0 = 0.0f;
+    object->b132b = r / 0x8000;
+    object->f1228 = 0.0f;
+    object->f123c = 0.0f;
+    object->s12fc = -1;
+    object->s1300 = -1;
+    object->s1302 = -1;
+    object->s9d2 = 0;
+    object->b9d8 = 0;
+    object->b131c = 0;
+    if (object->b9db == g_unk00933c3c) {
+        ReleaseTakeOver(object, 1);
+    }
+    object->f1250 = 0.0f;
+    object->f1264 = 0.0f;
+    object->f1270 = 0.0f;
+    object->f1274 = 0.0f;
+}
+
 struct GAMECAMERA_s {
     u8 pad0[0x1fc];
     u16 input_yaw; // 0x1fc
@@ -596,16 +830,6 @@ typedef struct BOLT_s {
     u8 pad0[0xf0];
     unsigned __int64 flags; // 0xf0
 } BOLT_s;
-
-// Mac: GAMECHARACTERDATA_s, 0x240 bytes. CanPullLevers gates on flags13c
-// bit 4; AvailableToPlayer tests flags13c bit 31 and the weapon byte.
-typedef struct GAMECHARACTERDATA_s {
-    u8 pad0[0xf0 - 0x0];
-    u32 flags13c; // 0xf0
-    u8 padf4[0x1df - 0xf4];
-    i8 weapon22b; // 0x1df
-    u8 pad1e0[0x1f4 - 0x1e0];
-} GCDATA;
 
 struct GAMEMESSAGE_s {
     u8 pad000[0x101];

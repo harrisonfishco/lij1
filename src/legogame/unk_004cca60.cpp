@@ -7,6 +7,12 @@
 #include "lb1/legogame/worldinfo_unk.h"
 #include <stddef.h>
 #include <stdlib.h>
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/nu2api/numath/nurand.h"
+#include "lb1/nu2api/numusic/sfx_id.h"
+#include "lb1/nu2api/numath/numtx_inline_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
 struct nupad_s;
 struct GameObject_s;
 // JOBJ-BEGIN
@@ -1323,20 +1329,396 @@ typedef struct PART { // size 0x220
     }; // 0x21c
 } PART;
 
+extern f32 FRAMETIME;
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk009099e8[53];
+i32 Unk_004bf280(GameObject_s *go, GameObject_s *owner);
+i32 DeactivatePlayer(GameObject_s *obj, f32 time, GameObject_s *by);
+extern f32 Unk009612e4;
+i32 AddGameDebris(APIDEBRISSYS_s *system, i32 type, nuvec_s *position);
+extern i16 g_unk00941770[4][8];
+void GameCam_HitJudder(void);
+f32 AnimDuration(i32, i32, f32, f32, i32);
+void FastWeaponOut(GameObject_s *object, i32 force_sound);
+
+// from lb1 legogame/move_unk.cpp
+static void CommunicateCode(MoveObj *object, i32 pressed, i32 mode) {
+    MoveObj *target;
+    f32 *frame;
+    f32 events[4];
+    f32 elapsed;
+    i32 i;
+    i32 random;
+    if (object->character_context == 0x1a) {
+        frame = AnimPlaying((ANIMPACKET_s *)&object->anim_packet, object->context_animation, 1, 0);
+        if (frame == NULL) {
+            return;
+        }
+        if (mode == 0) {
+            AnimListFrameArray((CHARACTERMODEL_s *)object->model, object->context_animation, events);
+            if (events[0] >= 1.0f && events[1] >= 1.0f && events[2] >= 1.0f && events[3] >= 1.0f) {
+                if (*frame <= events[0]) {
+                    object->communicate_blend = 0.0f;
+                } else if (*frame < events[1]) {
+                    object->communicate_blend = (*frame - events[0]) / (events[1] - events[0]);
+                } else if (*frame < events[2]) {
+                    object->communicate_blend = 1.0f;
+                } else if (*frame < events[3]) {
+                    object->communicate_blend = 1.0f - ((*frame - events[2]) / (events[3] - events[2]));
+                } else {
+                    object->communicate_blend = 0.0f;
+                }
+            }
+        }
+        elapsed = object->context_timer + FRAMETIME;
+        object->context_timer = elapsed;
+        if (elapsed >= object->context_duration) {
+            object->communicate_blend = 0.0f;
+            object->character_context = -1;
+            if ((object->flags_1fc & 0x80) != 0 && Cheat_IsOn(&g_unk009099e8[11])) {
+                target = (MoveObj *)Obj;
+                for (i = 0; i < HIGHGAMEOBJECT; ++i, target = (MoveObj *)((u8 *)target + 0x1648)) {
+                    if (Unk_004bf280((GameObject_s *)target, (GameObject_s *)object) &&
+                        NuVecDistSqr(&object->collision_position, &target->collision_position, NULL) < 9.0f &&
+                        DeactivatePlayer((GameObject_s *)target, Unk009612e4, (GameObject_s *)object)) {
+                        PlaySfx("R2Zap", &target->collision_position);
+                        AddGameDebris((APIDEBRISSYS_s *)WORLD->p138, (g_unk00941770[0][2]), &target->collision_position);
+                        GameCam_HitJudder();
+                        target->action_movement_state = 2;
+                        random = qrand();
+                        target->context_variant_flags |= 0x200;
+                        target->context_hover_target_y = (f32)((f64)random * (f64)(1.0f / 65535.0f) * (f64)0.3f + (f64)0.2f);
+                        return;
+                    }
+                }
+            }
+        }
+        return;
+    }
+    if (pressed == 0 || object->character_context != 0xff || (object->character_data->config->flags_144 & 0x80000) == 0 ||
+        object->model->data->i1ac == 0) {
+        return;
+    }
+    object->context_timer = 0.0f;
+    object->character_context = 0x1a;
+    object->context_animation = 0x6b;
+    object->context_duration = AnimDuration(object->character_id, 0x6b, 0.0f, 0.0f, 1);
+    if (mode != 0) {
+        FastWeaponOut((GameObject_s *)object, 0);
+    }
+}
+
+void Unk_InlineUser_004cc2e0(MoveObj *object, i32 pressed, i32 mode) {
+    CommunicateCode(object, pressed, mode);
+}
+
 void PartStop_Poo(PART_s *part) {
     PartStop_Flickerer(part);
     PlaySfx("lego_PLOP", &part->pos);
+}
+
+extern i32 g_unk00963240;
+
+struct GravityLevel {
+    char pad0[0x64 - 0x0];
+    u32 flags; // 0x64
+};
+
+struct Unk4cd9a0Area {
+    u8 pad0[0x7c];
+    u8 flags; // 0x7c, bit 0: vehicle area
+};
+
+struct Unk4cd9a0Ent {
+    u8 gap0[0x1e0 - 0x0];
+    i32 f12c;
+    u8 pad1e4[0xa3c - 0x1e4];
+    i32 fa3c;
+};
+
+struct Unk4cd9a0Sys {
+    char pad0[8];
+    Unk4cd9a0Ent *ent;
+};
+
+struct PooLevObj {
+    nuhspecial_s special; // 0x00
+    i16 platform_id;      // 0x0c
+    u8 active;            // 0x0e
+    u8 pad0f;
+};
+
+struct Unk4cd9a0World {
+    u8 gap0[0x12c - 0x0];
+    GravityLevel *level;
+    Unk4cd9a0Area *area;
+    u8 gap134[0x138 - 0x134];
+    Unk4cd9a0Sys *sys;
+    u8 gap13c[0x2ad0 - 0x13c];
+    PooLevObj *lev_objs;
+};
+
+extern CHEAT_s g_unk00936f10[71];
+
+// The index of each cheat in the table at 0x9099e8, named after its text.
+enum CheatIndex {
+    CHEAT_EXTRATOGGLE,
+    CHEAT_POO,
+    CHEAT_DISGUISES,
+    CHEAT_DAISYCHAINS,
+    CHEAT_C3POBITS,
+    CHEAT_TOWDEATHSTAR,
+    CHEAT_SILHOUETTES,
+    CHEAT_BEEPBEEP,
+    CHEAT_ICERINK,
+    CHEAT_SUPERGONK,
+    CHEAT_POOMONEY,
+    CHEAT_WALKIETALKIEDISABLE,
+    CHEAT_POWERBRICKDETECTOR,
+    CHEAT_SUPERSLAP,
+    CHEAT_FORCEZIPUP,
+    CHEAT_COINMAGNET,
+    CHEAT_DISARMTROOPERS,
+    CHEAT_CHARACTERSTUDS,
+    CHEAT_PERFECTDEFLECT,
+    CHEAT_EXPLODINGBLASTERBOLTS,
+    CHEAT_FORCEPULL,
+    CHEAT_VEHICLESMARTBOMB,
+    CHEAT_SUPERASTROMECH,
+    CHEAT_SUPERJEDISLAM,
+    CHEAT_SUPERTHERMALDETONATOR,
+    CHEAT_DEFLECTBOLTS,
+    CHEAT_DARKSIDE,
+    CHEAT_SUPERBLASTERS,
+    CHEAT_FASTFORCE,
+    CHEAT_SUPERSABRES,
+    CHEAT_TRACTORBEAM,
+    CHEAT_INVINCIBILITY,
+    CHEAT_SCOREX2,
+    CHEAT_SELFDESTRUCT,
+    CHEAT_FASTBUILD,
+    CHEAT_SCOREX4,
+    CHEAT_REGENERATE,
+    CHEAT_MINIKITDETECTOR,
+    CHEAT_SCOREX6,
+    CHEAT_SUPERZAPPER,
+    CHEAT_ROCKETS,
+    CHEAT_SCOREX8,
+    CHEAT_SUPEREWOKCATAPULT,
+    CHEAT_INFINITETORPEDOS,
+    CHEAT_SCOREX10,
+    CHEAT_FASTDIG,
+    CHEAT_FASTMECHANIC,
+    CHEAT_SONARDISABLE,
+    CHEAT_ADAPTIVEDIFFICULTY,
+    CHEAT_SONAR360,
+    CHEAT_DETONATORSUIT,
+    CHEAT_GLIDESUIT,
+    CHEAT_MAGNETSUIT,
+};
+
+extern void AddPickups(i32 type, i32 a, i32 b, i32 c, nuvec_s *pos, nuvec_s *vel, f32 f1, i32 d, f32 f2, f32 f3, GameObject_s *obj, i32 e,
+                       i32 f);
+
+struct PooAddPart {
+    numtx_s *matrix; // 0x00
+    u32 pad4;
+    nuvec_s *velocity; // 0x08
+    void *owner;       // 0x0c
+    u32 pad10;
+    f32 radius;  // 0x14
+    f32 radius2; // 0x18
+    f32 gravity; // 0x1c
+    u32 pad20;
+    nuhspecial_s *special; // 0x24
+    i32 id;                // 0x28
+    u32 flags;             // 0x2c
+    u32 pad30[8];
+    void (*stop_fn)(PART_s *part); // 0x50
+    u32 pad54;
+    i32 (*draw_fn)(PART_s *part); // 0x58
+    u32 pad5c[(0x9c - 0x5c) / 4];
+    f32 time_step; // 0x9c
+    u32 pada0[(0xb4 - 0xa0) / 4];
+    f32 fb4; // 0xb4
+    u32 padb8[(0xd4 - 0xb8) / 4];
+    u8 fd4; // 0xd4
+    u8 padd5;
+    u16 padd6;
+};
+
+extern AddPartParams Default_ADDPART;
+i32 PartDraw_Flickerer(PART_s *part);
+i32 ObjHitObj_Flags(GameObject_s *object);
+extern u32 g_unk00933130;
+PART_s *FindPart(nuvec_s *position, i32 player, void *owner);
+f32 SeekLinearF(f32 current, f32 target, f32 step);
+extern nuvec_s poopos[2];
+
+// from lb1 legogame/move_unk.cpp
+void FUN_004cca90(GameObject_s *object) {
+    if (g_unk00963240 != -1 && ((Unk4cd9a0World *)WORLD)->lev_objs[g_unk00963240].active != 0) {
+        nuvec_s position;
+        i32 locator = (*(i8 *)((u8 *)(object->p54->p24) + 0x21b));
+        if (locator != -1 && object->p50->locator_present[locator] != 0) {
+            position = *(nuvec_s *)((f32 *)&object->locator_mtx[locator] + 12);
+        } else {
+            i32 angle = object->u246;
+            position.x = object->v80.x - NuSinApprox(angle) * object->radius;
+            position.y = object->v80.y;
+            position.z = object->v80.z - NuCosApprox(angle) * object->radius;
+        }
+
+        if (object->b9db == 0x37) {
+            f32 previous = object->f98c;
+            object->f98c = object->f98c + FRAMETIME;
+            if (object->f98c >= object->f998) {
+                object->b9db = -1;
+            } else {
+                f32 half = object->f998 * 0.5;
+                if (previous < half && object->f98c >= half) {
+                    PlaySfx("Lego_Poo", &position);
+                    nuvec_s velocity;
+                    velocity.x = (f32)qrand() * (f64)(1.0f / 65535.0f) - 0.5 - NuSinApprox(object->u246);
+                    velocity.y = (f32)qrand() * (f64)(1.0f / 65535.0f) - 0.5;
+                    velocity.z = (f32)qrand() * (f64)(1.0f / 65535.0f) - 0.5 - NuCosApprox(object->u246);
+                    if (Cheat_IsOn(&g_unk00936f10[CHEAT_POOMONEY])) {
+                        nuvec_s direction;
+                        NuVecNorm(&direction, &velocity);
+                        f32 random = (f32)qrand() * (f64)(1.0f / 65535.0f);
+                        i32 count = random < (f64)0.2f ? 1000 : random < (f64)0.8f ? 100 : 10;
+                        AddPickups(count, 0, 0, 0, &position, &direction, 0.0f, -1, 1.0f, 2000000.0f, 0, 0, 0);
+                    }
+                    if (Cheat_IsOn(&g_unk00936f10[CHEAT_POO])) {
+                        PooAddPart params = (*(PooAddPart *)&Default_ADDPART);
+                        nuvec_s center;
+                        numtx_s matrix;
+                        NuMtxSetRotationXInline((f32 *)&matrix, qrand());
+                        NuMtxRotateYInline((f32 *)&matrix, qrand());
+                        NuMtxRotateZInline((f32 *)&matrix, qrand());
+                        NuMtxTranslate(&matrix, &position);
+                        params.matrix = &matrix;
+                        params.velocity = &velocity;
+                        NuSpecialGetRadius((nuhspecial_s *)(&((Unk4cd9a0World *)WORLD)->lev_objs[g_unk00963240].special), &center,
+                                           &params.radius);
+                        params.radius2 = params.radius;
+                        params.gravity = -6.0f;
+                        params.id = g_unk00963240;
+                        params.special = &((Unk4cd9a0World *)WORLD)->lev_objs[g_unk00963240].special;
+                        params.time_step = FRAMETIME;
+                        params.fb4 = 5.0f;
+                        params.flags = 0x390;
+                        params.owner = object;
+                        params.stop_fn = PartStop_Poo;
+                        params.draw_fn = PartDraw_Flickerer;
+                        PART_s *part = (PART_s *)AddPart((Unk4c0de0Add *)&params);
+                        if (part != 0) {
+                            *(GameObject_s **)((u8 *)part + 0xd4) = object;
+                            *(i32 *)((u8 *)part + 0x228) = ObjHitObj_Flags((GameObject_s *)object);
+                        }
+                    }
+                }
+            }
+        } else if ((object->p112c->buttons_pressed & g_unk00933130) != 0 && (object->p54->p24->flags148 & 0x2) != 0 && object->b9db == -1 &&
+                   object->b24d != 0 && (object->b1fc & 0x80) != 0 &&
+                   (Cheat_IsOn(&g_unk00936f10[CHEAT_POO]) || Cheat_IsOn(&g_unk00936f10[CHEAT_POOMONEY]))) {
+            object->f98c = 0.0f;
+            object->b9db = 0x37;
+            object->s9d0 = object->s162c;
+            object->f998 = 0.6f;
+        }
+
+        if (object->b24c != 0 && object->b24c != 1) {
+            object->f1228 = 0.0f;
+            return;
+        }
+        PART_s *part = FindPart(0, -1, object);
+        object->f1228 = SeekLinearF(object->f1228, part != 0 ? 1.0f : 0.0f, FRAMETIME);
+        if (object->f1228 > 0.0f) {
+            poopos[object->b24c] = position;
+            PlaySfxAndSetVolume("FliesLp", &poopos[object->b24c], object->f1228);
+        }
+    }
+}
+
+struct BeastView {
+    u8 gap0[0x42 - 0x0];
+    i16 anim;
+    u8 pad44[0x50 - 0x44];
+    u8 *p50;
+    u8 *p54;
+    u8 pad58[0x1114 - 0x58];
+    u8 *p1114;
+    u8 pad1118[0x159c - 0x1118];
+    u16 a159c;
+    u16 a159e;
+};
+
+static __inline i32 Beast_HasAnim(i32 *table, i16 anim) {
+    if (table[anim] != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+// from lb1 legogame/move_unk.cpp
+static void Beast_ChooseAnim(BeastView *obj) {
+    i32 *table = *(i32 **)(obj->p50 + 0xc);
+    u16 a = obj->a159c;
+    u16 b = obj->a159e;
+    i32 has_a = Beast_HasAnim(table, a);
+    i32 has_b = Beast_HasAnim(table, b);
+    if (has_a && !has_b) {
+        obj->anim = a;
+        return;
+    }
+    if (!has_a) {
+        if (has_b) {
+            obj->anim = b;
+        }
+        return;
+    }
+    u8 *p24 = *(u8 **)(obj->p54 + 0x24);
+    if (*(f32 *)(obj->p1114 + 0x28) <= (*(f32 *)(p24 + 0x58) + *(f32 *)(p24 + 0x54)) * 0.5) {
+        obj->anim = a;
+    } else {
+        obj->anim = b;
+    }
+}
+
+void PlaySfxByIdAndSetVolume(i32 sfx_id, nuvec_s *position, f32 volume);
+
+extern i16 g_unk009087ac;
+extern i16 g_unk009087b0;
+
+// from lb1 legogame/move_unk.cpp
+static void AnimationWeaponEffect(GameObject_s *object) {
+    if (*(i16 *)((u8 *)object + 0x150c) == g_unk009087ac || !(object->weapon_scale > 0.0f)) {
+        return;
+    }
+    i32 sound;
+    if (*(i16 *)((u8 *)object + 0x150c) == g_unk009087b0) {
+        sound = GetSfxId("Grv_GuardWeaponLp");
+    } else if ((object->p54->model_flags & 4) != 0) {
+        sound = GetSfxId("SaberLoopB");
+    } else {
+        sound = GetSfxId("SaberLoopJ");
+    }
+    PlaySfxByIdAndSetVolume(sound, &object->v80, object->weapon_scale);
+}
+
+void Unk_InlineUser_004cd5d0(GameObject_s *object) {
+    AnimationWeaponEffect(object);
+}
+
+void Unk_InlineUser_004cd110(BeastView *obj) {
+    Beast_ChooseAnim(obj);
 }
 struct GravityLevel;
 struct AddPartParams;
 struct EXPLOSION;
 struct MvAnimlb1x004cab90;
 struct Unklb1x004caa70;
-
-struct GravityLevel {
-    char pad0[0x64 - 0x0];
-    u32 flags; // 0x64
-};
 
 struct __declspec(align(16)) Unklb1x_4d1_100VuVec {
     f32 x, y, z, w;

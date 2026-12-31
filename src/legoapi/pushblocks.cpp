@@ -14,6 +14,7 @@
 #include "nu2api/numath/nuvec.h"
 #include "nu2api/nucore/nuvuvec.h"
 #include "lb1/nu2api/nucore/nupad.h"
+#include "lb1/gameapi/gameobject_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -193,6 +194,53 @@ extern "C" PUSH_BLOCK *NearestFacingPushBlock(WORLDINFO *world, GAMEOBJECT *obje
     return nearest;
 }
 
+struct Unk609660Src {
+    u8 gap0[0x9c5 - 0x0];
+    char b9c5;
+};
+
+struct Unk609660Obj {
+    char pad0[0x30];
+    void *p30;
+    char pad1[0xe4 - 0x34];
+    u32 flags;
+};
+
+struct Unk608fc0Obj {
+    u8 gap0[0x5a - 0x0];
+    u16 facing;
+    u8 gap5c[0x80 - 0x5c];
+    nuvec_s collision;
+    u8 gap8c[0x194 - 0x8c];
+    f32 upper_y;
+    u8 gap198[0x1a0 - 0x198];
+    f32 lower_y;
+    u8 gap1a4[0x1dc - 0x1a4];
+    f32 radius;
+    u8 gap1e0[0x9c5 - 0x1e0];
+    char context;
+};
+
+extern "C" PUSH_BLOCK *NearestFacingPushBlock(WORLDINFO *world, GAMEOBJECT *object, float range);
+
+// from lb1 legogame/unk_00608b00.cpp
+i32 FUN_005ec460(Unk609660Src *src) {
+    Unk609660Obj *o = ((Unk609660Obj * (*)(WORLDINFO_s * world, Unk608fc0Obj * object, f32 range))
+                           NearestFacingPushBlock)(WORLD, (Unk608fc0Obj *)src, 2.0f);
+    if (o != 0) {
+        u32 f = o->flags;
+        if ((f & 0x1000000) != 0) {
+            o->flags = f | 1;
+            o->p30 = src;
+            AlertSurroundingCreatures((gameobject_s *)src, (nuvec_s *)((char *)src + 0x80));
+            return 1;
+        }
+    } else {
+        src->b9c5 = (char)0xff;
+    }
+    return 0;
+}
+
 extern "C" {
     static f32 PushBlockOverlapShrink = 0.0f;
 
@@ -346,6 +394,153 @@ extern "C" {
                 other->packed_state_flags |= 0x400u;
             }
             NuSpecialUpdate(&other->special);
+        }
+    }
+
+    struct PUSHBOUNDS {
+        nuvec_s min;
+        nuvec_s max;
+    };
+
+    typedef struct PUSHBLOCK_s {
+        f32 ground_offset;
+        f32 ground_height;
+        f32 snap_timer;
+        f32 settled_height;
+        i8 terrain_info[4];
+
+        union {
+            i8 bytes[4];
+            u32 word;
+        } extra_terrain_info;
+
+        u32 previous_extra_terrain_info;
+        struct PUSHBLOCK_s *supporting_block;
+        struct PUSHBLOCK_s *previous_supporting_block;
+        nuhspecial_s special;
+        void *pushing_object;
+        i32 platform_id;
+        u8 gap38[0x40 - 0x38];
+        f32 f40;
+        char name[0x10];
+        nuvec_s *snap_positions;
+        nuvec_s *position;
+        nuhspecial_s parts[1];
+        u8 gap68[0x74 - 0x68];
+        nuvec_s origins[2];
+        nuvec_s snap_origins[2];
+        nuvec_s velocity;
+        nuvec_s target_velocity;
+        nuvec_s snap_origin;
+        PUSHBOUNDS bounds;
+        f32 fe0;
+
+        union {
+            u32 flags;
+
+            struct {
+                u32 b0 : 1;
+                u32 b1 : 1;
+                u32 b2 : 1;
+                u32 b3 : 1;
+                u32 b4 : 1;
+                u32 b5 : 1;
+                u32 b6 : 1;
+                u32 b7 : 1;
+                u32 b8 : 1;
+                u32 b9 : 1;
+                u32 b10 : 1;
+                u32 b11 : 1;
+                u32 anim_count : 3;
+                u32 snap_index : 3;
+                u32 visible : 1;
+                u32 b19 : 1;
+                u32 b20 : 1;
+                u32 b21 : 1;
+                u32 b22 : 1;
+                u32 b23 : 1;
+                u32 active : 1;
+                u32 b25 : 1;
+                u32 b26 : 1;
+                u32 b27 : 1;
+                u32 b28 : 1;
+                u32 b29 : 1;
+                u32 b30 : 1;
+                u32 b31 : 1;
+            };
+        };
+
+        u32 c0 : 1;
+        u32 c1 : 1;
+        u32 c2 : 1;
+        u32 c3 : 1;
+        u8 complete;
+        u8 num_parts;
+        u8 num_outputs;
+        u8 gapef[0xf0 - 0xef];
+    } PUSHBLOCK;
+
+    PUSHBLOCK *FUN_006096c0(void *world_ptr, void *block_ptr, i32 excluded, PUSHBLOCK **support);
+    void FUN_00609a00(void *world_ptr, void *block_ptr, i32 excluded, nuvec_s *delta);
+    extern f32 g_unk00963058;
+    extern f32 g_unk00963054;
+    void NewRumble(nupad_s *pad, f32 strength, i32 frames);
+
+    struct Unk609cc0Pad {
+        void *pad0;
+    };
+
+    struct Unk609cc0Pl {
+        u8 gap0[0x1114 - 0x0];
+        Unk609cc0Pad *p1114;
+    };
+
+    // from lb1 legogame/unk_00608b00.cpp
+    void FUN_005ecac0(void *world_ptr, void *block_ptr, i32 index, nuvec_s *velocity) {
+        PUSHBLOCK *block = (PUSHBLOCK *)block_ptr;
+        nuvec_s delta;
+        nuvec_s *velocity_local = velocity;
+        PUSHBLOCK *hit;
+        i32 j;
+        delta.x = velocity->x;
+        delta.y = 0.0f;
+        delta.z = velocity->z;
+        block->position->x += delta.x;
+        block->position->z += delta.z;
+        NuSpecialUpdate(&block->special);
+        for (j = 0; j < block->num_parts; ++j) {
+            nuvec_s *translation = (nuvec_s *)&NuSpecialGetInstanceMtx(&block->parts[j])->m30;
+            nuvec_s position = *block->position;
+            translation->x = block->origins[j].x + position.x;
+            translation->y = block->origins[j].y + position.y;
+            translation->z = block->origins[j].z + position.z;
+            NuSpecialUpdate(&block->parts[j]);
+        }
+        if (FUN_006096c0(world_ptr, block_ptr, index, &block->supporting_block) != NULL) {
+            block->flags |= 0x400u;
+        } else {
+            FUN_00609a00(world_ptr, block_ptr, index, &delta);
+            if (block->pushing_object != NULL && (PushblocksFabs(delta.x) > 0.001f || PushblocksFabs(delta.z) > 0.001f) &&
+                NuFmod(GameTimer.time_elapsed, g_unk00963058) < g_unk00963054) {
+                NewRumble((nupad_s *)(((Unk609cc0Pl *)block->pushing_object)->p1114->pad0),
+                          (f32)((f64)qrand() * 0.000015259021893143654 * (f64)0.05f), 0);
+            }
+        }
+        if ((block->flags & 8u) != 0) {
+            delta.x = 0.0f;
+            delta.y = velocity_local->y;
+            delta.z = 0.0f;
+            block->position->y -= delta.y;
+            block->ground_offset -= delta.y;
+            hit = FUN_006096c0(world_ptr, block_ptr, index, &block->supporting_block);
+            if (hit != NULL) {
+                PUSHBLOCK *other = hit;
+                block->settled_height = other->position->y + other->bounds.max.y;
+                block->flags |= 0x800u;
+            } else {
+                FUN_00609a00(world_ptr, block_ptr, index, &delta);
+            }
+            NuSpecialUpdate(&block->special);
         }
     }
 

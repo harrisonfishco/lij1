@@ -138,6 +138,7 @@ char *NuSpecialGetName(nuhspecial_s *sp);
 // RegisterGizmo 0x48a620 slot.
 
 #include "lb1/legogame/leveldata_unk.h"
+#include "lb1/gameapi/timer_unk.h"
 
 typedef struct GIZFORCEPROGRESS_s {
     u32 a0[4];    // 0x00
@@ -338,20 +339,23 @@ static void ForceResetSingle(WORLDINFO_s *world, GIZFORCE_s *force) {
     GameAnimSet_EvaluateState(force->anim_set);
 }
 
-unsigned __int64 Cheats_CheckFlags(unsigned __int64 flags);
+i32 Cheats_CheckFlags(u32 flags);
 
 extern "C" f32 SeekValF(f32 current, f32 target, f32 rate);
 extern f32 g_unklb1x0093e24c;
 
+extern f32 g_unk00910c2c;
+
+// from lb1 legogame/gizactions_unk.cpp
 static f32 ForceUpdateSpeed(GIZFORCE_s *force, GameObject_s *object) {
     f32 target = 1.0f;
     if (force != NULL) {
         target = 1.0f;
-        if (object != NULL && (Cheats_CheckFlags(0x400000) != 0 || *(f32 *)((u8 *)object + 0x1278) > 0.0f)) {
+        if (object != NULL && (Cheats_CheckFlags(0x400000) != 0 || *(f32 *)((u8 *)object + 0x123c) > 0.0f)) {
             target = 3.0f;
         }
     }
-    return SeekValF(force->animation_speed, target, g_unklb1x0093e24c);
+    return SeekValF(force->animation_speed, target, g_unk00910c2c);
 }
 
 static void GizForce_PlayForwardsFn(GIZFORCE_s *force) {
@@ -653,7 +657,7 @@ struct Unklb1x_487_ca0Pad {
 struct Unklb1x_487_ca0Player {
     char pad0[0x1fc];
     u8 flags;
-    char pad1fd[0x112c - 0x1fd];
+    char pad1fd[0x1114 - 0x1fd];
     Unklb1x_487_ca0Pad *pads;
 };
 
@@ -663,7 +667,7 @@ void GizmoBlowUpTypeBlowUp(WORLDINFO_s *world, i32 type, nuvec_s *pos);
 
 extern "C" nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *special);
 
-static i32 GizUnklb1x00487ca0(GIZFORCE_s *force, WORLDINFO_s *world, i32 player_index) {
+static i32 GizUnk00485c10(GIZFORCE_s *force, WORLDINFO_s *world, i32 player_index) {
     u32 flags = force->flags;
     u32 config;
     GAMEANIMOBJ_s *animation;
@@ -728,8 +732,8 @@ struct GizForceBolt {
     nuvec_s direction; // 0xac
     u8 padb8[0x100 - 0xb8];
     u16 hit_platform; // 0x100
-    u8 pad102;
-    u8 type_id; // 0x103
+    u8 pad102[0x107 - 0x102];
+    u8 type_id; // 0x107
 };
 
 struct GizForceHitSys {
@@ -793,7 +797,7 @@ static i32 GizForces_BoltHitPlatAll(WORLDINFO_s *world, GizForceHitSys *sys, Giz
             while (animation != NULL) {
                 if (((GameAnimObjectData *)animation->object_data)->platform_id == (i16)bolt->hit_platform) {
                     BoltType_FindByID(bolt->type_id, (BTWorld_s *)world);
-                    GizUnklb1x00487ca0(force, world, bolt->owner != NULL ? bolt->owner->player_index : -1);
+                    GizUnk00485c10(force, world, bolt->owner != NULL ? bolt->owner->player_index : -1);
                     return 1;
                 }
                 animation = animation->next;
@@ -802,6 +806,8 @@ static i32 GizForces_BoltHitPlatAll(WORLDINFO_s *world, GizForceHitSys *sys, Giz
     }
     return 0;
 }
+
+i32 GizUnk00487ca0(GIZFORCE_s *force, WORLDINFO_s *world, i32 player_index);
 
 // from lb1 legogame/gizactions_unk.cpp
 GIZFORCE_s *GizForces_FindForce(WORLDINFO_s *world, char *name) {
@@ -920,7 +926,7 @@ GIZMO_s *GizForces_GetBestBoltTarget(GizForceSetRef *set, f32 *result_distance, 
                 continue;
             }
             if (distance < nearest_distance) {
-                if (object && gizmo == *(GIZMO_s **)((u8 *)object + 0x1150)) {
+                if (object && gizmo == *(GIZMO_s **)((u8 *)object + 0x1138)) {
                     previous = gizmo;
                     previous_position = target;
                 } else {
@@ -1396,6 +1402,296 @@ static void GizForces_Update(void *world_pointer, void *system_pointer, f32 unus
     }
 }
 
+struct Unk489c60CharData {
+    u8 pad0[4];
+    u8 flags; // 0x04
+};
+
+struct Unk489c60Los {
+    u32 clear_bits[12]; // 0x00
+    u32 queried_at[1];  // 0x30
+};
+
+struct Unk489c60Object {
+    u8 gap0[0x54 - 0x0];
+    Unk489c60CharData *character_data;
+    u8 gap58[0x5a - 0x58];
+    u16 facing_angle;
+    u8 gap5c[0x80 - 0x5c];
+    nuvec_s collision_position;
+    u8 gap8c[0x1fc - 0x8c];
+    u8 flags1fc;
+    u8 gap1fd[0xb74 - 0x1fd];
+    Unk489c60Los *los;
+    u8 padb78[0x1570 - 0xb78];
+    GIZFORCE_s *gizforce_target;
+    u8 pad1574[0x157c - 0x1574];
+    GAMEANIMOBJ_s *gizforce_target_object;
+};
+
+struct Unk489c60Target {
+    GIZFORCE_s *force;        // 0x00
+    GAMEANIMOBJ_s *animation; // 0x04
+    f32 distance;             // 0x08
+    i32 index;                // 0x0c
+};
+
+i32 SuperWeirdo(GameObject_s *object);
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk009099e8[53];
+
+// The index of each cheat in the table at 0x9099e8, named after its text.
+enum CheatIndex {
+    CHEAT_EXTRATOGGLE,
+    CHEAT_POO,
+    CHEAT_DISGUISES,
+    CHEAT_DAISYCHAINS,
+    CHEAT_C3POBITS,
+    CHEAT_TOWDEATHSTAR,
+    CHEAT_SILHOUETTES,
+    CHEAT_BEEPBEEP,
+    CHEAT_ICERINK,
+    CHEAT_SUPERGONK,
+    CHEAT_POOMONEY,
+    CHEAT_WALKIETALKIEDISABLE,
+    CHEAT_POWERBRICKDETECTOR,
+    CHEAT_SUPERSLAP,
+    CHEAT_FORCEZIPUP,
+    CHEAT_COINMAGNET,
+    CHEAT_DISARMTROOPERS,
+    CHEAT_CHARACTERSTUDS,
+    CHEAT_PERFECTDEFLECT,
+    CHEAT_EXPLODINGBLASTERBOLTS,
+    CHEAT_FORCEPULL,
+    CHEAT_VEHICLESMARTBOMB,
+    CHEAT_SUPERASTROMECH,
+    CHEAT_SUPERJEDISLAM,
+    CHEAT_SUPERTHERMALDETONATOR,
+    CHEAT_DEFLECTBOLTS,
+    CHEAT_DARKSIDE,
+    CHEAT_SUPERBLASTERS,
+    CHEAT_FASTFORCE,
+    CHEAT_SUPERSABRES,
+    CHEAT_TRACTORBEAM,
+    CHEAT_INVINCIBILITY,
+    CHEAT_SCOREX2,
+    CHEAT_SELFDESTRUCT,
+    CHEAT_FASTBUILD,
+    CHEAT_SCOREX4,
+    CHEAT_REGENERATE,
+    CHEAT_MINIKITDETECTOR,
+    CHEAT_SCOREX6,
+    CHEAT_SUPERZAPPER,
+    CHEAT_ROCKETS,
+    CHEAT_SCOREX8,
+    CHEAT_SUPEREWOKCATAPULT,
+    CHEAT_INFINITETORPEDOS,
+    CHEAT_SCOREX10,
+    CHEAT_FASTDIG,
+    CHEAT_FASTMECHANIC,
+    CHEAT_SONARDISABLE,
+    CHEAT_ADAPTIVEDIFFICULTY,
+    CHEAT_SONAR360,
+    CHEAT_DETONATORSUIT,
+    CHEAT_GLIDESUIT,
+    CHEAT_MAGNETSUIT,
+};
+
+struct UnkIdData {
+    u8 pad0[2];
+    u16 id; // 0x02
+};
+
+struct UnkIdNode {
+    UnkIdNode *next; // 0x00
+    u8 pad4[0x24 - 4];
+    UnkIdData *data; // 0x24
+};
+
+struct UnkIdOwner {
+    u8 pad0[0x24];
+    UnkIdNode *head; // 0x24
+};
+
+struct UnkIdObj {
+    u8 pad0[0x28];
+    UnkIdOwner *owner; // 0x28
+    u8 pad2c[0xa0 - 0x2c];
+    u32 flags; // 0xa0
+};
+
+struct UnkIdSrc {
+    u8 gap0[0x1514 - 0x0];
+    u16 id;
+};
+
+extern "C" i32 GizForce_StoodOnForce(UnkIdObj *obj, UnkIdSrc *src);
+extern Unk489c60Target g_unk009c01d0[461];
+
+struct Unk489c60Pool {
+    u8 pad0[8];
+    GAMEANIMOBJ_s *objects; // 0x08
+};
+extern struct TIMER_s g_unk00a90ca8;
+extern "C" i32 NewRayCastScaleYMask(nuvec_s *position, nuvec_s *movement, f32 radius, f32 y_scale, i32 terrain_mask, i32 flags);
+extern "C" i32 TerrainPlatId(void);
+
+// from lb1 legogame/gizactions_unk.cpp
+i32 FUN_00487c50(GIZFORCESYS_s *system, GameObject_s *game_object) {
+    Unk489c60Object *object = (Unk489c60Object *)game_object;
+    Unk489c60Target *best = NULL;
+    Unk489c60Target *oldest = NULL;
+    Unk489c60Target *record;
+    f32 best_distance = 1000000000.0f;
+    f32 oldest_time = 1000000000.0f;
+    f32 distance;
+    i32 super_force;
+    i32 count = 0;
+    i32 i;
+    nuvec_s delta;
+    nuvec_s direction;
+    nuvec_s facing;
+
+    if (system == NULL) {
+        return 0;
+    }
+    if (object == NULL) {
+        return 0;
+    }
+    super_force = SuperWeirdo(game_object) || ((object->flags1fc & 0x80) && Cheat_IsOn(&g_unk009099e8[CHEAT_DARKSIDE]));
+    object->gizforce_target = NULL;
+    object->gizforce_target_object = NULL;
+    facing.x = NuSinApprox(object->facing_angle);
+    facing.z = NuCosApprox(object->facing_angle);
+    for (i = 0; i < system->count_visible; ++i) {
+        GIZFORCE_s *force = system->p4[i];
+        GIZFORCE_s *last;
+        GAMEANIMOBJ_s *animation;
+        nuvec_s *draw_position;
+        if (force->using_object != NULL || force->reset_word != 0) {
+            continue;
+        }
+        if ((force->flags74 & 0x10) && !(object->character_data->flags & 4) && !super_force) {
+            continue;
+        }
+        if (force->group != NULL) {
+            if (force->group->count != 0 && force != (GIZFORCE_s *)force->group->forces[force->group->count - 1]) {
+                if (force->group->flags24 & 1) {
+                    continue;
+                }
+                if (force->anim_set->state == 2) {
+                    continue;
+                }
+                last = (GIZFORCE_s *)force->group->forces[force->group->count - 1];
+                if (last != NULL && (last->anim_set->playing != 0 || last->anim_set->stopped != 0 || last->anim_set->in_active_list != 0 ||
+                                     last->using_object != NULL)) {
+                    continue;
+                }
+            }
+        } else if (GizForce_Complete((Giz00485520 *)force)) {
+            continue;
+        }
+        if (GizForce_StoodOnForce((UnkIdObj *)force, (UnkIdSrc *)object)) {
+            continue;
+        }
+        distance = NuVecDistSqr(&force->position, &object->collision_position, &delta);
+        if (distance > force->f54 * force->f54) {
+            continue;
+        }
+        if (force->flags74 & 0x400) {
+            for (animation = force->anim_set->objects; animation != NULL; animation = animation->next) {
+                if (animation->flags20 & 1) {
+                    continue;
+                }
+                draw_position = NuSpecialGetDrawPos(&animation->special);
+                distance = NuVecDistSqr(draw_position, &object->collision_position, &delta);
+                if (delta.x * facing.x + delta.z * facing.z < 0.0) {
+                    continue;
+                }
+                g_unk009c01d0[count].distance = distance;
+                g_unk009c01d0[count].force = force;
+                g_unk009c01d0[count].animation = animation;
+                g_unk009c01d0[count].index = animation - ((Unk489c60Pool *)system->pool)->objects;
+                ++count;
+            }
+        } else {
+            if (delta.x * facing.x + delta.z * facing.z < 0.0) {
+                continue;
+            }
+            g_unk009c01d0[count].distance = distance;
+            g_unk009c01d0[count].force = force;
+            g_unk009c01d0[count].animation = NULL;
+            if (force->anim_set->objects != NULL) {
+                g_unk009c01d0[count].index = force->anim_set->objects - ((Unk489c60Pool *)system->pool)->objects;
+            } else {
+                g_unk009c01d0[count].index = -1;
+            }
+            ++count;
+        }
+    }
+    if (object->los != NULL) {
+        record = g_unk009c01d0;
+        for (i = 0; i < count; ++i, ++record) {
+            f32 time = (f32)object->los->queried_at[record->index];
+            if (time < oldest_time) {
+                oldest_time = time;
+                oldest = record;
+            }
+        }
+        if (oldest != NULL) {
+            object->los->queried_at[oldest->index] = g_unk00a90ca8.update_count;
+            if (oldest->force->flags74 & 0x800) {
+                object->los->clear_bits[oldest->index >> 5] &= ~(1u << (oldest->index & 31));
+                if (oldest->animation != NULL) {
+                    nuvec_s *draw_position = NuSpecialGetDrawPos(&oldest->animation->special);
+                    NuVecSub(&direction, draw_position, &object->collision_position);
+                    if (NewRayCastScaleYMask(&object->collision_position, &direction, 0.0f, 1.0f, 0, 0) != 0) {
+                        if (TerrainPlatId() != -1 &&
+                            ((GameAnimObjectData *)oldest->animation->object_data)->platform_id == TerrainPlatId()) {
+                            object->los->clear_bits[oldest->index >> 5] |= 1u << (oldest->index & 31);
+                        }
+                    } else {
+                        object->los->clear_bits[oldest->index >> 5] |= 1u << (oldest->index & 31);
+                    }
+                } else {
+                    GAMEANIMOBJ_s *animation;
+                    NuVecSub(&direction, &oldest->force->position, &object->collision_position);
+                    if (NewRayCastScaleYMask(&object->collision_position, &direction, 0.0f, 1.0f, 0, 0) != 0) {
+                        if ((oldest->force->flags & 0x100) && TerrainPlatId() != -1) {
+                            for (animation = oldest->force->anim_set->objects; animation != NULL; animation = animation->next) {
+                                if (((GameAnimObjectData *)animation->object_data)->platform_id == TerrainPlatId()) {
+                                    object->los->clear_bits[oldest->index >> 5] |= 1u << (oldest->index & 31);
+                                    break;
+                                }
+                            }
+                        }
+                    } else {
+                        object->los->clear_bits[oldest->index >> 5] |= 1u << (oldest->index & 31);
+                    }
+                }
+            } else {
+                object->los->clear_bits[oldest->index >> 5] |= 1u << (oldest->index & 31);
+            }
+        }
+    }
+    record = g_unk009c01d0;
+    for (i = 0; i < count; ++i, ++record) {
+        if (object->los != NULL && record->index != -1 && !(object->los->clear_bits[record->index >> 5] & (1u << (record->index & 31)))) {
+            continue;
+        }
+        if (record->distance < best_distance) {
+            best_distance = record->distance;
+            best = record;
+        }
+    }
+
+    if (best != NULL) {
+        object->gizforce_target = best->force;
+        object->gizforce_target_object = best->animation;
+    }
+    return 0;
+}
+
 ADDGIZMOTYPE *GizForce_RegisterGizmo(i32 type_id) {
     static char *name = "GizForce";
     static ADDGIZMOTYPE addtype;
@@ -1434,6 +1730,78 @@ ADDGIZMOTYPE *GizForce_RegisterGizmo(i32 type_id) {
     addtype.fns.add_level_sfx_fn = GizForces_AddLevelSfx;
     force_gizmotype_id = type_id;
     return &addtype;
+}
+
+typedef ADDGIZMOTYPE *(*REGISTERGIZMOTYPEFN)(i32 type_id);
+ADDGIZMOTYPE *GizObstacles_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizBuildIts_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *NewBlowup_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizmoPickups_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Shards_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Signals_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Grapples_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *TightRopes_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Ledges_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Levers_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Spinner_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Technos_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *SecurityDoors_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Attractos_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizMiniCut_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Tubes_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *ZipUps_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizTurrets_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *AIProcessor_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizTimer_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizRandom_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizSpecial_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Door_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizAIMessage_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *PushBlocks_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *EdGizShadowMachine_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Portal_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizFlock_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *Plugs_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizPanel_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizBombGen_RegisterGizmo(i32 type_id);
+ADDGIZMOTYPE *GizTorpMachine_RegisterGizmo(i32 type_id);
+void RegisterGizmoTypes(variptr_u *buffer, variptr_u *buffer_end, REGISTERGIZMOTYPEFN *register_gizmo_type_fns, i32 unknown);
+
+// from lb1 legogame/unk_0048a7c0.cpp
+void RegisterLswGizmoTypes(variptr_u *buffer, variptr_u *buffer_end) {
+    REGISTERGIZMOTYPEFN functions[31];
+    functions[0] = GizObstacles_RegisterGizmo;
+    functions[1] = GizBuildIts_RegisterGizmo;
+    functions[2] = NewBlowup_RegisterGizmo;
+    functions[3] = GizmoPickups_RegisterGizmo;
+    functions[4] = Shards_RegisterGizmo;
+    functions[5] = Signals_RegisterGizmo;
+    functions[6] = Grapples_RegisterGizmo;
+    functions[7] = TightRopes_RegisterGizmo;
+    functions[8] = Ledges_RegisterGizmo;
+    functions[9] = Levers_RegisterGizmo;
+    functions[10] = Spinner_RegisterGizmo;
+    functions[11] = Technos_RegisterGizmo;
+    functions[12] = SecurityDoors_RegisterGizmo;
+    functions[13] = Attractos_RegisterGizmo;
+    functions[14] = GizMiniCut_RegisterGizmo;
+    functions[15] = Tubes_RegisterGizmo;
+    functions[16] = ZipUps_RegisterGizmo;
+    functions[17] = GizTurrets_RegisterGizmo;
+    functions[18] = AIProcessor_RegisterGizmo;
+    functions[19] = GizTimer_RegisterGizmo;
+    functions[20] = GizRandom_RegisterGizmo;
+    functions[21] = GizSpecial_RegisterGizmo;
+    functions[22] = Door_RegisterGizmo;
+    functions[23] = GizAIMessage_RegisterGizmo;
+    functions[24] = PushBlocks_RegisterGizmo;
+    functions[25] = EdGizShadowMachine_RegisterGizmo;
+    functions[26] = Portal_RegisterGizmo;
+    functions[27] = GizFlock_RegisterGizmo;
+    functions[28] = Plugs_RegisterGizmo;
+    functions[29] = GizPanel_RegisterGizmo;
+    functions[30] = NULL;
+    RegisterGizmoTypes(buffer, buffer_end, functions, 12);
 }
 
 extern GIZMOTYPES *gizmotypes;

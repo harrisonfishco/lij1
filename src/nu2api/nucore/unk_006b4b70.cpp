@@ -225,9 +225,6 @@ __int64 NuMemFileSeek(int file, __int64 offset, int whence);
 inline __int64 NuFileSeek(int file, __int64 offset, int whence) {
     FILEINFO *info;
 
-    if (file >= 0x2000) {
-        return Unklb1x006d2fe0(file, (int)offset, whence);
-    }
     if (file >= 0x1000) {
         return 0;
     }
@@ -241,11 +238,11 @@ inline __int64 NuFileSeek(int file, __int64 offset, int whence) {
             default:
                 info->pos = offset;
                 break;
-            case 1:
-                info->pos += offset;
-                break;
             case 2:
                 info->pos = info->file_len - offset;
+                break;
+            case 1:
+                info->pos += offset;
                 break;
         }
     } else {

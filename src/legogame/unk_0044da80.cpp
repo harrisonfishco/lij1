@@ -629,6 +629,7 @@ struct AISysPathFind_s {
 AIPATHNODE_s *AIPathFindNode(AISYS_s *sys, AIPATHSET_s *set, char *name);
 
 #include "lb1/legogame/leveldata_unk.h"
+#include "lb1/nu2api/nucore/numem.h"
 
 nuinstanim_s *NuSpecialGetInstAnim(nuhspecial_s *special);
 
@@ -860,3 +861,31 @@ f32 Condition_PlayerCanGetToNode(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPAC
     return 0.0f;
 #undef PLAYER_PACKET
 }
+
+struct ThrowItemType {
+    u8 gap0[0xbe - 0x0];
+    i16 animation;
+};
+
+struct ThrowItemNode {
+    NULISTLNK links;
+    ThrowItemType *type; // 0x8
+};
+
+GameObject_s *GetNamedGameObject(AISYS_s *sys, char *name);
+PLAYERITEMTYPE_s *PlayerItemType_FindFromIx(i32 ix);
+NULISTLNK *NuListGetHead(NULISTHDR *list);
+NULISTLNK *NuListGetNext(NULISTHDR *list, NULISTLNK *node);
+struct Unk5f1330Mid;
+struct Unk5f1330Obj;
+Unk5f1330Mid *PlayerItems_CurrentItem(Unk5f1330Obj *p);
+
+struct CDATA48_s {
+    u8 pad0[0xc];
+    char *file; // 0x0c
+    u8 pad10[0x48 - 0x10];
+};
+struct CHARACTERDATA;
+extern CHARACTERDATA *CDataList;
+extern i32 g_unk00960550;
+f32 AnimDuration(i32 character_id, i32 animation, f32 start_frame, f32 end_frame, i32 subtract_blend_out);

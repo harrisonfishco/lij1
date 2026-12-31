@@ -2,69 +2,10 @@
 #include "lb1/nu2api/nucore/nustring.h"
 #include "lb1/nu2api/numath/nuinline_unk.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/nucore/numem.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
-
-struct Unk00403f00 {
-    float f0;
-    float f4;
-    float f8;
-    float fc;
-
-    Unk00403f00 *Set(float a, float b, float c, float d);
-};
-
-// `return this` is what produces the `mov eax, ecx` before the stores.
-Unk00403f00 *Unk00403f00::Set(float a, float b, float c, float d) {
-    f0 = a;
-    f4 = b;
-    f8 = c;
-    fc = d;
-    return this;
-}
-
-struct Unk00403f30 {
-    float f0;
-    float f4;
-    float f8;
-    float fc;
-    float f10;
-    float f14;
-    float f18;
-    float f1c;
-    float f20;
-    float f24;
-    float f28;
-    float f2c;
-    float f30;
-    float f34;
-    float f38;
-    float f3c;
-
-    Unk00403f30 *Set(float a, float b, float c, float d, float e, float f, float g, float h, float i, float j, float k, float l, float m,
-                     float n, float o, float p);
-};
-
-Unk00403f30 *Unk00403f30::Set(float a, float b, float c, float d, float e, float f, float g, float h, float i, float j, float k, float l,
-                              float m, float n, float o, float p) {
-    f0 = a;
-    f4 = b;
-    f8 = c;
-    fc = d;
-    f10 = e;
-    f14 = f;
-    f18 = g;
-    f1c = h;
-    f20 = i;
-    f24 = j;
-    f28 = k;
-    f2c = l;
-    f30 = m;
-    f34 = n;
-    f38 = o;
-    f3c = p;
-    return this;
-}
 
 // TCS layout, from saga-pc gameapi/apitext.h
 struct PC_CONTROL_ITEM { // size 0x8
@@ -89,12 +30,10 @@ struct PC_CONTROL_ITEM { // size 0x8
 };
 
 // TCS layout, from saga-pc gameapi/apitext.h
-struct PC_CONTROL_CONFIG {                  // size 0x14
-    struct vufnt_s *font;                   // 0x00
-    void (*draw_background)(f32, f32, f32); // 0x04
-    PC_CONTROL_ITEM **rows;                 // 0x08
-    void (*play_sound)(i32);                // 0x0c
-    const char *blocked_keys;               // 0x10
+struct PC_CONTROL_ROW {     // size 0xc
+    i32 count;              // 0x0
+    i32 selected;           // 0x4
+    PC_CONTROL_ITEM *items; // 0x8
 };
 
 // TCS layout, from saga-pc gameapi/apitext.h
@@ -118,20 +57,34 @@ struct PC_CONTROL_TEXT { // size 0x128
     u8 unknown_126[2]; // 0x126
 };
 
+typedef struct numtl_s {
+    u8 pad0[0x2c4 - 0x0];
+} NUMTL;
+
 // TCS layout, from saga-pc gameapi/apitext.h
-struct PC_CONTROL_ROW {     // size 0xc
-    i32 count;              // 0x0
-    i32 selected;           // 0x4
-    PC_CONTROL_ITEM *items; // 0x8
+struct PC_CONTROL_CONFIG {                  // size 0x14
+    struct vufnt_s *font;                   // 0x00
+    void (*draw_background)(f32, f32, f32); // 0x04
+    PC_CONTROL_ITEM **rows;                 // 0x08
+    void (*play_sound)(i32);                // 0x0c
+    const char *blocked_keys;               // 0x10
+};
+
+struct FRAME_PAD {
+    char pad0[0x70];
+    u32 digital_buttons; // 0x70
+    char pad74[0x92 - 0x74];
+    u8 analog_left_x; // 0x92
+    u8 analog_left_y; // 0x93
 };
 
 // TCS layout, from saga-pc gameapi/apitext.h
 struct PC_CONTROL_SCREEN {                  // size 0xec4
     i32 result;                             // 0x000
     i32 player_count;                       // 0x004
-    u8 drop_in;                             // 0x008
-    u8 active;                              // 0x009
-    u8 initialized;                         // 0x00a
+    u8 active;                              // 0x008
+    u8 initialized;                         // 0x009
+    u8 drop_in;                             // 0x00a
     u8 unknown_0b;                          // 0x00b
     f32 opacity;                            // 0x00c
     f32 pulse_level;                        // 0x010
@@ -195,6 +148,11 @@ struct PC_CONTROL_SCREEN {                  // size 0xec4
     void Draw(void);
 };
 
+// from lb1 legogame/pcbatman.cpp
+i32 PC_CONTROL_SCREEN::IsScreenActive(void) {
+    return active;
+}
+
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc legoapi/control_setup.cpp
 i32 PC_CONTROL_SCREEN::GetSavedPort(i32 player) {
@@ -207,9 +165,91 @@ void PC_CONTROL_SCREEN::SetPlaySoundFn(void (*callback)(i32)) {
     play_sound = callback;
 }
 
+// from lb1 legogame/pcbatman.cpp
+PC_CONTROL_SCREEN::PC_CONTROL_SCREEN() {
+    fade = 0.0f;
+    deadzone[3] = 32.0f;
+    active = 0;
+    deadzone[2] = 32.0f;
+    initialized = 0;
+    deadzone[1] = 32.0f;
+    row_count = 0;
+    deadzone[0] = 32.0f;
+    selected_row = 0;
+    keyboard_deadzone = 5.0f;
+    capture_state = 0;
+    release_reset = 0;
+    x_scale = 0.9f;
+    release_frames = 0;
+    selected_player = 0;
+    y_scale = 0.8f;
+    missing_binding = 0;
+    phase = 0;
+    for (i32 i = 3; i >= 0; --i) {
+        saved_ports[i] = -1;
+    }
+    play_sound = 0;
+}
+
 #define PC_CONTROL_FADE_OUT 3
 
 void Unk_00404170(void) {
+}
+
+extern "C" void PcInputSetBlockedKeys(const char *keys);
+extern "C" i32 NuMtlSetCurrentRenderPlane(i32 plane);
+numtl_s *NuMtlCreate(i32 count);
+void NuMtlUpdate(numtl_s *mtl);
+
+typedef struct numtlattrib_s {
+    union {
+        struct {
+            u32 alpha_mode : 4;
+            u32 filter_mode : 2;
+            u32 mip_mode : 2;
+            u32 u_address : 2;
+            u32 v_address : 2;
+            u32 cull_mode : 2;
+            u32 z_mode : 2;
+            u32 lighting : 2;
+            u32 vertex_colour : 1;
+            u32 attrib19 : 13;
+        };
+
+        u32 word;
+    };
+
+    u32 word2;
+} NUMTLATTRIB;
+
+// from lb1 legogame/pcbatman.cpp
+void PC_CONTROL_SCREEN::Register(PC_CONTROL_CONFIG *config, VARIPTR *, VARIPTR *) {
+    PC_CONTROL_ITEM **list = config->rows;
+    draw_background = config->draw_background;
+    play_sound = config->play_sound;
+    initialized = 1;
+    font = config->font;
+    PcInputSetBlockedKeys(config->blocked_keys);
+    i32 plane = NuMtlSetCurrentRenderPlane(2);
+    material = NuMtlCreate(1);
+    (*(NUMTLATTRIB *)((u8 *)(material) + 0x40)).word = ((*(NUMTLATTRIB *)((u8 *)(material) + 0x40)).word & 0xfffffff1) | 1;
+    (*(NUMTLATTRIB *)((u8 *)(material) + 0x40)).word &= 0xffffcfff;
+    (*(NUMTLATTRIB *)((u8 *)(material) + 0x40)).word |= 0xc000;
+    NuMtlUpdate(material);
+    NuMtlSetCurrentRenderPlane(plane);
+    row_count = 0;
+    PC_CONTROL_ITEM *item;
+    while ((item = list[row_count]) != 0) {
+        rows[row_count].items = item;
+        i32 count = 0;
+        while (item[count].label != 255) {
+            item[count].pulse = 0.0f;
+            ++count;
+        }
+        rows[row_count].count = count;
+        rows[row_count].selected = 0;
+        ++row_count;
+    }
 }
 
 // name is a pairing hint (saga-pc-guess): verify
@@ -217,6 +257,16 @@ void Unk_00404170(void) {
 void PC_CONTROL_SCREEN::BeginFadeOut(i32) {
     phase = PC_CONTROL_FADE_OUT;
 }
+
+i32 PcInput_HashAuxiliaryBindings(void);
+
+struct PC_INPUT_RUNTIME {
+    i32 ConfigChecksumStep(i32 previous, i32 value);
+    i32 IsActionBound(i32 port, i32 action, i32 auxiliary, i32 bank);
+};
+
+extern "C" PC_INPUT_RUNTIME *PcInputGetRuntime(void);
+extern "C" i32 PcInputMixConfigurationHash(i32 previous, i32 value);
 
 extern "C" void PcInputResetMouseMotion();
 
@@ -252,6 +302,55 @@ void PC_CONTROL_SCREEN::ResetReleaseFrames(void) {
     PcInputResetMouseMotion();
 }
 
+extern "C" void PcInputSetDeadzone(i32 port, i32 value);
+extern "C" i32 PcInput_PortIsKeyboard(i32 port);
+extern "C" void PcInputSetAlternateDeadzone(i32 port, i32 value);
+void PcInputCopyCapture(i32 idx, i32 flag, i32 slot);
+extern "C" void PcInputStageAuxiliaryConfig(i32 port, i32 bank, i32 key);
+void PcInputSaveConfiguration(void);
+
+extern "C" i32 PcInputBindingPresent(i32 port, i32 action, i32 auxiliary, i32 bank);
+
+// from lb1 legogame/pcbatman.cpp
+u8 PC_CONTROL_SCREEN::HasMissingBindings(void) {
+    PC_INPUT_RUNTIME *runtime = PcInputGetRuntime();
+    for (i32 player = 0; player < player_count; ++player) {
+        if (ports[player] < 0 || original_ports[player] < 0) {
+            continue;
+        }
+        for (i32 row = 0; row < row_count; ++row) {
+            PC_CONTROL_ITEM *item = rows[row].items;
+            for (i32 index = 0; index < rows[row].count; ++index, ++item) {
+                if (item->kind != 0) {
+                    continue;
+                }
+                i32 blocked = 0;
+                if (player == 0) {
+                    if (item->flags & 0x20) {
+                        blocked = 1;
+                    }
+                } else if (player == 1) {
+                    if (item->flags & 0x40) {
+                        blocked = 1;
+                    }
+                } else {
+                    blocked = 1;
+                }
+                if (blocked) {
+                    continue;
+                }
+                if (item->flags & 8) {
+                    continue;
+                }
+                if (!runtime->IsActionBound(0, item->command, 1, player)) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 extern "C" i32 PcInput_PortIsKeyboard(i32 port);
 
 extern "C" i32 PcInputBindingPresent(i32 port, i32 action, i32 auxiliary, i32 bank);
@@ -267,6 +366,22 @@ i32 PC_CONTROL_SCREEN::ItemAllowsBinding(PC_CONTROL_ROW *row, i32 index, i32 dev
         return 1;
     }
     return 0;
+}
+
+// from lb1 legogame/pcbatman.cpp
+// does not compile yet: C2065: 'PC_CONTROL_ITEM_UNBOUND_PLAYER1' : undeclared
+// identifier from saga-pc legoapi/control_setup.cpp
+void PC_CONTROL_SCREEN::AdvanceSelection(PC_CONTROL_ROW *row) {
+    PC_CONTROL_ITEM *items = row->items;
+    for (;;) {
+        if (!(selected_player == 0 && (items[row->selected].flags & 0x20)) &&
+            !(selected_player == 1 && (items[row->selected].flags & 0x40)) && !(items[row->selected].flags & 0x80)) {
+            return;
+        }
+        if (++row->selected >= row->count) {
+            row->selected = 0;
+        }
+    }
 }
 struct VUFNT;
 
@@ -479,6 +594,52 @@ u32 PC_CONTROL_SCREEN::HashString(const char *string) {
     return hash;
 }
 
+void TextDecode(char *source, u8 *destination);
+
+// from lb1 legogame/pcbatman.cpp
+void PC_CONTROL_SCREEN::QueueText(char *string, f32 x, f32 y, f32 z, i32 alignment, f32 sx, f32 sy, u32 colour, f32 brightness, f32 wrap,
+                                  u32 key) {
+    char decoded[0x400];
+    if (!string || !*string) {
+        return;
+    }
+    TextDecode(string, (u8 *)decoded);
+    if (!key) {
+        key = HashString(decoded);
+        PC_INPUT_RUNTIME *runtime = PcInputGetRuntime();
+        key = runtime->ConfigChecksumStep(key, *(i32 *)&x);
+        key = runtime->ConfigChecksumStep(key, *(i32 *)&y);
+    }
+    i32 index;
+    for (index = 0; index < 12; ++index) {
+        if (text[index].key == key) {
+            break;
+        }
+    }
+    if (index == 12) {
+        for (index = 0; index < 12; ++index) {
+            if (!text[index].key) {
+                text[index].fade = 0;
+                text[index].key = key;
+                break;
+            }
+        }
+        if (index == 12) {
+            return;
+        }
+    }
+    NuStrCpy(text[index].text, decoded);
+    text[index].colour = ScaleColour(brightness, 1.0f, colour);
+    text[index].x = x;
+    text[index].y = y;
+    text[index].z = z;
+    text[index].alignment = (i8)alignment;
+    text[index].refreshed = 1;
+    text[index].x_scale = sx;
+    text[index].y_scale = sy;
+    text[index].wrap_width = wrap;
+}
+
 i32 PC_CONTROL_SCREEN::CountPlayerRows(PC_CONTROL_ROW *row) {
     i32 count = 0;
     PC_CONTROL_ITEM *item = row->items;
@@ -527,13 +688,28 @@ i32 PC_CtrlConfigGetPlayerPort(i32 player) {
     return pc_ctrl_port[player];
 }
 
-struct FRAME_PAD {
-    char pad0[0x70];
-    u32 digital_buttons; // 0x70
-    char pad74[0x92 - 0x74];
-    u8 analog_left_x; // 0x92
-    u8 analog_left_y; // 0x93
-};
+extern i32 PcInput_GetCtrlStringPlayer(void);
+extern "C" void PcInputSuppressKeyOne(u8 key);
+void NuPadMapPlayerToPort(i32 player, i32 port);
+extern "C" i32 NuKeyboard(i32 key);
+extern "C" u32 PcControlPressed[2];
+extern "C" u32 PcControlHeld[2];
+extern "C" f32 PcControlRepeat[2];
+extern "C" i32 PcControlPulseAngle;
+extern "C" u32 PcControlButtons;
+extern "C" i32 PcInput_RemapVirtualKeyboard(i32 port, i32 slot);
+void PcInput_SelectConfiguration(i32 a, i32 b, i32 c);
+void PcInput_Call520220(i32 a, i32 b);
+extern "C" i32 NuPadGetDeadzoneByPortPS(i32 port);
+extern "C" i32 PcInputAlternateDeadzone(i32 port);
+i32 PcInput_BindingAvailable(i32 bank, i32 bank_count, i32 kind, i32 value);
+void PcInputForward521f40(i32 a, i32 b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h);
+extern "C" void FUN_005226d0(i32 bank, i32 bank_count);
+extern "C" i32 PcInputCapturedPort(void);
+extern "C" i32 PcInputIsMouseDevice(i32 port);
+extern "C" void PcInputSetCapturedPort(i32 port);
+extern "C" struct PC_INPUT_CONFIG *PcInput_FindConfig(u8 mask, i32 port, i32 key);
+extern "C" void PcInputInstallConfig(void *config, i32 port, i32 key, i32 a, i32 b);
 
 extern "C" i32 PcInputCapturedPort(void);
 
@@ -644,7 +820,7 @@ extern "C" char *PcInputDeviceName(i32 port);
 
 extern "C" void PcInputSetMouseField(i32 value);
 
-i32 PcInputForward5219d0(i32 a, i32 b, char *c, i32 d, i32 e, i32 f, i32 g, char *h);
+i32 PcInputForward00519260(i32 a, i32 b, char *c, i32 d, i32 e, i32 f, i32 g, char *h);
 
 // from saga-pc legoapi/control_setup.cpp
 void PC_CONTROL_SCREEN::Draw(void) {
@@ -816,7 +992,7 @@ void PC_CONTROL_SCREEN::Draw(void) {
                 char button[0x40];
                 if (port0 >= 0) {
                     if (!(item->flags & 0x20)) {
-                        PcInputForward5219d0(port0, item->command, button, 1, 0, 1, 0, 0);
+                        PcInputForward00519260(port0, item->command, button, 1, 0, 1, 0, 0);
                         DrawText(button, (f32)(label_x - 0.6499999761581421), y, 0.0f, 0x40, 2.5f, brightness, binding0, 1, 0.45f);
                     }
                 } else if (show_empty0) {
@@ -827,7 +1003,7 @@ void PC_CONTROL_SCREEN::Draw(void) {
                 if (player_count == 2) {
                     if (port1 >= 0) {
                         if (!(item->flags & 0x40)) {
-                            PcInputForward5219d0(port1, item->command, button, 1, 1, 1, 0, 0);
+                            PcInputForward00519260(port1, item->command, button, 1, 1, 1, 0, 0);
                             DrawText(button, (f32)(label_x + 0.6499999761581421), y, 0.0f, 0x40, 2.5f, brightness, binding1, 1, 0.45f);
                         }
                     } else if (show_empty1) {

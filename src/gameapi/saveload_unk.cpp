@@ -1847,6 +1847,13 @@ void DrawMenuEntryEx(MENU *menu, char *text, u8 alpha) {
     dme_sy = 1.0f;
 }
 
+extern "C" i32 PcInput_PortIsKeyboard(i32 port);
+extern "C" i32 PcInput_GetValue_0051ff60();
+extern unsigned short *g_txt_GEN_SELECT;
+extern unsigned short *g_txt_GEN_BACK;
+extern "C" i32 PcInput_PortIsUC(i32 port);
+extern f32 g_unk0099f02c;
+
 // from saga gameapi/gamemenuall.cpp
 void APIMenuDrawGameState(f32 x, f32 y, i32 highlight, i32 slot) {
     char label[32];

@@ -9,6 +9,7 @@
 #include "legogame/gamestatus.h"
 #include "nu2api/numath/nufloat.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -56,6 +57,16 @@ const char *FUN_004751e0() {
     return g_unk00ad33c0;
 }
 
+struct oaMessage {
+    int w0;
+    int w4;
+};
+
+// from lb1 legogame/pc/openautomate_unk.cpp
+extern "C" void oaInitMessage(struct oaMessage **message) {
+    memset(*message, 0, sizeof(**message));
+}
+
 // from lb1 legogame/unk_00431950.cpp
 i32 Unk_00475230(void) {
     return 0;
@@ -76,6 +87,80 @@ void Coins_LSW_Skip(STATUS_STAGE_s *stage, STATUSPACKET_s *packet) {
     NextStatusStage(packet);
 }
 
+struct Unk47e300State {
+    u8 gap0[0x14 - 0x0];
+    i32 state;
+    f32 time;
+    f32 duration;
+};
+
+struct Unk47e030Area {
+    u8 pad0[0x7c];
+    u8 flags; // 0x7c
+};
+
+struct Unk47e030Packet {
+    u8 gap0[0x14 - 0x0];
+    Unk47e030Area *area;
+    u8 pad18[0xac - 0x18];
+    u8 active[2];
+    u8 challenge;
+    u8 mission;
+    u8 padb0[0xb8 - 0xb0];
+    u32 flags;
+    u8 padbc[0xc2 - 0xbc];
+    u8 choice;
+    u8 padc3[0x124 - 0xc3];
+    i16 next_area;
+};
+
+extern i32 g_unk00ad1270;
+
+struct GAMEPAD_s {
+    u8 pad0[0x8 - 0x0];
+    u32 buttons_pressed; // 0x8
+    u8 padc[0x10 - 0xc];
+    u32 left_pressed; // 0x10
+    u8 pad14[0x60 - 0x14];
+};
+
+extern GAMEPAD_s GamePad[64];
+extern u32 g_unk00933178;
+
+struct Unk47e030Save {
+    u8 complete;
+    u8 pad1[11];
+};
+struct GAMESAVE_s;
+extern GAMESAVE_s *Game_;
+extern i32 g_unk00ad1884;
+extern u32 g_unk0095f740;
+extern u32 g_unk0095f744;
+
+struct Unk47c410Kind {
+    u8 pad0[0xc];
+    i32 type;
+};
+
+struct StatusPacket64 {
+    u8 pad0[0x14 - 0x0];
+    u8 *area;
+    u8 pad18[0x1c - 0x18];
+    u32 *score;
+    u8 pad20[0x84 - 0x20];
+    u32 remaining[2];
+    u32 collected[2];
+    u8 pad94[0xae - 0x94];
+    u8 challenge;
+    u8 mission;
+    u8 padb0[0xb8 - 0xb0];
+    u32 flags;
+    u8 padbc[0xbd - 0xbc];
+    u8 count_c1;
+    u8 padbe[0x134 - 0xbe];
+    Unk47c410Kind *kind;
+};
+
 void CollectCharcters_Skip(STATUS_STAGE_s *stage, STATUSPACKET_s *packet) {
     if (stage->step == 0) {
         stage->step = 1;
@@ -87,6 +172,78 @@ void CollectCharcters_Skip(STATUS_STAGE_s *stage, STATUSPACKET_s *packet) {
     NextStatusStage(packet);
     NextStatusStage(packet);
 }
+
+typedef struct AREADATA_s {
+    u8 pad0[0xac - 0x0];
+} AREADATA;
+
+COLLECTION_s *VehicleArea_GetCollection(AREADATA *area);
+extern COLLECTION_s g_unk009c58b8;
+
+static f32 NuFabs(f32 f) {
+    u32 bits = *(u32 *)&f & 0x7fffffff;
+    return *(f32 *)&bits;
+}
+
+extern f32 g_unk00965968;
+#define FUN_0073c990(e) ((i32)(e))
+
+static f32 NuFdiv(f32 a, f32 b) {
+    if (a == 0.0f || b == 0.0f) {
+        return 0.0f;
+    }
+    return a / b;
+}
+struct Unk00640b80Collection;
+extern i16 g_unk00ad1260[];
+extern i32 g_unk009c6214;
+void PlaySfx(char *name, nuvec_s *pos);
+extern i32 g_unk009c6218;
+struct CollectEntry_s;
+extern f32 MissionPlayerIconSize;
+struct OPTIONSSAVE_s;
+extern OPTIONSSAVE_s *Game_OptionsSave;
+
+struct Unk47ea60Name {
+    i16 text;
+};
+
+struct Unk_GameObject1144 {
+    char pad0[0x10];
+    Unk47ea60Name *name; // 0x10
+    char pad14[0x18 - 0x14];
+    u8 type; // 0x18
+    char pad19[0x50 - 0x19];
+};
+typedef struct nuhspecial_s NUHSPECIAL;
+void FUN_0061f8f0(i32 id, Unk_GameObject1144 *name, f32 x, f32 y, f32 z, f32 scale, i32 special_index, f32 alpha_a, f32 alpha_b,
+                  i32 draw_icon, NUHSPECIAL *special);
+struct TextFontView;
+i32 Text_SelectFont(TextFontView *t);
+extern WORLDINFO_s *WORLD;
+struct Unk4a84c0Cd2;
+
+struct Unk4a6580Cdata {
+    u32 f0;
+    u32 flags;
+    u32 f8;
+    u32 fc;
+    i32 f10;
+    u8 pad14[0x24 - 0x14];
+    Unk4a84c0Cd2 *p24;
+    u8 pad28[0x34 - 0x28];
+    f32 f34;
+    u8 pad38[0x48 - 0x38];
+};
+struct CHARACTERDATA;
+extern CHARACTERDATA *CDataList;
+extern i32 g_unk00966b58;
+extern i32 g_unk00966b5c;
+extern i32 g_unk00ad1a08;
+struct TextResetView;
+void TextResetState_0059ef00(TextResetView *view);
+
+void FUN_00479820(STATUS_STAGE_s *stage, STATUSPACKET_s *packet, i32 draw);
 
 f32 StatusCollectionY = -0.5f;
 
@@ -134,30 +291,6 @@ void CollectCharactersOff_Draw(STATUS_STAGE_s *stage, STATUSPACKET_s *packet, i3
     Collection_Draw(collection, 0.0f, StatusCollectionY, collection->scale, NULL, alpha, 0);
 }
 
-struct Unk47c410Kind {
-    u8 pad0[0xc];
-    i32 type;
-};
-
-struct StatusPacket64 {
-    u8 pad0[0x14 - 0x0];
-    u8 *area;
-    u8 pad18[0x1c - 0x18];
-    u32 *score;
-    u8 pad20[0x84 - 0x20];
-    u32 remaining[2];
-    u32 collected[2];
-    u8 pad94[0xae - 0x94];
-    u8 challenge;
-    u8 mission;
-    u8 padb0[0xb8 - 0xb0];
-    u32 flags;
-    u8 padbc[0xbd - 0xbc];
-    u8 count_c1;
-    u8 padbe[0x134 - 0xbe];
-    Unk47c410Kind *kind;
-};
-
 // from lb1 legogame/unk_004782f0.cpp
 void Unk_0047ade0(void *stage, STATUSPACKET_s *packet) {
     NextStatusStage((STATUSPACKET_s *)((struct StatusPacket64 *)packet));
@@ -166,8 +299,104 @@ void Unk_0047ade0(void *stage, STATUSPACKET_s *packet) {
 void Unk_0047b140(void) {
 }
 
+void FUN_0064fa60(StatusPacket64 *packet, f32 position, i32 alpha);
+
 void Unk_0047c150(void) {
 }
+
+extern f32 g_unk00ad12a4;
+extern i16 g_unk009cd788;
+void FUN_004de370(f32 y, i32 active0, i32 active1, f32 alpha, i32 *scores);
+struct Unk0064cdd0Entry;
+
+struct StatusPacket64d2c0 {
+    void *lsw_packet;
+    i32 (*init_callback)(void *world, StatusPacket64d2c0 *p);
+    void *callback_08;
+    void *callback_0c;
+    void *callback_10;
+    void (*area_callback)(struct StatusAreaData64d2c0 *area);
+    void (*completed_callback)(StatusPacket64d2c0 *p);
+    void (*final_callback)(StatusPacket64d2c0 *p);
+    struct StatusAreaData64d2c0 *area;
+    struct StatusEpisode64d2c0 *episode;
+    struct MISSIONDATA_s *mission;
+    char rumble0[0x14];
+    char rumble1[0x14];
+    f32 area_time;
+    f32 collected_score;
+    f32 true_hero_target;
+    f32 true_hero_percent;
+    f32 previous_best_time;
+    f32 new_best_time;
+    f32 elapsed_time;
+    f32 f70;
+    u32 previous_best_score;
+    u8 pad78[0x7c - 0x78];
+    u32 new_best_score;
+    u32 reward_score;
+    u32 time_reward_score;
+    u32 final_reward_score;
+    u32 coins_remaining[2];
+    u32 coins_collected[2];
+    i32 new_minikits;
+    i32 fa0;
+    i32 fa4;
+    i16 player_models[2];
+    u8 player_active[2];
+    u8 challenge_state;
+    u8 mission_state;
+    f32 superstory_time;
+    u32 superstory_score;
+
+    union {
+        struct {
+            u32 init : 1;
+            u32 f1 : 1;
+            u32 true_hero : 1;
+            u32 next_in_chapter : 1;
+            u32 minikit_gold : 1;
+            u32 bonus_winner : 1;
+            u32 free_play : 1;
+            u32 vehicle : 1;
+            u32 bonus : 1;
+            u32 super_bonus : 1;
+            u32 super_story : 1;
+            u32 paused : 1;
+            u32 f12 : 1;
+        } flags;
+
+        u32 flag_bits;
+    };
+
+    u8 status_flags;
+    u8 minikit_count;
+    u8 minikit_max;
+    u8 fc4;
+    i8 current;
+    u8 padc1[0xc3 - 0xc1];
+    u8 newly_completed;
+    u8 previous_completion;
+    u8 previous_gold_bricks;
+    u8 displayed_gold_bricks;
+    u8 completion_shown;
+    i8 pending_area;
+    u8 padc9[0xd0 - 0xc9];
+    i8 stage_types[0x28];
+    u8 stage_enabled[0x28];
+    i8 chapter;
+    u8 pad121[0x122 - 0x121];
+    i16 area_id;
+    i16 next_area;
+    u8 pad126[0x12c - 0x126];
+    i8 episode_id;
+    u8 gap12d[0x130 - 0x12d];
+    struct Unk432ff0Stage *stage;
+    struct Unk0064cdd0Entry *next_stage;
+};
+
+extern StatusPacket64d2c0 g_unk00ad18a8;
+extern i32 g_unk00ab0878[];
 
 void Unk_0047c6d0(void) {
 }

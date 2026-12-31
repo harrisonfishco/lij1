@@ -18,6 +18,8 @@
 #include <stddef.h>
 #include <string.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/gameapi/ai/aisys_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -429,6 +431,18 @@ ADDGIZMOTYPE *Shards_RegisterGizmo(i32 type_id) {
 }
 
 // from lb1 gameapi/unk_005c9ac0.cpp
+void Shard_Collect(SHARD *shard, GameObject_s *obj) {
+    shard->f40 = 0.0f;
+    shard->spinning = 1;
+    shard->collector = obj;
+    NuVecRotateZ(&shard->velocity, &v010, shard->rot38);
+    NuVecRotateZ(&shard->velocity, &shard->velocity, shard->rot36);
+    NuVecScale(&shard->velocity, &shard->velocity, 3.0f);
+    NewBuzzFrames(shard->collector->p112c->pad, 1, 0);
+    shard->tilt_x = qrand() < 0x8000;
+}
+
+// from lb1 gameapi/unk_005c9ac0.cpp
 void Shards_HandleLostObj(WORLDINFO_s *world, GameObject_s *obj) {
     SHARD *shard = world->shards;
     for (i32 i = 0; i < world->shard_count; i++, shard++) {
@@ -472,6 +486,22 @@ typedef struct DETONATORSYS_s {
 
 extern DETONATORSYS_s *Detonator;
 
+struct DetonatorBomb { // size 0x34
+    u8 pad0[0xc];
+    i16 light; // 0x0c
+    u8 pade[0x34 - 0xe];
+};
+
+// from lb1 gameapi/unk_005d5590.cpp
+i16 Detonators_GetBombLight(i16 bomb) {
+    if (Detonator != 0 && bomb >= 0 && bomb < Detonator->bomb_count) {
+        return ((DetonatorBomb *)((u8 *)Detonator + 0x4))[bomb].light;
+    }
+    return -1;
+}
+
+extern DETONATORSYS_s *Detonator;
+
 // from lb1 gameapi/unk_005d5590.cpp
 void Detonators_Reset() {
     if (Detonator != 0) {
@@ -497,6 +527,213 @@ DETONATOR_s *Detonator_FindNearest(nuvec_s *pos, float range, GameObject_s *owne
     }
     return best;
 }
+
+struct DETWORLD_s {
+    u8 gap0[0x138 - 0x0];
+    void *debris;
+    void *part_debris;
+    u8 gap140[0x5210 - 0x140];
+    void *antinode_sys;
+};
+
+struct Unk5d6d10Model {
+    u8 pad0[0xc];
+    void **anims; // 0x0c
+};
+
+struct Unk5d6d10Type {
+    u8 pad0[0x24];
+
+    struct {
+        u8 pad0[0x236];
+        i8 type; // 0x236
+    } *p24;
+};
+
+struct Unk5d6000Node {
+    NUVEC pos; // 0x00
+    f32 f0c;   // 0x0c
+    f32 f10;   // 0x10
+    f32 f14;   // 0x14
+    u8 pad18[0x33 - 0x18];
+    u8 c33;
+    u8 c34;
+    u8 c35;
+    u8 c36;
+};
+
+struct Unk5d6000Spl {
+    u32 pad0[2];
+    NUVEC *pts; // 0x08
+};
+
+struct Unk5d6000Det {
+    NUVEC pos;
+    NUVEC pos2;
+    NUVEC screen;
+    GameObject_s *owner;
+    u8 type;
+
+    union {
+        u8 flags;
+
+        struct {
+            u8 b0 : 1;
+            u8 b1 : 1;
+            u8 b2 : 1;
+            u8 b3 : 1;
+            u8 b4 : 1;
+        };
+    };
+
+    u16 ax;
+    u16 ay;
+    u16 az;
+    f32 timer;
+    u8 pad34[0x38 - 0x34];
+    GameObject_s *character;
+    Unk5d6000Node *node;
+    Unk5d6000Spl *spline;
+    i16 seg;
+    u8 pad46[0x47 - 0x46];
+    u8 f47;
+    f32 f48;
+    u32 pad48;
+    NUVEC target;
+    f32 f5c;
+};
+
+struct Unk5d6d10Pad {
+    u32 pad0;
+    u32 held;    // 0x04
+    u32 pressed; // 0x08
+};
+
+struct Unk5d6d10Obj {
+    u8 gap0[0x8 - 0x0];
+    u8 anim[0x50 - 0x8];
+    Unk5d6d10Model *model;
+    Unk5d6d10Type *p54;
+    u8 gap58[0x68 - 0x58];
+    f32 vx;
+    u8 gap6c[0x70 - 0x6c];
+    f32 vz;
+    u8 gap74[0x19c - 0x74];
+    NUVEC lower;
+    u8 gap1a8[0x1dc - 0x1a8];
+    f32 radius;
+    u8 gap1e0[0x1fc - 0x1e0];
+    u32 flags1fc;
+    u8 gap200[0x21c - 0x200];
+    f32 floor;
+    u8 gap220[0x246 - 0x220];
+    u16 facing;
+    u8 gap248[0x24c - 0x248];
+    u8 b24c;
+    u8 ground;
+    u8 gap24e[0x259 - 0x24e];
+    u8 b259;
+    u8 gap25a[0x958 - 0x25a];
+    NUVEC launch;
+    u8 gap964[0x980 - 0x964];
+    f32 timer;
+    u8 pad984[0x9a8 - 0x984];
+    Unk5d6000Det *det;
+    u8 pad9ac[0x9b8 - 0x9ac];
+    u16 a9b8;
+    i16 anim_id;
+    u8 pad9bc[0x9c3 - 0x9bc];
+    u8 phase;
+    u8 pad9c4[0x9c5 - 0x9c4];
+    i8 ctx;
+    u8 pad9c6[0x1114 - 0x9c6];
+    Unk5d6d10Pad *pad;
+    u8 pad1118[0x11a8 - 0x1118];
+    f32 f11a8;
+    u8 pad11ac[0x1230 - 0x11ac];
+    f32 hold;
+    u8 pad1234[0x1288 - 0x1234];
+    u32 flags130c;
+    u8 pad128c[0x1298 - 0x128c];
+    u8 jump;
+    u8 pad1299[0x1370 - 0x1299];
+    u32 flags140c;
+    u8 pad1374[0x1506 - 0x1374];
+    u16 pitch;
+    u16 roll;
+    u8 pad150a[0x150c - 0x150a];
+    i16 id;
+    u8 pad150e[0x1510 - 0x150e];
+};
+
+extern i32 g_unk0096056c;
+extern i32 g_unk00960568;
+i32 ObjLandReady(GameObject_s *obj);
+extern CHARCONTEXTINFO *CInfo;
+DETONATOR_s *Detonator_FindOldest(GameObject_s *owner, f32 range);
+extern u32 g_unk00933130;
+extern f32 g_unk00ac6f4c;
+void Detonator_Explode(DETWORLD_s *world, DETONATOR_s *det, i32 clear_char);
+void Hint_SetComplete(i32 id);
+extern i32 g_unk00960dbc;
+
+struct Unk005d6c10Data {
+    u8 pad0[0xc];
+    i32 *values;
+};
+
+struct Unk005d6c10Obj {
+    u8 pad0[0x50];
+    Unk005d6c10Data *data;
+};
+
+i32 FUN_005d6c10(Unk005d6c10Obj *obj);
+extern f32 g_unk00960f94;
+
+struct Unk5d6c40Target {
+    f32 x;
+    char pad4[4];
+    f32 z;
+    char pad0c[0x2c - 0xc];
+    u16 angle;
+};
+
+void Unk_005d6c40(Unk5d6c40Target *t, char *obj);
+void ResetAnimPacket(ANIMPACKET_s *packet, i32 animation);
+f32 AnimDuration(i32 id, i32 anim, f32 a, f32 b, i32 c);
+DETONATOR_s *Detonator_FindFreeSlot(GameObject_s *obj);
+void FastWeaponIn(GameObject_s *object, i32 force_sound);
+extern u16 g_unk00961a8c;
+void GameAntinode_UnregisterAntiNode(void *system, void *node);
+struct APICHARACTERMODEL *APICharacterLoaded(i32 character_id);
+struct DynGroup;
+GameObject_s *AddDynamicCreature(i32 model, NUVEC *position, i32 angle, char *script_name, struct AIPATHINFO_s *path_info_, DynGroup *group,
+                                 i32 set_on_surface, struct nugspline_s *spline, NUVEC *spline_offset, i32 spline_mode, i32 creature_set,
+                                 struct PLAYERITEMTYPE_s *item);
+
+struct Unk5d5f70P {
+    char pad0[0x80];
+    NUVEC pos;
+    char pad8c[0x1dc - 0x8c];
+    f32 f1dc;
+};
+
+struct Unk5d6ac0Obj {
+    f32 x;
+    f32 y;
+    f32 z;
+    char pad0c[0x2c - 0xc];
+    u16 angle;
+    char pad2e[6];
+    Unk5d5f70P *p;
+};
+
+void Unk_005d6ac0(void *world, Unk5d6ac0Obj *obj);
+extern i32 g_unk00960e68;
+void *GameAntinode_RegisterAntiNode(void *opaque_system, NUVEC *position, f32 radius, f32 extent_x, f32 extent_z, u16 angle, i32 shape,
+                                    f32 duration);
+struct GravityLevel;
+extern GravityLevel *g_unk009ca80c;
 
 typedef struct Unk5d75d0Obj_s {
     i16 id; // 0x00

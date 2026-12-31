@@ -15,6 +15,7 @@
 
 #include <stdio.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 static NUMTL *pause_rndr_mtl = 0;
@@ -561,6 +562,76 @@ extern "C" void UpdateCutBorders(void) {
     CutBorderScale = SeekLinearF(CutBorderScale, target_scale, FRAMETIME + FRAMETIME);
 }
 
+struct Unk5a5330Flags {
+    char pad0[0x50];
+    int flags;
+};
+
+struct Unk5a5330Ref {
+    Unk5a5330Flags **inner;
+    int kind;
+};
+
+struct Unk5a5330World {
+    u8 gap0[0x12c - 0x0];
+    int f12c;
+    u8 gap130[0x2ac0 - 0x130];
+    Unk5a5330Ref *ref;
+};
+
+extern "C" f32 CutBorderScale;
+extern CutStopInfo_unk *g_unk00ace880;
+
+struct FADEMTL_s {
+    u8 pad0[0x40];
+    u32 b0 : 4;
+    u32 b4 : 2;
+    u32 b6 : 2;
+    u32 b8 : 2;
+    u32 b10 : 2;
+    u32 b12 : 2;
+    u32 b14 : 2;
+    u32 b16 : 2;
+    u32 b18 : 1;
+    u8 pad1[0x70 - 0x44];
+    f32 opacity;
+    u16 texture_id;
+    u16 sort_priority;
+};
+
+extern "C" NUMTL *FadeMtl;
+void FUN_005fed50(void *p);
+
+// from lb1 gameapi/screen_unk.cpp
+void FUN_005ba830(i32 widescreen) {
+    f32 border_scale;
+    i32 height;
+    if (((Unk5a5330World *)WORLD)->f12c == (int)TITLES_LDATA || !(CutBorderScale > 0.0f)) {
+        return;
+    }
+    NuRndrBeginScene(1);
+    if (((Unk5a5330Flags *)g_unk00ace880 != NULL && (((Unk5a5330Flags *)g_unk00ace880)->flags & 0x4000) != 0) ||
+        (((Unk5a5330World *)WORLD)->ref != NULL && ((Unk5a5330World *)WORLD)->ref->kind == 1 &&
+         ((*((Unk5a5330World *)WORLD)->ref->inner)->flags & 0x4000) != 0)) {
+        border_scale = 0.21631205f;
+    } else {
+        border_scale = 0.125f;
+    }
+    if (widescreen != 0) {
+        border_scale = (f32)((border_scale * 4.0 - 0.5) / 3.0);
+    }
+    if (border_scale < 0.02f) {
+        border_scale = 0.02f;
+    }
+    height = (i32)(NuSinApprox((i32)(CutBorderScale * 16384.0)) * (border_scale * 3616.0));
+    NuRndrRect2di(-10, -10, 0x2814, height + 10, 0x80ffffff, (NUMTL *)(*(FADEMTL_s **)&FadeMtl));
+    NuRndrRect2di(-10, 0xe20 - height, 0x2814, height + 10, 0x80ffffff, (NUMTL *)(*(FADEMTL_s **)&FadeMtl));
+    if ((Unk5a5330Flags *)g_unk00ace880 != NULL) {
+        FUN_005fed50((Unk5a5330Flags *)g_unk00ace880);
+    }
+    NuRndrEndScene();
+}
+
 struct nudisplaylist_s;
 
 struct FADEMTL_s_5ba970 {
@@ -762,6 +833,144 @@ extern "C" void DrawPauseScreenWipe(void) {
 extern "C" void StillMemRestore() {
 }
 
+extern i32 g_unk00ac1694;
+struct PrimMtl;
+void FUN_006cc500(u32 a, u32 b, PrimMtl *c);
+void NuPrim2DAddXYZ(f32 x, f32 y, f32 z);
+extern i32 PS2_VREZ_W;
+extern i32 PS2_VREZ_H;
+void NuPrimFlushCount(void);
+extern i32 g_unk00a97dac;
+
+struct PCSettingsManager {
+    i32 file_version;
+    char path[0x400];
+    const char *p404;
+    u8 f408;
+    u8 gap409[0x40c - 0x409];
+    i32 screen_width;
+    i32 screen_height;
+    i32 window_width;
+    i32 window_height;
+    i32 window_left;
+    i32 window_top;
+    i32 screen_refresh_rate;
+    u8 vertical_sync;
+    u8 gap429[0x42c - 0x429];
+    i32 fsaa;
+    i32 widescreen;
+    i32 texture_quality;
+    bool force_multithreaded_d3_d;
+    bool ignore_vendor_presets;
+    u8 gap43a[0x43c - 0x43a];
+    i32 f43c;
+    i32 sfxvolume;
+    i32 music_volume;
+    i32 master_volume;
+    bool music_enabled;
+    u8 gap44d[0x450 - 0x44d];
+    bool invert_y;
+    bool vibration;
+    bool f452;
+    bool bloom_enabled;
+    bool f454;
+    u8 f455;
+    bool dof_enabled;
+    u8 pad457[0x458 - 0x457];
+    i32 f458;
+    i32 desired_shadow_method;
+    bool shadows_enabled;
+    u8 pad461[0x464 - 0x461];
+    i32 f464;
+    i32 desired_dynamic_light_quality;
+    u8 f46c;
+    u8 f46d;
+    bool speed_blur_enabled;
+    u8 f46f;
+    bool process_colour_enabled;
+    u8 f471;
+    bool edge_aaenabled;
+    u8 f473;
+    bool ssaoenabled;
+    u8 f475;
+    bool allow_vendor_extensions;
+    u8 f477;
+    u8 f478;
+    PCSettingsManager();
+    void FUN_00524140();
+    void FUN_00524330();
+    void SetV(i32 v);
+    void SetFlag(bool v);
+    void Validate();
+    void FUN_00524d80(const char *a, bool b, u8 c);
+    void FUN_00524df0();
+    static void xReadFileVersion(nufpar_s *parser);
+    static void xReadScreenWidth(nufpar_s *parser);
+    static void xReadScreenHeight(nufpar_s *parser);
+    static void xReadWindowWidth(nufpar_s *parser);
+    static void xReadWindowHeight(nufpar_s *parser);
+    static void xReadWindowLeft(nufpar_s *parser);
+    static void xReadWindowTop(nufpar_s *parser);
+    static void xReadScreenRefreshRate(nufpar_s *parser);
+    static void xReadVerticalSync(nufpar_s *parser);
+    static void xReadFSAA(nufpar_s *parser);
+    static void xReadWidescreen(nufpar_s *parser);
+    static void xReadTextureQuality(nufpar_s *parser);
+    static void xReadForceMultithreadedD3D(nufpar_s *parser);
+    static void xReadIgnoreVendorPresets(nufpar_s *parser);
+    static void xReadSFXVolume(nufpar_s *parser);
+    static void xReadMusicVolume(nufpar_s *parser);
+    static void xReadMasterVolume(nufpar_s *parser);
+    static void xReadMusicEnabled(nufpar_s *parser);
+    static void xReadMouseSensitivity(nufpar_s *parser);
+    static void xReadInvertY(nufpar_s *parser);
+    static void xReadVibration(nufpar_s *parser);
+    static void xReadBloomEnabled(nufpar_s *parser);
+    static void xReadDofEnabled(nufpar_s *parser);
+    static void xReadDesiredShadowMethod(nufpar_s *parser);
+    static void xReadShadowsEnabled(nufpar_s *parser);
+    static void xReadDesiredDynamicLightQuality(nufpar_s *parser);
+    static void xReadSpeedBlurEnabled(nufpar_s *parser);
+    static void xReadProcessColourEnabled(nufpar_s *parser);
+    static void xReadEdgeAAEnabled(nufpar_s *parser);
+    static void xReadSSAOEnabled(nufpar_s *parser);
+    static void xReadAllowVendorExtensions(nufpar_s *parser);
+    static void xReadUseHires(nufpar_s *parser);
+    static void xReadUseHiresPending(nufpar_s *parser);
+    static void xReadForceShaderModel(nufpar_s *parser);
+};
+
+extern PCSettingsManager g_PCSettings;
+void SetUnk006ec800(i32 v);
+extern i32 g_unk00ac1688;
+
+// from lb1 gameapi/screen_unk.cpp
+void FUN_005bacd0(void) {
+    if (g_unk00ac1694 != 0) {
+        NuRndrBeginScene(1);
+        NuPrimPushCoordSystemInline(0);
+        u32 colours[3] = {0x800000ff, 0x8000ff00, 0x80ff0000};
+        i32 k = 0x100;
+        for (i32 i = 0; i <= 0x100; i++, k--) {
+            FUN_006cc500(0x10, 5, 0);
+            NuPrim2DAddCLR(colours[(u32)k % 3]);
+            NuPrim2DAddXYZ(PS2_VREZ_W * ((f32)i) / PS2_REZ_W, (f32)(i - 0x20) * PS2_VREZ_H / PS2_REZ_H, 100.0f);
+            NuPrim2DAddCLR(colours[(u32)k % 3]);
+            NuPrim2DAddXYZ((f32)(k + 0x100) * PS2_VREZ_W / PS2_REZ_W, (f32)(k + 0xe0) * PS2_VREZ_H / PS2_REZ_H, 100.0f);
+            NuPrimFlushCount();
+        }
+        NuPrimPopCoordSystemInline();
+        NuRndrEndScene();
+    }
+    if (ScreenGrabNeeded != 0) {
+        ScreenGrabNeeded = 0;
+        NuRndrBeginScene(1);
+        SetUnk006ec800(g_unk00ac1688);
+        NuRndrEndScene();
+        pause_fade = 0.0f;
+    }
+}
+
 extern "C" void NeedScreenGrab(i32 needed) {
     ScreenGrabNeeded = needed != 0;
 }
@@ -813,23 +1022,6 @@ void NuRndrRect2di(i32 x, i32 y, i32 w, i32 h, u32 colour, void *material);
 extern "C" void *SolidMtl;
 
 void NuRndrGradRect2di(i32 x, i32 y, i32 w, i32 h, u32 *colours, void *mtl);
-
-struct FADEMTL_s {
-    u8 pad0[0x40];
-    u32 b0 : 4;
-    u32 b4 : 2;
-    u32 b6 : 2;
-    u32 b8 : 2;
-    u32 b10 : 2;
-    u32 b12 : 2;
-    u32 b14 : 2;
-    u32 b16 : 2;
-    u32 b18 : 1;
-    u8 pad1[0x70 - 0x44];
-    f32 opacity;
-    u16 texture_id;
-    u16 sort_priority;
-};
 
 extern FADEMTL_s *g_unk00ac161c;
 

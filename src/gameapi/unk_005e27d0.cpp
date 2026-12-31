@@ -42,47 +42,50 @@ static void NuMtxSetRotationZInline(f32 *m, i32 a) {
 #include "lb1/legogame/worldinfo_unk.h"
 #include "lb1/nu2api/numath/numtx_api.h"
 #include <stddef.h>
+#include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/gameapi/area_unk.h"
 
 typedef struct ZIPUP_s {
-    numtx_s lower_mtx;             // 0x00
-    numtx_s upper_mtx;             // 0x40
-    char name[0x10];               // 0x80
-    nuvec_s lower_position;        // 0x90
-    nuvec_s hook_origin;           // 0x9c
-    nuvec_s upper_position;        // 0xa8
-    u16 hook_x_rotation;           // 0xb4
-    u16 hook_y_rotation;           // 0xb6
-    nuvec_s hook_position;         // 0xb8
-    nuvec_s rider_start_offset;    // 0xc4
-    nuvec_s rider_target_position; // 0xd0
-    GameObject_s *occupant;        // 0xdc
-    u16 pitch_adjustment;          // 0xe0
-    u16 direction;                 // 0xe2
-    u16 facing_angle;              // 0xe4
-    u8 pade6[0xe8 - 0xe6];
+    char name[0x10];               // 0x00
+    nuvec_s lower_position;        // 0x10
+    nuvec_s hook_origin;           // 0x1c
+    nuvec_s upper_position;        // 0x28
+    u16 hook_x_rotation;           // 0x34
+    u16 hook_y_rotation;           // 0x36
+    nuvec_s hook_position;         // 0x38
+    nuvec_s rider_start_offset;    // 0x44
+    nuvec_s rider_target_position; // 0x50
+    GameObject_s *occupant;        // 0x5c
+    u16 pitch_adjustment;          // 0x60
+    u16 direction;                 // 0x62
+    u16 facing_angle;              // 0x64
+    u8 pad66[0x68 - 0x66];
     u16 config0 : 1;
     u16 config1 : 1;
     u16 config2 : 1;
-    u16 has_upper : 1; // 0xe8 bit 3
+    u16 has_upper : 1; // 0x68 bit 3
     u16 config4 : 1;
     u16 config5 : 1;
-    u16 active : 1;  // 0xe8 bit 6
-    u16 visible : 1; // 0xe8 bit 7
-    u16 in_use : 1;  // 0xe8 bit 8
+    u16 active : 1;  // 0x68 bit 6
+    u16 visible : 1; // 0x68 bit 7
+    u16 in_use : 1;  // 0x68 bit 8
     u16 b9 : 1;
-    u16 b10 : 1; // 0xe8 bit 10
-    u8 pade9[0xec - 0xea];
-    f32 lower_ground_height; // 0xec
-    f32 upper_ground_height; // 0xf0
-    u16 lower_x_rotation;    // 0xf4
-    u16 upper_x_rotation;    // 0xf6
-    u16 lower_z_rotation;    // 0xf8
-    u16 upper_z_rotation;    // 0xfa
-    i16 lower_sfx;           // 0xfc
-    i16 upper_sfx;           // 0xfe
-    u8 lower_b100;           // 0x100
-    u8 upper_b101;           // 0x101
-    u8 pad102[0x104 - 0x102];
+    u16 b10 : 1; // 0x68 bit 10
+    u8 pad6a[0x6c - 0x6a];
+    f32 lower_ground_height; // 0x6c
+    f32 upper_ground_height; // 0x70
+    u16 lower_x_rotation;    // 0x74
+    u16 upper_x_rotation;    // 0x76
+    u16 lower_z_rotation;    // 0x78
+    u16 upper_z_rotation;    // 0x7a
+    i16 lower_sfx;           // 0x7c
+    i16 upper_sfx;           // 0x7e
+    u8 lower_b80;            // 0x80
+    u8 upper_b81;            // 0x81
+    u8 pad82[0x84 - 0x82];
+    numtx_s lower_mtx; // 0x84
+    numtx_s upper_mtx; // 0xc4
 } ZIPUP;
 
 typedef struct ZIPUPPROGRESS_s {
@@ -150,7 +153,7 @@ void *ZipUps_ReserveBufferSpace(void *world_ptr) {
     return world->zipups;
 }
 
-static void ZipUp_ResetUnklb1x005fd4e0(ZIPUP *zipup) {
+static void ZipUp_ResetUnk005e08b0(ZIPUP *zipup) {
     NuVecRotateX(&zipup->hook_position, &ZipUp_State->hook_offset, zipup->hook_x_rotation);
     NuVecRotateY(&zipup->hook_position, &zipup->hook_position, zipup->hook_y_rotation);
     NuVecAdd(&zipup->hook_position, &zipup->hook_origin, &zipup->hook_position);
@@ -197,7 +200,7 @@ void ZipUps_Reset(void *world_ptr, void *unused, void *progress_ptr) {
         return;
     }
     for (i32 i = 0; i < WORLD->zipup_count; i++, zipup++) {
-        ZipUp_ResetUnklb1x005fd4e0(zipup);
+        ZipUp_ResetUnk005e08b0(zipup);
         if (progress != NULL && i < 32) {
             i32 word = i / 32;
             u32 bit = 1 << (i & 31);
@@ -205,6 +208,119 @@ void ZipUps_Reset(void *world_ptr, void *unused, void *progress_ptr) {
             zipup->active = (progress->active[word] & bit) != 0;
         }
     }
+}
+
+struct Unk5fd7a0Ent {
+    u8 pad0[0x10 - 0x0];
+    f32 pos[9];
+    u8 pad34[0x68 - 0x34];
+    u16 flags;
+    u8 pad6a[0x6c - 0x6a];
+    f32 lim[2];
+    u8 pad74[0x104 - 0x74];
+};
+
+struct Unk5fd7a0World {
+    u8 gap0[0x4764 - 0x0];
+    Unk5fd7a0Ent *ents;
+    i32 count;
+};
+
+struct Unk5fd7a0Mid {
+    char pad0[0x24];
+
+    struct {
+        char pad0[0xf8];
+        u32 flags;
+    } *inner;
+};
+
+struct Unk5fd7a0Obj {
+    char pad0[0x54];
+    Unk5fd7a0Mid *mid;
+};
+
+// from lb1 gameapi/unk_005fcc40.cpp
+Unk5fd7a0Ent *FUN_005e0b10(Unk5fd7a0World *world, void *pos, f32 radius, f32 *out_dist, i32 *out_slot, u8 *obj) {
+    Unk5fd7a0Ent *e = world->ents;
+    f32 best;
+    i32 i;
+    Unk5fd7a0Ent *result;
+    if (e == NULL) {
+        return NULL;
+    }
+    best = radius + 0.25;
+    result = NULL;
+    i = 0;
+    best = best * best;
+    if (world->count > 0) {
+        do {
+            if (obj != NULL) {
+                u32 fl = e->flags;
+                if (!(fl & 0x40) || !(fl & 0x80)) {
+                    goto next;
+                }
+                if (fl & 0x20) {
+                    if (!(((Unk5fd7a0Obj *)obj)->mid->inner->flags & 0x80000000)) {
+                        goto next;
+                    }
+                    if (!(*(u32 *)(obj + 0x137c) & 0x100000)) {
+                        goto run;
+                    }
+                    goto next;
+                } else {
+                    if (((Unk5fd7a0Obj *)obj)->mid->inner->flags & 0x80000000) {
+                        if (!(*(u32 *)(obj + 0x137c) & 0x100000)) {
+                            goto next;
+                        }
+                    }
+                    if (!(fl & 2) && obj[0x24c] != 0xff) {
+                        goto next;
+                    }
+                }
+            }
+        run: {
+            i32 k;
+            for (k = 0; k < 3; k++) {
+                nuvec_s v;
+                f32 d;
+                if (obj != NULL) {
+                    if (k == 1) {
+                        continue;
+                    }
+                    if (k == 2 && !(e->flags & 8)) {
+                        continue;
+                    }
+                    i32 other = k != 0;
+                    if (e->lim[other] != 2000000.0) {
+                        v.y = e->lim[other];
+                    } else {
+                        v.y = e->pos[k * 3 + 1];
+                    }
+                } else {
+                    v.y = e->pos[k * 3 + 1];
+                }
+                v.x = e->pos[k * 3];
+                v.z = e->pos[k * 3 + 2];
+                d = NuVecDistSqr((nuvec_s *)pos, &v, 0);
+                if (d < best) {
+                    best = d;
+                    result = e;
+                    if (out_slot != NULL) {
+                        *out_slot = k;
+                    }
+                }
+            }
+        }
+        next:
+            i++;
+            e++;
+        } while (i < world->count);
+    }
+    if (out_dist != NULL) {
+        *out_dist = best;
+    }
+    return result;
 }
 
 struct Unklb1x_5fe_ad0Inner {
@@ -246,21 +362,11 @@ struct Unklb1x_5fe_ad0Obj {
     Unklb1x_5fe_ad0Locator locators[1];
 };
 
-struct Unk5fd7a0Ent {
-    u8 pad0[0x10 - 0x0];
-    f32 pos[9];
-    u8 pad34[0x68 - 0x34];
-    u16 flags;
-    u8 pad6a[0x6c - 0x6a];
-    f32 lim[2];
-    u8 pad74[0x104 - 0x74];
-};
-
 struct Unklb1x_5fd_7a0Mid {
     char pad0[0x24];
 
     struct {
-        char pad0[0x148];
+        char pad0[0xf8];
         u32 flags;
     } *inner;
 };
@@ -397,7 +503,43 @@ struct HINT_s {
     u8 b16; // 0x16
 };
 
-void ZipUps_Draw(void *world, void *unused, f32 dt);
+extern GameObject_s *Player[8];
+i32 ActivePlayerInRange(nuvec_s *position, float range_squared, float *distance_squared);
+
+// from lb1 gameapi/unk_005fcc40.cpp
+i32 ZipUps_UpdateHint(HINT_s *hint) {
+    if (hint->b16) {
+        return 0;
+    }
+    WORLDINFO_s *world = WorldInfo_CurrentlyActive();
+    if (world == NULL || world->zipups == NULL) {
+        return 0;
+    }
+    if (world->area != NULL && (world->area->flags & 0x40)) {
+        return 0;
+    }
+    ZIPUP *zipup = world->zipups;
+    for (i32 i = 0; i < world->zipup_count; i++, zipup++) {
+        if (zipup->config5) {
+            for (i32 j = 0; j < 8; j++) {
+                if (Player[j] != NULL && (Player[j]->flags1fc & 0x80) && (Player[j]->p54->p24->flags144 & 0x80000000) &&
+                    !(Player[j]->flags1418 & 0x100000)) {
+                    if (NuVecDistSqr(&Player[j]->lower_position, &zipup->lower_position, 0) < 0.25f) {
+                        return 1;
+                    }
+                    if (zipup->has_upper && NuVecDistSqr(&Player[j]->lower_position, &zipup->upper_position, 0) < 0.25f) {
+                        return 1;
+                    }
+                }
+            }
+        } else if ((ZipUp_State->flags & 2) && zipup->active) {
+            if (ActivePlayerInRange(&zipup->lower_position, 2.0f, NULL)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 struct ZipDrawView {
     u8 pad0[0x10 - 0x0];
@@ -408,16 +550,175 @@ struct ZipDrawView {
     u16 rotz[2];
 };
 
+extern "C" i32 NuSpecialDrawAtAlpha(nuhspecial_s *handle, numtx_s *matrix, f32 alpha);
+
+// from lb1 gameapi/unk_005fcc40.cpp
+static void ZipUp_DrawFloorTarget(ZipDrawView *z, i32 idx, WORLDINFO_s *world, u16 angle, f32 alpha, i32 slot) {
+    numtx_s mtx;
+    nuvec_s v;
+    if (slot == -1) {
+        return;
+    }
+    if (world->lev_objs[slot].active == 0) {
+        return;
+    }
+    i32 b = idx != 0;
+    NuMtxSetRotationY(&mtx, angle);
+    NuMtxRotateZ(&mtx, z->rotz[b]);
+    NuMtxRotateX(&mtx, z->rotx[b]);
+    v.x = z->pos[idx].x;
+    v.y = z->y[b];
+    v.z = z->pos[idx].z;
+    NuMtxTranslate(&mtx, &v);
+    NuSpecialDrawAtAlpha(&world->lev_objs[slot].special, &mtx, alpha);
+}
+
+i32 NuSpecialDrawAt(nuhspecial_s *sp, numtx_s *mtx);
+
+void ZipUp_DrawFloorTarget(ZipDrawView *z, i32 idx, WORLDINFO_s *world, u16 angle, f32 alpha, i32 slot);
+void FloorTarget_Draw(WORLDINFO_s *world, nuvec_s *position, u16 x_rotation, u16 z_rotation, f32 alpha, f32 scale, i32 object0,
+                      i32 object1);
+void EnableShadowMapRendering(i32 enable);
+void ResetShadowMapRendering(void);
+i32 NuSpecialDrawAtAlpha(nuhspecial_s *handle, numtx_s *matrix, f32 alpha);
+
+// from lb1 gameapi/unk_005fcc40.cpp
+void ZipUps_Draw(void *world_ptr, void *unused, f32 dt) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    ZIPUP *zipup;
+    u16 spin;
+    f32 alpha;
+    i32 i;
+    numtx_s mtx;
+    if (world == NULL) {
+        return;
+    }
+    zipup = world->zipups;
+    if (zipup == NULL) {
+        return;
+    }
+    spin = (u16)(NuFmod(GameTimer.time_elapsed, 5.0f) / 5.0 * 65536.0);
+    alpha = NuSinApprox((i32)(NuFmod(GameTimer.time_elapsed_mod_seconds, 0.5f) * 2.0 * 65536.0)) * 0.2f + 0.8f;
+    for (i = 0; i < world->zipup_count; i++, zipup++) {
+        ZIPUPSTATE *st;
+        nuvec_s v;
+        nuvec_s sum;
+        if (!zipup->active || !zipup->visible) {
+            continue;
+        }
+        st = ZipUp_State;
+        if (zipup->config5) {
+            if (zipup->config4 && st->hook != 0xffff && world->lev_objs[(i16)st->hook].active != 0) {
+                if (!(st->flags & 1)) {
+                    NuMtxSetRotationX(&mtx, zipup->hook_x_rotation);
+                    NuMtxRotateY(&mtx, zipup->hook_y_rotation);
+                    NuMtxTranslate(&mtx, &zipup->hook_origin);
+                    NuSpecialDrawAt(&world->lev_objs[(i16)ZipUp_State->hook].special, &mtx);
+                } else {
+                    v.x = 0.0f;
+                    v.y = st->hook_y;
+                    v.z = st->hook_z;
+                    NuVecRotateY(&v, &v, (u16)zipup->facing_angle);
+                    NuVecAdd(&sum, &zipup->lower_position, &v);
+                    NuMtxSetTranslation(&mtx, &sum);
+                    NuSpecialDrawAt(&world->lev_objs[(i16)ZipUp_State->hook].special, &mtx);
+                    if (zipup->has_upper && ((ZipUp_State)->flags & 1)) {
+                        NuVecRotateY(&v, &v, 0x8000);
+                        NuVecAdd(&sum, &zipup->upper_position, &v);
+                        NuMtxSetTranslation(&mtx, &sum);
+                        NuSpecialDrawAt(&world->lev_objs[(i16)ZipUp_State->hook].special, &mtx);
+                    }
+                }
+            }
+            st = ZipUp_State;
+            if (st->sfx == -1) {
+                ZipUp_DrawFloorTarget((ZipDrawView *)zipup, 0, world, spin, alpha, (i16)st->swirl_b);
+                if (zipup->has_upper) {
+                    ZipUp_DrawFloorTarget((ZipDrawView *)zipup, 2, world, spin, alpha, (i16)(ZipUp_State)->swirl_b);
+                }
+            }
+            st = ZipUp_State;
+            if ((i16)st->marker == -1 || world->lev_objs[(i16)st->marker].active == 0) {
+                continue;
+            }
+            if (zipup->lower_b80 != 2) {
+                mtx = zipup->lower_mtx;
+                NuSpecialDrawAt(&world->lev_objs[(i16)st->marker].special, &mtx);
+                if (zipup->lower_b80 == 0) {
+                    st = ZipUp_State;
+                    if (st->marker_alt != 0xffff && world->lev_objs[(i16)st->marker_alt].active != 0) {
+                        NuSpecialDrawAt(&world->lev_objs[(i16)st->marker_alt].special, &mtx);
+                    }
+                }
+            }
+            st = ZipUp_State;
+            if (st->flags & 8) {
+                v.x = zipup->lower_mtx.m30;
+                v.y = zipup->lower_mtx.m31 + (f64)0.005f;
+                v.z = zipup->lower_mtx.m32;
+                FloorTarget_Draw(world, &v, 0, 0, 1.0f, 1.0f, -1, -1);
+            }
+            if (!zipup->has_upper) {
+                continue;
+            }
+            if (zipup->upper_b81 != 2) {
+                mtx = zipup->upper_mtx;
+                NuSpecialDrawAt(&world->lev_objs[(i16)(ZipUp_State)->marker].special, &mtx);
+                if (zipup->upper_b81 == 0) {
+                    st = ZipUp_State;
+                    if (st->marker_alt != 0xffff && world->lev_objs[(i16)st->marker_alt].active != 0) {
+                        NuSpecialDrawAt(&world->lev_objs[(i16)st->marker_alt].special, &mtx);
+                    }
+                }
+            }
+            st = ZipUp_State;
+            if (st->flags & 8) {
+                v.x = zipup->upper_mtx.m30;
+                v.y = zipup->upper_mtx.m31 + (f64)0.005f;
+                v.z = zipup->upper_mtx.m32;
+                FloorTarget_Draw(world, &v, 0, 0, 1.0f, 1.0f, -1, -1);
+            }
+            continue;
+        }
+        if (zipup->config4 && st->hook != 0xffff && world->lev_objs[(i16)st->hook].active != 0) {
+            EnableShadowMapRendering(0);
+            NuMtxSetRotationX(&mtx, zipup->hook_x_rotation);
+            NuMtxRotateY(&mtx, zipup->hook_y_rotation);
+            NuMtxTranslate(&mtx, &zipup->hook_origin);
+            NuSpecialDrawAt(&world->lev_objs[(i16)ZipUp_State->hook].special, &mtx);
+            ResetShadowMapRendering();
+        }
+        st = ZipUp_State;
+        if ((st->flags & 2) && zipup->config1 && st->endpoint != 0xffff && world->lev_objs[(i16)st->endpoint].active != 0) {
+            NuMtxSetTranslation(&mtx, &zipup->lower_position);
+            NuSpecialDrawAtAlpha(&world->lev_objs[(i16)(ZipUp_State)->endpoint].special, &mtx, 1.0f);
+            if (zipup->has_upper) {
+                NuMtxSetTranslation(&mtx, &zipup->upper_position);
+                NuSpecialDrawAtAlpha(&world->lev_objs[(i16)(ZipUp_State)->endpoint].special, &mtx, 1.0f);
+            }
+            if (zipup->config2) {
+                st = ZipUp_State;
+                ZipUp_DrawFloorTarget((ZipDrawView *)zipup, 0, world, spin, alpha, (i16)st->swirl_a);
+                if (zipup->has_upper) {
+                    ZipUp_DrawFloorTarget((ZipDrawView *)zipup, 2, world, spin, alpha, (i16)(ZipUp_State)->swirl_a);
+                }
+            }
+        }
+    }
+}
+
+void ZipUps_Draw(void *world, void *unused, f32 dt);
+
 static void ZipUp_SetVisible(ZIPUP *zipup, i32 visible) {
     zipup->visible = visible != 0;
     if (zipup->visible) {
         if (ZipUp_State->sfx == -1) {
             return;
         }
-        if (zipup->lower_sfx == -1 && zipup->lower_b100 != 2) {
+        if (zipup->lower_sfx == -1 && zipup->lower_b80 != 2) {
             zipup->lower_sfx = NewPlatPickupInst(&zipup->lower_mtx, ZipUp_State->sfx);
         }
-        if (zipup->has_upper && zipup->upper_sfx == -1 && zipup->upper_b101 != 2) {
+        if (zipup->has_upper && zipup->upper_sfx == -1 && zipup->upper_b81 != 2) {
             zipup->upper_sfx = NewPlatPickupInst(&zipup->upper_mtx, ZipUp_State->sfx);
         }
     } else {
@@ -545,6 +846,91 @@ i32 ZipUp_ActivateRev(GIZMO *gizmo, i32 value, i32 query) {
     return 1;
 }
 
+extern "C" i32 EdFileReadInt(void);
+extern "C" void EdFileRead(void *buf, i32 len);
+extern "C" void EdFileReadNuVec(nuvec_s *out);
+extern "C" u16 EdFileReadUnsignedShort(void);
+extern "C" u8 EdFileReadUnsignedChar(void);
+
+// from lb1 gameapi/unk_005fcc40.cpp
+i32 ZipUps_Load(void *world_ptr, void *unused) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    i32 i = 0;
+    if (world->zipup_count == 0) {
+        i32 version = EdFileReadInt();
+        world->zipup_count = EdFileReadInt();
+        for (i = 0; i < world->zipup_count; i++) {
+            EdFileRead(world->zipups[i].name, 0x10);
+            EdFileReadNuVec(&world->zipups[i].lower_position);
+            EdFileReadNuVec(&world->zipups[i].hook_origin);
+            EdFileReadNuVec(&world->zipups[i].upper_position);
+            world->zipups[i].hook_x_rotation = EdFileReadUnsignedShort();
+            world->zipups[i].hook_y_rotation = EdFileReadUnsignedShort();
+            world->zipups[i].config0 = EdFileReadUnsignedChar() != 0;
+            world->zipups[i].config1 = EdFileReadUnsignedChar() != 0;
+            world->zipups[i].has_upper = EdFileReadUnsignedChar() != 0;
+            if (version >= 2) {
+                world->zipups[i].config4 = EdFileReadUnsignedChar() != 0;
+            } else {
+                world->zipups[i].config4 = 1;
+            }
+            if (version >= 3) {
+                world->zipups[i].config5 = EdFileReadUnsignedChar() != 0;
+            } else {
+                world->zipups[i].config5 = 0;
+            }
+            if (version >= 4) {
+                world->zipups[i].config2 = EdFileReadUnsignedChar() != 0;
+            } else {
+                world->zipups[i].config2 = 1;
+            }
+            if (version >= 5) {
+                world->zipups[i].b10 = EdFileReadUnsignedChar() != 0;
+            } else {
+                world->zipups[i].b10 = 0;
+            }
+            if (version >= 6) {
+                world->zipups[i].lower_b80 = EdFileReadUnsignedChar();
+                world->zipups[i].upper_b81 = EdFileReadUnsignedChar();
+            } else {
+                world->zipups[i].lower_b80 = 0;
+                world->zipups[i].upper_b81 = 0;
+            }
+            world->zipups[i].lower_sfx = -1;
+            world->zipups[i].upper_sfx = -1;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+// from lb1 gameapi/unk_005fcc40.cpp
+static void ZipUp_RestartSfx(ZIPUP *zipup) {
+    if (zipup->lower_sfx != -1) {
+        DeletePlatinst(zipup->lower_sfx);
+        zipup->lower_sfx = -1;
+    }
+    if (zipup->upper_sfx != -1) {
+        DeletePlatinst(zipup->upper_sfx);
+        zipup->upper_sfx = -1;
+    }
+    if (zipup->config5 && ZipUp_State->sfx != -1) {
+        if (zipup->lower_b80 != 2 && zipup->lower_sfx == -1) {
+            zipup->lower_sfx = NewPlatPickupInst(&zipup->lower_mtx, ZipUp_State->sfx);
+        }
+        if (zipup->has_upper && zipup->upper_b81 != 2 && zipup->upper_sfx == -1) {
+            zipup->upper_sfx = NewPlatPickupInst(&zipup->upper_mtx, ZipUp_State->sfx);
+        }
+    }
+}
+
+// from lb1 gameapi/unk_005fcc40.cpp
+void ZipUps_InitTerrain(WORLDINFO_s *world) {
+    for (i32 i = 0; i < world->zipup_count; i++) {
+        ZipUp_RestartSfx(&world->zipups[i]);
+    }
+}
+
 // from saga-pc legogame/zipup.cpp
 static i32 ZipUpFree(ZIPUP_5e0cc0 *zipup) {
     if (zipup == NULL) {
@@ -557,6 +943,67 @@ static i32 ZipUpFree(ZIPUP_5e0cc0 *zipup) {
         return 0;
     }
     return 1;
+}
+
+struct Unk5fead0Tbl {
+    char pad0[0x14];
+    i32 flag[1];
+};
+
+struct Unk5fead0Inner {
+    u8 gap0[0x180 - 0x0];
+    i8 idx180;
+    u8 pad181[0x184 - 0x181];
+    i8 idx184;
+    u8 pad185[0x192 - 0x185];
+    i8 idx192;
+};
+
+struct Unk5fead0Mid {
+    char pad0[0x24];
+    Unk5fead0Inner *inner;
+};
+
+struct Unk5fead0Locator {
+    char pad0[0x30];
+    nuvec_s translation;
+    f32 pad3c;
+};
+
+struct Unk5fead0Obj {
+    char pad0[0x50];
+    Unk5fead0Tbl *tbl;
+    Unk5fead0Mid *mid;
+    char pad58[0x80 - 0x58];
+    f32 x80, y84, z88;
+    char pad8c[0xb0 - 0x8c];
+    f32 yb0;
+    char padb4[0x258 - 0xb4];
+    u8 flag258;
+    char pad259[0xb80 - 0x259];
+    Unk5fead0Locator locators[1];
+};
+
+// from lb1 gameapi/unk_005fcc40.cpp
+static void FUN_005e1d50(Unk5fead0Obj *obj, nuvec_s *out) {
+    i32 joint;
+
+    Unk5fead0Inner *in = obj->mid->inner;
+    if ((joint = in->idx192) != -1 && obj->tbl->flag[joint] != 0 && obj->flag258 != 0) {
+        *out = obj->locators[joint].translation;
+    } else if ((joint = in->idx184) != -1 && obj->tbl->flag[joint] != 0 && obj->flag258 != 0) {
+        *out = obj->locators[joint].translation;
+    } else if ((joint = in->idx180) != -1 && obj->tbl->flag[joint] != 0 && obj->flag258 != 0) {
+        *out = obj->locators[joint].translation;
+    } else {
+        out->x = obj->x80;
+        out->y = obj->y84 + obj->yb0;
+        out->z = obj->z88;
+    }
+}
+
+void Unk_InlineUser_005e1d50(Unk5fead0Obj *obj, nuvec_s *out) {
+    FUN_005e1d50(obj, out);
 }
 
 i32 Unk_InlineUser_005e0cc0(ZIPUP_5e0cc0 *zipup) {
@@ -615,31 +1062,6 @@ void ZipUps_ClearProgress(void *world, void *progress_ptr) {
     }
 }
 
-void ZipUps_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) {
-    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
-    ZIPUPPROGRESS *progress = (ZIPUPPROGRESS *)progress_ptr;
-    if (progress == NULL) {
-        return;
-    }
-    ZipUps_ClearProgress(NULL, progress);
-    if (world != NULL && world->zipups != NULL) {
-        ZIPUP *zipup = world->zipups;
-        for (i32 i = 0; i < world->zipup_count; i++, zipup++) {
-            if (i >= 32) {
-                break;
-            }
-            i32 word = i / 32;
-            u32 bit = 1 << (i & 31);
-            if (!zipup->visible) {
-                progress->visible[word] &= ~bit;
-            }
-            if (!zipup->active) {
-                progress->active[word] &= ~bit;
-            }
-        }
-    }
-}
-
 char *ZipUp_GetOutputName(GIZMO *gizmo, i32 output) {
     if ((u32)output <= 1) {
         return ZipUp_OutputNames[output];
@@ -672,6 +1094,31 @@ i32 ZipUp_GetOutput(GIZMO *gizmo, i32 output, i32 b) {
 
 i32 ZipUps_Load(void *world, void *unused);
 i32 zipup_gizmotype_id = -1;
+
+void ZipUps_StoreProgress(void *world_ptr, void *unused, void *progress_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    ZIPUPPROGRESS *progress = (ZIPUPPROGRESS *)progress_ptr;
+    if (progress == NULL) {
+        return;
+    }
+    ZipUps_ClearProgress(NULL, progress);
+    if (world != NULL && world->zipups != NULL) {
+        ZIPUP *zipup = world->zipups;
+        for (i32 i = 0; i < world->zipup_count; i++, zipup++) {
+            if (i >= 32) {
+                break;
+            }
+            i32 word = i / 32;
+            u32 bit = 1 << (i & 31);
+            if (!zipup->visible) {
+                progress->visible[word] &= ~bit;
+            }
+            if (!zipup->active) {
+                progress->active[word] &= ~bit;
+            }
+        }
+    }
+}
 
 ADDGIZMOTYPE *ZipUps_RegisterGizmo(i32 type_id) {
     static char *name = "ZipUp";
@@ -824,6 +1271,27 @@ void FUN_005e2c10(nuvec_s *start, nuvec_s *end, f32 scale, void *mtl, f32 t, f32
     NuMtxTranslate((numtx_s *)m, start);
     NuRndrTriStrip3dClip(vtx, 10, m, mtl);
 }
+
+struct Unk5ffa50Vtx {
+    f32 pos[3];
+    f32 nrm[3];
+    u32 col;
+    f32 u, v;
+};
+
+extern i32 g_unk0096055c;
+void FUN_005fead0(Unk5fead0Obj *obj, nuvec_s *out);
+
+struct Unk5ff920Mtl {
+    char pad0[0x40];
+    u32 flags40;
+    char pad44[0x70 - 0x44];
+    f32 f70;
+    i16 s74;
+};
+
+extern Unk5ff920Mtl *g_unk00aca5b0;
+extern i32 g_unk00960560;
 
 // from lb1 gameapi/grabber_unk.cpp
 void Unk_005e3250(void) {

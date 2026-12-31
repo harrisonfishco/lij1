@@ -3,6 +3,7 @@
 // anchors; identified by saga's bodies (no Mac symbols).
 
 #include "lb1/nu2api/nucore/nuapi_unk.h"
+#include "lb1/nu2api/nucore/numem.h"
 
 void NuTimeGetTicksPS(u32 *low, u32 *high);
 
@@ -90,6 +91,36 @@ f32 NuTimeMilliSeconds(NUTIME *t) {
 
 f32 NuTimeScanlines(NUTIME *t) {
     return NuTimeSeconds(t) * 272.0f * 60.0f;
+}
+
+extern i32 nuapi_forced_frame_time;
+extern int nuapi_padrec_buffersize;
+
+// from lb1 nu2api/nucore/nuapi.cpp
+// The whole struct, for the memset (its fields are declared above).
+void NuAPIInit(void) {
+    memset(&nuapi, 0, sizeof(nuapi));
+    nuapi.video_mode = 2;
+    nuapi.fps = 60.0f;
+    nuapi.video_swap_mode = 5;
+    nuapi.unk50 = nuapi_forced_frame_time;
+    nuapi.language = 2;
+    nuapi.unk04 = 0;
+    nuapi.video_aspect = 0;
+    nuapi.disable_os_menu_freeze = 0;
+    nuapi.multi_thread_render = 1;
+    nuapi.unkb4 = 0;
+    nuapi.pad_record.end_record_buttons = 0;
+    nuapi.pad_record.end_play_buttons = 0;
+    nuapi.wind = 0;
+    nuapi.current_gscene = 0;
+    nuapi.pad_record.buf_size = nuapi_padrec_buffersize;
+    nuapi.unka8 = 4;
+    nuapi.unka4 = 8;
+    for (i32 i = 0; i < 4; i++) {
+        nuapi.unkb8[i] = 0.0f;
+    }
+    memset(nuapi.unke0, 0, sizeof(nuapi.unke0));
 }
 
 void bgSuspendMain(int lines);

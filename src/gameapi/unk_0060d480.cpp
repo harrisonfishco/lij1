@@ -18,6 +18,8 @@
 #include "lb1/nu2api/nucore/nustring.h"
 #include "lb1/nu2api/numath/nufloat.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/gameapi/ai/aisys_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -125,6 +127,13 @@ i32 Tag_FindGameObject_TOGGLE(char *obj) {
     return -1;
 }
 
+extern i32 g_unk0096058c;
+extern f32 g_unk00965488;
+extern i32 g_unk00965484;
+extern "C" char *Player[];
+extern i32 g_unk00960590;
+extern i32 g_unk00ace070;
+
 extern i32 g_unk00933d04;
 extern i32 g_unk00933d08;
 extern "C" i32 Collection_Got(i32 id);
@@ -195,6 +204,48 @@ void ClearTakeOverObjectSys(void) {
 
 extern i32 g_unk00ad1088;
 
+struct TagEntry0060d9b0_60d9b0 {
+    char *obj;
+    char pad4[0x14 - 4];
+    char name[0x10];
+    u16 w24;
+    u8 b26;
+    i8 b27;
+    i8 b28;
+    char pad29[3];
+};
+
+extern TagEntry0060d9b0 g_unk00ad0eb8[8];
+
+// from lb1 gameapi/unk_00637650.cpp
+void RegisterTakeOverObject(GameObject_s *obj_) {
+    char *obj = (char *)obj_;
+    if (!(*(u8 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0xf0) & 0x80) && (*(u32 *)(obj + 0x1f8) & 0x4000) &&
+        !(((TagWorld00637c00 *)WORLD)->p12c->f64 & 0x100000)) {
+        i32 v = ((TagWorld00637c00 *)WORLD)->p12c->b_d8;
+        if (g_unk00ad1088 < 8 && (*(u32 *)(obj + 0x1f8) & 0x400)) {
+            i32 i;
+            for (i = 0; i < g_unk00ad1088; i++) {
+                if (((TagEntry0060d9b0_60d9b0 *)&g_unk00ad0eb8)[i].obj == obj) {
+                    return;
+                }
+            }
+            ((TagEntry0060d9b0_60d9b0 *)&g_unk00ad0eb8)[i].obj = obj;
+            char *p = *(char **)(obj + 0x294);
+            if (p != 0 && *(char **)(p + 8) != 0) {
+                NuStrNCpy(((TagEntry0060d9b0_60d9b0 *)&g_unk00ad0eb8)[i].name, *(char **)(p + 8), 16);
+            }
+            ((TagEntry0060d9b0_60d9b0 *)&g_unk00ad0eb8)[i].w24 = *(u16 *)(obj + 0x150c);
+            ((TagEntry0060d9b0_60d9b0 *)&g_unk00ad0eb8)[i].b26 = *(u8 *)(obj + 0x3c8);
+            ((TagEntry0060d9b0_60d9b0 *)&g_unk00ad0eb8)[i].b27 = v;
+            ((TagEntry0060d9b0_60d9b0 *)&g_unk00ad0eb8)[i].b28 = v;
+            g_unk00ad1088++;
+        }
+    }
+}
+
+extern i32 g_unk00ad1088;
+
 // g_unk00ad0eb8 as the take-over store and restore passes see it.
 struct TakeOverlb1x00637e50 {
     GameObject_s *object; // 0x00
@@ -253,6 +304,101 @@ void FUN_0060daa0(void) {
             takeoverobjects[index].hitpoints = takeoverobjects[index].object->hitpoints;
         }
         takeoverobjects[index].current_level = (u8)level;
+    }
+}
+
+// g_unk00ad0eb8 as the take-over store and restore passes see it.
+struct TakeOver0060dc00 {
+    GameObject_s *object; // 0x00
+    NUVEC position;       // 0x04
+    i32 heading;          // 0x10
+    char script_name[16]; // 0x14
+    i16 character_id;     // 0x24
+    u8 source_creature;   // 0x26
+    u8 registered_level;  // 0x27
+    u8 current_level;     // 0x28
+    u8 hitpoints;         // 0x29
+    u8 contact_index;     // 0x2a
+    u8 pad2b;
+};
+
+struct TagEntry00637c00 {
+    char *obj;
+    char pad4[0x14 - 4];
+    char name[0x10];
+    u16 w24;
+    u8 b26;
+    i8 b27;
+    i8 b28;
+    char pad29[3];
+};
+
+extern TagEntry0060d9b0 g_unk00ad0eb8[8];
+extern i32 g_unk00ad1088;
+struct DynGroup;
+GameObject_s *AddDynamicCreature(i32 model, NUVEC *position, i32 angle, char *script_name, struct AIPATHINFO_s *path_info_, DynGroup *group,
+                                 i32 set_on_surface, struct nugspline_s *spline, NUVEC *spline_offset, i32 spline_mode, i32 creature_set,
+                                 struct PLAYERITEMTYPE_s *item);
+extern "C" i32 KillGameObject(GameObject_s *object, i32 reason, i32 a);
+void SnapCreaturePos(GameObject_s *object, nuvec_s *position, i32 angle, AIPATHINFO_s *path_info, i32 set_on_surface);
+void InitPlayerAI(GameObject_s *object);
+void TakeOverGameObject(GameObject_s *rider, GameObject_s *vehicle, i32 blend_camera, i32 immediate);
+
+// from lb1 gameapi/unk_00637650.cpp
+void FUN_0060dc00(i32 restore_progress) {
+    if (netclient != 0) {
+        return;
+    }
+    i32 level = ((TagWorld00637c00 *)WORLD)->p12c->b_d8;
+    TakeOver0060dc00 *takeover = (TakeOver0060dc00 *)((TagEntry00637c00 *)&g_unk00ad0eb8);
+    for (i32 i = 0; i < g_unk00ad1088; ++i) {
+        if (restore_progress != 0 || takeover[i].current_level != level) {
+            takeover[i].object = 0;
+        }
+        if (takeover[i].contact_index != 0xff) {
+            takeover[i].current_level = (u8)level;
+        }
+        if (takeover[i].registered_level == level) {
+            if (takeover[i].object == 0) {
+                if (takeover[i].source_creature == 0xff) {
+                    if (takeover[i].current_level == level) {
+                        takeover[i].object = AddDynamicCreature(takeover[i].character_id, &takeover[i].position, takeover[i].heading,
+                                                                takeover[i].script_name, 0, 0, 1, 0, 0, 0, 0, 0);
+                    }
+                } else {
+                    GameObject_s *candidate = (GameObject_s *)Obj;
+                    for (i32 j = 0; j < HIGHGAMEOBJECT; ++j, ++candidate) {
+                        if (candidate->b3c8 == takeover[i].source_creature) {
+                            takeover[i].object = candidate;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (takeover[i].object != 0 && takeover[i].current_level != level) {
+                KillGameObject(takeover[i].object, 5, 0);
+                takeover[i].object = 0;
+            }
+        } else if (takeover[i].current_level == level && takeover[i].object == 0) {
+            takeover[i].object = AddDynamicCreature(takeover[i].character_id, &takeover[i].position, takeover[i].heading,
+                                                    takeover[i].script_name, 0, 0, 1, 0, 0, 0, 0, 0);
+        }
+        if (takeover[i].object != 0) {
+            takeover[i].object->current_hp = takeover[i].hitpoints;
+            GameObject_s *controller;
+            if (!(takeover[i].contact_index != 0xff && (controller = (GameObject_s *)((char **)Player)[takeover[i].contact_index]) != 0)) {
+                SnapCreaturePos(takeover[i].object, &takeover[i].position, takeover[i].heading, 0, 1);
+            } else {
+                takeover[i].object->b257 = 0;
+                takeover[i].object->flags1fc |= 0x1000;
+                takeover[i].object->flags1fc |= 1;
+                takeover[i].object->b3ce = 2;
+                SnapCreaturePos(takeover[i].object, &controller->position, controller->u246,
+                                (AIPATHINFO_s *)((struct AIPATHINFO_s *)((char *)controller + 0x3e8)), 1);
+                InitPlayerAI((GameObject_s *)controller);
+                TakeOverGameObject(controller, takeover[i].object, 0, 1);
+            }
+        }
     }
 }
 
@@ -433,6 +579,21 @@ void FUN_0060e1d0(char *obj, char *target) {
     }
 }
 
+// from lb1 gameapi/unk_00637650.cpp
+void FUN_0060e310(char *target) {
+    if (target != 0 && (*(u32 *)(target + 0x1370) & 0x400000) == 0) {
+        for (i32 i = 0; i < HIGHGAMEOBJECT; i++) {
+            char *o = ((char *)Obj) + i * 0x15b0;
+            if (o != 0 && (*(u8 *)(o + 0x14e4) & 8) == 0) {
+                u32 f = *(u32 *)(o + 0x1fc);
+                if ((f & 1) != 0 && (f & 0x1000) != 0 && *(char **)(o + 0x1144) == target) {
+                    *(char **)(o + 0x1144) = 0;
+                }
+            }
+        }
+    }
+}
+
 extern i32 g_unk00933cac;
 extern i16 g_unk00934ad8;
 
@@ -442,6 +603,31 @@ i32 TagHasEntry(TagObj *obj) {
         return 1;
     }
     return 0;
+}
+
+void NewRumble(nupad_s *pad, f32 strength, i32 frames);
+extern i32 g_unk00933cac;
+extern i16 g_unk00934ad8;
+extern "C" f32 AnimDuration(i32 a, i32 b, f32 c, f32 d, i32 e);
+extern void (*g_unk00ad10a0)(char *);
+
+// from lb1 gameapi/unk_00637650.cpp
+i32 FUN_0060e3d0(char *obj, char *player) {
+    if (!TagHasEntry((TagObj *)obj)) {
+        return 0;
+    }
+    if (player != 0) {
+        NewRumble(**(nupad_s ***)(player + 0x1114), 0.6f, 0);
+    }
+    *(u8 *)(obj + 0x9c5) = (u8)g_unk00933cac;
+    *(i16 *)(obj + 0x9ba) = g_unk00934ad8;
+    *(f32 *)(obj + 0x988) = AnimDuration(*(i16 *)(obj + 0x150c), *(i16 *)(obj + 0x9ba), 0.0f, 0.0f, 1);
+    *(u32 *)(obj + 0x9cc) &= 0xffffffbf;
+    *(f32 *)(obj + 0x980) = 0.0f;
+    if (g_unk00ad10a0 != 0) {
+        g_unk00ad10a0(obj);
+    }
+    return 1;
 }
 
 extern i32 g_unk00933cac;
@@ -637,6 +823,9 @@ void FUN_0060e820(Unk639100Sys *sys) {
         }
     }
 }
+
+extern numtx_s *NuSpecialGetDrawMtx(nuhspecial_s *sp);
+extern void NuSpecialUpdate(nuhspecial_s *sp);
 
 struct Unklb1x00638420Inner {
     char padb8[0xb8];

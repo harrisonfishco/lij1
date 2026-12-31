@@ -35,52 +35,21 @@ struct Unk_GameObject50 {
 };
 
 struct Unk_GameObject54_24 {
-    u8 pad0[0xa8];
-    f32 tiptoe_speed; // 0xa8
-    f32 walk_speed;   // 0xac
-    f32 run_speed;    // 0xb0
-    u8 padb4[0xb8 - 0xb4];
-    f32 gravity; // 0xb8
-    f32 fbc;     // 0xbc, GameShadow: 0 = ignore hover layer
-    u8 padc0[0xc8 - 0xc0];
-    f32 jump_height; // 0xc8
-    u8 padcc[0xe0 - 0xcc];
-    f32 collision_radius; // 0xe0, GameObjectDimensions (times f152c)
-    u8 pade4[0x11c - 0xe4];
-    f32 f11c; // 0x11c
-    u8 pad120[0x128 - 0x120];
-    f32 f128; // 0x128
-    u8 pad12c[0x13c - 0x12c];
-    u32 flags13c; // 0x13c, ability bits (Condition_HasAbility)
-    u8 pad140[0x144 - 0x140];
-    u32 flags144; // 0x144
-    u32 flags148; // 0x148
-    u32 flags14c; // 0x14c, 0x10000000 = Condition_GotGun override
-    u8 b150;      // 0x150, bit 1: Player_HasFastBuild
-    u8 pad151[0x1a2 - 0x151];
-    i16 sfx_hurt; // 0x1a2
-    u8 pad1a4[0x1d6 - 0x1a4];
-    i16 s1d6;       // 0x1d6
-    u16 coin_value; // 0x1d8
-    u8 pad1da[0x1dc - 0x1da];
-    u8 b1dc[1]; // 0x1dc
-    u8 pad1dd[0x1f0 - 0x1dd];
-    i8 weapon_shoot_joints[4]; // 0x1f0
-    u8 pad1f4[0x208 - 0x1f4];
-    i8 b208; // 0x208
-    u8 pad209[0x213 - 0x209];
-    i8 collision_locator; // 0x213, GameObjectDimensions: -1 = none
-    u8 pad214[0x215 - 0x214];
-    i8 model_origin_locator; // 0x215, GameObjectOrigin: -1 = none (saga
-                             // model_origin_joint)
-    u8 pad216[0x217 - 0x216];
-    i8 hat_locator2; // 0x217, LoseHat fallback locator
-    i8 hat_locator;  // 0x218
-    u8 pad219[0x21b - 0x219];
-    i8 poo_locator; // 0x21b
-    u8 pad21c[0x226 - 0x21c];
-    u8 b226;             // 0x226, Action_SetHitPoints default hit points
-    u8 shield_hitpoints; // 0x227
+    u8 pad0[0x50];
+    f32 tiptoe_speed; // 0x50
+    f32 walk_speed;   // 0x54
+    f32 run_speed;    // 0x58
+    u8 pad5c[0x68 - 0x5c];
+    f32 jump_speed; // 0x68
+    u8 pad6c[0xf0 - 0x6c];
+    u32 flags13c; // 0xf0, ability bits (Condition_HasAbility)
+    u8 padf4[0xf8 - 0xf4];
+    u32 flags144; // 0xf8
+    u32 flags148; // 0xfc
+    u32 flags14c; // 0x100
+    u8 pad104[0x199 - 0x104];
+    i8 hat_locator2; // 0x199, LoseHat fallback locator
+    i8 hat_locator;  // 0x19a
 };
 
 struct Unk_GameObject54 {

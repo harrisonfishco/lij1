@@ -5367,6 +5367,16 @@ char *NuStrStr(char *haystack, const char *needle);
 static void Unk_0069fd90(...) {
 }
 
+// from lb1 gameapi/cutscene/gcutscn.cpp
+void Nu3dIncludesMtxFlipZ(numtx_s *matrix) {
+    matrix->m02 = -matrix->m02;
+    matrix->m12 = -matrix->m12;
+    matrix->m20 = -matrix->m20;
+    matrix->m21 = -matrix->m21;
+    matrix->m23 = -matrix->m23;
+    matrix->m32 = -matrix->m32;
+}
+
 void copyAnims(void *target, void *source);
 
 void CutSceneSwapStreamAsset(void *instance);

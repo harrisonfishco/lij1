@@ -2894,6 +2894,18 @@ DEBRISKEY *FUN_00554bb0(i32 id) {
     return NULL;
 }
 
+void FUN_0055bb40();
+extern DEBRIS_CHUNK_CONTROL *debris_chunk_control_stack[2];
+extern DEBRIS_CHUNK_CONTROL **freechunkcontrols;
+extern i32 freechunkcontrolsptr;
+extern i32 freedebchkptrg;
+void LinkDmaParticalSets(DEBRIS_PARTICLE_CHUNK **chunks, i32 count);
+extern i32 debrischunks;
+extern i32 debrischunksglass;
+extern DEBRIS_RENDER_CHUNK *ParticleChunkToRender;
+void RemoveParticleChunkFromRenderStack(struct debris_render_chunk_s *chunk);
+extern i32 g_unk00a28c74;
+
 extern f32 debris_time_increment;
 
 void SetDebrisF32(f32 v) {

@@ -4,6 +4,8 @@
 #include <math.h>
 #include <string.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -15,3 +17,181 @@ void DestroyCable(CABLE_s *cable) {
         memset(cable, 0, sizeof(*cable));
     }
 }
+
+struct Unk_GameObject54_24 {
+    u8 pad0[0xf8 - 0x0];
+    u32 flags144; // 0xf8
+    u8 padfc[0x19c - 0xfc];
+};
+
+struct Unk_GameObject54 {
+    u8 pad0[0x24 - 0x0];
+    Unk_GameObject54_24 *p24; // 0x24
+    u8 pad28[0x3c - 0x28];
+};
+
+struct GameObject_s {
+    u8 pad0[0x54 - 0x0];
+    Unk_GameObject54 *p54; // 0x54
+    u8 pad58[0x5c - 0x58];
+    nuvec_s position; // 0x5c
+    u8 pad68[0x80 - 0x68];
+    nuvec_s v80; // 0x80
+    u8 pad8c[0x1dc - 0x8c];
+    f32 radius; // 0x1dc
+    u8 pad1e0[0x1fc - 0x1e0];
+
+    union {
+        u32 flags1fc;
+
+        struct {
+            u32 : 1;
+            u32 dont_push : 1;
+        };
+
+        struct {
+            u32 : 8;
+            u32 ai_override_control : 1;
+        };
+
+        u8 b1fc;
+    }; // 0x1fc
+
+    u8 pad200[0x257 - 0x200];
+    char b257; // 0x257
+    u8 pad258[0x9c5 - 0x258];
+    char b9db; // 0x9c5
+    u8 pad9c6[0x1378 - 0x9c6];
+
+    union {
+        u32 flags1414;
+
+        struct {
+            u32 : 2;
+            u32 can_be_carried : 1;
+            u32 : 3;
+            u32 no_time_based_update : 1;
+            u32 : 1;
+            u32 awkward_shape_override : 1;
+            u32 : 2;
+            u32 ignore_slide_terrain : 1;
+            u32 : 1;
+            u32 spline_follow_terrain : 1;
+            u32 use_one_at_once : 1;
+            u32 : 8;
+            u32 item_ignore_los : 1;
+            u32 ignore_last_safe_path_pos : 1;
+            u32 no_idle_speed : 1;
+        };
+    }; // 0x1378
+
+    u8 pad137c[0x150c - 0x137c];
+    i16 type15b0; // 0x150c
+    u8 pad150e[0x15b0 - 0x150e];
+};
+
+extern GameObject_s *Obj;
+extern i32 HIGHGAMEOBJECT;
+extern GameObject_s *Player[8];
+
+struct CableContextInfo {
+    u8 pad0[8];
+    unsigned __int64 flags; // 0x08
+};
+
+typedef struct CHARCONTEXTINFO_s {
+    u8 pad0[8];
+    unsigned __int64 flags;
+} CHARCONTEXTINFO;
+
+extern CHARCONTEXTINFO_s *CInfo;
+extern i32 g_unk009c5a04;
+extern i32 g_unk00936e34;
+
+struct CableTargetWorld {
+    u8 pad0[0x12c];
+    i32 level;  // 0x12c
+    i32 level2; // 0x130
+};
+
+typedef struct AREADATA_s {
+    u8 pad0[0x7c - 0x0];
+    u32 flags; // 0x7c
+    u8 pad80[0xb8 - 0x80];
+} AREADATA;
+
+extern AREADATA_s *g_unk009ca8d8;
+extern u16 id_SCARECROWPLANE;
+struct GravityLevel;
+extern GravityLevel *g_unk009ca864;
+extern f32 g_cableUnk009c54a4;
+
+struct CableDrawSource {
+    u8 pad0[0x150c - 0x0];
+    u16 w150c;
+};
+
+struct CableDrawView {
+    CableDrawSource *source;
+    u8 pad4[0x8 - 0x4];
+    nuvec_s points[16];
+    u8 padc8[0x188 - 0xc8];
+    f32 seglen[16];
+    f32 total_length;
+    f32 f1cc;
+    f32 slack;
+    f32 f1d4;
+    f32 reach;
+    u8 pad1dc[0x1eb - 0x1dc];
+    u8 point_count;
+    u8 pad1ec[0x1ee - 0x1ec];
+    u8 flags1fa;
+    u8 pad1ef[0x1f0 - 0x1ef];
+};
+
+extern CABLE_s g_unk009c44c0[8];
+
+struct CableDrawVtx {
+    nuvec_s pos;
+    u32 pad0c[3];
+    u32 colour;
+    f32 u, v;
+};
+
+extern f32 g_unk0093605c;
+extern f32 g_unk009c54ac;
+extern f32 g_unk00936058;
+extern i32 g_unk009c54a8;
+extern f32 g_unk00936018;
+f32 NuFmin(f32 a, f32 b);
+extern f32 FRAMETIME;
+extern f32 g_unk00936044;
+extern u16 id_POLICECHOPPERBOSS;
+extern i32 g_unk009c54b0;
+void FUN_005ffa50(nuvec_s *a, nuvec_s *b, f32 amount, void *material, f32 t, f32 g, f32 spacing, f32 scale);
+struct Unk5ff920Mtl;
+extern Unk5ff920Mtl *g_unk00aca5b0;
+i32 NuRndrLine3d(struct RndrVtx3d_s *vertices, void *material, void *matrix);
+struct USEFULMTL_s;
+extern USEFULMTL_s *SolidMtl3D;
+void NuLgtLaser(i32 type, f32 sizew, f32 sizel, f32 sizewab, nuvec_s *pos, nuvec_s *dir, i32 col, f32 endw, f32 len);
+extern i32 g_unk009c57e4;
+extern f32 g_unk00936134;
+extern f32 g_unk00936138;
+extern f32 g_unk0093613c;
+extern f32 g_unk00936054;
+f32 GameShadow(GameObject_s *object, nuvec_s *position, f32 probe_height, i32 flags);
+extern f32 g_unk00936024;
+void AddVariableShotDebrisEffectTimed1(i32 effect, nuvec_s *pos, i32 count, f32 time, i16 a, i16 b, numtx_s *c);
+
+struct CableDebrisA {
+    u8 pad0[0xa0 - 0x0];
+    i32 effect;
+};
+
+struct CableDebrisC {
+    u8 pad[8];
+    CableDebrisA *a;
+};
+
+void FUN_00414bb0(void);

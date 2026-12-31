@@ -13,6 +13,9 @@
 #include "lb1/nu2api/numath/numtx_api.h"
 #include <stddef.h>
 #include "lb1/gameapi/anim_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 typedef struct WHIPPER_s {
     char name[0x10];  // 0x00
@@ -113,6 +116,8 @@ i32 Whippers_Load(void *world_ptr, void *unused) {
     return 0;
 }
 
+void Whipper_RestartSfx(WHIPPER *whipper);
+
 void *Whippers_ReserveBufferSpace(void *world_ptr) {
     WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
     world->whippers = NULL;
@@ -123,6 +128,52 @@ void *Whippers_ReserveBufferSpace(void *world_ptr) {
         world->buf104.addr += world->current_level->max_whippers * sizeof(WHIPPER);
     }
     return world->whippers;
+}
+
+extern "C" struct GIZOBSTACLE_s *GizObstacle_FindByName(void *sys, char *name);
+
+// from lb1 gameapi/unk_00605640.cpp
+static void Whipper_Place(WHIPPER *w) {
+    w->f78 = 0.0f;
+    w->active = 1;
+    w->visible = 1;
+    w->whipped = 0;
+    w->in_use = 0;
+    if (w->b6e == 0) {
+        NuVecRotateY(&w->v1c, (nuvec_s *)((char *)Whipper_State + 0xc), w->angle);
+        NuVecAdd(&w->v1c, &w->v1c, &w->position);
+    } else {
+        NuVecRotateY(&w->v1c, (nuvec_s *)((char *)Whipper_State + 0x18), w->angle);
+        NuVecAdd(&w->v1c, &w->v1c, &w->position);
+        w->v1c.y -= w->f68;
+    }
+    NuMtxSetRotationY(&w->mtx, w->angle + 0x8000);
+    NuMtxTranslate(&w->mtx, &w->v1c);
+    if (w->name7c[0] != 0) {
+        w->p8c = GizObstacle_FindByName(WORLD->giz_obstacle_sys, w->name7c);
+    } else {
+        w->p8c = 0;
+    }
+}
+
+// from lb1 gameapi/unk_00605640.cpp
+void Whippers_Reset(void *world_ptr, void *unused, void *progress_ptr) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    WHIPPERPROGRESS *progress = (WHIPPERPROGRESS *)progress_ptr;
+    if (world == NULL || world->whippers == NULL) {
+        return;
+    }
+    WHIPPER *record = world->whippers;
+    for (i32 i = 0; i < world->whipper_count; ++i, ++record) {
+        Whipper_Place(&world->whippers[i]);
+        if (progress != NULL && i < 32) {
+            i32 word = i / 32;
+            u32 bit = 1 << (i & 31);
+            record->visible = (progress->visible[word] & bit) != 0;
+            record->active = (progress->active[word] & bit) != 0;
+            record->whipped = (progress->whipped[word] & bit) != 0;
+        }
+    }
 }
 
 void Whippers_Reset(void *world, void *unused, void *progress);
@@ -266,9 +317,31 @@ void Whippers_EarlyUpdate(void *world_ptr, void *unused, f32 dt) {
     }
 }
 
-void Whippers_LateUpdate(void *world, void *unused, f32 dt);
+i32 AddGameDebris(struct APIDEBRISSYS_s *system, i32 type, nuvec_s *position);
+void AddPartDebris(struct partdebrissys_s *sys, i32 index, NUVEC *position);
 
-void Whippers_Draw(void *world, void *unused, f32 dt);
+// from lb1 gameapi/unk_00605640.cpp
+static void Whipper_Smash(char *w) {
+    w[0x6f] &= 0xfc;
+    if (w[0x6f] & 2) {
+        u16 t = *(u16 *)((char *)Whipper_State + 0x28);
+        if (t != (u16)-1 && *(i16 *)(w + 0x70) == -1 && w[0x72] != 3) {
+            *(i16 *)(w + 0x70) = NewPlatPickupInst((numtx_s *)(w + 0x28), (i16)t);
+        }
+    } else if (*(u16 *)(w + 0x70) != (u16)-1) {
+        DeletePlatinst(*(i16 *)(w + 0x70));
+        *(u16 *)(w + 0x70) = 0xffff;
+    }
+    u16 d = *(u16 *)((char *)Whipper_State + 0x2a);
+    if (d != (u16)-1) {
+        AddGameDebris((struct APIDEBRISSYS_s *)(*(void **)((char *)WORLD + 0x138)), (i16)d, (nuvec_s *)(w + 0x58));
+    }
+    u16 p = *(u16 *)((char *)Whipper_State + 0x2c);
+    if (p != (u16)-1) {
+        AddPartDebris((struct partdebrissys_s *)(*(void **)((char *)WORLD + 0x13c)), (i16)p, (nuvec_s *)(w + 0x58));
+    }
+    GameAudio_PlaySfx(0x60, (nuvec_s *)(w + 0x58), 0, 0);
+}
 
 struct WhipperAttached {
     u8 pad0[0x34 - 0x0];
@@ -282,6 +355,46 @@ struct WhipperAttached {
     u8 bc0;
     u8 padc1[0xc4 - 0xc1];
 };
+
+extern f32 FRAMETIME;
+
+// from lb1 gameapi/unk_00605640.cpp
+void Whippers_LateUpdate(void *world_ptr, void *unused, f32 dt) {
+    WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+    WHIPPER *w = world->whippers;
+    if (w != NULL) {
+        for (i32 i = 0; i < world->whipper_count; i++, w++) {
+            if (w->visible && w->active) {
+                WhipperAttached *obj = (WhipperAttached *)w->p8c;
+                if (obj != NULL) {
+                    if (obj->info->type == 2) {
+                        w->whipped = 1;
+                        if (!obj->bc0) {
+                            Whipper_Smash((char *)w);
+                        }
+                    } else {
+                        w->whipped = 0;
+                    }
+                } else if (w->f78 > 0.0f) {
+                    f32 t = w->f78 - FRAMETIME;
+                    w->f78 = t;
+                    if (t <= 0.0f) {
+                        w->f78 = 0.0f;
+                        w->whipped = 0;
+                    }
+                }
+            }
+        }
+    }
+}
+
+void Unk_InlineUser_005e54e0(char *w) {
+    Whipper_Smash(w);
+}
+
+void Whippers_LateUpdate(void *world, void *unused, f32 dt);
+
+void Whippers_Draw(void *world, void *unused, f32 dt);
 
 i32 Whippers_GetMaxGizmos(void *world_ptr) {
     WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
@@ -399,11 +512,55 @@ ADDGIZMOTYPE *Whippers_RegisterGizmo(i32 type_id) {
     return &addtype;
 }
 
-struct Byte9e1View {
-    u8 pad0[0x9ca - 0x0];
-    char v;
+struct SmashTarget {
+    char pad0[0x74];
+    f32 f74;
+    char pad78[0x14];
+    i32 f8c;
 };
-struct GIZOBSTACLE;
+
+extern const f32 g_unk0081e4b0;
+
+// from lb1 gameapi/unk_00605640.cpp
+static void Whipper_CheckSmash(char *s) {
+    SmashTarget *d = *(SmashTarget **)(s + 0x9a8);
+    if (d->f8c == 0 && *(void **)(s + 0x9a8) != 0 && d->f74 <= 0.0f) {
+        Whipper_Smash((char *)d);
+        *(f32 *)(s + 0x6c) = g_unk0081e4b0;
+        s[0x24d] = 0;
+    }
+}
+
+typedef struct GIZOBSTACLE_s {
+    u8 pad0[0x74 - 0x0];
+    f32 f74; // 0x74
+    f32 f78; // 0x78
+    u8 pad7c[0xc4 - 0x7c];
+
+    union {
+        u32 flags;
+
+        struct {
+            u32 active : 1;
+            u32 visible : 1;
+            u32 techno_controlled : 1;
+            u32 push_controlled : 1;
+            u32 b4 : 7;
+            u32 b11 : 1;
+            u32 b12 : 1;
+            u32 stay_open : 1;
+            u32 stay_shut : 1;
+            u32 b15 : 1;
+            u32 b16 : 1;
+            u32 b17 : 1;
+            u32 b18 : 1;
+            u32 b19 : 1;
+            u32 b20 : 1;
+            u32 b21 : 1;
+            u32 b22 : 1;
+        };
+    }; // 0xc4
+} GIZOBSTACLE;
 
 struct WhipperObstacleData {
     char pad0[0x6f];
@@ -417,14 +574,55 @@ struct WhipperObstacleData {
 
 struct WhipperView {
     u8 pad0[0x9a8 - 0x0];
-    WhipperObstacleData *data;
+    struct WhipperObstacleData *data;
 };
 
-struct SmashTarget {
-    char pad0[0x74];
-    f32 f74;
-    char pad78[0x14];
-    i32 f8c;
+void GizObstacle_PlayForwards(GIZOBSTACLE_s *obstacle);
+
+// from lb1 gameapi/unk_00605640.cpp
+static void Whipper_PlayObstacle(WhipperView *w) {
+    if (w->data->obstacle) {
+        GizObstacle_PlayForwards((GIZOBSTACLE_s *)w->data->obstacle);
+        return;
+    }
+    w->data->flags |= 4;
+    w->data->f78 = w->data->f74;
+}
+
+void Unk_InlineUser_005e5be0(WhipperView *w) {
+    Whipper_PlayObstacle(w);
+}
+
+void Unk_InlineUser_005e5ba0(char *s) {
+    Whipper_CheckSmash(s);
+}
+
+struct HitObjView {
+    u8 pad0[0x1370 - 0x0];
+    u32 flags140c;
+};
+
+i32 FUN_005d85a0(struct Unk5f4550Obj *a, u8 *b, i32 c);
+i32 ObjHitObj(GameObject_s *a, GameObject_s *b, i32 c, i32 flags, i32 e, i32 f);
+i32 ObjHitObj_Flags(GameObject_s *obj);
+
+// from lb1 gameapi/unk_00605640.cpp
+static void FUN_005e5c20(HitObjView *a, HitObjView *b) {
+    if (a == 0 || b == 0) {
+        return;
+    }
+    FUN_005d85a0((struct Unk5f4550Obj *)a, (u8 *)b, -1);
+    ObjHitObj((GameObject_s *)a, (GameObject_s *)b, 1, ObjHitObj_Flags((GameObject_s *)a) | 0x8000, 0, 1);
+    b->flags140c |= 4;
+}
+
+void Unk_InlineUser_005e5c20(HitObjView *a, HitObjView *b) {
+    FUN_005e5c20(a, b);
+}
+
+struct Byte9e1View {
+    u8 pad0[0x9ca - 0x0];
+    char v;
 };
 
 extern i32 (*g_unk00acc3c4)(i32, i32);
@@ -440,11 +638,6 @@ struct PickSub00606430 {
 struct PickView005e5c60 {
     char pad0[0x50];
     PickSub00606430 *p50;
-};
-
-struct HitObjView {
-    u8 pad0[0x1370 - 0x0];
-    u32 flags140c;
 };
 
 struct PickViewlb1x00606520 {
@@ -801,6 +994,13 @@ extern i32 g_unk00acc3c0;
 i32 FUN_005e6890(void) {
     return g_unk00acc3bc != 0 && (g_unk00acc3c4 == NULL || g_unk00acc3c4(g_unk00acc3bc, g_unk00acc3c0) != 0);
 }
+
+void FUN_00643d10(char *obj, f32 *out, f32 offset);
+
+void FUN_005e6910(char *o, f32 *m);
+
+extern i32 g_unk00962ec8;
+extern i32 g_unk00962ecc;
 
 struct Unk005e8200Obj {
     u8 gap0[0x50 - 0x0];

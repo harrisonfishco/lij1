@@ -12,6 +12,19 @@
 #include <stddef.h>
 #include <string.h>
 #include "nu2api/numath/numtx.h"
+#include "lb1/nu2api/numath/numtx_inline_unk.h"
+#include "lb1/nu2api/numath/nufloat.h"
+#include "lb1/gameapi/timer_unk.h"
+#include "lb1/nu2api/gamelib/sock_unk.h"
+#include "lb1/nu2api/nucore/nustring.h"
+#include "legoapi/gizmos/traps/shards.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/gameapi/gamepads_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/nu2api/numath/nutrig.h"
 
 typedef struct SIGNAL_s {
     u8 pad0[0x30 - 0x0];
@@ -85,7 +98,7 @@ static void Signal_SetVisibility(SIGNAL *signal, i32 visible) {
     u8 was_visible = signal->visible;
     signal->visible = visible != 0;
     if (signal->visible && !was_visible) {
-        signal->platform_id = NewPlatPickupInst(signal, 2);
+        signal->platform_id = NewPlatPickupInst((u8 *)signal + 0x10, 2);
         signal->has_platform = 1;
     } else if (!signal->visible && was_visible) {
         DeletePlatinst(signal->platform_id);
@@ -118,6 +131,232 @@ void Unk_004f6b10(Unk004f6b10View *view, const nuvec_s *pos) {
         view->pos2 = *pos;
         view->pos = *pos;
     }
+}
+
+int NuSpecialExistsFn(nuhspecial_s *sp);
+extern "C" void NewTerrPlatformsOff(void);
+f32 GameShadow(GameObject_s *object, nuvec_s *position, f32 probe_height, i32 terrain_mask);
+extern f32 g_unk009ca98c;
+void FindAnglesZX(nuvec_s *normal, u16 *x_rotation, u16 *z_rotation);
+extern "C" nuvec_s ShadNorm;
+extern "C" f32 ShadRoofY;
+extern f32 g_unk00943e94;
+extern char *Unk_FindItemByByte19(char key);
+struct SuitRouteList;
+extern SuitRouteList *g_itemTable;
+extern i16 id_ROBIN;
+extern i16 id_BATMAN;
+void FUN_00613220(void *c, void *b, void *a);
+
+struct SignalAnimView {
+    char pad0[0xae];
+    i16 char_index;
+};
+
+void Signal_ResetAnim(SignalAnimView *signal);
+
+nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *sp);
+extern "C" GameObject_s *Player[8];
+
+struct Unk4f0c80Sig {
+    char pad0[0x50];
+    f32 x, y, z;
+    char pad1[0x76 - 0x5c];
+    u8 b76;
+};
+
+void FUN_004f0c80(Unk4f0c80Sig *s);
+f32 SeekLinearF(f32 current, f32 target, f32 step);
+extern f32 FRAMETIME;
+
+struct SignalCharModelInner {
+    char pad0[0x550];
+    i32 f550;
+};
+
+struct SignalCharModel {
+    char pad0[0xc];
+    SignalCharModelInner *inner;
+    char pad10[0x6c - 0x10];
+};
+
+struct SignalCharSys {
+    char pad0[0x18];
+    SignalCharModel *models;
+    i16 *model_ids;
+};
+struct APICHARSYS_s;
+extern APICHARSYS_s *apicharsys;
+void UpdateMiniAnimPacket(CHARACTERMODEL_s *model, MINIANIMPACKET_s *mini_packet, f32 frame_step, f32 movement_speed, f32 blend_step);
+
+void FUN_004f0700(SIGNAL *s);
+extern char *Unk_FindItemByByte19(char key);
+
+struct Unk4f0970Sig {
+    char pad0[0x77];
+    u8 b0 : 1;
+    u8 b1 : 1;
+};
+
+// from lb1 legogame/unk_004efef0.cpp
+void Signals_Reset(PickupHolder_s *w, i32 unused, char *data) {
+    char *s;
+    i32 i;
+    if (w == NULL) {
+        return;
+    }
+    s = w->items;
+    if (s == NULL) {
+        return;
+    }
+    for (i = 0; i < w->count; i++, s += 0x3d0) {
+        FUN_004f0700((SIGNAL *)s);
+        if (data != NULL && i < 32) {
+            i32 idx = i / 32;
+            u32 mask = 1 << (i & 0x1f);
+            if (*(u8 *)(data + i) != 0) {
+                *(char **)(s + 0x8c) = Unk_FindItemByByte19(*(u8 *)(data + i));
+            }
+            Signal_SetVisibility((SIGNAL *)s, (*(u32 *)(data + idx * 4 + 0x24) & mask) != 0);
+            ((Unk4f0970Sig *)s)->b1 = (*(u32 *)(data + idx * 4 + 0x20) & mask) != 0;
+        }
+    }
+}
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+typedef struct GAMECAMERA_s {
+    SOCKPOSITION sock_position;
+    NUMTX mtx;
+    NUMTX target_mtx;
+    NUMTX render_mtx;
+    NUVEC shaken_right;
+    NUVEC shaken_up;
+    NUVEC dir;
+    NUVEC position;
+    NUVEC target;
+    NUVEC blend_start_position;
+    NUVEC desired_position;
+    NUVEC blend_end_position;
+    NUVEC blend_destination_position;
+    NUVEC blend_start_target;
+    u8 pad170[0x17c - 0x170];
+    NUVEC blend_end_target;
+    NUVEC blend_destination_target;
+    NUVEC shake_offset;
+    NUVEC shake_direction;
+    NUVEC shake_target;
+    i32 seek_override;
+    f32 blend_time;
+    f32 blend_duration;
+    f32 blend_curve;
+    f32 judder_time;
+    f32 judder_duration;
+    f32 shake_amplitude;
+    f32 shake_intensity;
+    f32 shake_decay;
+    f32 shake_freq;
+    f32 position_seek;
+    f32 angle_seek;
+    f32 pullback_target;
+    f32 pullback;
+    f32 lateral_target;
+    f32 lateral;
+    i32 pitch;
+
+    union {
+        i32 yaw;
+        i32 input_yaw;
+    };
+
+    i32 roll;
+    u8 pad204[0x21c - 0x204];
+    u16 blend_start_pitch;
+    u16 desired_pitch;
+    u16 blend_start_yaw;
+    u16 desired_yaw;
+    u16 blend_start_roll;
+    u16 desired_roll;
+    u8 judder_reverse;
+    u8 judder_axis;
+    u8 reset_blend;
+    u8 blend_mode;
+    i8 mode;
+    i8 previous_mode;
+    i8 previous_camera_mode;
+    u8 pad22f[0x230 - 0x22f];
+    f32 unknown_218[4];
+    f32 look_pitch_target;
+    f32 look_yaw_target;
+    f32 look_pitch;
+    f32 look_yaw;
+    f32 adjusted_pitch_offset;
+    f32 adjusted_yaw_offset;
+} GAMECAMERA;
+
+extern GAMECAMERA_s *GameCam;
+int NuSpecialDrawAtAlpha(nuhspecial_s *sp, numtx_s *mtx, f32 alpha);
+
+// from lb1 legogame/unk_004efef0.cpp
+// Draws the two rotating marker specials (level objects 200 and 201) at pos.
+// pos arrives in edi (register convention), scale and alpha on the stack.
+static void FUN_004f7310(nuvec_s *pos, f32 scale, f32 alpha) {
+    WORLDINFO_s *w = WorldInfo_CurrentlyActive();
+    numtx_s mtx;
+    numtx_s *m = (numtx_s *)&mtx;
+    nuvec_s s;
+    if (pos == NULL) {
+        return;
+    }
+    s.x = s.y = s.z = scale;
+    if (w->lev_objs[274].active != 0) {
+        NuMtxSetScale(m, &s);
+        NuMtxRotateZInline(&mtx.m00, -(u16)(i32)(NuFmod(GameTimer.time_elapsed, 15.0f) / 15.0 * 65536.0));
+        NuMtxMulR(m, m, &GameCam->render_mtx);
+        NuMtxTranslate(m, pos);
+        NuSpecialDrawAtAlpha(&WORLD->lev_objs[274].special, m, alpha);
+    }
+    if (w->lev_objs[275].active != 0) {
+        NuMtxSetScale(m, &s);
+        NuMtxRotateZInline(&mtx.m00, (u16)(i32)(NuFmod(GameTimer.time_elapsed, 15.0f) / 15.0 * 65536.0));
+        NuMtxMulR(m, m, &GameCam->render_mtx);
+        NuMtxTranslate(m, pos);
+        NuSpecialDrawAtAlpha(&WORLD->lev_objs[275].special, m, alpha);
+    }
+}
+
+void FUN_0063de30(void *a, f32 b);
+int NuSpecialGetVisibilityFn(nuhspecial_s *sp);
+void FUN_004f1330(nuvec_s *pos, f32 scale, f32 alpha);
+
+struct Unk4f1a00Blowup {
+    u8 pad0[0x40];
+    nuvec_s pos;
+    u8 pad4c[0xa0 - 0x4c];
+    u32 flags;
+};
+
+int NuSpecialDrawAt(nuhspecial_s *sp, numtx_s *mtx);
+void FUN_004f1550(SIGNAL *s, f32 scale);
+
+void Unk_InlineUser_004f7310(nuvec_s *pos, f32 scale, f32 alpha) {
+    FUN_004f7310(pos, scale, alpha);
 }
 
 struct Unklb1x004f0650View {
@@ -176,28 +415,6 @@ struct Unklb1x_4f0_a70Object {
     i16 id;
 };
 
-struct SignalCharModelInner {
-    char pad0[0x550];
-    i32 f550;
-};
-
-struct SignalCharModel {
-    char pad0[0xc];
-    SignalCharModelInner *inner;
-    char pad10[0x6c - 0x10];
-};
-
-struct SignalCharSys {
-    char pad0[0x18];
-    SignalCharModel *models;
-    i16 *model_ids;
-};
-
-struct SignalAnimView {
-    char pad0[0xae];
-    i16 char_index;
-};
-
 struct Unklb1x_4f1_1a0World {
     char pad0[0x51d4];
     char *signals;
@@ -220,19 +437,34 @@ struct Unk4f1550Anim {
     u32 rest[0x44 / 4];
 };
 
-struct Unk4f1a00Blowup {
-    u8 pad0[0x40];
-    nuvec_s pos;
-    u8 pad4c[0xa0 - 0x4c];
-    u32 flags;
-};
-
 i32 Signals_GetMaxGizmos(void *world_ptr) {
     WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
     if (world != NULL) {
         return world->current_level->max_signals;
     }
     return 0;
+}
+
+GIZMO *AddGizmo(GIZMOSYS_s *gizmo_sys, i32 type_id, char *name, void *object);
+
+// from lb1 gameapi/unk_005c9ac0.cpp
+struct Signal004f7c60 { // size 0x3d0
+    char name[0x3d0];   // 0x00
+};
+
+struct World004f7c60 {
+    u8 pad0000[0x5164];
+    Signal004f7c60 *signals; // 0x5164
+    i32 signal_count;        // 0x5168
+};
+
+void Signals_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr, void *unused) {
+    World004f7c60 *world = (World004f7c60 *)world_ptr;
+    for (i32 i = 0; i < world->signal_count; i++) {
+        if (NuStrLen(world->signals[i].name) != 0) {
+            AddGizmo(gizmo_sys, type_id, NULL, &world->signals[i]);
+        }
+    }
 }
 
 struct SHARD_s;
@@ -413,6 +645,98 @@ void Signals_StoreProgress(void *world, void *unused, void *progress) {
     }
 }
 
+struct SignalMoveModel {
+    u8 pad0[0xc];
+    void **animations; // 0x0c
+};
+
+struct SignalPad {
+    nupad_s *nupad;
+};
+
+struct SignalSuit {
+    u8 pad0[0x3c - 0x0];
+    u32 character_flags;
+    u8 pad40[0x44 - 0x40];
+};
+
+void Unk005cf920(char *obj);
+
+struct SignalSuitTable {
+    SignalSuit *items;
+    i32 count;
+};
+
+extern u32 g_itemMask;
+void NewBuzz(nupad_s *pad, float duration, i32);
+void NewRumble(nupad_s *pad, float strength, i32);
+char *FUN_004f11a0(char *w, nuvec_s *position, char *object, f32 *distance, i32 flag);
+
+struct PlayerCheckInfo {
+    char pad0[0x48];
+    u16 id_a;
+    u16 id_b;
+};
+
+struct PlayerCheckB {
+    char pad0[0x7c];
+    f32 value;
+    char pad1[0x8c - 0x80];
+    PlayerCheckInfo *info;
+};
+
+i32 PlayerTargetCheck(GameObject_s *a, PlayerCheckB *b);
+struct NetCharView;
+i32 NetCharMatches(NetCharView *p, i32 v);
+
+struct SignalContextInfo {
+    u8 pad0[8];
+    u64 flags; // 0x08
+};
+
+extern CHARCONTEXTINFO_s *CInfo;
+extern f32 AnimDuration(i32 character_id, i32 animation, f32 start_frame, f32 end_frame, i32 subtract_blend_out);
+
+struct SignalObject_4f8010 {
+    u8 gap0[0x50 - 0x0];
+    SignalMoveModel *model;
+    u8 gap54[0x80 - 0x54];
+    nuvec_s position;
+    u8 gap8c[0x1fc - 0x8c];
+    u32 flags1fc;
+    u8 gap200[0x246 - 0x200];
+    u16 h246;
+    u8 gap248[0x24d - 0x248];
+    u8 f24d;
+    u8 gap24e[0x48c - 0x24e];
+    u32 capabilities;
+    u8 gap490[0x980 - 0x490];
+    f32 context_timer;
+    u8 pad984[0x988 - 0x984];
+    f32 context_duration;
+    u8 pad98c[0x9a8 - 0x98c];
+    SIGNAL *signal;
+    u8 pad9ac[0x9b0 - 0x9ac];
+    SIGNAL *f9b0;
+    u8 pad9b4[0x9b6 - 0x9b4];
+    u16 h9b6;
+    u8 pad9b8[0x9ba - 0x9b8];
+    i16 context_animation;
+    u8 pad9bc[0x9c5 - 0x9bc];
+    signed char context;
+    u8 pad9c6[0x9cc - 0x9c6];
+    u32 context_flags;
+    u8 pad9d0[0x1114 - 0x9d0];
+    SignalPad *pad;
+    u8 pad1118[0x112c - 0x1118];
+    SignalSuit *suit;
+    u8 gap1130[0x150c - 0x1130];
+    i16 character_id;
+    u8 pad150e[0x1514 - 0x150e];
+    i16 platform_id;
+    u8 pad1516[0x1518 - 0x1516];
+};
+
 struct Unk004f8470Target {
     char pad0[0x90];
     f32 x;
@@ -442,6 +766,125 @@ i32 FUN_004f8470(Unk004f8470 *p) {
     return 1;
 }
 
+#define U8(o, off) (*(u8 *)((o) + (off)))
+#define U16(o, off) (*(u16 *)((o) + (off)))
+#define PTR(o, off) (*(char **)((o) + (off)))
+i32 RotDiff(u16 current, u16 target);
+#define F32(o, off) (*(f32 *)((o) + (off)))
+extern u32 g_unk00933130;
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk00936f10[71];
+
+struct Unk004f37e0CInfo {
+    char pad0[8];
+    u64 flags;
+};
+
+extern i32 g_unk009cceb0;
+extern f32 g_unk00944020;
+i32 ParticlesPerSecond(f32 particles_per_second, f32 frame_time);
+i32 ObjHitObj(GameObject_s *attacker, GameObject_s *target, i32 damage, i32 flags, i32 probe, i32 context);
+i32 GizmoBlowupBlowup(GIZMOBLOWUP_s *blowup, i32 effects, i32 hit_type, i32 damage, GameObject_s *object, i32 flags);
+void NewBuzzFrames(nupad_s *pad, i32 frames, i32 arg);
+void Hint_SetComplete(i32 id);
+extern i32 g_unk00960e1c;
+i32 ObjLandReady(GameObject_s *obj);
+extern i16 g_unk00961b14;
+extern u16 g_unk00961b10;
+
+// The index of each cheat in the table at 0x936f10, named after its text.
+enum CheatIndex {
+    CHEAT_EXTRATOGGLE,
+    CHEAT_POO,
+    CHEAT_DISGUISES,
+    CHEAT_DAISYCHAINS,
+    CHEAT_C3POBITS,
+    CHEAT_TOWDEATHSTAR,
+    CHEAT_SILHOUETTES,
+    CHEAT_BEEPBEEP,
+    CHEAT_HITBUBBLES,
+    CHEAT_ICERINK,
+    CHEAT_SUPERGONK,
+    CHEAT_POOMONEY,
+    CHEAT_WALKIETALKIEDISABLE,
+    CHEAT_POWERBRICKDETECTOR,
+    CHEAT_SUPERSLAP,
+    CHEAT_FORCEZIPUP,
+    CHEAT_COINMAGNET,
+    CHEAT_DISARMTROOPERS,
+    CHEAT_CHARACTERSTUDS,
+    CHEAT_PERFECTDEFLECT,
+    CHEAT_EXPLODINGBLASTERBOLTS,
+    CHEAT_FORCEPULL,
+    CHEAT_VEHICLESMARTBOMB,
+    CHEAT_SUPERASTROMECH,
+    CHEAT_SUPERJEDISLAM,
+    CHEAT_SUPERTHERMALDETONATOR,
+    CHEAT_DEFLECTBOLTS,
+    CHEAT_DARKSIDE,
+    CHEAT_SUPERBLASTERS,
+    CHEAT_FASTFORCE,
+    CHEAT_SUPERSABRES,
+    CHEAT_TRACTORBEAM,
+    CHEAT_INVINCIBILITY,
+    CHEAT_SCOREX2,
+    CHEAT_SELFDESTRUCT,
+    CHEAT_FASTBUILD,
+    CHEAT_SCOREX4,
+    CHEAT_REGENERATE,
+    CHEAT_MINIKITDETECTOR,
+    CHEAT_SCOREX6,
+    CHEAT_SUPERZAPPER,
+    CHEAT_ROCKETS,
+    CHEAT_SCOREX8,
+    CHEAT_SUPEREWOKCATAPULT,
+    CHEAT_INFINITETORPEDOS,
+    CHEAT_SCOREX10,
+    CHEAT_FASTDIG,
+    CHEAT_FASTMECHANIC,
+    CHEAT_INSTANTCABLEZAP,
+    CHEAT_SUPERFREEZE,
+    CHEAT_IMMUNETOFREEZE,
+    CHEAT_EXTRAHEARTS,
+    CHEAT_ALWAYSSCOREMULTIPLY,
+    CHEAT_ADAPTIVEDIFFICULTY,
+    CHEAT_SONARDISABLE,
+    CHEAT_SONAR360,
+    CHEAT_SONARBATS,
+    CHEAT_MOREDETONATORS,
+    CHEAT_GLIDESLAM,
+    CHEAT_MAGNETMOVE,
+    CHEAT_ATTRACTOSPEED,
+    CHEAT_TECHNODECOY,
+    CHEAT_HEATAURA,
+    CHEAT_MOREBATARANGTARGETS,
+    CHEAT_BATARANGMAXDMG,
+    CHEAT_FASTBATARANGS,
+    CHEAT_SHARDDETECTOR,
+    CHEAT_FASTGRAPPLE,
+    CHEAT_FLAMINGBATARANGS,
+    CHEAT_FREEZINGBATARANGS,
+    CHEAT_ARMOURPLATING,
+};
+
+void FUN_004f2da0(char *target);
+
+struct Unk004f3110Slot {
+    nuvec_s pos;   // 0x00
+    nuvec_s hit;   // 0x0c
+    char *obj;     // 0x18
+    char *target;  // 0x1c
+    f32 f20;       // 0x20
+    f32 best_dist; // 0x24
+    f32 f28;       // 0x28
+    u16 state;     // 0x2c
+    i16 index;     // 0x2e
+};
+
+extern Unk004f3110Slot g_unk009cce50[2];
+i32 FUN_004f3110(u32 index);
+void FUN_004f3370(u32 index);
+
 extern i32 g_unk00ac9394;
 extern "C" GameObject_s *Player[8];
 extern i32 g_unk00933c3c;
@@ -467,6 +910,28 @@ i32 FUN_004f9910(void) {
     return 0;
 }
 
+extern i32 g_unk009c4aa0;
+i32 Cheat_IsOn(CHEAT_s *cheat);
+extern CHEAT_s g_unk009099e8[53];
+
+u16 GamePad_InputAngle(GameObject_s *object, GAMEPAD_s *pad);
+u16 TurnRot(u16 current, u16 target, i32 rate, i32 *difference);
+u16 SeekRot(u16 current, u16 target, f32 rate);
+
+// from lb1 legogame/unk_004f28c0.cpp
+i32 FUN_004f99b0(char *obj) {
+    if (g_unk009c4aa0 != 0) {
+        char *pad = *(char **)(obj + 0x1114);
+        if (*(f32 *)(pad + 0x28) > 0.0f) {
+            *(u16 *)(obj + 0x5a) = GamePad_InputAngle((GameObject_s *)obj, (GAMEPAD_s *)pad);
+        }
+    }
+    *(u16 *)(obj + 0x58) = TurnRot(*(u16 *)(obj + 0x58), *(u16 *)(obj + 0x5a), 0x8000, 0);
+    *(u16 *)(obj + 0x246) = SeekRot(*(u16 *)(obj + 0x246), *(u16 *)(obj + 0x58), 10.0f);
+    *(u16 *)(obj + 0x5a) = *(u16 *)(obj + 0x58);
+    return 1;
+}
+
 struct Unklb1x_4f2_070Signal {
     char pad0[0x77];
     u8 f77;
@@ -481,12 +946,6 @@ struct Unklb1x_4f2_070Progress {
     i32 m24[1];
 };
 
-struct PlayerCheckInfo {
-    char pad0[0x48];
-    u16 id_a;
-    u16 id_b;
-};
-
 struct PlayerCheckA {
     char pad0[0x1fc];
     u32 flags;
@@ -496,38 +955,7 @@ struct PlayerCheckA {
     u16 id;
 };
 
-struct PlayerCheckB {
-    char pad0[0x7c];
-    f32 value;
-    char pad1[0x8c - 0x80];
-    PlayerCheckInfo *info;
-};
 struct nupad_s;
-
-struct SignalSuit {
-    u8 pad0[0x3c - 0x0];
-    u32 character_flags; // 0x3c
-    u8 pad40[0x48 - 0x40];
-};
-
-struct SignalSuitTable {
-    SignalSuit *items;
-    i32 count;
-};
-
-struct SignalMoveModel {
-    u8 pad0[0xc];
-    void **animations; // 0x0c
-};
-
-struct SignalContextInfo {
-    u8 pad0[8];
-    u64 flags; // 0x08
-};
-
-struct SignalPad {
-    nupad_s *nupad;
-};
 
 struct SignalObject {
     u8 pad0[0x50];
@@ -546,7 +974,11 @@ struct SignalObject {
     f32 context_timer; // 0x98c
     u8 pad990[0x998 - 0x990];
     f32 context_duration; // 0x998
-    u8 pad99c[0x9bc - 0x99c];
+    u8 gap99c[0x9b0 - 0x99c];
+    SIGNAL *f9b0;
+    u8 gap9b4[0x9b6 - 0x9b4];
+    u16 h9b6;
+    u8 pad9b8[0x9bc - 0x9b8];
     SIGNAL *signal; // 0x9bc
     u8 pad9c0[0x9c4 - 0x9c0];
     SIGNAL *f9c4; // 0x9c4

@@ -7,6 +7,11 @@
 
 extern "C" void Cheats_TurnOff(i32 cheat);
 #include "lb1/gameapi/timer_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
+#include "lb1/nu2api/numath/nurand.h"
+#include "lb1/gameapi/menu_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/gameapi/gameapi_types.h"
 
 extern "C" void ResetTimer(TIMER *timer, f32 reset_time);
 struct nuvec_s;
@@ -23,7 +28,7 @@ extern "C" i32 ChallengeMode;
 struct GAMECAMERA_s;
 
 extern "C" void GameCam_Blend(GAMECAMERA_s *camera, f32 duration, f32 curve, i32 mode);
-extern "C" i32 BonusWinner;
+extern i32 BonusWinner;
 extern "C" GAMECAMERA_s *GameCam;
 extern i32 LookAtBoth;
 
@@ -41,6 +46,29 @@ void InitChallenge(i32 area) {
     ResetTimer(&ChallengeTimer, 0.0f);
     Cheats_TurnOff(0);
     g_unk00acc674 = 0;
+}
+
+extern GameObject_s *Player[8];
+extern "C" i32 BonusWinFlag;
+extern menu_s *NewMenuBatte(i32 a, i32 b, i32 c);
+extern i32 g_unk00936100;
+void ResetGameMessages(void);
+
+// from lb1 legogame/unk_005bd720.cpp
+void EndChallenge(i32 mode, i32 b) {
+    if (netclient == 0 || b == 0) {
+        ChallengeMode = mode;
+        SetBonusWinner(qrand() / 0x8000);
+        if (Player[BonusWinner] == NULL || !(Player[BonusWinner]->b1fc & 0x80)) {
+            BonusWinner = BonusWinner == 0;
+        }
+        BonusWinFlag = 0;
+        NewMenuBatte(g_unk00936100, -1, -1);
+        ResetGameMessages();
+        if (mode == 3) {
+            PlaySfx("MK-Panel", NULL);
+        }
+    }
 }
 
 extern "C" i32 BonusWinFlag;
@@ -139,6 +167,31 @@ void LoadVersionName(char *file) {
         }
         NuFParDestroy(parser);
     }
+}
+
+extern i32 GAMEDEMO;
+extern i32 FreePlay;
+extern i32 SuperStory;
+MISSIONDATA *Mission_Active(MISSIONSYS *ms);
+extern i32 Arcade;
+extern AREASAVE_s *Game_AreaSave;
+extern i32 g_unk00aab2e0;
+
+// from lb1 legogame/unk_005bd720.cpp
+i32 TrueHeroBarActive() {
+    i32 mode = GAMEDEMO == 0 ? FreePlay : 0;
+    if (SuperStory == 0 && ChallengeMode == 0 && Mission_Active(NULL) == NULL && Arcade == 0 && WORLD->area != NULL &&
+        (WORLD->area->flags & 0x10) != 0 && Game_AreaSave != NULL) {
+        if (g_unk00aab2e0 != 0) {
+            if (Game_AreaSave[WORLD->i124].done[mode] != 0) {
+                return 0;
+            }
+        } else if (Game_AreaSave[WORLD->i124].done[0] != 0 || Game_AreaSave[WORLD->i124].done[1] != 0) {
+            return 0;
+        }
+        return WORLD->area->true_hero_targets[mode];
+    }
+    return 0;
 }
 
 typedef struct SUPERCOUNTER {

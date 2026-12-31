@@ -6,7 +6,7 @@
 
 // 56-byte effect texture; layout unknown here.
 struct nueffecttex_s {
-    u8 pad[0x38];
+    u8 pad[0x30];
 };
 
 static void PCGraphicsError(...) {
@@ -15,13 +15,22 @@ static void PCGraphicsError(...) {
 void PCGraphicsInitRenderTexture(nueffecttex_s *tex, i32 width, i32 height, i32 levels, i32 format, i32 a,
                                  i32 usage); // initialises the texture
 extern u8 PCGraphicsRenderTextureActive[32]; // effect texture pool: used flags
-extern nueffecttex_s g_unklb1x00b10ad8[32];  // effect texture pool
+
+struct ColourTarget_6ca490 { // size 0x30
+    u8 pad00[0x20];
+    u32 flags; // 0x20
+    u8 pad24[0xc];
+};
+
+extern "C" {
+    extern ColourTarget_6ca490 g_unk00b10e58[0x20]; // effect texture pool
+}
 
 static inline nueffecttex_s *NuEffectTexAlloc() {
     for (i32 i = 0; i != 32; i++) {
         if (!PCGraphicsRenderTextureActive[i]) {
             PCGraphicsRenderTextureActive[i] = 1;
-            return &g_unklb1x00b10ad8[i];
+            return (nueffecttex_s *)&g_unk00b10e58[i];
         }
     }
     PCGraphicsError();
@@ -1216,6 +1225,7 @@ i32 NuHGobjRndrMtxDwa(NUHGOBJ_EVAL *, struct numtx_s *, i32, i16 *, struct numtx
 void NuHGobjEval(NUHGOBJ_EVAL *, i32, void *, numtx_s *);
 
 #include <string.h>
+#include "lb1/nu2api/nu2api_types.h"
 
 // TCS layout, from saga-pc externals.h
 typedef struct D3DXVECTOR3 D3DXVECTOR3;
@@ -1884,8 +1894,22 @@ extern "C" void NuCameraLookAt(NUMTX *camera, NUVEC *target) {
     }
 }
 
+void FUN_0072ffc0(struct Unk0072fd90Cam *camera, i32 fast);
+
+struct Unk6f1e80Vp {
+    f32 m[16];
+};
+
+void FUN_0071a710(struct nuvpcurrent_s *out);
+extern Unk6f1e80Vp g_unk009a6f50;
+extern NUMTX vpc_vport_mtx;
+extern NUMTX g_unk009a6fd0;
+extern NUMTX vpc_sci_mtx;
+
 #include "lb1/nu2api/numath/numtx_inline_unk.h"
 #include "lb1/nu2api/nu3d/nucamera.h"
+#include "lb1/nu2api/nu3d/pc/pc_types.h"
+#include "lb1/legogame/windowoptions_unk.h"
 extern "C" NUCAMERA global_camera;
 
 struct Unk6c8960Vp {
@@ -3234,16 +3258,6 @@ nueffecttex_s *Unk006ca490(u32 div, i32 levels, i32 usage) {
 
 extern void PCGraphicsResizeEffectTexture(Unklb1x_6e4_dd0Tex *texture, i32 width, i32 height, i32 levels);
 
-struct ColourTarget_6ca490 { // size 0x30
-    u8 pad00[0x20];
-    u32 flags; // 0x20
-    u8 pad24[0xc];
-};
-
-extern "C" {
-    extern ColourTarget_6ca490 g_unk00b10e58[0x20];
-}
-
 void PCGraphicsInitRenderTexture(ColourTarget_6ca490 *target, u32 width, u32 height, i32 format, i32 a, i32 b, i32 c);
 
 static ColourTarget_6ca490 *AllocColourTarget_6ca490() {
@@ -3853,6 +3867,7 @@ void FUN_006cb410(i32 mode) {
     }
     NuVpSubmit(&g_nutex_viewport);
 }
+
 struct UnkIBuf;
 
 struct UnkIBufVtbl {
@@ -3866,6 +3881,45 @@ struct UnkIBufVtbl {
 struct UnkIBuf {
     UnkIBufVtbl *vtbl;
 };
+
+extern UnkIBuf *g_unk029ddd30;
+extern UnkIBuf *g_unk029ddd34;
+void PCDeviceCreateIndexBuffer(u32 size, u32 usage, i32 format, i32 pool, void **resource, void *shared_handle);
+
+// from lb1 nu2api/nu3d/pc/NuMovieGrab_PC.cpp
+void FUN_006cb5c0(void) {
+    u16 *indices;
+    i32 i;
+    u32 base;
+
+    if (g_unk029ddd30 != 0) {
+        g_unk029ddd30->vtbl->Release(g_unk029ddd30);
+        g_unk029ddd30 = 0;
+    }
+    if (g_unk029ddd34 != 0) {
+        g_unk029ddd34->vtbl->Release(g_unk029ddd34);
+        g_unk029ddd34 = 0;
+    }
+    PCDeviceReleaseTexture(&g_unk029ddd30);
+    PCDeviceCreateVertexBuffer(0x30000, 0x208, 0, 0, (void **)&g_unk029ddd30);
+    MovieGrab_CreateQuadVB();
+    PCDeviceCreateIndexBuffer(0xc000, 0, 0x65, 1, (void **)&g_unk029ddd34, 0);
+    if (g_unk029ddd34->vtbl->Lock(g_unk029ddd34, 0, 0, (void **)&indices, 0) < 0) {
+        return;
+    }
+    base = 0;
+    for (i = 0; i < 0x1000; ++i) {
+        *indices++ = (u16)base;
+        *indices++ = (u16)(base + 1);
+        *indices++ = (u16)(base + 2);
+        *indices++ = (u16)base;
+        *indices++ = (u16)(base + 2);
+        *indices++ = (u16)(base + 3);
+        base += 4;
+    }
+    g_unk029ddd34->vtbl->Unlock(g_unk029ddd34);
+}
+struct UnkIBuf;
 
 struct Unk006f4a80Core {
     void FUN_lb1x0052d130(void *rt, i32 index);
@@ -4811,6 +4865,61 @@ void NuRndrSetFog(f32 near_distance, f32 far_distance, u32 colour, u32 alpha, i3
     }
 }
 
+extern i32 g_unk029e6408;
+
+struct Unk006ccfd0Slot {
+    i32 material;
+    f32 u0, v0, u1, v1;
+};
+
+extern Unk006ccfd0Slot g_arr029ee7f0[4];
+
+struct Unk00723da0Entry {
+    NUVEC a;
+    NUVEC b;
+    NUVEC c;
+    f32 f4, f5, f6, f7;
+    u8 t;
+    char pad35[3];
+    u32 color;
+    u32 k9;
+    i32 rnd;
+};
+
+extern Unk00723da0Entry g_unk029e6520[16];
+void *NuScratchAlloc128(i32 size);
+#define e_m (&g_unk029e6520[j])
+extern NUMTX g_unk009a70d0;
+void Unk_00691d80(NUVEC4 *out, NUVEC4 *input, f32 scale);
+extern i32 g_unk029dcd40;
+void FUN_006ef3d0(i32 cs);
+void FUN_006f5b20(u32 primitive_type, u32 vertex_format, struct PrimMtl *material);
+extern u8 g_unk029dcc13;
+
+// 105 bytes, colour in eax: store an ABGR colour into the current 2D prim
+// vertex (*g_unk029dcd34)->colour, as ARGB when g_unk029dcc13 is set, else
+// with each channel halved (0x80 = full). Mac: local `_NuPrim2DAddCLR` in 9
+// TUs, same body; 9 copies here too.
+struct Unk029dcd34 {
+    f32 x, y, z; // 0x00
+    u32 colour;  // 0x0c
+    f32 u, v;    // 0x4
+};
+extern struct Unk029dcd34 **g_unk029dcd34;
+
+static __inline void NuPrim2DAddCLRInline(u32 c) {
+    if (g_unk029dcc13) {
+        (*g_unk029dcd34)->colour = ((c >> 4) & 0xff) + ((c & 0xff) << 4) + (c & 0xff000000) + (c & 0xff00);
+    } else {
+        (*g_unk029dcd34)->colour = ((c >> 1) & 0x7f00) + ((c & 0xfe) << 15) + ((c >> 17) & 0x7f) + (c & 0xff000000);
+    }
+}
+
+extern i32 PS2_VREZ_W;
+extern i32 PS2_VREZ_H;
+extern i32 g_unk00b0bab8[];
+extern "C" void NuScratchRelease(void);
+
 i32 NuLgtStateEnabled = 0;
 
 i32 NuLgtStateFreeHead = -1;
@@ -5330,6 +5439,85 @@ void FUN_006cec10(void *, i32 texture_id) {
     }
 }
 
+typedef enum _D3DTEXTUREFILTERTYPE D3DTEXTUREFILTERTYPE;
+struct RtView;
+struct D3DSurfaceHolder;
+struct nushaderprogram_s;
+
+struct NuPostFilter {
+    static void copy(nueffecttex_s *a0, i32 a1, nueffecttex_s *a2, i32 a3, nushaderprogram_s *a4, nueffecttex_s *a5);
+    static void blurSM1(nueffecttex_s *src, i32 src_level, nueffecttex_s *dst, i32 dst_level, i32 a, i32 b, bool c, f32 scale,
+                        nushaderprogram_s *program);
+};
+
+struct Unk006f4a80Tex {
+    char pad0[4];
+    u16 width;
+    u16 height;
+    char pad8[0xc];
+    i32 kind;
+    char pad1c[0x18];
+    i32 f30;
+};
+
+extern nueffecttex_s *g_unk029f3e5c;
+void FUN_006e7020(void **pair);
+extern f32 g_unk009a2294;
+extern f32 g_unk009a2290;
+void FUN_006f4a80(Unk006f4a80Tex *color, Unk006f4a80Tex *depth, u32 level);
+
+struct Unk6f87d0Sampler {
+    u32 low : 8;
+    u32 address_u : 3; // 8
+    u32 pad11 : 6;
+    u32 min_filter : 3; // 17
+};
+
+static void SetStageAddress(StageTexView *texture, u32 u, u32 v) {
+    ((Unk6f87d0Sampler *)&texture->flags)->address_u = u;
+    ((Unk6f87d0AddressV *)&texture->flags)->address_v = v;
+}
+
+static void SetStageFilter(StageTexView *texture, u32 min, u32 mag) {
+    ((Unk6f87d0Sampler *)&texture->flags)->min_filter = min;
+    ((Unk6f87d0FilterPair *)&texture->flags)->mag_mip_filter = mag;
+}
+
+struct Unk6f7080Lod {
+    u32 min_lod : 4;
+    u32 max_lod : 4;
+};
+
+#define SET_STAGE_LOD(texture_, lo_, hi_)                                                                                                  \
+    do {                                                                                                                                   \
+        ((Unk6f7080Lod *)&(texture_)->flags)->min_lod = (lo_);                                                                             \
+        ((Unk6f7080Lod *)&(texture_)->flags)->max_lod = (hi_);                                                                             \
+    } while (0)
+extern CD3DCoreGrab g_d3dCoreGrab;
+extern i32 g_unk029dcbfc;
+void NuTexSetViewport(int x, int y, int w, int h);
+
+class CD3DCore_6ceda0 {
+  public:
+    void FUN_0052b0e0(char flag);
+    void FUN_0052b1c0();
+    i32 FUN_0052bac0();
+    i32 FUN_0052bae0();
+    void FUN_0052bb00(char a, char b, i32 mode);
+    void FUN_0052b200();
+    void FUN_0052d040();
+    void FUN_0052df40(u32 color);
+    void FUN_0052ddc0(char flag);
+    void FUN_0052b150(char *target, D3DTEXTUREFILTERTYPE filter);
+    void FUN_0052d130(RtView *rt, i32 index);
+    void SetDepthSurfaceFrom(D3DSurfaceHolder *holder);
+    i32 FUN_0052b020();
+    void DrawGrid();
+    void FUN_0052b2f0(char flag);
+    void FUN_0052b3f0(char flag);
+    void FUN_0052b470(f32 *mtx, f32 fov, f32 width, f32 depth, f32 farDepth, char flag);
+};
+
 struct Unklb1x_6f6_e20Tex {
     i32 f0;
     char pad4[6];
@@ -5378,12 +5566,6 @@ struct Unklb1x_6f6_f50Tex {
 
 struct nushaderprogram_s;
 
-struct NuPostFilter {
-    static void copy(nueffecttex_s *a0, i32 a1, nueffecttex_s *a2, i32 a3, nushaderprogram_s *a4, nueffecttex_s *a5);
-    static void blurSM1(nueffecttex_s *src, i32 src_level, nueffecttex_s *dst, i32 dst_level, i32 a, i32 b, bool c, f32 scale,
-                        nushaderprogram_s *program);
-};
-
 struct Unk6ceda0Lod {
     u32 min_lod : 4;
     u32 max_lod : 4;
@@ -5397,6 +5579,69 @@ NuMainFilter::NuMainFilter() {
 
 bool NuMainFilterGen::isEnabled() {
     return active_filter_count != 0;
+}
+
+struct EffectTexFlagsView {
+    u32 pad[8];
+    i32 flags; // 0x20
+};
+
+struct NuDeferredFilterGen : NuPostFilterGen {
+    virtual void initResources();
+    virtual void destroyResources();
+    virtual void initTextureResources(i32 width, i32 height);
+
+    u8 pad0c[0x20 - 0xc];
+    nueffecttex_s *tex20[2];      // 0x20
+    EffectTexFlagsView *tex28[2]; // 0x28
+};
+
+struct NuDeferredFilter : NuDeferredFilterGen {
+    virtual void initTextureResources(i32 width, i32 height);
+};
+
+extern PC_WINDOW_OPTIONS PcWindowOptions;
+extern const i32 g_unk00897c00;
+nueffecttex_s *Unk_006f6d10(i32 width, i32 height, i32 levels, i32 format, i32 usage);
+extern const i32 g_unk00897bf0;
+extern const i32 g_unk00897bf4;
+
+// from lb1 nu2api/nu3d/unk_006e8ec0.cpp
+void NuDeferredFilter::initTextureResources(i32 width, i32 height) {
+    if (PcWindowOptions.shadowmethod != 2) {
+        return;
+    }
+    if ((*(u8 *)((u8 *)(&g_d3dCoreGrab) + 0x750))) {
+        for (i32 i = 0; i < g_unk00897c00; i++) {
+            tex28[i] = (EffectTexFlagsView *)Unk_006f6d10(g_unk00897bf0, g_unk00897bf4, 0, 0, 0xf);
+            tex28[i]->flags = (tex28[i]->flags & 0xfc13ffff) | 0x120000;
+        }
+        for (i32 i = 0; i < g_unk00897c00; i++) {
+            if (i == 0) {
+                tex20[0] = Unk_006f6d10(g_unk00897bf0, g_unk00897bf4, 0, 0, 0xf);
+            } else {
+                tex20[i] = tex20[0];
+            }
+        }
+    } else {
+        for (i32 i = 0; i < g_unk00897c00; i++) {
+            tex20[i] = Unk_006f6d10(g_unk00897bf0, g_unk00897bf4, 0, 0, 0xf);
+        }
+        for (i32 i = 0; i < g_unk00897c00; i++) {
+            if (i == 0) {
+                tex28[0] = (EffectTexFlagsView *)Unk_006f6d10(g_unk00897bf0, g_unk00897bf4, 0, 0, 0xf);
+            } else {
+                tex28[i] = tex28[0];
+            }
+        }
+    }
+    NuDeferredFilterGen::initTextureResources(width, height);
+}
+
+// from lb1 nu2api/nu3d/unk_006e8ec0.cpp
+void NuMotionAccumFilter::initTextureResources(i32 width, i32 height) {
+    NuMotionAccumFilterGen::initTextureResources(width, height);
+    texture = Unk_006f6d10(width, height, 0, 0, 2);
 }
 
 struct Unk6d04c0Sampler3 {
@@ -5453,25 +5698,6 @@ struct Unk6cf840View {
     void **plain;    // 0x150
     void **program;  // 0x154
     u32 uniforms[4]; // 0x158
-};
-
-struct EffectTexFlagsView {
-    u32 pad[8];
-    i32 flags; // 0x20
-};
-
-struct NuDeferredFilterGen : NuPostFilterGen {
-    virtual void initResources();
-    virtual void destroyResources();
-    virtual void initTextureResources(i32 width, i32 height);
-
-    u8 pad0c[0x20 - 0xc];
-    nueffecttex_s *tex20[2];      // 0x20
-    EffectTexFlagsView *tex28[2]; // 0x28
-};
-
-struct NuDeferredFilter : NuDeferredFilterGen {
-    virtual void initTextureResources(i32 width, i32 height);
 };
 
 extern nushaderprogram_s *g_unk029f3a88;

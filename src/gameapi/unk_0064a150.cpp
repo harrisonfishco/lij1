@@ -173,6 +173,43 @@ i32 GizMiniCut_GetGuid(GIZMO *gizmo) {
     return ((MINICUT *)gizmo->object)->guid;
 }
 
+struct Special0064a6a0_64a6a0 {
+    int a, b, c;
+};
+
+GameObject_s *GetNamedGameObject(AISYS_s *sys, char *name);
+i32 NuSpecialExistsFn(nuhspecial_s *sp);
+extern "C" nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *sp);
+
+// from lb1 gameapi/unk_00670260.cpp
+void GizMiniCut_Reset(MINICUT *minicut, WORLDINFO_s *world) {
+    Special0064a6a0_64a6a0 special = {0};
+    if (minicut == NULL) {
+        return;
+    }
+    minicut->state = 0;
+    for (i32 i = 0; i < minicut->part_count; i++) {
+        MINICUTPART *part = &minicut->parts[i];
+        char *object = (char *)GetNamedGameObject(world->aiSys2bf8, part->name);
+        if (object == NULL) {
+            NuSpecialFind(world->scn140, (nuhspecial_s *)&special, part->name, 0);
+            if (NuSpecialExistsFn((nuhspecial_s *)&special) == 0) {
+                char *locator = (char *)AIPathFindLocator(world->aiSys2bf8, part->name);
+                if (locator != NULL) {
+                    part->resolved_position = (nuvec_s *)(locator + 0x10);
+                }
+            } else {
+                part->resolved_position = NuSpecialGetDrawPos((nuhspecial_s *)&special);
+            }
+        } else {
+            part->resolved_position = (nuvec_s *)(object + 0x80);
+        }
+        if (part->resolved_position == NULL) {
+            part->resolved_position = (nuvec_s *)&part->f24;
+        }
+    }
+}
+
 struct Special0064a6a0 {
     int a, b, c;
 };
@@ -197,6 +234,20 @@ void GizMiniCut_Activate(GIZMO *gizmo, i32 active) {
         GizMiniCut_Reset(cut, WORLD);
         GizMiniCut_Play(cut);
     }
+}
+
+// from lb1 gameapi/unk_00671b30.cpp
+// A second copy of NuAngSubInline's body; the header it came from is unknown.
+static i32 NuRotDiffInline(i32 a, i32 b) {
+    i32 d = (a - b) & 0xffff;
+    if (d >= 0x8000) {
+        d -= 0x10000;
+    }
+    return d;
+}
+
+i32 Unk_InlineUser_0064a940(i32 a, i32 b) {
+    return NuRotDiffInline(a, b);
 }
 
 static f32 NuSinApprox(i32 angle) {

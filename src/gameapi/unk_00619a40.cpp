@@ -16,6 +16,9 @@
 #include "lb1/gameapi/gameobject_unk.h"
 #include "lb1/gameapi/gizmoblowup_unk.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/gamelib/sock_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
+#include "lb1/gameapi/addpart_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -99,7 +102,7 @@ extern "C" i32 EShadowInfo(void);
 extern "C" f32 GameShadow(struct GameObject_s *object, struct nuvec_s *position, f32 probe_height, i32 terrain_mask);
 struct WORLDINFO_s;
 extern "C" WORLDINFO_s *WORLD;
-extern i32 g_unklb1x00960e14;
+extern i32 g_unk009369b4;
 
 struct Unk619dc0Mtx {
     u32 w[16];
@@ -128,8 +131,8 @@ static i32 FUN_00619dc0(f32 *from, char *inner, char *pos, u16 rot, char flag) {
     f32 dist;
     f32 a[3];
     f32 c[3];
-    char *hit = Plug_FindNearest(*(void **)(((char *)WORLD) + 0x52f8), (nuvec_s *)pos, &dist, 1, *(u16 *)(inner + 0xaa), 0);
-    if (hit != 0 && dist < *(f32 *)(hit + 0x40) * *(f32 *)(hit + 0x40)) {
+    char *hit = Plug_FindNearest(*(void **)(((char *)WORLD) + 0x5280), (nuvec_s *)pos, &dist, 1, *(u16 *)(inner + 0xaa), 0);
+    if (hit != 0 && dist < 0.5625f) {
         if (from != 0) {
             i32 i;
             a[0] = from[0];
@@ -152,10 +155,10 @@ static i32 FUN_00619dc0(f32 *from, char *inner, char *pos, u16 rot, char flag) {
         }
         Plug_MakeDrawMtx(hit, inner);
         Plug_Plug(hit, 0, *(u16 *)(inner + 0xaa));
-        *(i32 *)(hit + 0x28) = (inner - *(char **)(((char *)WORLD) + 0x5230)) / 300;
-        Hint_SetComplete(g_unklb1x00960e14);
+        *(i32 *)(hit + 0x28) = (inner - *(char **)(((char *)WORLD) + 0x51c0)) / 0x128;
+        Hint_SetComplete(g_unk009369b4);
         GizmoBlowUp_AddEffects(hit + 0x10, inner, 0, 3, 0);
-        GameAudio_PlaySfx(0x51, (nuvec_s *)(hit + 0x10), 0, 0);
+        GameAudio_PlaySfx(0x47, (nuvec_s *)(hit + 0x10), 0, 0);
         if (*(u8 *)(hit + 0x26) & 8) {
             GizmoBlowup_SetVisibility((GIZMOBLOWUP_s *)inner, 1);
         } else {
@@ -177,6 +180,171 @@ static i32 FUN_00619dc0(f32 *from, char *inner, char *pos, u16 rot, char flag) {
         *(u32 *)(inner + 0xa0) |= 0x10000;
     }
     return 0;
+}
+
+void KillPart(struct PART_s *part, i32 reason);
+extern "C" i32 GizmoBlowupBlowup(void *blowup, i32 effects, i32 hit_type, i32 a, void *b, i32 c);
+extern f32 g_unk0081dfe4;
+void NuMemCpy(void *destination, const void *source, u32 count);
+extern i32 g_unk00ad1c84;
+void GizmoBlowupAddDefaultExplosionDebris(nuvec_s *position);
+
+// TCS layout, from saga-pc legoapi/props/system/socksys.h
+typedef struct SOCKPOSITION_s { // size 0x38
+    u8 unknown_00;              // 0x00
+    i8 sock_index;              // 0x01
+    i16 segment;                // 0x02
+    f32 ratio;                  // 0x04
+    NUVEC midpoint;             // 0x08
+    NUVEC camera_position;      // 0x14
+    SOCKROT camera_rotation;    // 0x20
+    SOCKROT midpoint_rotation;  // 0x24
+    i16 next_segment;           // 0x28
+    i8 candidate_count;         // 0x2a
+    u8 flags;                   // 0x2b
+    f32 distance;               // 0x2c
+    f32 normalized_distance;    // 0x30
+    u32 candidate_mask;         // 0x34
+} SOCKPOSITION;
+
+typedef struct GAMECAMERA_s {
+    SOCKPOSITION sock_position;
+    NUMTX mtx;
+    NUMTX target_mtx;
+    NUMTX render_mtx;
+    NUVEC shaken_right;
+    NUVEC shaken_up;
+    NUVEC dir;
+    NUVEC position;
+    NUVEC target;
+    NUVEC blend_start_position;
+    NUVEC desired_position;
+    NUVEC blend_end_position;
+    NUVEC blend_destination_position;
+    NUVEC blend_start_target;
+    u8 pad170[0x17c - 0x170];
+    NUVEC blend_end_target;
+    NUVEC blend_destination_target;
+    NUVEC shake_offset;
+    NUVEC shake_direction;
+    NUVEC shake_target;
+    i32 seek_override;
+    f32 blend_time;
+    f32 blend_duration;
+    f32 blend_curve;
+    f32 judder_time;
+    f32 judder_duration;
+    f32 shake_amplitude;
+    f32 shake_intensity;
+    f32 shake_decay;
+    f32 shake_freq;
+    f32 position_seek;
+    f32 angle_seek;
+    f32 pullback_target;
+    f32 pullback;
+    f32 lateral_target;
+    f32 lateral;
+    i32 pitch;
+
+    union {
+        i32 yaw;
+        i32 input_yaw;
+    };
+
+    i32 roll;
+    u8 pad204[0x21c - 0x204];
+    u16 blend_start_pitch;
+    u16 desired_pitch;
+    u16 blend_start_yaw;
+    u16 desired_yaw;
+    u16 blend_start_roll;
+    u16 desired_roll;
+    u8 judder_reverse;
+    u8 judder_axis;
+    u8 reset_blend;
+    u8 blend_mode;
+    i8 mode;
+    i8 previous_mode;
+    i8 previous_camera_mode;
+    u8 pad22f[0x230 - 0x22f];
+    f32 unknown_218[4];
+    f32 look_pitch_target;
+    f32 look_yaw_target;
+    f32 look_pitch;
+    f32 look_yaw;
+    f32 adjusted_pitch_offset;
+    f32 adjusted_yaw_offset;
+} GAMECAMERA;
+
+void GameCam_Judder(GAMECAMERA_s *camera, f32 amount, i32 axis, nuvec_s *source);
+
+// from lb1 gameapi/unk_00642690.cpp
+// Per-frame hit handling of a thrown part: bounces it, or breaks it (and its
+// blowup), then shakes the camera by the impact speed.
+void FUN_0061a040(char *obj) {
+    f32 speed = NuVecMag((nuvec_s *)(obj + 0x80));
+    char *inner = *(char **)(obj + 0x228);
+    GameAudio_PlaySfx(0x7f, (nuvec_s *)(obj + 0x30), 0, 0);
+    if (*(f32 *)(obj + 0xb4) < 0.8f) {
+        return;
+    }
+    if (*(u32 *)(obj + 0x148) & 0x8000) {
+        KillPart((struct PART_s *)obj, 0);
+        if (inner != 0) {
+            GizmoBlowupBlowup((GIZMOBLOWUP_s *)inner, 0, -1, 0, 0, 0);
+        }
+    } else if (*(f32 *)(obj + 0xfc) >= 3.0f && *(f32 *)(obj + 0xb4) > 0.5f) {
+        KillPart((struct PART_s *)obj, 0);
+    } else if (inner != 0 && (*(u8 *)(inner + 0xa8) & 1)) {
+        i32 info = -1;
+        NewTerrPlatformsOff();
+        if (GameShadow(0, (nuvec_s *)(obj + 0x30), g_unk0081dfe4, -1) != 2000000.0) {
+            info = ShadowInfo();
+            EShadowInfo();
+        }
+        if (((*(u32 *)(obj + 0x148) & 0x10) || ((u32)info <= 0x1f && (((u32(*)[7])ClimbTypes)[info][0] & 0x40450)) ||
+             (*(i8 *)(obj + 0x219) >= 0 && *(i8 *)(obj + 0x219) < 0x20 && (((u32(*)[7])ClimbTypes)[*(i8 *)(obj + 0x219)][0] & 0x40450))) &&
+            *(f32 *)(obj + 0x22c) < 5.0f) {
+            nuvec_s v;
+            NuMemCpy(&v, obj + 0x80, 0xc);
+            v.y = 0.0f;
+            NuVecNorm(&v, &v);
+            NuVecScale(&v, &v, (5.0 - *(f32 *)(obj + 0x22c)) * 0.1f);
+            NuVecAdd((nuvec_s *)(obj + 0x80), &v, (nuvec_s *)(obj + 0x80));
+            *(f32 *)(obj + 0x84) += 0.6f;
+            *(f32 *)(obj + 0x22c) += 1.0f;
+            return;
+        }
+        if (*(f32 *)(obj + 0x22c) == 5.0) {
+            *(f32 *)(obj + 0x22c) += 1.0f;
+        }
+        if (*(f32 *)(obj + 0xb4) < 0.75f) {
+            return;
+        }
+        f32 m[16];
+        nuvec_s mn;
+        nuvec_s mx;
+        NuSpecialGetBounds(*(char **)(inner + 0xb0) + 0x30, &mn, &mx);
+        NuMemCpy(m, obj, 0x40);
+        f32 y = *(f32 *)(obj + 0xe0) + mn.y;
+        m[13] -= y;
+        NuMemCpy(inner, m, 0x40);
+        NuMemCpy(obj, m, 0x40);
+        KillPart((struct PART_s *)obj, 0);
+        if (g_unk00ad1c84 != 0 || *(f32 *)(obj + 0x22c) > 5.0f) {
+            GizmoBlowupBlowup((GIZMOBLOWUP_s *)inner, 0, -1, 0, 0, 0);
+            GizmoBlowupAddDefaultExplosionDebris((nuvec_s *)(obj + 0x30));
+            GizmoBlowUp_AddEffects((char *)(obj + 0x30), (char *)inner, 1, 3, 0);
+        }
+    }
+    if (speed >= 4.0f) {
+        speed = 1.0f;
+    } else {
+        speed *= 0.25;
+    }
+    if (speed > 0.0f) {
+        GameCam_Judder(0, speed * 0.3f, qrand() < 0x8000 ? 0 : 2, (nuvec_s *)(obj + 0x30));
+    }
 }
 struct nuhspecial_s;
 struct numtx_s;
@@ -324,6 +492,141 @@ void FUN_0061a420(char *obj) {
     }
 }
 
+extern "C" f32 EShadY;
+extern TERRSURFACE_s LayerTypes[17];
+void PushAway(nuvec_s *pos, f32 a, i32 b, i32 c, i32 d, i32 e, f32 g, i32 h);
+
+// from lb1 gameapi/unk_00642690.cpp
+void FUN_0061a580(char *obj) {
+    f32 shady = 2000000.0f;
+    NewTerrPlatformsOff();
+    nuvec_s *pos = (nuvec_s *)(obj + 0x30);
+    f32 ground = GameShadow(0, pos, g_unk0081dfe4, -1);
+    if (ground != 2000000.0) {
+        shady = EShadY;
+        if (shady != 2000000.0) {
+            i32 layer = EShadowInfo();
+            u32 flags;
+            if ((u32)layer <= 0x10 && !((flags = *(u32 *)(obj + 0x148)) & 0x8000) && *(f32 *)(obj + 0x34) < shady) {
+                u32 ct = *(u32 *)&LayerTypes[layer].flags;
+                if ((ct & 1) != 0 || layer == 1 || layer == 9) {
+                    *(u32 *)(obj + 0x148) = flags | 0x8000;
+                }
+            }
+        }
+    }
+    PushAway(pos, *(f32 *)(obj + 0xe0) * (f64)0.8f, 0, 0, 0, 0, 3.0f, 5);
+    if (*(f32 *)(obj + 0xfc) >= 6.0f) {
+        char *inner = *(char **)(obj + 0x228);
+        if (ground != 2000000.0 && shady == 2000000.0) {
+            *(f32 *)(obj + 0x34) = ground + *(f32 *)(obj + 0xe0);
+        }
+        KillPart((struct PART_s *)obj, 0);
+        if (inner) {
+            GizmoBlowupBlowup((GIZMOBLOWUP_s *)inner, 0, -1, 0, 0, 0);
+        }
+    }
+}
+
+struct Unk642e40Mtx {
+    u32 w[16];
+};
+
+extern i32 LEGOCONTEXT_SUPERCARRY;
+extern i32 g_unk0093897c;
+extern i32 g_unk00938980;
+void QuatInterpolateRotationMatrix(numtx_s *result, numtx_s *first, numtx_s *second, f32 t);
+i32 FUN_00642b70(void *key);
+void NewRumble(nupad_s *pad, f32 strength, i32 a);
+
+// from lb1 gameapi/unk_00642690.cpp
+i32 SuperCarry_BlowUp(i32 key, i32 arg) {
+    u32 sv[3];
+    Unk642e40Mtx A;
+    Unk642e40Mtx B;
+    Unk642e40Mtx C;
+    char *p;
+    char *b;
+    i32 i;
+    i32 idx;
+    f32 *fa = (f32 *)A.w;
+    f32 *fb = (f32 *)B.w;
+    f32 *fc = (f32 *)C.w;
+    if (key == 0) {
+        return 0;
+    }
+    for (i = 0; i < HIGHGAMEOBJECT; i++) {
+        b = ((char *)Obj) + i * 0x15b0;
+        p = b + 0x9a8;
+        if (!(*(i8 *)(p + 0x1d) == LEGOCONTEXT_SUPERCARRY && *(i32 *)p == key)) {
+            continue;
+        }
+        idx = *(i8 *)(*(char **)(*(char **)(b + 0x54) + 0x24) + 0x190);
+        if (idx != -1 && *(i32 *)(*(char **)(b + 0x50) + idx * 4 + 0x14) != 0) {
+            if (g_unk0093897c != 0) {
+                if (g_unk00938980 != 0) {
+                    NuMtxSetRotationY((numtx_s *)&A, *(u16 *)(b + 0x9b6));
+                } else {
+                    A = (*(Unk642e40Mtx *)&numtx_identity);
+                    A.w[0] = *(u32 *)(b + 0x94c);
+                    A.w[1] = *(u32 *)(b + 0x950);
+                    A.w[2] = *(u32 *)(b + 0x954);
+                    A.w[4] = *(u32 *)(b + 0x958);
+                    A.w[5] = *(u32 *)(b + 0x95c);
+                    A.w[6] = *(u32 *)(b + 0x960);
+                    A.w[8] = *(u32 *)(b + 0x964);
+                    A.w[9] = *(u32 *)(b + 0x968);
+                    A.w[10] = *(u32 *)(b + 0x96c);
+                }
+                NuMtxRotateY((numtx_s *)&A, *(u16 *)(b + 0x246));
+                NuMtxTranslate((numtx_s *)&A, (nuvec_s *)(b + idx * 0x40 + 0xbb0));
+            } else {
+                A = *(Unk642e40Mtx *)(b + idx * 0x40 + 0xb80);
+            }
+            idx = *(i8 *)(*(char **)(*(char **)(b + 0x54) + 0x24) + 0x191);
+            if (idx != -1 && *(i32 *)(*(char **)(b + 0x50) + idx * 4 + 0x14) != 0) {
+                sv[0] = A.w[12];
+                sv[1] = A.w[13];
+                sv[2] = A.w[14];
+                if (g_unk0093897c == 0) {
+                    C = A;
+                    fc[12] = fc[13] = fc[14] = 0.0f;
+                    B = *(Unk642e40Mtx *)(b + idx * 0x40 + 0xb80);
+                    fb[12] = fb[13] = fb[14] = 0.0f;
+                    QuatInterpolateRotationMatrix((numtx_s *)&A, (numtx_s *)&C, (numtx_s *)&B, 0.5f);
+                }
+                fa[12] = (*(f32 *)(b + idx * 0x40 + 0xbb0) + *(f32 *)&sv[0]) * 0.5;
+                fa[13] = (*(f32 *)(b + idx * 0x40 + 0xbb4) + *(f32 *)&sv[1]) * 0.5;
+                fa[14] = (*(f32 *)(b + idx * 0x40 + 0xbb8) + *(f32 *)&sv[2]) * 0.5;
+            }
+        } else {
+            if (g_unk00938980 != 0) {
+                NuMtxSetRotationY((numtx_s *)&A, *(u16 *)(b + 0x9b6));
+            } else {
+                A = (*(Unk642e40Mtx *)&numtx_identity);
+                A.w[0] = *(u32 *)(b + 0x94c);
+                A.w[1] = *(u32 *)(b + 0x950);
+                A.w[2] = *(u32 *)(b + 0x954);
+                A.w[4] = *(u32 *)(b + 0x958);
+                A.w[5] = *(u32 *)(b + 0x95c);
+                A.w[6] = *(u32 *)(b + 0x960);
+                A.w[8] = *(u32 *)(b + 0x964);
+                A.w[9] = *(u32 *)(b + 0x968);
+                A.w[10] = *(u32 *)(b + 0x96c);
+            }
+            NuMtxRotateY((numtx_s *)&A, *(u16 *)(b + 0x246));
+            NuMtxTranslate((numtx_s *)&A, (nuvec_s *)(b + 0x80));
+        }
+        FUN_00619af0(b);
+        *(u32 *)(b + 0x1288) |= 0x1000000;
+        *(u8 *)(b + 0x9c5) = 0xff;
+        NewRumble((nupad_s *)(**(void ***)(b + 0x1114)), 0.6f, 0);
+        GizmoBlowUp_AddEffects((char *)&A.w[12], (char *)(*(char **)(b + 0x9a8)), 0, arg, 0);
+        return 1;
+    }
+    return 0;
+}
+
 extern u16 g_unk009389ac;
 extern u16 g_unk009389b0;
 
@@ -424,11 +727,189 @@ void FUN_0061adf0(char *obj, f32 *out, f32 *add) {
         NuVecAdd((nuvec_s *)out, (nuvec_s *)out, (nuvec_s *)v);
     }
 }
-struct GameObject_s;
+
+struct Unk00ad1080 {
+    u8 active;
+    u8 busy;
+    u8 pad2[2];
+    f32 f4;
+    GameObject_s *p[2];
+    void *blowup;
+    nuvec_s position;
+};
+
+extern i32 g_unk009369b0;
+void FUN_0061aa70(char *obj, void *m, nuvec_s *out);
+void FUN_0061ace0(char *obj, f32 *out, f32 offset);
 
 struct ADDPART_s {
     u32 w[0x36];
 };
+
+extern AddPartParams Default_ADDPART;
+extern f32 g_unk00938964;
+extern f32 g_unk0093896c;
+extern f32 g_unk00938970;
+extern f32 g_unk00938974;
+extern f32 g_unk00938968;
+extern f32 FRAMETIME;
+extern f32 g_unk00938978;
+void FUN_0061a580(char *obj);
+void FUN_0061a040(char *obj);
+void FUN_0061a420(char *obj);
+i32 FUN_0061a3b0(char *obj);
+PART_s *AddPart(AddPartParams *part);
+i32 ObjHitObj_Flags(GameObject_s *object);
+
+// from lb1 gameapi/unk_00642690.cpp
+// Throws a part (hat/shield style) from the object, placing it on the matrix
+// of the object's first or second attach node and aiming it by mode.
+static void FUN_0061ae90(char *obj, i32 mode) {
+    Unk642e40Mtx A;
+    Unk642e40Mtx B;
+    Unk642e40Mtx C;
+    f32 *fa = (f32 *)A.w;
+    f32 *fb = (f32 *)B.w;
+    f32 *fc = (f32 *)C.w;
+    nuvec_s offset;
+    nuvec_s pos;
+    nuvec_s vel;
+    f32 h;
+    f32 speed;
+    i32 idx[2];
+    Unk00ad1080 *e = (Unk00ad1080 *)SuperCarry_FindCoopCarryByObj((GameObject_s *)obj);
+    if (e != 0 && *((u8 *)e + 1) != 0) {
+        return;
+    }
+    if ((*(u8 *)(obj + 0x1fc) & 0x80) && mode == 0) {
+        Hint_SetComplete(g_unk009369b0);
+    }
+    *(u32 *)(obj + 0x9cc) |= 0x40000000;
+    idx[0] = *(i8 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x190);
+    if (mode == 2) {
+        Unk642e40Mtx R;
+        nuvec_s v;
+        nuvec_s w;
+        FUN_0061aa70(obj, &A, &v);
+        FUN_0061ace0(obj, (f32 *)&w, 0.0f);
+        NuVecAdd(&w, &w, &v);
+        NuMtxSetRotationY((numtx_s *)&R, *(u16 *)(obj + 0x9b6) + *(u16 *)(obj + 0x246));
+        A = R;
+        fa[12] = w.x;
+        fa[13] = w.y;
+        fa[14] = w.z;
+    } else {
+        if (idx[0] != -1 && *(i32 *)(*(char **)(obj + 0x50) + idx[0] * 4 + 0x14) != 0) {
+            if (g_unk0093897c != 0) {
+                if (g_unk00938980 != 0) {
+                    NuMtxSetRotationY((numtx_s *)&A, *(u16 *)(obj + 0x9b6));
+                } else {
+                    A = (*(Unk642e40Mtx *)&numtx_identity);
+                    *(nuvec_s *)&A.w[0] = *(nuvec_s *)(obj + 0x94c);
+                    *(nuvec_s *)&A.w[4] = *(nuvec_s *)(obj + 0x958);
+                    *(nuvec_s *)&A.w[8] = *(nuvec_s *)(obj + 0x964);
+                }
+                NuMtxRotateY((numtx_s *)&A, *(u16 *)(obj + 0x246));
+                NuMtxTranslate((numtx_s *)&A, (nuvec_s *)(obj + idx[0] * 0x40 + 0xbb0));
+            } else {
+                A = *(Unk642e40Mtx *)(obj + idx[0] * 0x40 + 0xb80);
+            }
+            idx[1] = *(i8 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x191);
+            if (idx[1] != -1 && *(i32 *)(*(char **)(obj + 0x50) + idx[1] * 4 + 0x14) != 0) {
+                pos = *(nuvec_s *)&fa[12];
+                if (g_unk0093897c == 0) {
+                    C = A;
+                    fc[12] = fc[13] = fc[14] = 0.0f;
+                    B = *(Unk642e40Mtx *)(obj + idx[1] * 0x40 + 0xb80);
+                    fb[12] = fb[13] = fb[14] = 0.0f;
+                    QuatInterpolateRotationMatrix((numtx_s *)&A, (numtx_s *)&C, (numtx_s *)&B, 0.5f);
+                }
+                fa[12] = (*(f32 *)(obj + idx[1] * 0x40 + 0xbb0) + pos.x) * 0.5;
+                fa[13] = (*(f32 *)(obj + idx[1] * 0x40 + 0xbb4) + pos.y) * 0.5;
+                fa[14] = (*(f32 *)(obj + idx[1] * 0x40 + 0xbb8) + pos.z) * 0.5;
+            }
+        } else {
+            if (g_unk00938980 != 0) {
+                NuMtxSetRotationY((numtx_s *)&A, *(u16 *)(obj + 0x9b6));
+            } else {
+                A = (*(Unk642e40Mtx *)&numtx_identity);
+                *(nuvec_s *)&A.w[0] = *(nuvec_s *)(obj + 0x94c);
+                *(nuvec_s *)&A.w[4] = *(nuvec_s *)(obj + 0x958);
+                *(nuvec_s *)&A.w[8] = *(nuvec_s *)(obj + 0x964);
+            }
+            NuMtxRotateY((numtx_s *)&A, *(u16 *)(obj + 0x246));
+            NuMtxTranslate((numtx_s *)&A, (nuvec_s *)(obj + 0x80));
+        }
+        if (g_unk0093897c != 0) {
+            if (g_unk00938980 != 0) {
+                NuVecRotateY(&offset, (nuvec_s *)(obj + 0x94c), *(u16 *)(obj + 0x246));
+                NuMtxTranslate((numtx_s *)&A, &offset);
+            }
+        } else {
+            *(nuvec_s *)&B.w[0] = *(nuvec_s *)(obj + 0x94c);
+            *(nuvec_s *)&B.w[4] = *(nuvec_s *)(obj + 0x958);
+            *(nuvec_s *)&B.w[8] = *(nuvec_s *)(obj + 0x964);
+            pos = *(nuvec_s *)&A.w[12];
+            NuMtxMulR((numtx_s *)&A, (numtx_s *)&B, (numtx_s *)&A);
+            *(nuvec_s *)&A.w[12] = pos;
+        }
+    }
+    h = GameShadow(0, (nuvec_s *)&fa[12], 1.0f, -1);
+    if (h != 2000000.0) {
+        if (fa[13] < h) {
+            fa[13] = h + (f64)0.1f;
+        }
+    }
+    ADDPART_s part = (*(ADDPART_s *)&Default_ADDPART);
+    part.w[0] = (u32)&A;
+    if (mode == 0) {
+        *(u32 *)(*(char **)(obj + 0x9a8) + 0xa0) |= 0x40000000;
+        speed = g_unk00938964;
+    } else if (mode == 1) {
+        speed = g_unk0093896c;
+    } else {
+        speed = g_unk00938970;
+    }
+    vel.x = NuSinApprox(*(u16 *)(obj + 0x58)) * speed;
+    vel.z = NuCosApprox(*(u16 *)(obj + 0x58)) * speed;
+    if (mode == 3) {
+        vel.y = g_unk00938974;
+    } else {
+        vel.y = g_unk00938968;
+    }
+    part.w[2] = (u32)&vel;
+    {
+        char *g = *(char **)(obj + 0x9a8);
+        part.w[0x24 / 4] = *(i32 *)(g + 0xb0) + 0x30;
+        *(f32 *)&part.w[0x18 / 4] = *(f32 *)(g + 0xb4);
+        part.w[0x2c / 4] = 0x8011;
+        *(f32 *)&part.w[0x14 / 4] = *(f32 *)&part.w[0x18 / 4];
+        if (g_unk00ad1c84 != 0 || (*(u8 *)(g + 0xa8) & 4)) {
+            part.w[0x2c / 4] = 0x8111;
+        }
+    }
+    *(f32 *)&part.w[0x9c / 4] = FRAMETIME;
+    *(f32 *)&part.w[0x1c / 4] = g_unk00938978;
+    part.w[0xc / 4] = (u32)obj;
+    *(f32 *)&part.w[0x20 / 4] = 0.5f;
+    part.w[0x4c / 4] = (u32)&FUN_0061a580;
+    part.w[0x3c / 4] = (u32)&FUN_0061a040;
+    part.w[0x44 / 4] = (u32)&FUN_0061a420;
+    part.w[0xa4 / 4] = (u32)(obj + 0x530);
+    part.w[0x58 / 4] = (u32)&FUN_0061a3b0;
+    PART_s *ps = AddPart((AddPartParams *)&part);
+    if (ps != 0) {
+        *(i32 *)((char *)ps + 0x228) = ObjHitObj_Flags((GameObject_s *)obj);
+        *(u32 *)((char *)ps + 0x228) = *(u32 *)(obj + 0x9a8);
+        *(u16 *)((char *)ps + 0x13e) = *(u16 *)(obj + 0x9b6) + *(u16 *)(obj + 0x5a);
+    }
+    GameAudio_PlaySfx(0x7a, (nuvec_s *)(obj + 0x80), 0, 0);
+}
+
+void Unk_InlineUser_0061ae90(char *obj, i32 mode) {
+    FUN_0061ae90(obj, mode);
+}
+struct GameObject_s;
 
 i32 FUN_0061b520(char *obj, i32 flag) {
     if (g_unk00ad1c80 != 0 && g_unk00ad1c80(obj) != 0 && (*(u8 *)(obj + 0x1fc + 0) & 0x80)) {
@@ -437,6 +918,38 @@ i32 FUN_0061b520(char *obj, i32 flag) {
         }
     }
     return 0;
+}
+
+// The carried object's view of the +0x9bc pointer.
+struct SUPERCARRYOBJ_s {
+    u32 pad0[0x58 / 4];
+    nuvec_s pos; // 0x58
+    u32 pad64[(0xa0 - 0x64) / 4];
+    u32 flags; // 0xa0
+    u32 pada4[(0x10c - 0xa4) / 4];
+    u16 pad10c;
+    i16 platform; // 0x10e
+    u32 pad110[(0x120 - 0x110) / 4];
+    u16 pad120;
+    u16 flags122; // 0x11f
+};
+
+#define SUPERCARRY_OBJ(o) ((SUPERCARRYOBJ_s *)(o)->techno)
+extern "C" void PlatOnOff(i32 index, i32 enabled);
+void NewBuzzFrames(nupad_s *pad, i32 frames, i32 flags);
+void PlayGruntSfx(GameObject_s *object);
+
+// from lb1 gameapi/unk_00642690.cpp
+void SuperCarry_PickUpBlowUp(GameObject_s *obj) {
+    *((u8 *)SUPERCARRY_OBJ(obj) + 0x11f) |= 1;
+    SUPERCARRY_OBJ(obj)->flags |= 0x20000000;
+    *(u32 *)((u8 *)obj + 0x9cc) &= ~0x40000000;
+    SUPERCARRY_OBJ(obj)->flags &= ~0x800000;
+    SUPERCARRY_OBJ(obj)->flags &= ~0x4000;
+    PlatOnOff(SUPERCARRY_OBJ(obj)->platform, 0);
+    NewBuzzFrames(obj->p112c->pad, 1, 0);
+    GameAudio_PlaySfx(0x7b, &SUPERCARRY_OBJ(obj)->pos, 0, 0);
+    PlayGruntSfx(obj);
 }
 
 extern i32 LEGOCONTEXT_SUPERCARRY;
@@ -476,15 +989,113 @@ void FUN_0061b610(struct CreditsObj_s *obj) {
     }
 }
 
-struct Unk00ad1080 {
-    u8 active;
-    u8 busy;
-    u8 pad2[2];
-    f32 f4;
-    GameObject_s *p[2];
-    void *blowup;
-    nuvec_s position;
-};
+#define OF(o, T, off) (*(T *)((char *)(o) + (off)))
+extern GameObject_s *player;
+extern GameObject_s *player2;
+i32 FUN_005f5350(GameObject_s *obj, struct Unk5f5350TgtA *a, struct Unk5f5350TgtB *b);
+Unk00ad1080 *Unk_00642ac0(void *p);
+extern Unk00ad1080 g_unk00ad1080[1];
+
+static __inline Unk00ad1080 *SCSlot_Alloc() {
+    for (i32 i = 0; i < 1; i++) {
+        if (!g_unk00ad1080[i].active) {
+            return &g_unk00ad1080[i];
+        }
+    }
+    return 0;
+}
+
+extern i32 g_unk00966720;
+extern i16 g_unk0096197c;
+extern f32 AnimDuration(i32 character_id, i32 animation, f32 start_frame, f32 end_frame, i32 subtract_blend_out);
+extern i16 LEGOACT_SUPERCARRY_IDLE;
+
+#define OF(o, T, off) (*(T *)((char *)(o) + (off)))
+PLAYERITEMTYPE_s *PlayerItemType_FindFromIx(i32 ix);
+i32 PlayerItems_DontPickUpItemType(GameObject_s *obj, PLAYERITEMTYPE_s *type);
+
+// from lb1 gameapi/unk_00642690.cpp
+static char *FUN_0061baf0(GameObject_s *obj, char *w, char *p2) {
+    struct {
+        f32 best;
+        char *found;
+    } res;
+
+    nuvec_s dv;
+    nuvec_s rot;
+    char *e;
+    i32 i;
+    res.best = 100000.0f;
+    NuVecRotateY(&rot, (nuvec_s *)((f32 *)&v001), OF(obj, u16, 0x5a));
+    e = OF(w, char *, 0x51c0);
+    i = 0;
+    res.found = 0;
+    if (e == 0) {
+        goto done;
+    }
+    i32 n = OF(w, i32, 0x51b8);
+    if (i < n) {
+        do {
+            if (p2 != 0) {
+                e = p2;
+                i = n;
+            }
+            u32 fl = OF(e, u32, 0xa0);
+            if ((fl & 1) == 0 && (fl & 0x800000) != 0 && (fl & 0x4000) != 0 && (fl & 0x8000) != 0 && (OF(e, u16, 0xa8) & 5) != 0 &&
+                (OF(e, i16, 0x10e) == -1 || OF(obj, i16, 0x1514) != OF(e, i16, 0x10e))) {
+                u32 pf = OF(OF(OF(obj, void *, 0x54), void *, 0x24), u32, 0x148);
+                void *it;
+                if (((pf & 0x80000000) == 0 || (OF(e, u16, 0xa8) & 4) == 0) &&
+                    ((pf & 0x200) == 0 || (OF(obj, u32, 0x137c) & 0x100000) != 0 ||
+                     (it = PlayerItemType_FindFromIx(OF(OF(e, char *, 0xb0), i8, 0x106))) == 0 || (OF(it, u64, 0x30) & 0x200000) == 0) &&
+                    ((OF(e, u8, 0xa8) & 4) == 0 || (it = PlayerItemType_FindFromIx(OF(OF(e, char *, 0xb0), i8, 0x106))) == 0 ||
+                     PlayerItems_DontPickUpItemType(obj, (PLAYERITEMTYPE_s *)it) == 0) &&
+                    !(OF(e, f32, 0x68) > OF(obj, f32, 0x194))) {
+                    f32 d = NuVecDistSqr((nuvec_s *)(e + 0x58), (nuvec_s *)((char *)obj + 0x80), &dv);
+                    if (d < res.best) {
+                        f32 r = OF(obj, f32, 0x1dc) + OF(e, f32, 0xb4) + 0.25;
+                        if (d < r * r) {
+                            if (dv.x * rot.x + dv.z * rot.z > 0.0) {
+                                res.best = d;
+                                res.found = e;
+                            } else if ((OF(e, u8, 0xa8) & 4) != 0) {
+                                f32 t = d * 2.0f;
+                                if (t < res.best) {
+                                    res.best = t;
+                                    res.found = e;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            n = OF(w, i32, 0x51b8);
+            i++;
+            e += 0x128;
+        } while (i < n);
+    }
+    if (Player[0] != 0 && Player[1] != 0 && ((void *)obj == Player[0] || (void *)obj == (void *)Player[1])) {
+        void *o = (void *)Player[OF(obj, i8, 0x24c) == 0];
+        if (OF(o, i8, 0x9db) == LEGOCONTEXT_SUPERCARRY) {
+            e = OF(o, char *, 0x9a8);
+            if ((OF(e, u8, 0xa8) & 2) != 0) {
+                f32 d = NuVecDistSqr((nuvec_s *)(e + 0x58), (nuvec_s *)((char *)obj + 0x80), &dv);
+                if (d < res.best) {
+                    f32 r = OF(obj, f32, 0x1dc) + OF(e, f32, 0xb4) + 0.25;
+                    if (d < r * r && rot.z * dv.z + rot.x * dv.x > 0.0) {
+                        res.found = e;
+                    }
+                }
+            }
+        }
+    }
+done:
+    return res.found;
+}
+
+char *Unk_InlineUser_0061baf0(GameObject_s *obj, char *w, char *p2) {
+    return FUN_0061baf0(obj, w, p2);
+}
 
 #define OF(o, T, off) (*(T *)((char *)(o) + (off)))
 
@@ -648,6 +1259,38 @@ i32 SuperCarry_Carrying(GameObject_s *object) {
     return 0;
 }
 
+struct Unk645490Tech {
+    u8 gap0[0xa0 - 0x0];
+    u32 fa0;
+    u8 pada4[0x11f - 0xa4];
+    u8 b122;
+    u8 pad120[0x121 - 0x120];
+};
+
+struct Unk645490Obj {
+    u8 gap0[0x9a8 - 0x0];
+    Unk645490Tech *tech;
+    u8 pad9ac[0x9c5 - 0x9ac];
+    char b9c5;
+    u8 pad9c6[0x9cc - 0x9c6];
+    u32 f9cc;
+};
+
+// from lb1 gameapi/unk_00642690.cpp
+void SuperCarry_Release(GameObject_s *object) {
+    Unk645490Obj *o = (Unk645490Obj *)object;
+    if (LEGOCONTEXT_SUPERCARRY != -1) {
+        if (o->b9c5 == LEGOCONTEXT_SUPERCARRY) {
+            Unk645490Tech *t = o->tech;
+            if (t != 0 && (t->b122 & 1) && (t->fa0 & 0x50800000) == 0 && (o->f9cc & 0x40000000) == 0) {
+                FUN_00619af0(o);
+                FUN_0061ae90((char *)o, 1);
+                o->b9c5 = (char)0xff;
+            }
+        }
+    }
+}
+
 extern "C" ADDGAMEMSG AddGameMsg_Default;
 extern char *g_unk00a90270;
 
@@ -687,6 +1330,160 @@ void *AddPulseGameMsg(void *position, f32 intensity) {
                   intensity);
     return AddGameMsg(&msg);
 }
+
+void FUN_0061aa70(char *obj, void *m, nuvec_s *out);
+extern f32 g_unklb1x009ca98c;
+extern i32 g_unk009389a8;
+
+struct Unk0061c8f0Techno {
+    numtx_s mtx; // 0x00
+    u8 pad40[0x58 - 0x40];
+    nuvec_s v58; // 0x58
+    u8 pad64[0xb0 - 0x64];
+    char *type; // 0xb0, special lives at +0x30
+};
+
+extern i32 g_unk0093897c;
+extern i32 dco_locatorposonly;
+void FUN_0061ace0(char *obj, f32 *out, f32 offset);
+void DrawObjectOnCharacter(WORLDINFO_s *world, GameObject_s *gobj, i32 object_id, nuhspecial_s *special, i32 locator, i32 second_locator,
+                           numtx_s *joints, i32 reflect, u32 layers, numtx_s *rotation, nuvec_s *translation, f32 scale, f32 scale_y,
+                           i32 flags, numtx_s *out);
+
+// from lb1 gameapi/unk_00642690.cpp
+void FUN_0061c8f0(GameObject_s *obj) {
+    if (!(((u8 *)&obj->flags130c)[3] & 1)) {
+        if (LEGOCONTEXT_SUPERCARRY == -1 || obj->b9db != LEGOCONTEXT_SUPERCARRY) {
+            return;
+        }
+        if (!((obj->b9d9 == 0 && (obj->flags9e4 & 0x40)) || (obj->b9d9 == 1 && !(obj->flags9e4 & 0x40)) || obj->b9d9 == 2 ||
+              obj->b9d9 == 3 || obj->b9d9 == 6 || obj->b9d9 == 7 || (obj->b9d9 == 4 && !(obj->flags9e4 & 0x40)) ||
+              (obj->b9d9 == 5 && !(obj->flags9e4 & 0x40)))) {
+            return;
+        }
+    }
+    Unk00ad1080 *slot = (Unk00ad1080 *)SuperCarry_FindCoopCarryByObj(obj);
+    numtx_s mtx;
+    nuvec_s off;
+    nuvec_s v;
+    if (g_unk00938980 != 0) {
+        FUN_0061aa70((char *)obj, &mtx, &off);
+        if (slot != 0) {
+            nuvec_s pos;
+            GameObject_s *other = slot->p[0] != obj ? slot->p[0] : slot->p[1];
+            NuVecSub(&v, (nuvec_s *)((char *)obj + 0xbf0), (nuvec_s *)((char *)obj + 0xbb0));
+            NuVecScale(&v, &v, 0.5f);
+            NuVecAdd(&v, (nuvec_s *)((char *)obj + 0xbb0), &v);
+            if (slot->busy == 0) {
+                pos.y = v.y;
+                f32 len = slot->f4 + (f64)0.1f;
+                f32 c = NuSinApprox(obj->u246 + 0x4000);
+                f32 s = NuSinApprox(obj->u246);
+                pos.x = 0.0f * c + v.x + len * s;
+                pos.z = len * c + v.z - 0.0f * s;
+                pos.y = GameShadow(0, &pos, g_unklb1x009ca98c, 0);
+                slot->position = pos;
+            } else {
+                NuVecSub(&pos, (nuvec_s *)((char *)other + 0xbf0), (nuvec_s *)((char *)other + 0xbb0));
+                NuVecScale(&pos, &pos, 0.5f);
+                NuVecAdd(&pos, (nuvec_s *)((char *)other + 0xbb0), &pos);
+            }
+            f32 ratio = (v.y - pos.y) / slot->f4;
+            g_unk009389a8 = (i16)NuASin(ratio);
+            off.y -= (v.y - pos.y) * 0.5;
+            NuMtxRotateX(&mtx, g_unk009389a8);
+            ((Unk0061c8f0Techno *)obj->techno)->v58 = pos;
+            ((Unk0061c8f0Techno *)obj->techno)->v58.y = v.y;
+            ((Unk0061c8f0Techno *)obj->techno)->mtx = mtx;
+        }
+    } else {
+        mtx = numtx_identity;
+        nuvec_s *r = (nuvec_s *)((char *)obj + 0x94c);
+        *(nuvec_s *)&mtx.m00 = r[0];
+        *(nuvec_s *)&mtx.m10 = r[1];
+        *(nuvec_s *)&mtx.m20 = r[2];
+    }
+    if (g_unk0093897c != 0) {
+        NuMtxRotateY(&mtx, obj->u246);
+        if (obj->b9d9 != 0) {
+            ((Unk0061c8f0Techno *)obj->techno)->mtx = mtx;
+        }
+        dco_locatorposonly = 1;
+    }
+    if (obj->b9d9 == 0 && obj->techno != 0 && (obj->flags9e4 & 0x40)) {
+        numtx_s from;
+        numtx_s to;
+        nuvec_s pos;
+        Unk0061c8f0Techno *techno = (Unk0061c8f0Techno *)obj->techno;
+        pos = *(nuvec_s *)&techno->mtx.m30;
+        NuMtxSetIdentity(&from);
+        techno = (Unk0061c8f0Techno *)obj->techno;
+        *(nuvec_s *)&from.m00 = *(nuvec_s *)&techno->mtx.m00;
+        *(nuvec_s *)&from.m10 = *(nuvec_s *)&techno->mtx.m10;
+        *(nuvec_s *)&from.m20 = *(nuvec_s *)&techno->mtx.m20;
+        FUN_0061ace0((char *)obj, &v.x, 0.0f);
+        NuVecAdd(&v, &v, &off);
+        to = mtx;
+        to.m30 = to.m31 = to.m32 = 0.0f;
+        f32 t;
+        if (*(f32 *)((char *)obj + 0x970) <= 0.0f) {
+            t = 1.0f;
+        } else {
+            if (*(f32 *)((char *)obj + 0x970) > 0.25f) {
+                f32 lo = *(f32 *)((char *)obj + 0x970) - 0.25;
+                t = 1.0f - (obj->f98c - lo) / (*(f32 *)((char *)obj + 0x970) - lo);
+            } else {
+                t = 1.0f - obj->f98c / *(f32 *)((char *)obj + 0x970);
+            }
+            if (t > 1.0f) {
+                t = 1.0f;
+            }
+        }
+        QuatInterpolateRotationMatrix(&mtx, &from, &to, t);
+        mtx.m30 = (v.x - pos.x) * t + pos.x;
+        mtx.m31 = NuSinApprox((i32)(t * 32768.0)) * (f64)0.1f + ((v.y - pos.y) * t + pos.y);
+        mtx.m32 = (v.z - pos.z) * t + pos.z;
+        NuSpecialDrawAt((nuhspecial_s *)(((Unk0061c8f0Techno *)obj->techno)->type + 0x30), &mtx);
+    } else if (slot != 0) {
+        if ((slot->busy != 0 && slot->p[0] == obj) || slot->busy == 0) {
+            char *data = *(char **)((char *)obj->p54 + 0x24);
+            DrawObjectOnCharacter(WORLD, obj, -1, (nuhspecial_s *)(((Unk0061c8f0Techno *)obj->techno)->type + 0x30),
+                                  *(signed char *)(data + 0x190), *(signed char *)(data + 0x191), (numtx_s *)obj->locator_mtx,
+                                  *(u8 *)((char *)obj + 0x1520), obj->u1584, &mtx, &off, 1.0f, 1.0f, 0, 0);
+        }
+    } else {
+        char *data = *(char **)((char *)obj->p54 + 0x24);
+        DrawObjectOnCharacter(WORLD, obj, -1, (nuhspecial_s *)(((Unk0061c8f0Techno *)obj->techno)->type + 0x30),
+                              *(signed char *)(data + 0x190), *(signed char *)(data + 0x191), (numtx_s *)obj->locator_mtx,
+                              *(u8 *)((char *)obj + 0x1520), obj->u1584, &mtx, &off, 1.0f, 1.0f, 0, 0);
+    }
+    dco_locatorposonly = 0;
+}
+
+struct Unk645660Item {
+    char pad0[0xb0];
+    char *type; // special lives at +0x30
+};
+
+struct Unk645660Obj {
+    u8 gap0[0x80 - 0x0];
+    nuvec_s pos;
+    u8 gap8c[0x1fc - 0x8c];
+    u32 flags1fc;
+    u8 gap200[0x9a8 - 0x200];
+    Unk645660Item *item;
+    u8 pad9ac[0x9b6 - 0x9ac];
+    u16 angle;
+    u8 pad9b8[0x9c3 - 0x9b8];
+    u8 b9c3;
+    u8 pad9c4[0x9c5 - 0x9c4];
+    char b9c5;
+};
+
+void FUN_00643e20(char *obj, f32 *out, f32 *add);
+extern u32 g_unk00ad10c0;
+extern "C" i32 NewRayCastScaleYMask(nuvec_s *position, nuvec_s *movement, f32 radius, f32 scale_y, i32 scan_flags, u32 terrain_mask);
+extern u32 g_unk00935634;
 
 struct Unk646ee0Obj {
     u8 pad0[0x16];

@@ -383,6 +383,218 @@ void GameCreatureInteraction2D(void *system, i32 object_count, Ai2DObj **objects
     FUN_0067f990(system, object_count, objects, immovable);
 }
 
+struct Ai445Entry {
+    char pad0[0xe];
+    u8 b0e;
+};
+
+struct Ai445Obj {
+    u8 gap0[0x190 - 0x0];
+    f32 x190;
+    f32 y194;
+    f32 z198;
+    u8 gap19c[0x246 - 0x19c];
+    u16 u246;
+    u8 gap248[0x3a4 - 0x248];
+    f32 x3a4;
+    f32 y3a8;
+    f32 z3ac;
+    u8 gap3b0[0x3ec - 0x3b0];
+    i32 f3ec;
+    u8 f3f0;
+    u8 gap3f1[0x1530 - 0x3f1];
+    Ai445Entry *p1530;
+};
+
+void GameObjectSetCanUse(GameObject_s *object, void *target, u8 action, u8 action2, f32 parameter);
+extern "C++" i32 FUN_005c5990(Ai445Obj *p, u8 v);
+struct Unk5e2220Table;
+struct Unk5e2220Entry;
+struct Unk5e22c0;
+extern "C++" Ai445Entry *FUN_005c58f0(Unk5e2220Table *t, Ai445Obj *p, i32 id, u8 a, u8 b,
+                                      i32 (*cb)(Unk5e2220Entry *, Unk5e22c0 *, i32, u8, u8));
+
+struct Ai445World {
+    u8 gap0[0x4750 - 0x0];
+    void *tbl;
+};
+
+// from lb1 legogame/gameai_unk.cpp
+static i32 FUN_00441d80(Ai445Obj *o) {
+    GameObjectSetCanUse((GameObject_s *)o, 0, 6, 0, 1.0f);
+    NUVEC d;
+    d.x = o->x3a4 - o->x190;
+    d.y = 0.0f;
+    d.z = o->z3ac - o->z198;
+    f32 mag = NuVecMag(&d);
+    if (o->p1530 != 0) {
+        i32 r = FUN_005c5990(o, 2);
+        if (r == 0) {
+            o->p1530 = 0;
+        }
+    }
+    if (o->p1530 == 0) {
+        o->p1530 = FUN_005c58f0((Unk5e2220Table *)((Ai445World *)WORLD)->tbl, o, o->f3ec, o->f3f0, 2, 0);
+    }
+    i32 c;
+    if ((o->p1530 != NULL) ? o->p1530->b0e : 0) {
+        c = o->f3f0;
+    } else {
+        c = o->f3f0 == 0;
+    }
+    NUVEC v;
+    v.x = c ? mag : -mag;
+    v.y = 0.0f;
+    v.z = 0.0f;
+    NuVecRotateY(&d, &v, o->u246);
+    o->x3a4 = d.x + o->x190;
+    o->y3a8 = o->y194;
+    o->z3ac = d.z + o->z198;
+    return 1;
+}
+
+extern "C" i32 NewRayCastScaleYMask(nuvec_s *position, nuvec_s *movement, f32 radius, f32 scale_y, i32 scan_flags, u32 terrain_mask);
+extern u32 g_unk00935634;
+extern u32 g_unk00acc314;
+
+struct AIPATHCNX_s {                 // size 0x28
+    u32 traversal_flags[2];          // 0x00
+    u32 original_traversal_flags[2]; // 0x08
+    u8 node_indices[2];              // 0x10
+    i16 rotation;                    // 0x12
+    u16 route_mask;                  // 0x14
+    u8 open;                         // 0x16
+    u8 last_search_checksum;         // 0x17
+    f32 distance;                    // 0x18
+    f32 horizontal_distance;         // 0x1c
+    f32 max_horizontal_distance;     // 0x20
+    u32 unknown_24;                  // 0x24
+};
+
+struct AIPATHROUTE_s {     // size 0x28
+    char *name;            // 0x00
+    u8 *node_routes;       // 0x04
+    u8 *node_directions;   // 0x08
+    u8 *exit_nodes;        // 0x0c
+    u8 route_count;        // 0x10
+    u8 exit_node_count;    // 0x11
+    u8 pad_12[2];          // 0x12
+    u8 **route_nodes;      // 0x14
+    u32 character_mask[4]; // 0x18
+};
+
+// TCS layouts (saga-pc gameapi/ai/aisys/aisys.h), grown to LB1's sizes.
+struct AIPATHNODELINK_s {    // size 0x4
+    u8 node_index;           // 0x0
+    u8 unknown_1;            // 0x1
+    i16 special_route_index; // 0x2
+};
+
+struct AIPATH_s {                     // size 0xa8
+    char name[0x10];                  // 0x00
+    u8 node_count;                    // 0x10
+    u8 flags;                         // 0x11
+    u16 connection_count;             // 0x12
+    u8 route_count;                   // 0x14
+    u8 index;                         // 0x15
+    u8 unknown_16[2];                 // 0x16
+    u8 updated_node_bits[0x20];       // 0x18
+    u8 previous_inside_node_bits[32]; // 0x38
+    u8 inside_node_bits[0x20];        // 0x58
+    u8 search_checksum;               // 0x78
+    u8 search_reset_node;             // 0x79
+    u8 special_route_count;           // 0x7a
+    u8 unknown_7b;                    // 0x7b
+    AIPATHNODE_s *nodes;              // 0x7c
+    AIPATHCNX_s *connections;         // 0x80
+    u8 **route_matrix;                // 0x84
+    AIPATHROUTE_s *routes;            // 0x88
+    AIPATHNODELINK_s *special_routes; // 0x8c
+    NUVEC bounds_min;                 // 0x90
+    NUVEC bounds_max;                 // 0x9c
+};
+
+// from lb1 legogame/gameai_unk.cpp
+static i32 GameAIWallShuffle(GameObject_s *object) {
+    nuvec_s wall_direction = {0.0f, 0.0f, 0.0f};
+    nuvec_s lateral;
+    nuvec_s ray;
+    nuvec_s opposite;
+    nuvec_s movement;
+    f32 first_distance;
+    f32 second_distance;
+    f32 distance;
+    f32 scale;
+    u16 angle;
+    u8 *other_node;
+    u8 *node;
+
+    object->flags1414 |= 0x10000;
+    other_node = (u8 *)object->path->nodes + object->path_connection->node_indices[object->path_direction == 0] * 0x5c;
+    node = (u8 *)object->path->nodes + object->path_connection->node_indices[object->path_direction] * 0x5c;
+    if (object->b9db == 0x45) {
+        angle = object->start_angle;
+        wall_direction.x = 0.0f;
+        wall_direction.y = 0.0f;
+        wall_direction.z = 1.0f;
+        NuVecRotateY(&wall_direction, &wall_direction, angle);
+    } else {
+        NuVecSub(&lateral, (nuvec_s *)(other_node + 4), (nuvec_s *)(node + 4));
+        lateral.y = 0.0f;
+        NuVecNorm(&lateral, &lateral);
+        NuVecRotateY(&lateral, &lateral, 0x4000);
+        opposite.x = -lateral.x;
+        opposite.y = 0.0f;
+        opposite.z = -lateral.z;
+        ray = lateral;
+        if (NewRayCastScaleYMask((nuvec_s *)(node + 4), &ray, 0.0f, 1.0f, 0, g_unk00935634 | g_unk00acc314 | 0x5f) != 0) {
+            first_distance = NuVecMag(&ray);
+        } else {
+            first_distance = 1e9f;
+        }
+        ray = opposite;
+        if (NewRayCastScaleYMask((nuvec_s *)(node + 4), &ray, 0.0f, 1.0f, 0, g_unk00935634 | g_unk00acc314 | 0x5f) != 0) {
+            second_distance = NuVecMag(&ray);
+        } else {
+            second_distance = 1e9f;
+        }
+        if (first_distance < 1e9 || second_distance < 1e9) {
+            if (second_distance > first_distance) {
+                wall_direction = lateral;
+            } else {
+                wall_direction = opposite;
+            }
+        }
+        angle = (u16)NuAtan2D(wall_direction.x, wall_direction.z);
+    }
+    movement.x = (*(nuvec_s *)((u8 *)(object) + 0x3a4)).x - object->position.x;
+    movement.y = 0.0f;
+    movement.z = (*(nuvec_s *)((u8 *)(object) + 0x3a4)).z - object->position.z;
+    distance = NuVecMag(&movement);
+    if (distance > ai_moveradius) {
+        scale = ai_moveradius / distance;
+        scale = scale * 2.0;
+        NuVecScale(&movement, &movement, scale);
+    }
+    NuVecRotateY(&movement, &movement, -angle);
+    movement.z = 0.0f;
+    NuVecRotateY(&movement, &movement, angle);
+    NuVecScale(&wall_direction, &wall_direction, ai_moveradius);
+    NuVecAdd(&movement, &movement, &wall_direction);
+    (*(nuvec_s *)((u8 *)(object) + 0x3a4)).x = object->position.x + movement.x;
+    (*(nuvec_s *)((u8 *)(object) + 0x3a4)).y = object->position.y;
+    (*(nuvec_s *)((u8 *)(object) + 0x3a4)).z = object->position.z + movement.z;
+    return 1;
+}
+
+i32 Unk_InlineUser_00441f00(GameObject_s *object) {
+    return GameAIWallShuffle(object);
+}
+
+i32 Unk_InlineUser_00441d80(Ai445Obj *o) {
+    return FUN_00441d80(o);
+}
+
 void AiApplyMask(AiMaskOwner *owner) {
     AiMaskList *list = owner->list;
     if (list == 0) {
@@ -404,6 +616,99 @@ void AiApplyMask(AiMaskOwner *owner) {
         }
         list = owner->list;
     }
+}
+
+struct Unk4467c0Area {
+    char pad0[0x10];
+    NUVEC pos;
+    f32 w;
+    f32 h;
+    f32 d;
+    i16 rot;
+    u8 flags;
+    char pad2b[0x40 - 0x2b];
+};
+
+struct Unk4467c0Sub {
+    char pad0[0x244];
+    Unk4467c0Area *areas;
+};
+
+struct Unk4467c0World {
+    u8 gap0[0x2bc4 - 0x0];
+    Unk4467c0Sub *sub;
+};
+
+struct Unk4467c0Obj {
+    u8 gap0[0x5c - 0x0];
+    NUVEC pos;
+    u8 gap68[0x1f8 - 0x68];
+    u32 f1f8;
+    u32 f1fc;
+    u8 gap200[0x257 - 0x200];
+    u8 b257;
+    u8 gap258[0x278 - 0x258];
+    u64 mask;
+    u8 gap280[0x14a8 - 0x280];
+    f32 f14a8;
+    u8 pad14ac[0x15b0 - 0x14ac];
+};
+
+struct Unk449f70Inner {
+    u8 gap0[0xf0 - 0x0];
+    u8 f0f0;
+    u8 padf1[0x17a - 0xf1];
+    u16 f17a;
+};
+
+struct Unk449f70Mid {
+    char pad0[0x24];
+    Unk449f70Inner *inner;
+};
+
+struct Unk449f70Obj {
+    u8 gap0[0x54 - 0x0];
+    Unk449f70Mid *mid;
+    u8 gap58[0x1f8 - 0x58];
+    u32 f1f8;
+    u8 f1fc;
+    u8 gap1fd[0x3c8 - 0x1fd];
+    u8 f3c8;
+    u8 gap3c9[0x15b0 - 0x3c9];
+};
+
+// from lb1 legogame/gameai_unk.cpp
+static void GameAIUpdateArea(Unk4467c0Area *area) {
+    i32 idx = area - ((Unk4467c0World *)WORLD)->sub->areas;
+    area->flags &= 0xf8;
+    Unk4467c0Obj *o = (Unk4467c0Obj *)(struct Unk449f70Obj *)Obj;
+    for (i32 i = 0; i < HIGHGAMEOBJECT; i++, o++) {
+        if ((o->f1fc & 1) && (o->f1fc & 0x1000)) {
+            if (o->b257 != 0 && !(o->f14a8 > 0.0f) && !(o->f1fc & 0x80)) {
+                continue;
+            }
+            NUVEC d;
+            NuVecSub(&d, &o->pos, &area->pos);
+            NuVecRotateY(&d, &d, -area->rot);
+            if (d.x >= -area->w && (f64)d.y >= (f64)-0.1f && d.z >= -area->d && d.x <= area->w && d.y <= area->h && d.z <= area->d) {
+                o->mask |= (u64)1 << idx;
+                if (o->f1fc & 0x80) {
+                    area->flags |= 1;
+                }
+                if (o->f1f8 & 1) {
+                    area->flags |= 4;
+                } else if (!(o->f1f8 & 4)) {
+                    area->flags |= 2;
+                }
+            } else {
+                o->mask &= ~((u64)1 << idx);
+            }
+        }
+    }
+}
+
+void Unk_InlineUser_00442590(Unk4467c0Area *area) {
+    GameAIUpdateArea(area);
 }
 struct Unk445de0Obj;
 struct WORLDINFO_s;
@@ -483,6 +788,19 @@ static i32 IsSpecialRouteCharacterSkipped(char *name) {
     return 0;
 }
 
+struct SuitRouteRecord {
+    u8 pad0[0x4 - 0x0];
+    char *name;
+    u8 pad8[0x44 - 0x8];
+};
+
+struct SuitRouteList {
+    SuitRouteRecord *items;
+    i32 count;
+};
+
+extern SuitRouteList *g_itemTable;
+
 i32 Unk_InlineUser_00442bb0(char *a, char *b, char *c) {
     return IsSpecialRouteCharacterSkipped(a) + IsSpecialRouteCharacterSkipped(b) + IsSpecialRouteCharacterSkipped(c);
 }
@@ -490,6 +808,28 @@ i32 Unk_InlineUser_00442bb0(char *a, char *b, char *c) {
 char *FUN_00442d90(u8 index) {
     if (index != 0xff && CurrentStoryCList != NULL && CurrentStoryCList[index].model_id != -1) {
         return apicharsys->chars[CurrentStoryCList[index].model_id].name;
+    }
+    return NULL;
+}
+
+// from lb1 legogame/gameai_unk.cpp
+char *FUN_00442de0(u8 id) {
+    i32 skipped = 0;
+    if (id != 0xff) {
+        if (g_itemTable->items != NULL && id < g_itemTable->count) {
+            return g_itemTable->items[id].name;
+        }
+        i32 route = 0;
+        while (CurrentStoryCList[route + skipped].model_id != -1 && route + skipped < 0x40) {
+            if (IsSpecialRouteCharacterSkipped(((CharSysNameView *)apicharsys)->chars[CurrentStoryCList[route + skipped].model_id].name)) {
+                ++skipped;
+            } else {
+                if (10 + route == id) {
+                    return ((CharSysNameView *)apicharsys)->chars[CurrentStoryCList[route + skipped].model_id].name;
+                }
+                ++route;
+            }
+        }
     }
     return NULL;
 }

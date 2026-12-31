@@ -280,6 +280,13 @@ static f32 TimeUnitsToValue(u32 ticks, i32 mode, i32 flag) {
     return (f32)((f32)ticks * 60.0 / 1000000.0);
 }
 
+// from lb1 nu2api/nuportal_unk.cpp
+i32 Unk_006ef3e0(i32 set, i32 slot) {
+    NUTIMEBAR *b;
+    b = (NUTIMEBAR *)g_timeBarTable[set + 1];
+    return (i32)(TimeUnitsToValue(b->buffers[2 + b->current[slot]][slot], slot, set) * 262.5);
+}
+
 i32 Unk_lb1x00717a50(i32 set, i32 slot) {
     NUTIMEBAR *b;
     if (g_nuTimeBarEnabled == 0) {

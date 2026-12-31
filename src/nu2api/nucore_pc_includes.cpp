@@ -14,6 +14,7 @@ typedef void (*NUERRORFUNCTION)(char *, ...);
 typedef void (*NUDEBUGTTYFUNCTION)(i32 channel, char *format, ...);
 
 extern "C" {
+
     void NuErrorPrint(char *text) {
         PCNativeErrorPrint(&PCNativeWarningDebugState, "%s", text);
     }
@@ -92,6 +93,27 @@ extern "C" {
         nufile = file;
         nuline = line;
         return NuErrorFunction;
+    }
+
+    extern char txt[1024];
+    void NuSevereWarningPrint(char *msg);
+
+    extern PC_NATIVE_DEBUG_STATE g_nuConsole;
+
+    // from lb1 nu2api/nucore/nuerror.cpp
+    static void NuSevereWarningFunction(char *format, ...) {
+        va_list args;
+
+        sprintf(captxt, "NuSevereWarning - %s(%d) : ", nufile, nuline);
+        va_start(args, format);
+        vsprintf(txt, format, args);
+        va_end(args);
+        NuStrCat(captxt, txt);
+        NuStrCat(captxt, "\n");
+        if (nusevere_warning_handler != 0) {
+            nusevere_warning_handler(captxt);
+        }
+        PCNativeErrorPrint(&g_nuConsole, "%s", captxt);
     }
 
     void NuSevereWarningFunction(char *format, ...);

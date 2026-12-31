@@ -281,6 +281,77 @@ extern "C" i32 Action_SetIgnorePlayerItemsTargetting(AISYS *sys, AISCRIPTPROCESS
     return 1;
 }
 
+struct GameObject_s {
+    u8 pad0[0x1fc - 0x0];
+
+    union {
+        u32 flags1fc;
+
+        struct {
+            u32 : 1;
+            u32 dont_push : 1;
+        };
+
+        struct {
+            u32 : 8;
+            u32 ai_override_control : 1;
+        };
+
+        u8 b1fc;
+    }; // 0x1fc
+
+    u8 pad200[0x1374 - 0x200];
+
+    union {
+        u32 flags1410;
+
+        struct {
+            u32 : 6;
+            u32 dont_move : 1;
+            u32 dont_set_stopped : 1;
+            u32 : 5;
+            u32 doomed_take_damage : 1;
+            u32 still_do_take_hit_anim : 1;
+            u32 : 8;
+            u32 b1410_25 : 1;
+            u32 invulnerable : 1;
+            u32 : 1;
+            u32 not_with_party : 1;
+        };
+    }; // 0x1374
+
+    u8 pad1378[0x1390 - 0x1378];
+    u32 invulnerable_except; // 0x1390
+    u8 pad1394[0x150c - 0x1394];
+    i16 type15b0; // 0x150c
+    u8 pad150e[0x15b0 - 0x150e];
+};
+
+struct Unk_GameObject54 {
+    u8 pad0[0x3c - 0x0];
+};
+
+struct Unk_AIPacketObj {
+    GameObject_s *obj; // 0x0
+    u8 pad4[0x54 - 0x4];
+    struct Unk_GameObject54 *character; // 0x54
+    u8 pad58[0x1fc - 0x58];
+    u32 flags1fc; // 0x1fc
+    u8 pad200[0x25c - 0x200];
+};
+
+struct AIPACKET_s {
+    AISCRIPTPROCESS process;
+    u8 padcc[0xd0 - 0xcc];
+    Unk_AIPacketObj *pd0;
+    u8 padd4[0x1f0 - 0xd4];
+    u32 flags;
+    u8 pad1f4[0x2000 - 0x1f4];
+};
+
+extern u8 (*g_unk00ad68ec)(char *name);
+extern i32 (*g_unk00ad68fc)(i32 id);
+
 // from lb1 batman/aiactions_unk.cpp
 extern "C" i32 Action_DontAvoidCharacter(AISYS *sys, AISCRIPTPROCESS *process, AIPACKET *packet, char **args, int argc, int flags,
                                          f32 time) {

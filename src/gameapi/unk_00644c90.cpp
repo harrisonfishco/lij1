@@ -11,6 +11,11 @@
 #include <stddef.h>
 #include "lb1/nu2api/numath/numtx_api.h"
 #include "lb1/nu2api/numath/nuvec_api.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
+#include "lb1/gameapi/sfx_unk.h"
+#include "lb1/nu2api/numath/nutrig.h"
+#include "lb1/gameapi/anim_unk.h"
+#include "lb1/gameapi/area_unk.h"
 
 typedef struct TELEPORT_s {
     char name[0x10]; // 0x00
@@ -215,6 +220,30 @@ TELEPORT *FUN_00643de0(TpFindObj *object, f32 range, TELEPORT *only) {
     return best;
 }
 
+f32 AnimSpeedZ(CHARACTERMODEL_s *model, i32 animation);
+
+// from lb1 gameapi/unk_0066c280.cpp
+static void FUN_00644080(char *o, i32 to, i32 from) {
+    if ((*(i32 ***)(o + 0x50))[3][*(i16 *)(o + 0x9ba)] != 0) {
+        f32 speed = AnimSpeedZ(*(CHARACTERMODEL_s **)(o + 0x50), *(i16 *)(o + 0x9ba));
+        if (speed != 0.0f) {
+            *(f32 *)(o + 0x988) =
+                NuVecXZDist((nuvec_s *)(*(char **)(o + 0x9a8) + to * 12 + 0x40), (nuvec_s *)(*(char **)(o + 0x9a8) + from * 12 + 0x40), 0) /
+                NuFabs(speed);
+            return;
+        }
+    }
+    if (*(u8 *)(*(char **)(o + 0x9a8) + 0xae) & 4) {
+        *(f32 *)(o + 0x988) = 3.0f;
+    } else {
+        *(f32 *)(o + 0x988) = 1.0f;
+    }
+}
+
+void Unk_InlineUser_00644080(char *o, i32 to, i32 from) {
+    FUN_00644080(o, to, from);
+}
+
 struct TeleportE8 {
     char pad0[0xe8];
     i32 f_e8;
@@ -227,6 +256,55 @@ void Teleports_ClearE8(WORLDINFO_s *world) {
     if (t != NULL) {
         for (i32 i = 0; i < WORLD->teleport_count; i++, t++) {
             t->f_e8 = 0;
+        }
+    }
+}
+
+extern "C++" u16 SeekRot(u16 cur, u16 tgt, f32 rate);
+extern "C" numtx_s *NuSpecialGetDrawMtx(nuhspecial_s *sp);
+extern i32 g_unk00933cc0;
+extern "C" i32 editor_active;
+extern "C" f32 SeekLinearF(f32 cur, f32 tgt, f32 step);
+extern f32 FRAMETIME;
+
+// from lb1 gameapi/unk_0066c280.cpp
+void FUN_00644180(WORLDINFO_s *world) {
+    TELEPORT *t = world->teleports;
+    if (t != NULL) {
+        for (i32 i = 0; i < WORLD->teleport_count; i++, t++) {
+            for (i32 j = 0; j < 2; j++) {
+                numtx_s *m = &t->mtx[j];
+                nuhspecial_s *sp = &(&t->special_cc)[j];
+                u16 *rot = &t->rot[j];
+                *rot = SeekRot(*rot, rot[2], 5.0f);
+                if (NuSpecialExistsFn(sp)) {
+                    *m = *NuSpecialGetDrawMtx(sp);
+                    NuMtxPreRotateX(m, *rot);
+                }
+            }
+            if (g_unk00933cc0 != -1 && t->active) {
+                i32 k;
+                for (k = 0; k < HIGHGAMEOBJECT; k++) {
+                    char *o = ((char *)Obj) + k * 0x15b0;
+                    if ((o[0x1fc] & 1) && o[0x9c5] == g_unk00933cc0) {
+                        break;
+                    }
+                }
+                if (k == HIGHGAMEOBJECT) {
+                    t->active = 0;
+                }
+            }
+            f32 target;
+            if (editor_active) {
+                target = 1.0f;
+            } else if (t->visible && t->enabled && !t->active) {
+                target = 1.0f;
+            } else {
+                target = 0.0f;
+            }
+            if (t->f174 != target) {
+                t->f174 = SeekLinearF(t->f174, target, (f32)(FRAMETIME * 4.0));
+            }
         }
     }
 }
@@ -296,6 +374,50 @@ struct Unklb1x0066da00Obj {
 void Unk_00644340(void) {
 }
 
+#define O66D(T, off) (*(T *)(o + (off)))
+i32 SuperWeirdo(GameObject_s *object);
+extern i32 g_unk00933cc0;
+void NewBuzzFrames(nupad_s *pad, i32 frames, i32 unused);
+extern f32 FRAMETIME;
+
+struct Obj0066ce30Inner {
+    char pad0[0xae];
+    u8 fae;
+};
+
+struct Obj0066ce30 {
+    u8 gap0[0x9a8 - 0x0];
+    Obj0066ce30Inner *p9a8;
+    u8 pad9ac[0x9c4 - 0x9ac];
+    u8 f9c4;
+    u8 pad9c5[0x9cc - 0x9c5];
+    u32 f9cc;
+};
+
+void FUN_0066ce30(Obj0066ce30 *o, i32 *a, i32 *b);
+void FUN_0066cec0(char *o, i32 to, i32 from);
+i32 CurrentAnim(ANIMPACKET_s *packet);
+void AlertSurroundingCreatures(GameObject_s *object, nuvec_s *pos, int flag);
+void SeekVec(nuvec_s *result, nuvec_s *current, nuvec_s *target, f32 rate);
+void GameCam_Blend(GAMECAMERA_s *camera, f32 duration, f32 curve, i32 mode);
+extern GAMECAMERA_s *GameCam;
+struct Unk0062c540Target;
+i32 ObjLandReady(GameObject_s *obj);
+extern i32 g_unk009604a4;
+i32 NetCharMatches(struct NetCharView *p, i32 v);
+struct Unk0062bf50;
+bool IsUnk0062bf50Clear(Unk0062bf50 *p, i32 item);
+TELEPORT *FUN_00643de0(TpFindObj *object, f32 range, TELEPORT *only);
+void FUN_0062c880(char *obj, i32 item, i32 flag);
+struct Unk0062c540Obj;
+Unk0062c540Target *FUN_0062c540(Unk0062c540Obj *o);
+extern i32 g_unk00ad2614;
+void PlayGruntSfx(GameObject_s *object);
+void Hint_SetComplete(i32 id);
+extern i32 g_unk00960dc0;
+extern i32 g_unk00936964;
+extern i16 g_unk00961a48;
+
 extern i32 g_unk00933cc0;
 
 // from lb1 gameapi/unk_0066c280.cpp
@@ -306,6 +428,33 @@ void ClearInnerFlag4(GameObject_s *object) {
             o->inner->bit2 = 0;
         }
     }
+}
+
+extern i32 g_unk00aae218;
+extern GameObject_s *Player[8];
+
+// from lb1 gameapi/unk_0066c280.cpp
+i32 FUN_00644bc0(i16 *id) {
+    if (WORLD->area != NULL && (WORLD->area->flags & 0x40) != 0) {
+        return 0;
+    }
+    if (*id == g_unk00936964) {
+        if (WORLD->teleport_count != 0) {
+            for (i32 i = 0; i < g_unk00aae218; i++) {
+                GameObject_s *o = (GameObject_s *)Player[i];
+                if (o != NULL && (o->flags1fc & 1) != 0 && (o->flags1fc & 0x1000) != 0 && (o->flags1fc & 0x80) != 0 &&
+                    (o->p54->model_flags & 0x40000) == 0 && (char *)FUN_00643de0((TpFindObj *)o, 0.0f, NULL) != NULL) {
+                    return 1;
+                }
+            }
+        }
+    } else if (WORLD->teleport_count > 0) {
+        if ((Player[0] != NULL && (((GameObject_s *)Player[0])->flags1310 & 0x40) != 0) ||
+            (Player[1] != NULL && (((GameObject_s *)Player[1])->flags1310 & 0x40) != 0)) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 i32 Teleport_ActivateRev(GIZMO *gizmo, i32 activate, i32 flags) {

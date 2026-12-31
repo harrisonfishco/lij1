@@ -29,6 +29,12 @@
 #include "legoapi/core/startup/text.h"
 #include "nu2api/nusound/nusound.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
+#include "lb1/gameapi/gizmoblowup_unk.h"
+
+void DrawCharIcon(i32 id, f32 x, f32 y, f32 z, f32 scale, i32 special_index, f32 alpha_a, f32 alpha_b, i32 draw_icon,
+                  nuhspecial_s *special);
+void NuPadSetConnected(i32 port, char connected);
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -173,6 +179,15 @@ extern "C" {
             TempOptions = Game.options_save;
         }
     }
+
+    i32 NuSPrintf(char *dest, const char *format, ...);
+    extern i16 tOPT_EXTRA;
+    extern i32 g_pcStringsInit;
+    void PCInitStrings(void);
+    extern const char *g_pcStringTable[40];
+    extern "C" int memcmp(const void *a, const void *b, unsigned int n);
+    struct GAMESAVE_s;
+    extern GAMESAVE_s *Game_;
 }
 
 extern "C" {}
@@ -180,11 +195,235 @@ extern "C" {
     void MenuExitOptions(MENU *menu) {
         RestoreOptions();
     }
+
+    struct OPTIONSSAVE_s {
+        i32 field_0;
+        u8 music_volume;
+        u8 master_volume;
+        u8 music_enabled;
+        u8 pad7[0xb - 0x7];
+        u8 widescreen;
+        u8 brightness;
+        u8 padd[0xf - 0xd];
+    };
+
+    extern i32 g_unk009c4230;
+    extern f32 g_unk009cace4;
+    extern "C" f32 FRAMETIME;
+    extern f32 g_unk009cadec;
+    extern i32 g_unk00a28b4c;
+    void FUN_0055acd0(void);
+    i32 FUN_00674a00(const char *name, void *buffer, void **end, f32 frameTime, i32 (*callback)(void), f32 volume, i32 flag);
+
+    struct Unk004b2f00Trailer {
+        char *name;
+        i32 unk4;
+    };
+    struct Trailer004b01d0;
+    extern Trailer004b01d0 g_unk00936e80[];
+    extern i32 g_unk009cae68;
+    extern variptr_u characterbuffer_ptr;
+    extern variptr_u characterbuffer_end;
+    extern f32 g_unk00a95fe4;
+    void FinishLoop(i32 frames);
+
+    struct Unk004b2a10CutObj {
+        char pad0[0x88];
+        u8 flags; // 0x88
+        char pad89[0x90 - 0x89];
+        f32 speed; // 0x90
+        char pad94[4];
+        f32 rate; // 0x98
+    };
+
+    struct CUTINFO_s {
+        char pad0[4];
+        Unk004b2a10CutObj *object; // 0x4
+        char pad8[0x54 - 8];
+        f32 speed; // 0x54
+        f32 time;  // 0x58
+        char pad5c[4];
+        f32 frames; // 0x60
+    };
+
+    CUTINFO_s *CutScene_Find(cutsys_s *system, char *name);
+    struct Unk5a08a0Obj;
+    struct Unk5a0960Flag;
+    void FUN_005a0960(Unk5a08a0Obj *o, i32 same, Unk5a0960Flag *f, i32 flag);
+
+    // from lb1 legogame/unk_004b18d0.cpp
+    static i32 FUN_004b2f00(MENU *menu) {
+        f32 music_volume;
+        if (((char *)Game_)[0xb] == 0) {
+            music_volume = 0.0f;
+        } else {
+            music_volume = GameGetMusicVolume((OPTIONSSAVE *)((char *)&TempOptions));
+        }
+        if (g_unk009c4230 != 0) {
+            if (g_unk009c4230 == 1) {
+                if (g_unk009cace4 > 0.0f) {
+                    g_unk009cace4 -= FRAMETIME;
+                } else {
+                    g_unk009cadec += FRAMETIME * 2.0f;
+                    if (g_unk009cadec > 1.0f) {
+                        g_unk009cadec = 1.0f;
+                        g_unk009c4230 = 0;
+                    }
+                }
+            } else if (g_unk009cace4 > 0.0f) {
+                music_volume = 0.0f;
+                g_unk009cace4 -= FRAMETIME;
+                if (g_unk009cace4 <= 0.0f) {
+                    if (g_unk00a28b4c == 0) {
+                        music_man.StopAll(0);
+                        MusicClearAll();
+                        FUN_0055acd0();
+                    }
+                    FUN_00674a00((const char *)(((Unk004b2f00Trailer *)g_unk00936e80)[g_unk009cae68].name), &characterbuffer_ptr,
+                                 (void **)&characterbuffer_end, g_unk00a95fe4, 0, (f32)(u8)((char *)Game_)[0xa] / 10.0f,
+                                 (u8)((char *)Game_)[0x10]);
+                    FinishLoop(2);
+                    g_unk009cae68 = 0;
+                    ResetTimer(&GameTimer, 0.0f);
+                    CUTINFO_s *cut = CutScene_Find(*(cutsys_s **)(((char *)WORLD) + 0x2af0), "titles");
+                    if (cut != 0 && cut->object != 0 && (cut->object->flags & 2) != 0) {
+                        cut->object->speed = 1.0f;
+                        cut->speed = cut->object->speed;
+                        cut->time = 0.0f;
+                        cut->object->rate = cut->frames * g_unk00a95fe4;
+                    }
+                    menu->menu_time = 0.0f;
+                    menu->time_04 = 0.0f;
+                    if (GetMenuID() == 1) {
+                        BackupMenu();
+                    }
+                    g_unk009cadec = 0.0f;
+                    g_unk009c4230 = 1;
+                    g_unk009cace4 = 0.5f;
+                    if (g_unk00a28b4c == 0 && NOMUSIC == 0) {
+                        music_man.StopAll(0);
+                        FUN_005a0960(*(Unk5a08a0Obj **)(((char *)WORLD) + 0x12c), 0, (Unk5a0960Flag *)((char *)Game_ + 4), 0);
+                    }
+                }
+            } else if (g_unk009c4230 == 2) {
+                g_unk009cadec -= FRAMETIME * 2.0f;
+                if (g_unk009cadec <= 0.0f) {
+                    g_unk009cadec = 0.0f;
+                    g_unk009cace4 = 0.1f;
+                }
+                music_volume *= g_unk009cadec;
+            }
+            legoSetMusicVolume(music_volume);
+            return 1;
+        }
+        legoSetMusicVolume(music_volume);
+        return 0;
+    }
+
+    i32 Unk_InlineUser_004b2f00(MENU *menu) {
+        return FUN_004b2f00(menu);
+    }
+
+    extern struct TIMER_s g_unk00a90c38;
+
+    struct Unk004b3200Opts {
+        u8 gap0[0xb - 0x0];
+        u8 flag;
+    };
+
+    extern OPTIONSSAVE_s *Game_OptionsSave;
+    extern f32 g_unk009c43dc;
+    extern f32 g_unk009c43d8;
+    extern f32 g_unk00916028;
+    extern f32 g_unk00916024;
+    extern i16 g_unk009c520c;
+    extern f32 newgamealpha;
+    extern GIZMOBLOWUP_s *g_unk009c32f0[9];
+    extern f32 g_unk009c3318;
+
+    // from lb1 legogame/unk_004b18d0.cpp
+    void FUN_004b3200(void) {
+        f32 v[3]; // v[2] pulse, v[0] and v[1] the two screen offsets
+        v[2] = NuSinApprox((i32)(NuFmod(g_unk00a90c38.time_elapsed_mod_seconds, 0.25f) * 4.0 * 65536.0)) * 0.25 + 0.75;
+        v[0] =
+            ((Unk004b3200Opts *)Game_OptionsSave != 0 && ((Unk004b3200Opts *)Game_OptionsSave)->flag != 0) ? g_unk009c43dc : g_unk009c43d8;
+        v[1] =
+            ((Unk004b3200Opts *)Game_OptionsSave != 0 && ((Unk004b3200Opts *)Game_OptionsSave)->flag != 0) ? g_unk00916028 : g_unk00916024;
+        SmartTextEx(TTab[g_unk009c520c], v[1], v[0], 1.0f, 0.6f, 0.6f, 0.6f, 0, 0xff, 0xff, 0xff, 1.0f, 1, 0, 0,
+                    (i32)(newgamealpha * 128.0 * v[2] * (*(f32 *)&g_unk009c32f0[8]) * g_unk009c3318));
+    }
 }
 extern "C" {
     void MenuEnterNewGame(MENU *menu) {
         if (MenuLoadOccurred == 0 && startnewgame_initiated == 0 && startnewgame == 0) {
             saveload_autosave = -1;
+        }
+    }
+
+    extern f32 newgamealpha;
+    extern i32 g_unk009c43c0;
+    static f32 g_unk00916004 = -0.5f;
+    void DrawMenuEntryEx(MENU *menu, char *text, u8 alpha);
+    extern i32 GAMEDEMO;
+
+    struct Unk00aca554Area {
+        u8 gap0[0x78 - 0x0];
+        i16 name;
+        u8 gap7a[0xac - 0x7a];
+    };
+
+    struct Unk00ad11c0 {
+        i32 unk00;
+        i16 area; // 0x4
+        char pad06[0x24 - 6];
+        i16 area_24; // 0x24
+        char pad26[0x66 - 0x26];
+        i16 area_66; // 0x66
+        char pad68[0xa4 - 0x68];
+        i16 area_a4; // 0xa4
+    };
+    struct EDATA_s;
+    extern EDATA_s *EDataList;
+    extern i16 g_unk009c5208;
+    extern i16 g_unk009c52e0;
+    extern i32 g_unk00916020;
+    extern i16 g_unk009c593c;
+    extern i16 g_unk009c5234;
+    void FUN_004b3200(void);
+
+    // from lb1 legogame/unk_004b18d0.cpp
+    void FUN_004b3750(MENU *menu) {
+        i32 menu_alpha = (i32)((f32)MenuA * newgamealpha);
+        if (MenuLoadOccurred != 0 || g_unk009c43c0 != 0) {
+            return;
+        }
+        f32 title_alpha;
+        if (GameTimer.time_elapsed < 3.5) {
+            title_alpha = 0.0f;
+        } else if (GameTimer.time_elapsed < 4.0f) {
+            title_alpha = NuSinApprox((i32)((GameTimer.time_elapsed - 3.5) * 16384.0 * 2.0));
+        } else {
+            title_alpha = 1.0f;
+        }
+        menu->draw_y = g_unk00916004 - menu->centre_offset;
+        i32 alpha = (i32)((f32)menu_alpha * title_alpha);
+        DrawMenuEntryEx(menu,
+                        TTab[GAMEDEMO != 0 && EPISODECOUNT > 0 ? (i32)((Unk00aca554Area *)ADataList)[((Unk00ad11c0 *)EDataList)->area].name
+                                                               : (i32)g_unk009c5208],
+                        alpha);
+        if (GAMEDEMO == 0) {
+            DrawMenuEntryEx(menu, TTab[g_unk009c52e0], alpha);
+        }
+        if (GAMEDEMO == 0 && g_unk00916020 != -1) {
+            DrawMenuEntryEx(menu, TTab[g_unk009c593c], alpha);
+        }
+        DrawMenuEntryEx(menu, TTab[g_unk009c5234], alpha);
+        if (g_pcStringsInit == 0) {
+            PCInitStrings();
+        }
+        DrawMenuEntryEx(menu, (char *)g_pcStringTable[1], alpha);
+        if (GAMEDEMO != 0) {
+            FUN_004b3200();
         }
     }
 }
@@ -194,6 +433,81 @@ extern "C" {
             GameDrawMenuEntry(menu, Text_LanguageList[i].localized_name);
         }
     }
+
+    struct GAMEPAD_s {
+        u8 pad0[0x4 - 0x0];
+        u32 buttons_held;    // 0x4
+        u32 buttons_pressed; // 0x8
+        u32 left_held;       // 0xc
+        u32 left_pressed;    // 0x10
+        u8 pad14[0x60 - 0x14];
+    };
+
+    void FUN_004b1c60();
+    i32 Unk_00499190();
+    extern u8 g_unk009caf28;
+    extern "C" i32 g_unk009cae30;
+    extern i32 g_unk0099e384;
+    extern GAMEPAD_s GamePad[64];
+
+    typedef struct PLAYERPROGRESS_s { // size 0x14
+        i32 coins;                    // 0x00
+        u16 helmet;                   // 0x04
+        u8 active;                    // 0x06
+        u8 weapon_out;                // 0x07
+        u8 hitpoints;                 // 0x08
+        u8 saved_hitpoints;           // 0x09
+        u8 jump_variant;              // 0x0a
+        u8 pad0b;
+        f32 powerup_time;  // 0x0c
+        i32 attract_count; // 0x10
+    } PLAYERPROGRESS;
+
+    extern PLAYERPROGRESS PlayerProgress[8];
+
+    struct Unk_GameObject112c {
+        u8 pad0[0x5c - 0x0];
+    };
+
+    struct GameObject_s {
+        u8 pad0[0x1114 - 0x0];
+        Unk_GameObject112c *p112c; // 0x1114
+        u8 pad1118[0x1374 - 0x1118];
+
+        union {
+            u32 flags1410;
+
+            struct {
+                u32 : 6;
+                u32 dont_move : 1;
+                u32 dont_set_stopped : 1;
+                u32 : 5;
+                u32 doomed_take_damage : 1;
+                u32 still_do_take_hit_anim : 1;
+                u32 : 8;
+                u32 b1410_25 : 1;
+                u32 invulnerable : 1;
+                u32 : 1;
+                u32 not_with_party : 1;
+            };
+        }; // 0x1374
+
+        u8 pad1378[0x15b0 - 0x1378];
+    };
+
+    extern GameObject_s *Player[8];
+    extern i32 readpads_always;
+    extern i32 editor_active;
+    extern i32 g_unk00936284;
+    extern i32 NewMode;
+    i32 FUN_006bfaf0(u32 held, u32 pressed, u32 alternate_held, u32 alternate_pressed, f32 frametime, u32 select, u32 cancel, u32 start,
+                     u32 back);
+    extern u32 g_unk0095f778;
+    extern u32 g_unk0095f77c;
+    extern u32 g_unk0095f724;
+    extern u32 g_unk0095f754;
+    extern i32 g_unk00acafd0;
+    extern i32 g_unk00aca570;
 }
 extern "C" {}
 extern "C" {}
@@ -210,6 +524,177 @@ extern "C" {
     void Unk_004b4060(void) {
     }
 
+    i32 FUN_004b2a10(MENU *menu);
+    void PcInput_SelectConfiguration(i32 a, i32 b, i32 c);
+    MENU *NewMenuBatte(i32 menu_id, i32 menu_y, i32 unused);
+
+    // from lb1 legogame/unk_004b18d0.cpp
+    void FUN_004b40a0(MENU *menu) {
+        i32 kind;
+        i32 value;
+        if (FUN_004b2f00(menu)) {
+            return;
+        }
+        if (menu->menu_time >= 30.0) {
+            g_unk009c4230 = 2;
+            return;
+        }
+        if (!(GameTimer.time_elapsed >= 3.0f)) {
+            return;
+        }
+        PcInput_SetCtrlStringPlayer(0);
+        i32 port = PcInput_ScanForAnyInput(0, 26, &kind, &value, 1);
+        if (port < 0) {
+            return;
+        }
+        port = PcInput_RemapVirtualKeyboard(port, 0);
+        NuPadMapPlayerToPort(0, port);
+        NuPadSetConnected(port, 1);
+        PcInput_SetCtrlStringPlayer(0);
+        if (((char (*)(i32, i32, i32))PcInput_SelectConfiguration)(port, 0, -1)) {
+            NewMenu(1, saveload_savepresent != 0, -1);
+        } else {
+            NewMenu(0x18, 0, -1);
+        }
+    }
+
+    struct Unk004b2d90Opts {
+        u8 gap0[0xb - 0x0];
+        u8 flag;
+    };
+
+    extern f32 g_unk00916030;
+    extern f32 g_unk0091602c;
+    extern unsigned short *g_txt_GEN_PCPRESSSTARTFE;
+    extern f32 newgamealpha;
+    void FUN_004b3200(void);
+
+    // from lb1 legogame/unk_004b18d0.cpp
+    void FUN_004b41a0(MENU *menu) {
+        if (GameTimer.time_elapsed >= 3.0f && GameTimer.time_elapsed_mod_seconds < 0.666f) {
+            f32 y = (Unk004b2d90Opts *)Game_OptionsSave != 0 && ((Unk004b2d90Opts *)Game_OptionsSave)->flag != 0 ? g_unk00916030
+                                                                                                                 : g_unk0091602c;
+            SmartTextEx((char *)g_txt_GEN_PCPRESSSTARTFE, 0.0f, y, 1.0f, MenuTextScale, MenuTextScale, MenuTextScale, 0, 255, 255, 255,
+                        1.7f, 1, 0, 0, (i32)((f32)MenuA * newgamealpha));
+        }
+        if (GAMEDEMO != 0 && GameTimer.time_elapsed >= 3.0f) {
+            FUN_004b3200();
+        }
+    }
+
+    extern i32 Players_BothActive(void);
+    extern "C" i32 g_unk009c439c;
+    MENU *NewMenu(i32 menu_id, i32 menu_y, i32 unused);
+    extern i32 GAMEDEMO;
+    extern i32 SuperStory;
+
+    extern GameObject_s *Player[8];
+    void FUN_00429f70(i32 player, i32 resume, i32 quiet, i32 unused);
+
+    // from lb1 legogame/unk_004b18d0.cpp
+    void FUN_004b42c0(MENU *menu) {
+        if (!menu->confirm_pressed) {
+            return;
+        }
+        i32 both = Players_BothActive();
+        if (g_unk009c439c) {
+            both = 0;
+        }
+        MenuSFX = GameAudio_GetSfxId(0x39);
+        i32 item = menu->selected_item;
+        if (item == 0) {
+            ResumeGame(1);
+            return;
+        }
+        i32 next = 2;
+        if (item == 1) {
+            NewMenu(4, -1, -1);
+            return;
+        }
+        if (!GAMEDEMO) {
+            next = 3;
+            if (item == 2) {
+                if (SuperStory || ChallengeMode || Mission_Active(0)) {
+                    GameAudio_PlaySfx(0x3b, 0, 0, 0);
+                } else {
+                    NewMenu(5, -1, -1);
+                }
+                return;
+            }
+        }
+        if (both) {
+            i32 drop_item = next++;
+            if (item == drop_item) {
+                i32 player = -1;
+                for (i32 i = 0; i < 8; ++i) {
+                    if (((GameObject_s *)Player[i]) &&
+                        ((GameObject_s *)Player[i])->p112c == (Unk_GameObject112c *)&GamePadStorage[pause_i_pad]) {
+                        player = i;
+                    }
+                    if ((GameObject_s *)Player[i]) {
+                        ((GameObject_s *)Player[i])->flags1410 &= ~0x800000u;
+                    }
+                }
+                if (player != -1) {
+                    FUN_00429f70(player, 1, 0, 0);
+                }
+                return;
+            }
+        }
+        if (item == next) {
+            NewMenu(6, CanSaveAndExit((WORLDINFO_s *)WORLD) != 0 ? 2 : 1, -1);
+        }
+    }
+
+    extern "C" i32 g_unk009cae30;
+    extern i16 g_unk009cd86c;
+    extern i16 g_unk009cd884;
+    extern i16 g_unk009cd948;
+    void _DrawMenuEntryEx(MENU *menu, char *text, u8 alpha);
+    extern i16 g_unk009cd8d0;
+
+    struct WorldView {
+        char pad0[0x12c];
+        char *p12c;
+        char *p130;
+    };
+
+#define WORLD_V ((WorldView *)WORLD)
+    extern i16 g_unk009cd928;
+    void FUN_00499f20(i32 unused, i32 *a, i32 *b);
+    extern i16 g_unk009cd894;
+
+    extern i16 g_unk009c50d0;
+
+    extern i16 g_unk009c5244;
+    extern i16 g_unk009c52d0;
+
+    void Door_Reset();
+    void Players_InitPositions(WORLDINFO_s *world);
+    extern i32 reset_restart;
+    void Whippers_RestartSfxUnk005e50f0(WORLDINFO_s *world);
+
+    // from lb1 legogame/unk_004b18d0.cpp
+    void FUN_004b4730(MENU *menu) {
+        if (menu->confirm_pressed != 0) {
+            if (menu->selected_item == 0) {
+                Door_Reset();
+                Players_InitPositions((WORLDINFO_s *)WORLD);
+                NewGameMode();
+                ResetBits |= 0x21;
+                reset_restart = 1;
+                MenuSFX = GameAudio_GetSfxId(0x39);
+                Whippers_RestartSfxUnk005e50f0((WORLDINFO_s *)WORLD);
+            } else {
+                BackupMenu();
+                MenuSFX = GameAudio_GetSfxId(0x3a);
+            }
+        } else if (menu->cancel_pressed != 0) {
+            BackupMenu();
+            MenuSFX = GameAudio_GetSfxId(0x3a);
+        }
+    }
+
     // from lb1 legogame/unk_004b1dc0.cpp
     void Unk_004b5110(void) {
         Hub_UpdateKit();
@@ -220,6 +705,131 @@ extern "C" {
     // from lb1 legogame/unk_004b1dc0.cpp
     void Unk_004b5120(MENU *menu) {
         FUN_00496130(menu);
+    }
+
+    extern i16 g_unk009c534c;
+    extern u8 g_unk00916008[8];
+    extern u8 g_unk009c43ac[3];
+
+    struct Unk004b1a20Obj {
+        char pad0[0x98];
+        f32 y; // 0x98
+    };
+
+    void FUN_004b1f10(char *text, Unk004b1a20Obj *obj, f32 y_offset, i32 big);
+    extern i16 g_unk009c5350;
+    extern u8 MissionPacket[];
+    struct Unk_GameObject1144;
+    typedef struct nuhspecial_s NUHSPECIAL;
+    void FUN_0061f8f0(i32 id, Unk_GameObject1144 *name, f32 x, f32 y, f32 z, f32 scale, i32 special_index, f32 alpha_a, f32 alpha_b,
+                      i32 draw_icon, NUHSPECIAL *special);
+    extern i16 HubFreePlayModel[2];
+    extern f32 MissionPlayerIconSize;
+    void DrawPlayerIconPrompts(i32 a, i32 b, f32 c, i32 d, i32 e, i32 f, i32 g, i32 h, i32 i, f32 j, i32 k, i32 l, i32 m, i32 n);
+    extern i16 g_unk009c526c;
+    extern i16 g_unk009c58ac;
+    extern i16 g_unk009c5248;
+    extern i16 g_unk009c5258;
+
+    // from lb1 legogame/unk_004b18d0.cpp
+    void FUN_004b57c0(MENU *menu) {
+        if (MenuStopDraw == 0) {
+            SmartTextEx(TTab[g_unk009c534c], PauseMenus_X, (f32)(menu->draw_y - MENUDY * 1.5), 1.0f, MenuTextScale, MenuTextScale,
+                        MenuTextScale, PauseMenus_Align, g_unk00916008[0], g_unk00916008[1], g_unk009c43ac[0], 1.7f, 1, 0, 0, MenuA);
+            if (menu->selected_item == menu->first_row) {
+                FUN_004b1f10(TTab[g_unk009c5350], (Unk004b1a20Obj *)menu, 1.5f, 0);
+            }
+            DrawCoinTotalTime = 1.0f;
+            const f32 first_alpha = (f32)(i32)(MissionPacket[0] != 0 ? 1.0f : MissionDropInAlpha);
+            DrawCharIcon(HubFreePlayModel[0], -ICONX, STATSPOSY, 0.0f, MissionPlayerIconSize, 0xd0, first_alpha, first_alpha, 1, 0);
+            const f32 second_alpha = (f32)(i32)(MissionPacket[1] != 0 ? 1.0f : MissionDropInAlpha);
+            DrawCharIcon(HubFreePlayModel[1], ICONX, STATSPOSY, 0.0f, MissionPlayerIconSize, 0xcf, second_alpha, second_alpha, 1, 0);
+            DrawPlayerIconPrompts(MissionPacket[0], g_unk009c526c, 1.0f, -1, tBACK, -1, g_unk009c58ac, MissionPacket[1], g_unk009c526c,
+                                  1.0f, -1, tBACK, -1, g_unk009c58ac);
+        }
+        GameDrawMenuEntry(menu, TTab[g_unk009c5248]);
+        GameDrawMenuEntry(menu, TTab[g_unk009c5258]);
+    }
+
+    extern u8 MissionPacket[];
+    struct Unk_GameObject1144;
+
+    void FUN_00600cc0(i32 id, Unk_GameObject1144 *name, f32 x, f32 y, f32 z, f32 scale, i32 special_index, f32 alpha_a, f32 alpha_b,
+                      i32 draw_icon, NUHSPECIAL *special);
+    extern i16 HubFreePlayModel[2];
+    extern f32 MissionPlayerIconSize;
+    extern i32 g_unk00acb6dc;
+    i32 FUN_004974c0();
+    i32 Unk_004975a0(i32 area);
+    extern "C" i16 g_unk009c52a8;
+    void DrawPlayerIconPrompts(i32 a, i32 b, f32 c, i32 d, i32 e, i32 f, i32 g, i32 h, i32 i, f32 j, i32 k, i32 l, i32 m, i32 n);
+    extern i16 g_unk009c5228;
+    extern i16 g_unk009c58ac;
+    void CoinTotal_Draw(i32 total, f32 y, f32 scale, i32 remember_positions, f32 icon_phase, i32 red, i32 green, i32 blue);
+    i32 Hub_GetUnk00497590();
+    extern f32 g_unk009c43b4;
+    bool Hub_HasUnk00491b70();
+    extern struct TIMER_s g_unk00a90c38;
+    extern f32 g_unk009c26fc;
+    extern f32 g_unk00916034;
+    extern f32 g_unk00916038;
+    extern i16 g_unk009c526c;
+    extern f32 g_unk0091603c;
+
+    // from lb1 legogame/unk_004b18d0.cpp
+    void MenuDrawMiniKit(MENU *menu) {
+        f32 alpha;
+        f32 pulse;
+        f32 scale;
+        i32 colour;
+        i32 opacity;
+        f32 prompt_scale;
+        i32 text_id;
+        if (MenuStopDraw != 0) {
+            return;
+        }
+        alpha = MissionPacket[0] != 0 ? 1.0f : MissionDropInAlpha;
+        DrawCharIcon(HubFreePlayModel[0], -ICONX, STATSPOSY, 0.0f, MissionPlayerIconSize, 0xd0, alpha, alpha, 1, 0);
+        alpha = MissionPacket[1] != 0 ? 1.0f : MissionDropInAlpha;
+        DrawCharIcon(HubFreePlayModel[1], ICONX, STATSPOSY, 0.0f, MissionPlayerIconSize, 0xcf, alpha, alpha, 1, 0);
+        prompt_scale = FUN_004974c0() != 0 ? 1.0f : 0.25f;
+        if (Unk_004975a0(HubMiniKitArea) == 0 && ((u8 *)Game_AreaSave)[HubMiniKitArea * 16 + 6] == 0) {
+            DrawCoinTotalTime = 1.0f;
+            text_id = g_unk009c52a8;
+        } else {
+            text_id = -1;
+        }
+        DrawPlayerIconPrompts(MissionPacket[0], text_id, prompt_scale, -1, g_unk009c5228, -1, g_unk009c58ac, MissionPacket[1], text_id,
+                              prompt_scale, -1, g_unk009c5228, -1, g_unk009c58ac);
+        if (MenuStopDraw == 0 && FUN_004974c0() != 0) {
+            CoinTotal_Draw(Hub_GetUnk00497590(), g_unk009c43b4, 1.5f, 0, MenuAlpha, 0xff, 0xbf, 0);
+        }
+        // The original tests the whole of eax here.
+        if (((i32(*)())Hub_HasUnk00491b70)() != 0) {
+            NuFmod(g_unk00a90c38.time_elapsed_mod_seconds, 0.5f);
+            pulse = NuSinApprox((u16)(NuFmod(g_unk00a90c38.time_elapsed_mod_seconds, 0.5f) * 2.0 * 65536.0)) * 0.05f;
+            colour = menu_flash != 0 ? 191 : 255;
+            opacity = (i32)(MenuAlpha * 128.0);
+            if (g_unk009c26fc > 0.0f) {
+                opacity = (i32)((1.0 - NuSinApprox((i32)(g_unk009c26fc * 32768.0))) * opacity);
+            }
+            if (MissionPacket[0] != 0) {
+                scale = (f32)(0.5 - pulse);
+                Text3DEx("[[lb]]", -ICONX, g_unk00916034 + STATSPOSY, 1.0f, scale, scale, scale, 0, 0xff, 0xff, 0xff, opacity);
+                scale = (f32)(pulse + 0.5);
+                Text3DEx("[[rb]]", -ICONX, g_unk00916038 + STATSPOSY, 1.0f, scale, scale, scale, 0, 0xff, 0xff, 0xff, opacity);
+                SmartTextEx(TTab[g_unk009c526c], -ICONX, g_unk0091603c + STATSPOSY, 1.0f, 0.3f, 0.3f, 0.3f, 0, colour, colour, colour,
+                            0.15f, 1, 0, 0, opacity);
+            }
+            if (MissionPacket[1] != 0) {
+                scale = (f32)(0.5 - pulse);
+                Text3DEx("[[lb]]", ICONX, g_unk00916034 + STATSPOSY, 1.0f, scale, scale, scale, 0, 0xff, 0xff, 0xff, opacity);
+                scale = (f32)(pulse + 0.5);
+                Text3DEx("[[rb]]", ICONX, g_unk00916038 + STATSPOSY, 1.0f, scale, scale, scale, 0, 0xff, 0xff, 0xff, opacity);
+                SmartTextEx(TTab[g_unk009c526c], ICONX, g_unk0091603c + STATSPOSY, 1.0f, 0.3f, 0.3f, 0.3f, 0, colour, colour, colour, 0.15f,
+                            1, 0, 0, opacity);
+            }
+        }
     }
 
     void MenuUpdateBonusWin(MENU *menu) {
@@ -287,6 +897,14 @@ void MenuUpdateControlSetup(MENU *) {
     }
 }
 
+void PcControlInit(i32 a, i32 b, i32 c);
+
+// from lb1 legogame/unk_004b18d0.cpp
+void MenuPlayBonusSfx(void) {
+    GameAudio_PlaySfx(0x39, NULL, 0, 0);
+    PcControlInit(1, -1, -1);
+}
+
 MENU *NewMenu(i32 menu_id, i32 menu_y, i32 unused);
 
 extern "C" struct FRAME_PAD **Game_NuPad;
@@ -307,11 +925,9 @@ extern i16 g_unk009c5248;
 
 extern i32 MenuA;
 
-extern u8 g_unk009c43ac;
+extern u8 g_unk009c43ac[3];
 
-extern u8 g_unk00916009;
-
-extern u8 g_unk00916008;
+extern u8 g_unk00916008[8];
 
 extern u32 g_unk00acc8a4;
 
@@ -328,11 +944,182 @@ extern i32 MenuStopDraw;
 void MenuDrawPauseRestart(MENU *menu) {
     if (MenuStopDraw == 0) {
         SmartTextEx(TTab[g_unk009c5224], PauseMenus_X, (f32)(menu->draw_y - MENUDY * 1.5), 1.0f, MenuTextScale, MenuTextScale,
-                    MenuTextScale, g_unk00acc8a4, g_unk00916008, g_unk00916009, g_unk009c43ac, 1.7f, 1, 0, 0, MenuA);
+                    MenuTextScale, g_unk00acc8a4, g_unk00916008[0], g_unk00916008[1], g_unk009c43ac[0], 1.7f, 1, 0, 0, MenuA);
     }
     GameDrawMenuEntry(menu, TTab[g_unk009c5248]);
     GameDrawMenuEntry(menu, TTab[g_unk009c5258]);
 }
+
+extern i16 g_unk009c52f8;
+extern i16 g_unk009c52d4;
+extern i32 HubArcadePointGoals[];
+
+struct HubArcadeEntry {
+    i16 *text;
+    i8 index;
+    u8 count;
+};
+
+extern HubArcadeEntry HubArcadeEntries[5];
+extern i32 g_unk00ad1d40[2];
+extern i16 g_unk009c51b4;
+extern i16 g_unk009c51b8;
+extern i16 g_unk009c52fc;
+extern i16 g_unk009c5230;
+extern i16 g_unk009c5178;
+
+extern u8 g_unk00916008[8];
+extern u8 g_unk009c43ac[3];
+void FUN_004b1f10(char *text, Unk004b1a20Obj *obj, f32 y_offset, i32 big);
+extern i16 g_unk009c50d8;
+extern i32 memcard_autosave_blocked;
+extern i16 g_unk009cd82c;
+extern i16 g_unk009c5138;
+extern i16 g_unk009c5274;
+extern i16 g_unk009c5248;
+extern i16 g_unk009c5258;
+
+extern i16 g_unk009c50d4;
+
+// from lb1 legogame/unk_004b18d0.cpp
+void FUN_004b4b00(MENU *menu) {
+    i32 big = (i32)CanSaveAndExit((WORLDINFO_s *)WORLD);
+    f32 k = 1.5f;
+    char *text;
+    char *sub;
+    if (big != 0) {
+        text = TTab[g_unk009c50d4];
+        sub = TTab[g_unk009c52f8];
+        k = 2.0f;
+    } else if (GAMEDEMO != 0) {
+        text = TTab[g_unk009c52d4];
+        sub = TTab[g_unk009c52f8];
+    } else if ((*(u32 *)(WORLD_V->p12c + 0x64) & 0x1000000) == 0) {
+        text = TTab[g_unk009c50d4];
+        if (Arcade != 0) {
+            sub = 0;
+            if (pause_i_pad != -1) {
+                if (HubArcadePointGoals[HubArcadeEntries[2].index] > 0 && g_unk00ad1d40[pause_i_pad] < g_unk00ad1d40[pause_i_pad == 0]) {
+                    sub = TTab[g_unk009c51b4];
+                } else {
+                    sub = TTab[g_unk009c51b8];
+                }
+            }
+        } else {
+            if (SuperStory != 0) {
+                sub = TTab[g_unk009c52fc];
+            } else {
+                sub = TTab[g_unk009c52f8];
+            }
+        }
+    } else {
+        text = TTab[g_unk009c5230];
+        sub = TTab[g_unk009c5178];
+    }
+    if (MenuStopDraw == 0) {
+        SmartTextEx(text, PauseMenus_X, ((Unk004b1a20Obj *)menu)->y - MENUDY * k, 1.0f, MenuTextScale, MenuTextScale, MenuTextScale,
+                    PauseMenus_Align, g_unk00916008[0], g_unk00916008[1], g_unk009c43ac[0], 1.7f, 1, 0, 0, MenuA);
+        if (sub != 0 && menu->selected_item == menu->first_row) {
+            FUN_004b1f10(sub, (Unk004b1a20Obj *)menu, k, big);
+        }
+    }
+    if (big != 0) {
+        GameDrawMenuEntry(menu, TTab[g_unk009c50d8]);
+        GameDrawMenuEntry(menu, TTab[g_unk009c5138]);
+        GameDrawMenuEntry(menu, TTab[g_unk009c5274]);
+    } else {
+        GameDrawMenuEntry(menu, TTab[g_unk009c5248]);
+        GameDrawMenuEntry(menu, TTab[g_unk009c5258]);
+    }
+}
+
+i32 FUN_004ebb20(struct ShopArg *a);
+class InteractiveDisplay;
+
+class InteractiveDisplayManager {
+  public:
+    InteractiveDisplayManager();
+    static void AddDisplay(InteractiveDisplay *display);
+    static void InitializeLevel(WORLDINFO_s *world);
+    static void ActivateLevel(WORLDINFO_s *world);
+    static void DumpLevel(WORLDINFO_s *world);
+    void UpdateInputs();
+    void UpdateInternal(f32 dt);
+    static InteractiveDisplay *GetTransitioningDisplay();
+    static InteractiveDisplay *GetCameraTarget();
+    void UpdateCamera_Internal(nuvec_s &pos, nuvec_s &target);
+    static InteractiveDisplay *IsDisplayOfClassInteractiveMode(char const *name);
+    static i32 NumDisplaysOfClassRegistered(char const *name);
+    static InteractiveDisplay *GetDisplayOfClass(char const *name, i32 index);
+    static InteractiveDisplay *IsDisplayOfClassPresent(char const *name);
+    static void Render(i32 scene);
+    static void InitializePerm(variptr_u *buf, variptr_u *end);
+    static InteractiveDisplay *IsDisplayOfClassRegistered(char const *name);
+
+    // Defined in credits_unk.cpp.
+    // GLOBAL: LEGOBATMAN 0x00aca638
+    static InteractiveDisplayManager m_oSingleton;
+
+    InteractiveDisplay *displays[16]; // 0x00
+    i32 count;                        // 0x40
+    f32 time;                         // 0x44
+    f32 f48;                          // 0x48
+    f32 f4c;                          // 0x4c
+    f32 f50;                          // 0x50
+    i32 i54;                          // 0x54, confirm pressed
+    i32 i58;                          // 0x58, cancel pressed
+    i32 level_load_render;            // 0x5c
+    i32 i60;                          // 0x60
+};
+
+extern i32 g_unk0096f864;
+void ReCalculateCompletionPoints(void);
+
+// from lb1 legogame/unk_004b18d0.cpp
+void FUN_004b4dd0(void) {
+    LevTime[0] = 0.6f;
+    LevLock[0] = 1;
+    if (FUN_004ebb20((struct ShopArg *)WORLD) != 0) {
+        DrawCoinTotalTime = 2.0f;
+    }
+    MenuRememberCursor((menu_s *)(((char *)GameMenu) + g_unk0096f864 * 0xe0));
+    MenuReset();
+    Hint_Reset();
+}
+
+extern i32 g_unk009c43e0;
+void FUN_0061f8f0(i32 id, Unk_GameObject1144 *name, f32 x, f32 y, f32 z, f32 scale, i32 special_index, f32 alpha_a, f32 alpha_b,
+                  i32 draw_icon, NUHSPECIAL *special);
+void FUN_004f5d10(void);
+
+// from lb1 legogame/unk_004b18d0.cpp
+static void FUN_004b4fe0(MENU *menu) {
+    if (MenuStopDraw == 0 && g_unk009c43e0 == 0) {
+        const f32 first_alpha = MissionPacket[0] != 0 ? 1.0f : MissionDropInAlpha;
+        DrawCharIcon(HubFreePlayModel[0], -ICONX, STATSPOSY, 0.0f, MissionPlayerIconSize, 0xd0, first_alpha, first_alpha, 1, 0);
+        const f32 second_alpha = MissionPacket[1] != 0 ? 1.0f : MissionDropInAlpha;
+        DrawCharIcon(HubFreePlayModel[1], ICONX, STATSPOSY, 0.0f, MissionPlayerIconSize, 0xcf, second_alpha, second_alpha, 1, 0);
+        FUN_004f5d10();
+    }
+}
+
+void Unk_InlineUser_004b4fe0(MENU *menu) {
+    FUN_004b4fe0(menu);
+}
+
+extern i32 g_unk009cae78;
+void FUN_004b49e0(void);
+i32 FUN_004ef8e0(i32 x);
+extern f32 g_unk009ccbe4;
+extern i32 g_unk009ccd14;
+extern i32 g_unk009c43e0;
+extern i32 g_unk009c96e4;
+void ReCalculateCompletionPoints(void);
+void Unk_006506b0(void);
+extern "C" void Hub_ClearStats(void);
+MENU *NewMenuBatte(i32 menu_id, i32 menu_y, i32 unused);
+
+extern u8 g_unk00995770[0x7f80];
 
 extern "C" i32 GAMEPAD_JUMP;
 extern "C" i32 GAMEPAD_ACTION;

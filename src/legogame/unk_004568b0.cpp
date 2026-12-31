@@ -121,6 +121,96 @@ static ZIPUP *LocalGetRandomSpawnZipUp(ZIPUP **zipups, i32 count) {
     return result;
 }
 
+struct Unk00456e10Item {
+    char name[0x10];
+    nuvec_s lower_position;
+    nuvec_s hook_origin;
+    nuvec_s upper_position;
+    u8 pad34[0x68 - 0x34];
+    u16 unknown_bits : 6;
+    u16 active : 1;
+    u16 visible : 1;
+    u16 in_use : 1;
+    u8 pad6a[0x104 - 0x6a];
+};
+
+struct Unk00456e10World {
+    u8 gap0[0x4764 - 0x0];
+    Unk00456e10Item *items;
+    i32 count;
+};
+
+// from lb1 legogame/aiactions_unk.cpp
+Unk00456e10Item *FindSpawnZipUp(char *name) {
+    i32 index;
+    Unk00456e10Item *zipup = ((Unk00456e10World *)WORLD)->items;
+    for (index = 0; index < ((Unk00456e10World *)WORLD)->count; ++index, ++zipup) {
+        if (zipup->active && zipup->visible && NuStrICmp(name, zipup->name) == 0) {
+            return zipup;
+        }
+    }
+    return 0;
+}
+
+extern u8 (*LevelCharacterTypeIDFn)(char *name);
+extern i32 (*LevelCharacterGlobalIDFn)(i32 id);
+typedef i16 (*GlobalTypeFn_00456e90)(i16 id);
+int NuSpecialExistsFn(nuhspecial_s *sp);
+extern "C" GameObject_s *AddDynamicCreature(i32 model, NUVEC *position, i32 angle, char *script_name, AIPATHINFO_s *path_info_,
+                                            struct DynGroup *group, i32 set_on_surface, struct nugspline_s *spline, NUVEC *spline_offset,
+                                            i32 spline_mode, i32 creature_set, struct PLAYERITEMTYPE_s *item);
+i32 RailSys_CreateRailCreature(struct RailSys00632230 *sys, char *obj, i32 arg);
+void Rail_SetRailSpecial(struct EntryList00632630 *list, i32 index, u32 *pos);
+
+// from lb1 legogame/aiactions_unk.cpp
+i32 Action_CreateRailCreature(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    i16 driver = -1;
+    i16 passenger = -1;
+    nuhspecial_s special = {0};
+    WORLDINFO_s *world = WorldInfo_CurrentlyActive();
+    char name[0x40] = "default";
+    i32 set = -1;
+    if (flags != 0 && argc > 0) {
+        i32 i = 0;
+        do {
+            char *value;
+            if ((value = NuStrIStr(args[i], "driver_type")) != NULL) {
+                value += NuStrLen("driver_type") + 1;
+                if (LevelCharacterTypeIDFn != NULL && LevelCharacterGlobalIDFn != NULL) {
+                    driver = LevelCharacterTypeIDFn(value);
+                    if (driver != 0xff) {
+                        driver = ((GlobalTypeFn_00456e90)LevelCharacterGlobalIDFn)(driver);
+                    }
+                }
+            } else if ((value = NuStrIStr(args[i], "passenger_type")) != NULL) {
+                value += NuStrLen("passenger_type") + 1;
+                if (LevelCharacterTypeIDFn != NULL && LevelCharacterGlobalIDFn != NULL) {
+                    passenger = LevelCharacterTypeIDFn(value);
+                    if (passenger != 0xff) {
+                        passenger = ((GlobalTypeFn_00456e90)LevelCharacterGlobalIDFn)(passenger);
+                    }
+                }
+            } else if ((value = NuStrIStr(args[i], "obj")) != NULL) {
+                NuSpecialFind(world->scn140, &special, value + 4, 0);
+            } else if ((value = NuStrIStr(args[i], "scriptname")) != NULL) {
+                value += NuStrLen("scriptname") + 1;
+                NuStrNCpy(name, value, 0x40);
+            } else if ((value = NuStrIStr(args[i], "addtoset=")) != NULL) {
+                set = (i32)AIParamToFloat(process, value + 9);
+            }
+            i++;
+        } while (i < argc);
+        if (driver != -1 && NuSpecialExistsFn(&special)) {
+            GameObject_s *obj = AddDynamicCreature(driver, &v000, 0, name, NULL, NULL, 0, NULL, NULL, 0, set, NULL);
+            i32 idx = RailSys_CreateRailCreature((struct RailSys00632230 *)(*(void **)((u8 *)world + 0x521c)), (char *)obj, passenger);
+            if (idx != -1) {
+                Rail_SetRailSpecial((struct EntryList00632630 *)(*(void **)((u8 *)world + 0x521c)), idx, (u32 *)&special);
+            }
+        }
+    }
+    return 1;
+}
+
 ZIPUP *Unk_InlineUser_00456d70(ZIPUP **zipups, i32 count) {
     return LocalGetRandomSpawnZipUp(zipups, count);
 }

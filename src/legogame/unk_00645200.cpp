@@ -141,6 +141,36 @@ Unk_006452b0 *Unk_006452b0::Clear6c(void) {
     return this;
 }
 
+struct Unk_00645330_s {
+    f32 v00[3]; // 0x00
+    u8 pad0c[0x10 - 0x0c];
+    f32 f10, f14, f18; // 0x10
+    u8 pad1c[0x20 - 0x1c];
+    i32 f20;           // 0x20
+    f32 f24;           // 0x24
+    i32 f28, f2c, f30; // 0x28
+    i32 f34;           // 0x34
+    f32 f38;           // 0x38
+    i32 f3c;           // 0x3c
+    Unk_00645330_s();
+};
+
+// from lb1 legogame/unk_004f6ca0.cpp
+Unk_00645330_s::Unk_00645330_s() {
+    v00[0] = v00[1] = v00[2] = 0.0f;
+    f20 = 0;
+    f18 = 0.0f;
+    f28 = 0;
+    f14 = 0.0f;
+    f2c = -1;
+    f10 = 0.0f;
+    f30 = 0;
+    f34 = -1;
+    f24 = 20.0f;
+    f38 = 1.0f;
+    f3c = 0;
+}
+
 struct Unk_00645370_s {
     u8 unk_00[0x2c];
     i32 value; // 0x2c
@@ -647,11 +677,10 @@ void WorldMapBase::GetBounds(VuVec *mn, VuVec *mx) {
 
 i32 WorldMapBase::GetLastCompletedLocationId() const {
     i32 episode = map;
-    const WorldMapInfo *info = &maps[episode];
     i32 last = -1;
-    i32 current = info->current;
-    for (i32 i = 0; i < info->count; i++) {
-        WorldMapLocation *location = &info->locations[i];
+    i32 current = maps[episode].current;
+    for (i32 i = 0; i < maps[episode].count; i++) {
+        WorldMapLocation *location = &maps[episode].locations[i];
         if (location->area != 0 && i != current &&
             (location->complete == 0 || (location->area->flags & 4) || location->area->episode != episode)) {
             break;

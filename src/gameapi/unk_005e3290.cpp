@@ -867,6 +867,17 @@ extern "C" void GameAnimSet_SetVisibility(GAMEANIMSET *set, i32 visibility) {
     }
 }
 
+// from lb1 gameapi/unk_00603a30.cpp
+void GameAnimSet_EvalAnim(GAMEANIMSET *set) {
+    GAMEANIMOBJ *obj;
+
+    if (set != NULL) {
+        for (obj = set->objects; obj != NULL; obj = obj->next) {
+            EvalAnim2(&obj->special, obj->instance_anim->ltime);
+        }
+    }
+}
+
 void GameAnimSet_JumpToAnimPos(GAMEANIMSET *set, f32 position) {
     GAMEANIMOBJ *obj;
 

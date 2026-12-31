@@ -1776,6 +1776,17 @@ i32 Action_SetReturnToState(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s
     return 1;
 }
 
+// from lb1 gameapi/ai/aisys/AIBugPit.cpp
+i32 Action_ReturnToState(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
+    // 0xc4: the state to return to.
+    AISTATE **return_to_state = &process->return_to_state;
+    if (process != NULL && *return_to_state != NULL) {
+        process->next_state = *return_to_state;
+        *return_to_state = NULL;
+    }
+    return 1;
+}
+
 i32 Action_OverrideAnimation(AISYS_s *sys, AISCRIPTPROCESS_s *process, AIPACKET_s *packet, char **args, int argc, int flags, f32 time) {
     i16 from = -1;
     i16 to = -1;

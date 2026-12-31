@@ -87,6 +87,94 @@ extern "C" void GizActions_SetPickupVisibility(GIZFLOW *flow, FLOWBOX *box, char
     }
 }
 
+typedef void (*GIZMOADDGIZMOSFN)(struct GIZMOSYS_s *gizmo_sys, i32 type_id, void *world, void *data);
+extern i32 buildit_gizmotype_id;
+extern i32 dig_gizmotype_id;
+void GizBuildIt_KillParts(struct GIZBUILDIT_s *buildit);
+
+struct GameObject_s {
+    u8 pad0[0x9a8 - 0x0];
+    struct TECHNO_s *techno; // 0x9a8
+    u8 pad9ac[0x15b0 - 0x9ac];
+};
+
+void ReleaseTakeOver(GameObject_s *obj, i32 a);
+
+// from lb1 legogame/unk_00481b80.cpp
+static void GizAction_ActivateChar(void **flow, void *b, char **params, i32 count) {
+    char *name = 0;
+    i32 activate = 1;
+    i32 has_roty = 0;
+    char *buildit = 0;
+    char *mechanic = 0;
+    char *world = (char *)WorldInfo_CurrentlyActive();
+    i32 roty = 0;
+    for (i32 i = 0; i < count; i++) {
+        char *value = NuStrIStr(params[i], "name=");
+        if (value != 0) {
+            name = value + NuStrLen("name=");
+        } else if (NuStrICmp(params[i], "TRUE") == 0) {
+            activate = 1;
+        } else if (NuStrICmp(params[i], "FALSE") == 0) {
+            activate = 0;
+        } else if ((value = NuStrIStr(params[i], "buildit=")) != 0) {
+            value += NuStrLen("buildit=");
+            void **gizmo = (void **)GizmoFindByName((GIZMOSYS *)(*flow), buildit_gizmotype_id, value);
+            if (gizmo != 0 && *gizmo != 0) {
+                buildit = (char *)*gizmo;
+            }
+        } else if ((value = NuStrIStr(params[i], "mechanic=")) != 0) {
+            value += NuStrLen("mechanic=");
+            void **gizmo = (void **)GizmoFindByName((GIZMOSYS *)(*flow), dig_gizmotype_id, value);
+            if (gizmo != 0 && *gizmo != 0) {
+                mechanic = (char *)*gizmo;
+            }
+        } else if ((value = NuStrIStr(params[i], "roty=")) != 0) {
+            value += NuStrLen("roty=");
+            roty = (i32)(NuAToI(value) * 182.04444885253906);
+            has_roty = 1;
+        }
+    }
+    if (activate != 0) {
+        if (name != 0) {
+            char *pos = 0;
+            if (buildit != 0) {
+                pos = buildit + 0x34;
+                if (has_roty == 0) {
+                    roty = *(u16 *)(buildit + 0x78);
+                    has_roty = 1;
+                }
+            }
+            if (mechanic != 0) {
+                pos = mechanic + 0x10;
+            }
+            if (ActivateCharacter(name, (NUVEC *)pos, has_roty) == 0 && buildit != 0) {
+                GizBuildIt_KillParts((struct GIZBUILDIT_s *)buildit);
+            }
+        }
+    } else if (name != 0) {
+        if (((char *)Player[0]) != 0 && (*(u32 *)(((char *)Player[0]) + 0x1fc) & 0x1000) && *(u8 *)(((char *)Player[0]) + 0x257) == 0 &&
+            *(u8 *)(((char *)Player[0]) + 0x3c8) != 0xff) {
+            char *c = (char *)(*(char **)(*(char **)(world + 0x2bc4) + 0x224)) + *(u8 *)(((char *)Player[0]) + 0x3c8) * 0xa8;
+            if (c != 0 && NuStrICmp(c, name) == 0) {
+                ReleaseTakeOver((GameObject_s *)Player[0], 0);
+            }
+        }
+        if (((char *)Player[1]) != 0 && (*(u32 *)(((char *)Player[1]) + 0x1fc) & 0x1000) && *(u8 *)(((char *)Player[1]) + 0x257) == 0 &&
+            *(u8 *)(((char *)Player[1]) + 0x3c8) != 0xff) {
+            char *c = (char *)(*(char **)(*(char **)(world + 0x2bc4) + 0x224)) + *(u8 *)(((char *)Player[0]) + 0x3c8) * 0xa8;
+            if (c != 0 && NuStrICmp(c, name) == 0) {
+                ReleaseTakeOver((GameObject_s *)Player[1], 0);
+            }
+        }
+        DeactivateCharacter(name);
+    }
+}
+
+void Unk_InlineUser_0047d730(void **flow, void *b, char **params, i32 count) {
+    GizAction_ActivateChar(flow, b, params, count);
+}
+
 extern "C" void GizActions_ChangeObstTriggerType(GIZFLOW *flow, FLOWBOX *unused1, char **params, int count) {
     i32 index;
     struct gizmo_s *gizmo;
@@ -128,8 +216,6 @@ struct Operator0047dc60 {
     u8 character_context;
 };
 
-typedef void (*GIZMOADDGIZMOSFN)(struct GIZMOSYS_s *gizmo_sys, i32 type_id, void *world, void *data);
-
 struct GizWorld00482aa0 {
     u8 gap0[0x2ad8 - 0x0];
     void *gizmo_sys;
@@ -146,12 +232,6 @@ struct Techno0047dc60 {
     char target_name[0x10];
     u8 pad98[0xb4 - 0x98];
     void *controlled;
-};
-
-struct GameObject_s {
-    u8 pad0[0x9a8 - 0x0];
-    struct TECHNO_s *techno; // 0x9a8
-    u8 pad9ac[0x15b0 - 0x9ac];
 };
 
 extern "C" void GameCam_Blend(GAMECAMERA *camera, f32 duration, f32 curve, i32 mode);

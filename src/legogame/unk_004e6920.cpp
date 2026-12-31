@@ -111,3 +111,66 @@ void DrawRopeCurvedDC(nuvtx_tc1_s *start, nuvtx_tc1_s *verts, i32 count, i32 unu
 // from lb1 gameapi/charconfig_unk.cpp
 void Unk_004e6ec0(void) {
 }
+
+typedef struct SECURITYDOOR_s {
+    u8 gap0[0x140 - 0x0];
+    char name[0x10];
+    nuvec_s position;
+    u8 gap15c[0x160 - 0x15c];
+    i16 plats[5];
+    i16 s16a;
+    u16 active : 1;
+    u16 visible : 1;
+    u16 open : 1;
+    u16 b3 : 1;
+    u16 b4 : 1;
+    u16 b5 : 1;
+    u16 b6 : 1;
+    u16 b7 : 1;
+    u16 b8 : 1;
+    u16 state;
+    u8 gap170[0x1ae - 0x170];
+    char type;
+    u8 pad1af[0x1b8 - 0x1af];
+    u32 special1c4[3];
+} SECURITYDOOR;
+
+typedef struct SECURITYDOORTYPE_s {
+    char *name;
+    u8 gap4[0x18 - 0x4];
+} SECURITYDOORTYPE;
+
+extern SECURITYDOORTYPE *SecurityDoorTypes;
+
+extern "C" i32 NewPlatPickupInst(void *object, i32 type);
+
+// from lb1 gameapi/unk_00629750.cpp
+void SecurityDoor_CreatePlats(SECURITYDOOR *door) {
+    i32 i = 0;
+    char *obj = (char *)door;
+    i16 *plat = door->plats;
+    do {
+        struct E {
+            u16 v;
+            u16 p;
+        };
+
+        struct T {
+            char pad[8];
+            E e[1];
+            char pad2[0x80 - 12];
+        };
+
+        u16 t;
+        T *types;
+        *plat = -1;
+        types = (T *)SecurityDoorTypes;
+        t = types[door->type].e[i].v;
+        if (t != 0xffff) {
+            *plat = NewPlatPickupInst(obj, (i16)t);
+        }
+        i++;
+        plat++;
+        obj += 0x40;
+    } while (i < 5);
+}

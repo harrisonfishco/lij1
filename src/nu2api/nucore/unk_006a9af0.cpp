@@ -8,6 +8,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include "lb1/nu2api/nucore/nufile.h"
 
 struct NuPad {
     unsigned char connected;
@@ -419,9 +420,6 @@ __int64 NuDatFileSeek(int file, __int64 offset, int whence);
 inline __int64 NuFileSeek(int file, __int64 offset, int whence) {
     FILEINFO *info;
 
-    if (file >= 0x2000) {
-        return Unklb1x006d2fe0(file, (int)offset, whence);
-    }
     if (file >= 0x1000) {
         return 0;
     }
@@ -435,11 +433,11 @@ inline __int64 NuFileSeek(int file, __int64 offset, int whence) {
             default:
                 info->pos = offset;
                 break;
-            case 1:
-                info->pos += offset;
-                break;
             case 2:
                 info->pos = info->file_len - offset;
+                break;
+            case 1:
+                info->pos += offset;
                 break;
         }
     } else {
@@ -616,7 +614,49 @@ struct NuFileAddress {
 
 extern "C" NuFileAddress *addr_ref;
 extern "C" void NuFree(void *ptr, const char *file, int line);
-#define SOURCE_DIR "d:\\projects"
+#define SOURCE_DIR "c:\\projects\\indy_branch"
+extern "C" NuFileAddress *addr_pos;
+extern "C" void *NuMemAllocFn(int size, const char *file, int line);
+extern "C" int ref_count;
+extern "C" int pos_count;
+
+// from lb1 nu2api/nucore/nufile_gen.cpp
+void NuFileInitAddress(int count) {
+    if (count != MAX_FILE_ADDRESS) {
+        if (addr_ref != NULL) {
+            NuFree(addr_ref, SOURCE_DIR "\\nu2api\\nucore\\nufile_gen.cpp", 0xaa7);
+        }
+        if (addr_pos != NULL) {
+            NuFree(addr_pos, SOURCE_DIR "\\nu2api\\nucore\\nufile_gen.cpp", 0xaa8);
+        }
+        MAX_FILE_ADDRESS = count;
+        addr_ref = (NuFileAddress *)NuMemAllocFn(count * 16, SOURCE_DIR "\\nu2api\\nucore\\nufile_gen.cpp", 0xaac);
+        addr_pos = (NuFileAddress *)NuMemAllocFn(MAX_FILE_ADDRESS * 16, SOURCE_DIR "\\nu2api\\nucore\\nufile_gen.cpp", 0xaad);
+    }
+    ref_count = 0;
+    pos_count = 0;
+}
+
+extern "C" void NuFree(void *ptr, const char *file, int line);
+
+// from lb1 nu2api/nucore/nufile_gen.cpp
+void NuFileTidyAddress(void) {
+    if (addr_ref != NULL) {
+        NuFree(addr_ref, SOURCE_DIR "\\nu2api\\nucore\\nufile_gen.cpp", 0xab7);
+        addr_ref = NULL;
+    }
+    if (addr_pos != NULL) {
+        NuFree(addr_pos, SOURCE_DIR "\\nu2api\\nucore\\nufile_gen.cpp", 0xabc);
+        addr_pos = NULL;
+    }
+    MAX_FILE_ADDRESS = 0;
+}
+
+extern int MAX_FILE_ADDRESS;
+
+extern "C" NuFileAddress *addr_ref;
+extern "C" void NuFree(void *ptr, const char *file, int line);
+#define SOURCE_DIR "c:\\projects\\indy_branch"
 extern "C" NuFileAddress *addr_pos;
 extern "C" void *NuMemAllocFn(int size, const char *file, int line);
 extern "C" int ref_count;
@@ -626,7 +666,7 @@ extern int MAX_FILE_ADDRESS;
 
 extern "C" NuFileAddress *addr_ref;
 extern "C" void NuFree(void *ptr, const char *file, int line);
-#define SOURCE_DIR "d:\\projects"
+#define SOURCE_DIR "c:\\projects\\indy_branch"
 extern "C" NuFileAddress *addr_pos;
 extern "C" void *NuMemAllocFn(int size, const char *file, int line);
 extern "C" int ref_count;
@@ -954,13 +994,6 @@ int NuFileOpenDF(char *filepath, int mode, NUDATHDR *header, int quiet) {
     NUFILEDEVICE *device;
     int file_index;
     int file_handle;
-
-    if (NuFileIsTxt(filepath)) {
-        file_handle = NuFileSmallFileOpen(filepath);
-        if (file_handle != 0) {
-            return file_handle;
-        }
-    }
 
     device = NuFileGetDeviceFromPath(filepath);
     if (device == NULL) {
@@ -1321,6 +1354,38 @@ static int NuDatFileOpen(NUDATHDR *hdr, char *filepath, int mode) {
     }
 
     return 0;
+}
+
+// ids 0x800..0xfff
+struct NuFileUnk0ae3f80 {
+    int *p0;
+    int i4;
+    __int64 i8;
+    __int64 i10;
+    int i18;
+    int i1c;
+    int i20;
+    volatile int i24; // is_used
+    int i28;
+    unsigned char pad[0x30 - 0x2c];
+};
+
+extern NuFileUnkae4ed0 g_nuFileUnkae4ed0[20];
+extern "C" void NuFree(void *ptr, const char *file, int line);
+
+// from lb1 nu2api/nucore/nufile_gen.cpp
+void NuDatClose(NUDATHDR *header) {
+    for (int index = 0; index < 8; ++index) {
+        if (header->open_files[index].dat_file != 0) {
+            NuFileClose(header->open_files[index].dat_file);
+        }
+        if (header->open_files[index].info_idx >= 0) {
+            ((NuFileUnk0ae3f80 *)&g_nuFileUnkae4ed0)[header->open_files[index].info_idx].i24 = 0;
+        }
+    }
+    if (header->unknown != 0) {
+        NuFree(header, SOURCE_DIR "\\nu2api\\nucore\\nufile_gen.cpp", 0xd91);
+    }
 }
 
 typedef struct _nugenericpad_s {

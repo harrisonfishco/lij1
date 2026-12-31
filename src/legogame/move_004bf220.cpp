@@ -140,6 +140,87 @@ static void JetPackUp(GAMEOBJECT *object) {
     object->player.jump_variant_timer = 0.0f;
 }
 
+struct GameObject_s {
+    u8 pad0[0x9c8 - 0x0];
+    u8 b9df; // 0x9c8
+    u8 b9e0; // 0x9c9
+    u8 pad9ca[0x1298 - 0x9ca];
+    u8 b131c; // 0x1298
+    u8 pad1299[0x15b0 - 0x1299];
+};
+
+struct JGameChar {
+    u8 pad0[0x68];
+    f32 jump_speed; // 0x68
+};
+
+struct JCharData {
+    u8 pad0[0x24];
+    JGameChar *game_character; // 0x24
+};
+
+struct JModelData {
+    u8 pad0[0x124];
+    void *anim124; // 0x124
+};
+
+struct JModel {
+    u8 pad0[0xc];
+    JModelData *model_data_b; // 0xc
+};
+
+struct JObj {
+    u8 pad0[0x50];
+    JModel *character_model;   // 0x50
+    JCharData *character_data; // 0x54
+    u8 pad58[0x6c - 0x58];
+    f32 velocity_y; // 0x6c
+    u8 pad70[0x978 - 0x70];
+    f32 f978; // 0x978
+    u8 pad97c[0x980 - 0x97c];
+    f32 context_timer; // 0x980
+    u8 pad984[0x9ba - 0x984];
+    i16 context_animation; // 0x9ba
+    u8 pad9bc[0x9c5 - 0x9bc];
+    u8 character_context; // 0x9c5
+    u8 pad9c6[0x9c8 - 0x9c6];
+    u8 b9df; // 0x9c8
+    u8 b9e0; // 0x9c9
+    u8 pad9ca[0x9cc - 0x9ca];
+    u32 context_flags; // 0x9cc
+    u8 pad9d0[0x1184 - 0x9d0];
+    u32 p11b8; // 0x1184
+    u8 pad1188[0x1298 - 0x1188];
+    u8 b131c; // 0x1298
+    u8 pad1299[0x15ac - 0x1299];
+    u16 jump_anim; // 0x15ac
+};
+
+// from lb1 legogame/move_unk.cpp
+void StartJetPackFall(GameObject_s *go, i32 fall) {
+    JObj *object = (JObj *)go;
+    object->context_animation = object->jump_anim;
+    object->context_timer = 0.0f;
+    object->context_flags &= 0xffed5fff;
+    object->f978 = 0.0f;
+    object->b131c = 0;
+    object->character_context = 0;
+    object->b9df = 0;
+    object->b9e0 = 2;
+    object->p11b8 = 0;
+    if (fall == 0 && object->character_model->model_data_b->anim124 != 0) {
+        object->context_flags &= 0xfffeffff;
+        object->velocity_y = object->character_data->game_character->jump_speed;
+        object->context_animation = 0x49;
+        PlayJumpSfx((gameobject_s *)object, 0);
+    } else {
+        object->character_context = 0xff;
+    }
+    if (((u8 *)object->character_data->game_character)[0x1a0] == 2) {
+        PlayJumpSfx((gameobject_s *)object, 1);
+    }
+}
+
 void JetPackCode(GAMEOBJECT *object, i32 jump_pressed, i32 fall, i32 unused) {
     i8 context = object->player.character_context;
     if (context == CHARACTER_CONTEXT_LAND_JUMP_2 || context == CHARACTER_CONTEXT_LAND_SPECIAL ||

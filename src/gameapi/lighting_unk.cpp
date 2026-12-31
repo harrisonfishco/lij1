@@ -8,6 +8,7 @@
 
 #include "lb1/nu2api/numath/nuvec4.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/nu3d/nucamera.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -255,6 +256,41 @@ void SetLights_Specular_RTLDATA(void *a, f32 b) {
     p[0x3f] *= b;
     p[0x40] *= b;
     FUN_00582620(&local);
+}
+
+f32 rtlSpecularValue(char *p);
+extern u8 LevelLightingData[0x2ec];
+
+struct LvlAmbient4 {
+    f32 x, y, z, w;
+};
+
+extern NUCAMERA global_camera;
+void Unk_00582d30(char *p, f32 v);
+void FUN_00612e00(void *a, f32 b);
+void FUN_00582660(char *obj);
+i32 NuRndrSetAmbientLightSpecular(const nuvec4_s *colour);
+
+// from lb1 gameapi/lighting_unk.cpp
+void SetLevelLights(void *set, f32 scale) {
+    f32 old_specular = rtlSpecularValue(((char *)LevelLightingData));
+    LvlAmbient4 ambient;
+    rtlResetEx((char *)(((char *)LevelLightingData)), 1);
+    ((void (*)(void *, void *, void *, i32, i32, f32, i32))rtlApplySetScale)(set, ((char *)LevelLightingData),
+                                                                             (NUVEC *)&global_camera.mtx.m30, 0, 0x10, 1.0f, 2);
+    SetLights_Specular_RTLDATA(((char *)LevelLightingData), scale);
+    ((void (*)(void *, void *, void *, i32, i32, f32, i32))rtlApplySetScale)(set, ((char *)LevelLightingData),
+                                                                             (NUVEC *)&global_camera.mtx.m30, 0, 0x10, 1.0f, 0);
+    if (rtlSpecularValue(((char *)LevelLightingData)) == 0.0f) {
+        Unk_00582d30(((char *)LevelLightingData), old_specular);
+    }
+    FUN_00612e00(((char *)LevelLightingData), scale);
+    FUN_00582660(((char *)LevelLightingData));
+    ambient.x = ((f32 *)&LevelLightingData[0xf8])[0];
+    ambient.y = ((f32 *)&LevelLightingData[0xf8])[1];
+    ambient.z = ((f32 *)&LevelLightingData[0xf8])[2];
+    ambient.w = 128.0f;
+    NuRndrSetAmbientLightSpecular((const nuvec4_s *)&ambient);
 }
 
 extern NUVEC PanelLightingColours[3];

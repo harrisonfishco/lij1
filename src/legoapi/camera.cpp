@@ -358,6 +358,55 @@ i32 FUN_00597ba0(u8 *obj, SndBank *system, i32 level_index) {
     return 0;
 }
 
+struct CamResetLevel {
+    u8 pad0[0xdb];
+    u8 b0db;
+    u8 b0dc;
+};
+
+struct CamResetWorld {
+    u8 pad0[0x12c];
+    CamResetLevel *level;
+};
+
+extern void CamResetFloats_005a1720(GAMECAMERA *cam);
+extern void FUN_005f8790(void);
+
+// from lb1 nu2api/nusound/nusound3_include_unk.cpp
+void GameCam_Reset(GAMECAMERA *cam_) {
+    GAMECAMERA *cam = cam_;
+    if (cam == 0) {
+        cam = GameCam;
+    }
+    cam->judder_time = 0.0f;
+    cam->previous_mode = -1;
+    cam->shake_amplitude = 0.0f;
+    cam->mode = -1;
+    cam->shake_intensity = 0.0f;
+    cam->sock_position.segment = -1;
+    cam->shake_decay = 0.0f;
+    cam->sock_position.sock_index = -1;
+    cam->shake_freq = 1.0f;
+    cam->blend_duration = 0.0f;
+    cam->blend_time = 0.0f;
+    ObstacleCamSpl = 0;
+    MiniCutCam = 0;
+    cam->position_seek = (f32)((CamResetWorld *)WORLD)->level->b0db;
+    cam->angle_seek = (f32)((CamResetWorld *)WORLD)->level->b0dc;
+    cam->seek_override = 0;
+    cam->pullback = 0.0f;
+    cam->pullback_target = 0.0f;
+    cam->lateral = 0.0f;
+    cam->lateral_target = 0.0f;
+    *(f32 *)((u8 *)cam + 0x214) = 0.0f;
+    *(f32 *)((u8 *)cam + 0x218) = 0.0f;
+    *(f32 *)((u8 *)cam + 0x20c) = 0.0f;
+    *(f32 *)((u8 *)cam + 0x210) = 0.0f;
+    *(f32 *)((u8 *)cam + 0x204) = 0.0f;
+    *(f32 *)((u8 *)cam + 0x208) = 0.0f;
+    FUN_005f8790();
+}
+
 void Unk_00597eb0(void) {
 }
 

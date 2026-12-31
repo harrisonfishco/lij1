@@ -57,7 +57,6 @@ typedef struct nuapi_s {
     i32 unkcc;                  // 0xcc
     u32 padd0[4];               // 0xd0
     i32 unke0[4];               // 0xe0
-    f32 unkf0;                  // 0xf0
 } NUAPI;
 
 extern "C" NUAPI nuapi;

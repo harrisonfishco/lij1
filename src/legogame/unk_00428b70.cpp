@@ -8,6 +8,7 @@
 #include "lb1/gameapi/ai/ai_types.h"
 #include "lb1/gameapi/gameapi_types.h"
 #include "lb1/gameapi/ai/aisys_unk.h"
+#include "lb1/legogame/worldinfo_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 extern "C" NUCAMERA CameraMtx;
@@ -18,6 +19,158 @@ extern f32 DrawGameObjectsFarClip;
 extern "C" void NuCameraSet(void *cam);
 
 extern "C" void DrawGameObjectsDraw(i32 a);
+
+struct Unk42a990Obj {
+    u8 gap0[0x50 - 0x0];
+    char *f50;
+    u8 gap54[0x14ac - 0x54];
+    f32 f1548;
+    u8 pad14b0[0x151f - 0x14b0];
+    u8 f15c3;
+    u8 f1520;
+    u8 pad1521[0x1524 - 0x1521];
+};
+
+struct Unk42a990CharSys {
+    char pad0[0x18];
+    char *f18;
+    u16 *f1c;
+};
+
+struct CharSysView2 {
+    char pad0[0x10];
+    i32 count;
+    char pad14[4];
+    char *chars;
+};
+
+struct CharSysModelData {
+    char pad0[4];
+    u32 model_flags;
+    char pad8[0x24 - 8];
+    char *game; // 0x24
+    char pad28[0x48 - 0x28];
+};
+
+struct CharSysSpawnView {
+    char pad0[0x1c];
+    i16 *char_map;
+    CharSysModelData *char_data;
+};
+
+extern "C" CharSysSpawnView *apicharsys;
+i32 MatrixReflection(numtx_s *matrix, i32 axis, f32 plane, f32 override_plane, numtx_s *out);
+
+struct Unk42a990WorldPlayer {
+    char padd[0xd0];
+    f32 fd0;
+};
+
+struct Unk42a990World {
+    char pad0[0x12c];
+    Unk42a990WorldPlayer *f12c;
+};
+
+extern WORLDINFO_s *WORLD;
+i32 GameDrawCharacterModel(char *model, void *animation, numtx_s *matrix, numtx_s *secondary, numtx_s *reflection, numtx_s *auxiliary,
+                           char *object, u32 flags, void *character_data);
+
+// from lb1 legogame/unk_0041d1c0.cpp
+static void FUN_00426ae0(i32 locator, numtx_s *override_matrix, Unk42a990Obj *obj, i32 ci, numtx_s *joints, i32 a4, i32 a6, i32 a7) {
+    i16 model_index;
+    char *model;
+    numtx_s matrix;
+    numtx_s reflected;
+    numtx_s *reflection;
+    if (override_matrix == 0 && (locator == -1 || *(i32 *)(obj->f50 + locator * 4 + 0x14) == 0)) {
+        return;
+    }
+    model_index = ((Unk42a990CharSys *)(CharSysView2 *)apicharsys)->f1c[ci];
+    if (model_index == -1) {
+        return;
+    }
+    model = ((Unk42a990CharSys *)(CharSysView2 *)apicharsys)->f18 + model_index * 0x6c;
+    if (override_matrix != 0) {
+        matrix = *override_matrix;
+    } else {
+        matrix = joints[locator];
+    }
+    if (obj->f1520 != 0 && obj->f1548 != 2000000.0 &&
+        MatrixReflection(&matrix, obj->f15c3, obj->f1548, ((Unk42a990World *)WORLD)->f12c->fd0, &reflected) != 0) {
+        reflection = &reflected;
+    } else {
+        reflection = 0;
+    }
+    GameDrawCharacterModel((char *)model, (void *)a6, (numtx_s *)&matrix, 0, (numtx_s *)reflection, (numtx_s *)a4, 0, a7, 0);
+}
+
+void Unk_InlineUser_00426ae0(i32 locator, numtx_s *override_matrix, Unk42a990Obj *obj, i32 ci, numtx_s *joints, i32 a4, i32 a6, i32 a7) {
+    FUN_00426ae0(locator, override_matrix, obj, ci, joints, a4, a6, a7);
+}
+
+typedef void (*PostAnimateFn)(char *);
+void EnableShadowMapRendering(i32 enable);
+i32 SetUnk00581890(i32 value);
+#define OF(T, p, o) (*(T *)((char *)(p) + (o)))
+
+struct Unk42cbd0Locators {
+    u32 unknown_0 : 4;
+    u32 locators_updated : 1;
+};
+
+extern i32 drawcharactermodel_locatorsupdated;
+void FUN_004273c0(void *object);
+void DrawForceGlowSprite(nuvec_s *position, f32 radius, i32 model, f32 alpha, void *object);
+extern f32 ForceGlowTime;
+void FUN_00619160(struct SnakeObject_s *object);
+void ResetShadowMapRendering(void);
+
+// from lb1 legogame/unk_0041d1c0.cpp
+extern "C" void DrawGameObjectsDraw(i32 pass) {
+    char *object;
+    i32 index;
+    u8 drawn;
+    void *model;
+    PostAnimateFn post_animate;
+    EnableShadowMapRendering(0);
+    SetUnk00581890(0);
+    object = (char *)Obj;
+    for (index = 0; index < HIGHGAMEOBJECT; index++, object += 0x15b0) {
+        if ((OF(u32, object, 0x1f8) & 0x800) != 0) {
+            if (OF(char *, object, 0x1140) != 0 && OF(u8, object, 0x9c5) == 0x3b) {
+                OF(u8, object, 0x254) = OF(u8, OF(char *, object, 0x1140), 0x254);
+            }
+            continue;
+        }
+        model = OF(void *, object, 0x50);
+        drawn = GameDrawCharacterModel((char *)model, object + 8, (numtx_s *)(object + 0xb8),
+                                       (numtx_s *)((OF(u32, object, 0x1374) & 0x80000) != 0 ? object + 0xf8 : 0),
+                                       (numtx_s *)(OF(u8, object, 0x1520) != 0 ? object + 0x138 : 0), (numtx_s *)(object + 0xb80), object,
+                                       OF(u32, object, 0x14e8), 0);
+        OF(u8, object, 0x254) = drawn;
+        ((Unk42cbd0Locators *)(object + 0x128c))->locators_updated = drawcharactermodel_locatorsupdated;
+        if (drawn != 0) {
+            FUN_004273c0(object);
+        } else if (((OF(u32, object, 0x1288) & 0x400) != 0 || OF(u8, object, 0x9c5) == 8) && OF(f32, object, 0xb54) > 0.0f &&
+                   OF(f32, object, 0xb60) > 0.0f && WORLD->lev_objs[OF(i16, object, 0xb68)].active != 0 &&
+                   (OF(u32, OF(char *, OF(char *, object, 0x54), 0x24), 0xf0) & 0x400) == 0) {
+            DrawForceGlowSprite((nuvec_s *)(object + 0xb40), OF(f32, object, 0xb60), OF(i16, object, 0xb68),
+                                OF(f32, object, 0xb54) / ForceGlowTime, object);
+        }
+        if (OF(u32, object, 0x1550) != 0) {
+            FUN_00619160((struct SnakeObject_s *)object);
+        }
+        OF(u8, object, 0x258) = 1;
+        if (OF(u8, object, 0x254) != 0) {
+            OF(u32, object, 0x1374) |= 0x100000;
+        }
+        if (Paused == 0 && (post_animate = OF(PostAnimateFn, OF(char *, object, 0x54), 0x20)) != 0) {
+            post_animate(object);
+        }
+    }
+    ResetShadowMapRendering();
+    SetUnk00581890(1);
+}
 
 void DrawGameObjects() {
     const f32 saved_far_clip = CameraMtx.far_clip_override;
@@ -52,20 +205,6 @@ struct Unk0042World {
 struct WORLDINFO_s;
 extern WORLDINFO_s *WORLD;
 #define WORLD ((Unk0042World *)WORLD)
-
-struct CharSysModelData {
-    char pad0[4];
-    u32 model_flags;
-    char pad8[0x24 - 8];
-    char *game; // 0x24
-    char pad28[0x48 - 0x28];
-};
-
-struct CharSysSpawnView {
-    char pad0[0x1c];
-    i16 *char_map;
-    CharSysModelData *char_data;
-};
 
 extern "C" CharSysSpawnView *apicharsys;
 

@@ -154,6 +154,37 @@ extern "C" {
             world->config_count = bytes_read;
         }
     }
+
+    struct Unk005f1b80Vt {
+        char pad0[0x78];
+        void (*callback)(void *);
+    };
+
+    struct Unk005f1b80Obj {
+        char pad0[0x12c];
+        Unk005f1b80Vt *vt;
+    };
+
+    extern i32 AreaGlobals;
+    i32 Cheats_CheckFlags(u32 flags);
+
+    // from lb1 legogame/unk_0060d0d0.cpp
+    void FUN_005f1b80(Unk005f1b80Obj *obj) {
+        void (*cb)(void *) = obj->vt->callback;
+        if (cb != NULL) {
+            cb(obj);
+        }
+        if (DoubleScoreTime > 0.0f) {
+            i32 a = (i32)(GameTimer.time_elapsed * 2.0);
+            i32 b = (i32)(GameTimer.last_time_elapsed * 2.0);
+            if (a != b) {
+                GameAudio_PlaySfxAndSetVolume(0x3e, 0, DoubleScoreTime);
+            }
+        }
+        if (AreaGlobals == 0 && Cheats_CheckFlags(0x2000) != 0) {
+            AreaGlobals = 1;
+        }
+    }
 }
 
 struct Unk005f1c10Vt {
@@ -214,6 +245,58 @@ extern "C" {
             reset_restart = 1;
             LevelCompletionFallbackFlagPC = 1;
             GizmoTypeStoreProgress(WORLD->gizmo_sys, WORLD, WORLD->current_level->area_level_index, gizmopickup_typeid, NULL);
+        }
+    }
+
+    extern void (*g_unk00acceb4)(void);
+    extern i32 g_unk00aae264;
+    void Unk_00719d90Set(i32 v);
+
+    struct StreamState00ab39d0 {
+        i32 abort;   // 0x0
+        f32 timer;   // 0x4
+        i32 target;  // 0x8
+        i32 current; // 0xc, waiting_for_level
+    };
+
+    extern StreamState00ab39d0 g_unk00aae250;
+    void Door_Reset();
+    extern "C++" i32 g_unk009c43a0;
+    extern i32 g_unk0093645c;
+    extern i32 g_unk00acc980;
+    extern LEVELDATA *PrevLevelData;
+    extern i32 SuperStory;
+
+    struct Unk60f100Mission {
+        char pad0[0x12];
+        i8 v;
+    };
+
+    extern i32 g_unk00936ca0;
+
+    // from lb1 legogame/unk_0060d0d0.cpp
+    void FUN_005f1d80(LEVELDATA *cur, i32 b, i32 c, i32 d) {
+        if (g_unk00acceb4 != NULL) {
+            g_unk00acceb4();
+        }
+        if (g_unk00aae264 == 0) {
+            g_unk00aae250.abort = 1;
+            g_unk00aae264 = 1;
+        }
+        Door_Reset();
+        NewLData = cur;
+        g_unk009c43a0 = 1;
+        g_unk0093645c = b;
+        g_unk00acc980 = c;
+        if (WORLD->area == NULL || !(WORLD->area->flags & 0x40)) {
+            if (SuperStory != 0) {
+                hub_from_superstory = SuperStoryEpisode;
+            } else {
+                Unk60f100Mission *m = (Unk60f100Mission *)Mission_Active(NULL);
+                if (m != NULL && NewLData != NULL && (*(u32 *)((u8 *)NewLData + 0x64) & 0x1000000)) {
+                    g_unk00936ca0 = m->v;
+                }
+            }
         }
     }
 }

@@ -130,6 +130,11 @@ extern "C" GAMECAMERA *GameCam;
 #include "lb1/gameapi/sfx_unk.h"
 #include "lb1/gameapi/anim_unk.h"
 #include "lb1/nu2api/numath/nurand.h"
+#include "lb1/gameapi/gizmoblowup_unk.h"
+#include "lb1/gameapi/ai/aisys_unk.h"
+#include "lb1/gameapi/area_unk.h"
+#include "lb1/nu2api/nufile/nufpar.h"
+#include "lb1/gameapi/gamemsg_unk.h"
 
 // TCS layout, from saga-pc legogame/game.h
 struct EPISODESAVE_s {           // size 0xc
@@ -193,8 +198,16 @@ void Episodes_CompleteAllSuperStories(void) {
     }
 }
 
-extern i32 g_unklb1x009c5a64;
-struct SplashWorldView;
+u16 GetGenericGoon(i32 second, i32 random);
+struct Unk009cac90Area;
+extern Unk009cac90Area *g_unk009c3c08;
+extern i16 id_PENGUIN_BOMB;
+float NuFloatRand(struct NURAND *rand);
+struct NURAND_s;
+extern NURAND_s GAMERAND;
+void AddPickups(i32 coins, i32 hearts, i32 torpedoes, i32 powerups, nuvec_s *position, nuvec_s *direction, f32 unused, i32 player_id,
+                f32 speed, f32 lifetime, GameObject_s *owner, i32 random_types, i32 panel);
+i32 ReleaseHearts(void);
 
 struct BLOWUPOBJ_s {
     u8 pad0[0x54 - 0x0];
@@ -211,6 +224,77 @@ struct BLOWUPOBJ_s {
     u8 pad1494[0x14c4 - 0x1494];
     f32 collision_scale_override;
 };
+struct DynGroup;
+GameObject_s *AddDynamicCreature(i32 model, NUVEC *position, i32 angle, char *script_name, struct AIPATHINFO_s *path_info_,
+                                 struct DynGroup *group, i32 set_on_surface, struct nugspline_s *spline, NUVEC *spline_offset,
+                                 i32 spline_mode, i32 creature_set, struct PLAYERITEMTYPE_s *item);
+
+// from lb1 legogame/unk_00431950.cpp
+void GizmoBlowupCreateStuff(GIZMOBLOWUP_s *blowup) {
+    i32 coins;
+    nuvec_s direction;
+    char script[32] = "GoonBox";
+    i32 model = ((i16(*)(i32))GetGenericGoon)(0);
+    f32 choice;
+    i32 i;
+    i32 count;
+    if (*(i32 *)((char *)WORLD + 0x130) == (i32)g_unk009c3c08) {
+        NuStrCpy(script, "PenguinBox");
+        model = id_PENGUIN_BOMB;
+    }
+    choice = qrand() * (1.0f / 65535.0f) * 100.0f;
+    if (choice < 50.0f) {
+        coins = ((i32)(NuFloatRand((struct NURAND *)&GAMERAND) * 1000.0f) / 100) * 100;
+        if (coins < 100) {
+            coins = 100;
+        }
+        direction = v010;
+        NuVecRotateX(&direction, &direction, blowup->pickup_x_rotation);
+        NuVecRotateY(&direction, &direction, blowup->pickup_y_rotation);
+        AddPickups(coins, ReleaseHearts(), 0, 0, &blowup->mid_position, &direction, 0.0f, -1, 1.5f, 2000000.0f, NULL, 1, 1);
+        return;
+    }
+    choice -= 50.0f;
+    if (choice < 50.0f) {
+        count = 1 - (i32)(NuFloatRand((struct NURAND *)&GAMERAND) * -3.0f);
+        for (i = 0; i < count; ++i) {
+            u16 angle = (u16)(NuFloatRand((struct NURAND *)&GAMERAND) * 65536.0f);
+            BLOWUPOBJ_s *object =
+                (BLOWUPOBJ_s *)AddDynamicCreature(model, &blowup->mid_position, angle, script, NULL, NULL, 1, NULL, NULL, 0, -1, NULL);
+            if (object != NULL) {
+                object->collision_scale_override = 0.0f;
+                object->collision_scale = 0.0f;
+                object->origin_scale = 0.0f * object->character_data->model_scale;
+            } else {
+                coins = ((i32)(NuFloatRand((struct NURAND *)&GAMERAND) * 1000.0f) / 100) * 100;
+                if (coins < 100) {
+                    coins = 100;
+                }
+                direction = v010;
+                NuVecRotateX(&direction, &direction, blowup->pickup_x_rotation);
+                NuVecRotateY(&direction, &direction, blowup->pickup_y_rotation);
+                AddPickups(coins, ReleaseHearts(), 0, 0, &blowup->mid_position, &direction, 0.0f, -1, 1.5f, 2000000.0f, NULL, 1, 1);
+            }
+        }
+        return;
+    }
+    choice -= 50.0f;
+    if (choice < 0.0f) {
+        return;
+    }
+    coins = ((i32)(NuFloatRand((struct NURAND *)&GAMERAND) * 1000.0f) / 100) * 100;
+    if (coins < 100) {
+        coins = 100;
+    }
+    direction = v010;
+    NuVecRotateX(&direction, &direction, blowup->pickup_x_rotation);
+    NuVecRotateY(&direction, &direction, blowup->pickup_y_rotation);
+    AddPickups(coins, ReleaseHearts(), 0, 0, &blowup->mid_position, &direction, 0.0f, -1, 1.5f, 2000000.0f, NULL, 1, 1);
+}
+
+extern i32 g_unklb1x009c5a64;
+struct SplashWorldView;
+
 struct GameObject_s;
 
 void FUN_00431fc0() {
@@ -259,6 +343,46 @@ i32 Unk_00432490(void) {
     return g_unk00936660;
 }
 
+struct AreaView004324a0 {
+    u8 pad0[0x7c];
+    u32 flags; // 0x7c
+};
+
+struct WorldView004324a0 {
+    u8 pad0[0x130];
+    AreaView004324a0 *area; // 0x130
+    u8 pad134[0x13c - 0x134];
+    PARTDEBRISSYS *part_debris_sys; // 0x13c
+};
+struct HubSpecialView;
+extern HubSpecialView *g_unk009c3098[12];
+struct GAMESAVE_s;
+extern GAMESAVE_s *Game_;
+void AddFancyMessageRGB(char *text, f32 x, f32 y, f32 scale, f32 duration, i32 message_id, u8 red, u8 green, u8 blue);
+extern char **TTab;
+extern i16 g_unk009c5998;
+void FUN_0042fab0();
+void AddPartDebris(PARTDEBRISSYS *sys, i32 index, NUVEC *position);
+
+struct BuildItView004324a0 {
+    u8 pad0[0x34];
+    NUVEC position; // 0x34
+};
+
+extern u8 g_unk009ad3c8;
+
+// from lb1 legogame/unk_00431950.cpp
+// Hub build-it finish callback (saga-pc GizBuildIt_FinishFn_Game).
+void FUN_004324a0(void *buildit) {
+    if (((WorldView004324a0 *)WORLD)->area != NULL && (((WorldView004324a0 *)WORLD)->area->flags & 0x40) != 0 &&
+        buildit == g_unk009c3098[0] && (g_unk009ad3c8 & 0x80) == 0) {
+        AddFancyMessageRGB(TTab[g_unk009c5998], 0.0f, 0.0f, 0.6f, 1.25f, 1, 255, 0, 0);
+        FUN_0042fab0();
+        ReCalculateCompletionPoints();
+        AddPartDebris(((WorldView004324a0 *)WORLD)->part_debris_sys, 0xf, &((BuildItView004324a0 *)g_unk009c3098[0])->position);
+    }
+}
+
 struct AreaViewlb1x004374e0 {
     u8 pad0[0x7c];
     u32 flags; // 0x7c
@@ -284,6 +408,46 @@ void FUN_00432570() {
     }
 }
 
+extern i32 g_unk00ab08d0;
+extern i32 g_unk00ab08d8;
+extern i32 g_unk00ab08dc;
+extern i32 g_unk00ab08e0;
+extern i32 g_unk00ab08e8;
+extern i32 g_unk00ab08ec;
+extern i32 g_unk00ab08f0;
+extern i32 g_unk00ab08f4;
+extern i32 g_unk00ab08f8;
+extern i32 g_unk00ab08fc;
+extern i32 g_unk00ab0900;
+
+struct Unk004e59a0Ent {
+    i16 id;
+    u8 b2;
+    i8 b3;
+    void *area;
+    u32 f8;
+    u8 padc[0xf - 0xc];
+};
+
+void Unk_004e59a0(struct Unk004e59a0Ent *e);
+extern Unk004e59a0Ent g_unk00937928[55];
+extern i32 COMPLETIONPOINTS;
+extern i32 g_unk00ab08d4;
+extern i32 CompletionPointInfo[7];
+extern i32 EpisodeGoldBrickForSuperStory;
+extern i32 GOLDBRICKPOINTS;
+extern AREADATA_s *ADataList;
+extern i32 AREACOUNT;
+i32 FindEpisodeOfLevel(i32 level, i32 *level_index_out);
+extern i32 EpisodeGoldBrickForSuperBonus;
+extern i32 g_unk00ab0928;
+extern i32 g_unk00ab0910;
+extern i32 g_unk00ab0914;
+extern i32 g_unk00ab0918;
+extern i32 g_unk00ab090c;
+extern i32 g_unk00ab08e4;
+extern i32 g_unk00ab0924;
+
 // only the fields this file uses
 struct LEVELDATA {
     u8 pad0[0x60 - 0x0];
@@ -300,6 +464,801 @@ struct LEVELDATA {
     u8 raycast_step;     // 0xde
     u8 paddf[0x148 - 0xdf];
 };
+
+extern LEVELDATA_s *LDataList;
+extern i32 LEVELCOUNT;
+extern i16 tUNKNOWN;
+void Unk_SetPair_0060d0f0(i32 a, i32 b);
+
+// A script keyword and the parser it runs.
+typedef struct nufpcomjmp_s {
+    char *name;
+    void (*fn)(NUFPAR *parser);
+} nufpcomjmp_s;
+
+extern nufpcomjmp_s g_unk0093faa8[56];
+extern char g_unk009ca9a0[];
+void FUN_005fc400(VARIPTR *cursor, VARIPTR end);
+extern variptr_u permbuffer_ptr;
+extern variptr_u permbuffer_end;
+void Unk_InitItemTable(char *items, i32 count);
+
+// An entry of the table Unk_InitItemTable works on.
+struct Unk00937608Item {
+    char *name;
+    char *name2;
+    char *model;
+    char *kind;
+    i16 *text_id;
+    i32 i14;
+    i8 c18[2];
+    i16 s1a;
+    u32 colour1[4];
+    u32 u2c;
+    u32 colour2[4];
+    i32 i40;
+    i32 i44;
+    i16 id1;
+    i16 id2;
+    u8 index;
+};
+
+extern Unk00937608Item g_unk00937608[10];
+extern i16 id_GLIDEPACK;
+extern i32 g_unk00966470;
+void Collection_Configure(char *file, VARIPTR *buffer, VARIPTR *end);
+extern i32 g_unk00ad0bf8;
+extern i16 **g_unk00acb6d0;
+extern i16 *g_unk00937bbc[8];
+extern i16 **g_unk00acb6d4;
+extern i16 *g_unk009c5a18[1];
+extern i32 g_unk00a97d28;
+extern i32 g_unk00965840;
+extern i32 g_unk0096583c;
+struct Unk5a1770Pl;
+extern i32 (*g_unk00a96094)(struct Unk5a1770Pl *);
+
+struct Unk434040Obj {
+    u8 gap0[0x9c3 - 0x0];
+    u8 b9c3;
+    u8 pad9c4[0x9c5 - 0x9c4];
+    u8 id;
+};
+
+i32 Unk_00434040(struct Unk434040Obj *obj);
+extern i32 g_unk00a9475c;
+void SurfaceMaskOn(u32 *surface_mask);
+extern u32 g_unk009623b4;
+void FUN_005f8b20(int *p);
+extern u32 g_unk00aca1f0;
+extern u32 g_unk00aca1f4;
+extern u32 g_unk00aca1f8;
+extern f32 g_unk00ad0c04;
+extern f32 g_unk00ad0c08;
+extern i32 (*g_unk00a95d90)(i32 a);
+i32 Unk_00432e50(void);
+extern f32 g_unk00ac74f8;
+struct AiAlertObj;
+extern i32 (*g_unk009c5ff0)(struct AiAlertObj *);
+i32 Unk_005d7750(GameObject_s *);
+extern i32 g_unk00961228;
+extern f32 PUNCHGAP;
+extern i32 g_unk00960da4;
+extern i32 g_unk00962178;
+extern f32 g_unk00965608;
+struct Unk63e9b0Obj;
+extern i32 (*g_unk00ad0bc0)(struct Unk63e9b0Obj *);
+struct JObj;
+i32 FUN_004b8610(JObj *);
+extern ADDGAMEMSG AddGameMsg_Default;
+
+struct Unk00432860Obj {
+    char pad0[0x7c];
+    f32 pos[3];
+    char pad88[0x94 - 0x88];
+    f32 f94;
+    f32 f98;
+    f32 f9c;
+    char pada0[0xdc - 0xa0];
+    u32 cdc;
+    char pade0[0xfd - 0xe0];
+    u8 bfd;
+    char padfe[0x102 - 0xfe];
+    u8 b102;
+};
+
+void FUN_00432860(struct Unk00432860Obj *obj);
+extern void *g_unk00abe178;
+void CreditsGetUnk004ab9e0(char *, i32 *);
+extern void *g_unk00abe17c;
+void FUN_004aba20(WORLDINFO_s *);
+extern TERRSURFACE_s SurfaceTypes[32];
+extern i32 g_unk00abe2cc;
+extern f32 (*g_unk00a9473c)(f32, f32, f32);
+f32 SeekValF(f32 current, f32 target, f32 rate);
+extern i32 (*g_unk00ad1dc0)(char *obj);
+i32 Unk_004340d0(struct GameObject_s *obj);
+extern i16 ClimbDefault;
+extern i16 ClimbAlt;
+extern i16 g_unk009618b0;
+extern i16 g_unk009618b4;
+extern i16 g_unk009618b8;
+extern i16 g_unk009618bc;
+extern i16 g_unk009618c0;
+extern i16 g_unk009618c4;
+extern i16 g_unk009618c8;
+extern i16 g_unk009618cc;
+extern i16 g_unk009349c0;
+extern i16 g_unk009618d4;
+extern i16 g_unk009618d8;
+extern i16 g_unk009618dc;
+extern i16 g_unk009618e0;
+extern i16 g_unk009618e4;
+extern i16 g_unk009618e8;
+extern i16 g_unk009618ec;
+extern i16 g_unk009618f0;
+extern i16 g_unk009618f4;
+extern i16 g_unk009618f8;
+extern i16 g_unk009618fc;
+extern i16 g_unk00961900;
+extern i16 g_unk00961904;
+extern i16 g_unk00961908;
+extern i16 g_unk0096190c;
+extern i16 g_unk00961910;
+extern i16 g_unk00961914;
+extern i16 g_unk00961918;
+extern i16 g_unk0096191c;
+extern i16 g_unk00961920;
+extern i16 g_unk00961924;
+extern i16 g_unk00961928;
+extern i16 g_unk0096192c;
+extern i16 g_unk00961930;
+extern i16 g_unk00961934;
+extern i16 g_unk00961938;
+extern i16 g_unk0096193c;
+extern i16 g_unk00961940;
+extern i16 g_unk00961944;
+extern i16 g_unk00961948;
+extern i16 g_unk00961ac4;
+extern i16 g_unk0096194c;
+extern i16 g_unk00961950;
+extern i16 g_unk00961954;
+extern i16 g_unk00961958;
+extern u16 g_unk0096195c;
+extern i16 g_unk00961960;
+extern i16 g_unk00961964;
+extern i16 g_unk00961968;
+extern i16 g_unk0096196c;
+extern i16 g_unk00961970;
+extern i16 g_unk00961974;
+extern i16 g_unk00961978;
+extern i16 g_unk0096197c;
+extern i16 LEGOACT_SUPERCARRY_IDLE;
+extern i16 LEGOACT_SUPERCARRY_WALK;
+extern i16 LEGOACT_SUPERCARRY_THROW;
+extern i16 LEGOACT_SUPERCARRY_PUTDOWN;
+extern i16 LEGOACT_SUPERCARRY_BASH;
+extern i16 LEGOACT_SUPERCARRY_JUMP;
+extern i16 LEGOACT_SUPERCARRY_LAND;
+extern i16 g_unk0096199c;
+extern i16 LEGOACT_SUPERCARRY_FALLLAND;
+extern i16 g_unk00961b0c;
+extern i16 ClimbOverride;
+extern i16 g_unk009619a8;
+extern i16 g_unk009619ac;
+extern i16 g_unk009619b0;
+extern i16 g_unk009619b4;
+extern i16 g_unk009619b8;
+extern i16 g_unk009619bc;
+extern i16 g_unk009619c0;
+extern i16 g_unk009619c4;
+extern i16 g_unk009619c8;
+extern i16 g_unk009619cc;
+extern i16 g_unk009619d0;
+extern i16 g_unk009619d4;
+extern i16 g_unk009619d8;
+extern i16 g_unk009619dc;
+extern i16 g_unk009619e0;
+extern i16 g_unk009619e4;
+extern i16 g_unk009619e8;
+extern i16 g_unk009619ec;
+extern i16 g_unk00961a40;
+extern i16 g_unk00961a44;
+extern i16 g_unk00961a48;
+extern i16 g_unk00934b3c;
+extern i16 g_unk00961a50;
+extern i16 g_unk00961a54;
+extern i16 g_unk00961a58;
+extern i16 g_unk00961a5c;
+extern i16 g_unk00961a60;
+extern i16 g_unk00961a7c;
+extern i16 g_unk00961a80;
+extern i16 g_unk00961a84;
+extern i16 g_unk00961a88;
+extern u16 g_unk00961a8c;
+extern u16 g_unk00961a90;
+extern i16 g_unk00961a94;
+extern i16 g_anim0065cc10;
+extern i16 g_unk00961a9c;
+extern i16 g_unk00961aa0;
+extern i16 g_unk00961aa4;
+extern i16 g_unk00961aa8;
+extern i16 g_unk00961ac0;
+extern i16 g_unk00961ac8;
+extern i16 g_unk00961acc;
+extern i16 g_unk00961ad0;
+extern i16 g_unk00961ad4;
+extern i16 g_unk00961ad8;
+extern i16 g_unk009618ac;
+extern i16 g_unk00961adc;
+extern i16 DAT_00961ae0;
+extern i16 g_unk00961ae4;
+extern i16 g_unk00961ae8;
+extern i16 g_unk00961aec;
+extern i16 g_unk00961af0;
+extern i16 g_unk00961af4;
+extern i16 DAT_00961af8;
+extern i16 g_unk00961afc;
+extern i16 g_unk00961b00;
+extern i16 g_unk00961b04;
+extern i16 g_unk00961b08;
+extern u16 g_unk00961b10;
+extern i16 g_unk00961b14;
+extern i16 g_unk00961b18;
+extern i16 g_unk00961b1c;
+extern i16 g_unk009619f4;
+extern i16 g_unk009619fc;
+extern i16 g_unk00961a04;
+extern i32 g_unk00960474;
+extern i32 g_unk00960478;
+extern i32 g_unk0096047c;
+extern i32 g_unk00960480;
+extern i32 g_unk00960484;
+extern i32 g_unk00933c08;
+extern i32 g_unk0096048c;
+extern i32 g_unk00960490;
+extern i32 g_unk00960494;
+extern i32 g_unk00960538;
+extern i32 g_unk00960498;
+extern i32 g_unk0096049c;
+extern i32 g_unk00933c20;
+extern i32 g_unk009604a4;
+extern i32 g_unk009604a8;
+extern i32 g_unk009604ac;
+extern i32 g_unk009604b0;
+extern i32 g_unk009604b4;
+extern i32 g_unk009604b8;
+extern i32 g_unk009604bc;
+extern i32 g_unk009604c0;
+extern i32 g_unk009604c4;
+extern i32 g_unk009604c8;
+extern i32 g_unk009604cc;
+extern i32 LEGOCONTEXT_WEAPONIN;
+extern i32 LEGOCONTEXT_WEAPONOUT;
+extern i32 g_unk009604d8;
+extern i32 g_unk009604dc;
+extern i32 g_unk009604e0;
+extern i32 g_unk009604e4;
+extern i32 g_unk009604e8;
+extern i32 g_unk009604ec;
+extern i32 g_unk009604f0;
+extern i32 g_unk009604f4;
+extern i32 g_unk009604f8;
+extern i32 LEGOCONTEXT_SUPERCARRY;
+extern i32 g_unk00960500;
+extern i32 g_unk00960504;
+extern i32 g_unk00960508;
+extern i32 g_unk0096050c;
+extern i32 g_unk00960510;
+extern i32 g_unk00960514;
+extern i32 g_unk00960518;
+extern i32 g_unk0096051c;
+extern i32 g_unk00960520;
+extern i32 g_unk00960524;
+extern i32 LEGOCONTEXT_SPECIALMOVE;
+extern i32 g_unk0096052c;
+extern i32 g_unk00960530;
+extern i32 g_unk00960534;
+extern i32 g_unk0096053c;
+extern i32 g_unk00960540;
+extern i32 g_unk00933cc0;
+extern i32 g_unk00933cc8;
+extern i32 g_unk00960550;
+extern i32 g_unk00933cd0;
+extern i32 g_unk0096055c;
+extern i32 g_unk00960560;
+extern i32 g_unk00960568;
+extern i32 g_unk0096056c;
+extern i32 g_unk00960570;
+extern i32 g_unk00960564;
+extern i32 g_unk00933cec;
+extern i32 g_unk00960578;
+extern i32 g_unk0096057c;
+extern i32 g_unk00960580;
+extern i32 g_unk00933cfc;
+extern i32 g_unk00960588;
+extern i32 g_unk0096058c;
+extern i32 g_unk00960590;
+extern i32 g_unk00960594;
+extern i32 g_unk00960598;
+extern i32 g_unk0096059c;
+extern i32 g_unk009605a0;
+extern i32 g_unk009605a4;
+extern i32 g_unk009605a8;
+extern i32 g_unk009605ac;
+extern i32 g_unk009605b0;
+extern i32 g_unk009605b4;
+extern i32 g_unk009605b8;
+extern i32 g_unk009605bc;
+extern i32 g_unk009605c0;
+extern i32 g_unk009652d4;
+extern i32 g_unk009652d8;
+extern i32 g_unk009652dc;
+extern i32 g_unk00963084;
+extern i32 g_unk00963088;
+extern i32 g_unk0096308c;
+extern i32 g_unk009630cc;
+extern i32 g_unk00963094;
+extern i32 g_unk009630a4;
+extern i32 g_unk009630b4;
+extern i32 g_unk009630b8;
+extern i32 g_unk009630bc;
+extern i32 g_unk009630c0;
+extern i32 g_unk0095f628;
+extern i32 g_unk0095f62c;
+extern i32 g_unk009631a8;
+extern i32 g_unk009631ac;
+extern i32 g_unk009631b0;
+extern i32 g_unk009631b4;
+extern i32 g_unk009631b8;
+extern i32 g_unk009631bc;
+extern i32 g_unk009631c0;
+extern i32 g_unk009631c4;
+extern i32 g_unk009631c8;
+extern i32 g_unk009631cc;
+extern i32 g_unk009631d0;
+extern i32 g_unk009631d4;
+extern i32 g_unk009631d8;
+extern i32 g_unk009631dc;
+extern u32 g_unk00ab06d4;
+extern i32 g_unk00963190;
+extern i32 PlayerStartSplineIndex;
+extern char *g_unk00a957fc;
+extern char *g_unk00936e6c[5];
+extern char *g_unk00a95800;
+extern char *g_unk00a95804;
+extern char *g_unk00a95808;
+extern char *LEGOASCII_BIGARROW;
+extern i32 g_unk009665f0;
+extern i32 g_unk009665f4;
+extern i32 g_unk009665f8;
+extern i32 g_unk0096661c;
+extern i32 g_unk009665fc;
+extern i32 g_unk00966600;
+extern i32 g_unk00966604;
+extern i32 g_unk00966608;
+extern i32 g_unk0096660c;
+extern i32 g_unk00966610;
+extern i32 g_unk00966614;
+extern i32 g_unk00966618;
+extern i32 g_unk00966620;
+extern i32 g_unk00966624;
+extern i32 g_unk00966630;
+extern i32 g_unk00966634;
+extern i32 g_unk00966638;
+extern i32 g_unk0096663c;
+extern i32 g_unk00966640;
+extern i32 g_unk00966644;
+extern i32 g_unk00966650;
+extern i32 g_unk00966648;
+extern i32 g_unk0096664c;
+extern i32 g_unk00966654[1];
+extern i32 g_unk00966658;
+extern i32 g_unk0096665c;
+extern i32 g_unk00966628;
+extern i32 g_unk0096662c;
+extern i16 g_unk00960a2c[];
+extern i16 GizSpinnerGDeb_Fail[3];
+extern i32 (*g_unk00a97bb4)(void *);
+struct LevelData004afd60;
+
+struct Unk434000Obj {
+    char pad0[0x12c];
+    LevelData004afd60 *level;
+};
+
+i32 FUN_00434000(struct Unk434000Obj *obj);
+extern void (*g_unk00acb084)(struct WORLDINFO_s *, struct DOOR_s *);
+void Unk_004321c0(void);
+extern void *g_unk00ac73ac;
+void GizmoBlowup_TransformDraw_Game(GIZMOBLOWUP_s *);
+extern void *g_unk00ac738c;
+void GameBlowUpBlownUpFn_Batman(GIZMOBLOWUP_s *blowup);
+extern i32 g_unk009c582c;
+struct CfgClip_unk;
+extern int (*g_cutAccept_acb808)(struct CfgClip_unk *);
+i32 Unk_004332f0(void);
+extern i32 g_unk00936e34;
+extern void *g_unk00ab06e8;
+
+struct Unk4321d0Obj {
+    char pad0[0x94];
+    u32 flags94;
+    char pad98[0xc5 - 0x98];
+    u8 type;
+};
+
+void Unk_004321d0(struct Unk4321d0Obj *obj, i32 n);
+extern f32 g_unk00962c44;
+extern i32 g_unk00acd810;
+extern i32 (*ClimbCheckFn)(char *);
+
+struct Unk432200Data {
+    u8 gap0[0xc - 0x0];
+    u32 flags14;
+};
+
+struct Unk432200Obj {
+    u8 gap0[0x112c - 0x0];
+    Unk432200Data *data1144;
+};
+
+i32 Unk_00432200(struct Unk432200Obj *obj);
+extern f32 g_unk00965964;
+extern void *(*g_unk00ad1d58)(void *, void *);
+
+struct Unk432230Data {
+    u8 gap0[0xf0 - 0x0];
+    u32 flags;
+};
+
+struct Unk432230Char {
+    char pad0[0x24];
+    Unk432230Data *data;
+};
+
+struct Unk432230Obj {
+    char pad0[0x54];
+    Unk432230Char *chr;
+};
+
+i32 Unk_00432230(struct Unk432230Obj *obj, struct Unk4321d0Obj *other);
+extern f32 g_unk00965968;
+extern i32 (*CanSuperCarryFn)(GameObject_s *object);
+i32 Unk_00432280(void);
+extern void *g_unk00aca78c;
+
+struct Unk432290Data {
+    u8 gap0[0xf0 - 0x0];
+    u32 flags;
+};
+
+struct Unk432290Char {
+    char pad0[0x24];
+    Unk432290Data *data;
+};
+
+struct Unk432290Obj {
+    char pad0[0x54];
+    Unk432290Char *chr;
+};
+
+u32 FUN_00432290(struct Unk432290Obj *obj);
+extern i32 (*g_unk00abe2ec)(GameObject_s *);
+
+struct Unk4322d0Data {
+    u8 gap0[0xfc - 0x0];
+    u32 flags144;
+};
+
+struct Unk4322d0Char {
+    char pad0[0x24];
+    Unk4322d0Data *data;
+};
+
+struct Unk4322d0Ride {
+    u8 gap0[0xc - 0x0];
+    u8 flags14;
+};
+
+struct Unk4322d0Obj {
+    u8 gap0[0x54 - 0x0];
+    Unk4322d0Char *chr;
+    u8 gap58[0x112c - 0x58];
+    Unk4322d0Ride *p112c;
+};
+
+i32 Unk_004322d0(struct Unk4322d0Obj *obj);
+extern i32 (*g_unk00ac757c)(char *, i32);
+i32 FUN_00432310(i32, char **);
+extern i32 (*g_unk00ace090)(char *);
+i32 FUN_00432330(struct Unk432290Obj *obj);
+extern void (*Player_ClearContextFn)(GameObject_s *object, i32 mode);
+void GameObject_Release_00432420(GameObject_s *, i32);
+extern void (*SetPlayerControlFn)(GameObject_s *object);
+void FUN_00432780(struct GameObject_s *obj);
+extern i32 g_unk00962ec8;
+extern i32 g_unk00962ecc;
+extern void *g_unk00aca004;
+void FUN_004e2810(u8 *, u8 *, u8 *);
+struct Unk5f04d0Obj;
+extern i32 (*g_unk00ac9ff4)(struct Unk5f04d0Obj *, i32);
+void FUN_004e29d0(struct Unk_004e29d0_Obj *obj);
+extern void *g_unk00ac9ff8;
+void PartCollide_3D(PART_s *part);
+extern void (*g_unkac9ffc)(char *, numtx_s *, char *, f32);
+void FUN_004e2b10(char *, numtx_s *, char *, f32);
+extern void *g_unk00aca000;
+void FUN_004e3060(char *, char *, char *, char *, f32, char *, u32);
+extern i32 (*g_unk00aca00c)(void *, void *);
+i32 Unk_ReturnZero_004e3370(void);
+extern i32 (*g_unk00aca010)(void *, void *);
+i32 Unk_004e3380(void);
+extern i32 (*g_unk00967808)(char *obj, nuvec_s *v);
+i32 Unk_00433880(void *, f32 *);
+extern i32 LEGOTHINGSSCENE_TER_SPINBASE;
+extern i32 LEGOTHINGSSCENE_TER_SPINARM;
+extern i32 g_unk0096004c;
+extern i32 (*GizBuildit_AutoBuildPosFn)(void *context, nuvec_s *position, nuvec_s *result, u16 *angle);
+i32 GizBuildit_AutoBuildPos_Game(void *, nuvec_s *, nuvec_s *, u16 *);
+extern void *g_unk00abe20c;
+struct GIZBUILDIT_s;
+void Attracto_SetBuildItStepTime(GIZBUILDIT_s *);
+extern void *g_unk00abe214;
+
+struct Unk40c550Obj {
+    u8 gap0[0x14 - 0x0];
+    u8 f14;
+    u8 pad15[0x18 - 0x15];
+    u8 f18;
+};
+
+i32 Unk_00432810(void *context, struct Unk40c550Obj *obj, i32 a);
+extern i32 (*Fighting_WeaponInActionFn)(GameObject_s *);
+i32 Unk_00432840(char *);
+extern i32 (*Fighting_WeaponOutActionFn)(GameObject_s *);
+i32 Unk_00432850(char *);
+extern i32 g_unk009631e0;
+extern i32 g_unk009631e4;
+extern i32 g_unk009631e8;
+extern i32 g_unk009631ec;
+extern i32 g_unk009631f4;
+extern i32 g_unk009631f8;
+extern i32 g_unk009631fc;
+extern i32 g_unk00963200[9];
+extern i32 g_unk00963224;
+extern i32 g_unk00963228;
+extern i32 g_unk0096322c;
+extern i32 g_unk00963234;
+extern i32 (*g_unk00abe2e8)(GameObject_s *, i32);
+
+struct Unk432380Obj {
+    char pad0[0x24c];
+    u8 b24c;
+};
+
+i32 Unk_GetDefaultSfx(struct Unk432380Obj *obj, i32 sfx);
+extern i32 (*g_unk00ab39a4)(char *);
+i32 Unk_004323f0(struct Unk432200Obj *obj);
+extern i32 Grass_Available;
+extern void *PauseGame_ExtraCodeFn;
+void FUN_00432ea0(void);
+extern i32 (*g_unk00acb6c4)(void);
+extern "C" i32 Hub_PanelBusy(void);
+extern i32 (*GizBuildIt_CanStartBuildingFn)(struct GIZBUILDIT_s *, struct GameObject_s *);
+
+struct Unk432f70BuildIt {
+    u8 gap0[0x6c - 0x0];
+    u8 anim_object_count;
+};
+
+i32 FUN_00432f70(struct Unk432f70BuildIt *input);
+extern void *GizBuildIt_FinishFn;
+extern void *g_unk00acd770;
+u8 Unk_00433110(void);
+extern void *g_unk00a97d48;
+void FUN_00432ff0(f32 *);
+extern void *Game_100PercentFn;
+extern void *Game_AllGoldBricksFn;
+void Unk_00433120(void);
+extern i32 (*LastSafePosExtraFn)(GameObject_s *object);
+i32 Unk_00433130(void);
+extern i32 (*g_unk00a95da0)(void);
+i32 FUN_00433150(void);
+extern i32 (*g_unk00a97d68)(void);
+i32 Unk_004332c0(void);
+struct Unk5cfc30Obj;
+extern i32 (*g_unk00abe2e4)(struct Unk5cfc30Obj *);
+i32 Unk_004332d0(void);
+struct MoveObj;
+extern i32 (*g_unk00ac73b0)(struct WORLDINFO_s *, struct MoveObj *);
+i32 Unk_00433570(void);
+extern i32 g_unk00acd9cc;
+extern i32 (*MatrixReflection_CanOverrideFn)(void);
+i32 Unk_004332e0(void);
+extern i32 (*g_unk00abe2d8)(GameObject_s *);
+i32 Unk_00433300(void);
+extern void *g_unk00aca1fc;
+
+struct Unk433310Obj {
+    u8 gap0[0x5c - 0x0];
+    NUVEC pos;
+    u8 gap68[0x14ac - 0x68];
+    f32 f14ac;
+    u8 pad14b0[0x151f - 0x14b0];
+    u8 b151f;
+};
+
+void FUN_00433310(struct Unk433310Obj *obj);
+extern f32 (*g_unk00ac6f44)(void);
+f32 Unk_00433420(void);
+extern i32 Arcade_TextCrawlID;
+extern i32 Arcade_TextCrawlParagraphs;
+struct Pk6352d0Obj;
+extern i32 (*g_unk00acd9c0)(struct Pk6352d0Obj *, f32 *);
+i32 Unk_00433460(void *, f32 *);
+extern i32 g_unk009631f0;
+extern void *g_unk00ad0c00;
+void FUN_004334d0(i16 *);
+extern nuhspecial_s *(*g_unk00ac6efc)(void *message);
+char *Unk_004335a0(char *);
+extern void *g_unk00abe2dc;
+void Unk_004335d0(void);
+extern void *g_unk00abe2e0;
+void Unk_004335e0(void);
+extern i16 *g_unk00ad117c;
+extern i16 g_unk009cd7ec;
+
+typedef struct ZIPUPSTATE {
+    u16 hook;            // 0x00
+    u16 swirl_a;         // 0x02
+    u16 swirl_b;         // 0x04
+    u16 endpoint;        // 0x06
+    u16 marker;          // 0x08
+    u16 marker_alt;      // 0x0a
+    nuvec_s hook_offset; // 0x0c
+    f32 f18;             // 0x18
+    f32 f1c;             // 0x1c
+    f32 f20;             // 0x20
+    f32 f24;             // 0x24
+    f32 hook_z;          // 0x28
+    f32 hook_y;          // 0x2c
+
+    union {
+        u32 flags; // 0x30
+
+        struct {
+            u32 flat_hook : 1; // 0x30 bit 0
+        };
+    };
+
+    i16 sfx; // 0x34
+} ZIPUPSTATE;
+
+extern ZIPUPSTATE *ZipUp_State;
+extern ZIPUPSTATE g_unk009375cc;
+extern i16 (*g_unk00ad1dc4)(void *);
+i32 Unk_00433850(void);
+extern void *g_unk00a95da8;
+void FUN_00433c40(char *);
+void LoadGameAudioSfx(char *filename, i32 a, i32 b);
+i32 Unk_00433de0(void);
+i32 Unk_00433df0(void);
+extern i32 (*Player_ToggleSubCharacterFn)(GameObject_s *, i32, i32);
+i32 FUN_004329d0(struct GameObject_s *obj, i32 reverse, i32 playSfx);
+extern void (*Player_ToggledCharacterFn)(GameObject_s *, i32);
+void FUN_00432c60(struct GameObject_s *obj, i32 flag);
+extern i32 g_unk00960674;
+extern i32 g_unk00960678;
+extern i32 g_unk00ab3990;
+extern void *g_unk00ace0a4;
+
+struct AnimSfxObj {
+    char pad0[0x50];
+    void *model;
+    char pad1[0x80 - 0x54];
+    char position[0x9d0 - 0x80];
+    i16 anim;
+};
+
+void AnimSfxPlay_00432df0(AnimSfxObj *, void *);
+extern i32 g_unk00ace098;
+extern i32 g_unk00ace0ac;
+extern i32 g_unk00ace0b0;
+
+struct Unk60f560Entry {
+    i32 *key;
+    u32 mask;
+    u16 idx;
+    u8 pada[0xf - 0xa];
+};
+
+extern Unk60f560Entry *g_unk00aca90c;
+extern Unk60f560Entry g_unk00937d84[5];
+extern i32 g_unk00aca908;
+
+struct Unk5a64b0Entry {
+    char *f0;
+    i32 i04;
+    i32 i08;
+    f32 f0c;
+    i32 i10;
+    i32 i14;
+    i32 i18;
+    i32 i1c;
+    i32 a20[5];
+    i32 a34[5];
+    i32 a48[5];
+    i32 a5c[4];
+
+    struct {
+        i32 id;
+        f32 v[4];
+    } pos[2];
+
+    i32 name1;
+    i32 name2;
+    i16 sfx1;
+    i16 sfx2;
+};
+
+struct Unk5a64b0Block {
+    Unk5a64b0Entry *entries;
+};
+
+void FUN_005a64b0(struct Unk5a64b0Block *b);
+extern Unk5a64b0Block g_unk009373cc;
+typedef struct HUBAREAINFO_s HUBAREAINFO;
+void HubAreaInfo_Set(HUBAREAINFO *info);
+extern HUBAREAINFO g_unk0093ea80[];
+typedef struct HUBEPISODEINFO_s HUBEPISODEINFO;
+void HubEpisodeInfo_Set(HUBEPISODEINFO *info);
+extern HUBEPISODEINFO g_unk0093f2c0[];
+extern i32 g_unk009cb0b0;
+extern i32 g_unk009cb0ac;
+extern i32 g_unk00ad10ac;
+extern i32 g_unk00ad10b0;
+extern i32 g_unk00ad10b4;
+void ShardSys_Init(SHARDSYS_s *sys);
+extern SHARDSYS g_unk009375c0;
+extern f32 g_unk00ac7444;
+extern f32 g_unk00ac7448;
+extern f32 g_unk00965064;
+extern f32 g_unk00965068;
+extern f32 g_unk0096506c;
+extern f32 g_unk00abe2f0;
+extern u16 *g_unk00966a78;
+extern u16 g_unk00937604[2];
+extern f32 g_unk00960be4;
+extern u32 g_unk00acd814;
+extern u32 g_unk0095f728;
+extern i16 POWERUP_TEXTID;
+extern i16 g_unk009cdaa8;
+extern i32 g_unk00ac73b4;
+extern f32 HudScoreScale;
+extern f32 g_unk00965308;
+extern f32 g_unk00965314;
+void DetonatorSys_Init(int count, int a, int b, int c, int d, VARIPTR *buf, VARIPTR end);
+
+typedef struct DETONATOR_s {
+    nuvec_s pos;
+    nuvec_s v0c;
+    f32 screen_x;
+    f32 screen_y;
+    u32 pad20;
+    GameObject_s *owner;
+    u8 gap28[0x29 - 0x28];
+    u8 flags;
+    u8 gap2a[0x30 - 0x2a];
+    f32 timer;
+    u8 pad34[0x38 - 0x34];
+    GameObject_s *character;
+    void *node;
+    u32 pad3c[(0x5c - 0x3c) / 4];
+} DETONATOR_s;
+
+void DetonatorSys_RegisterCallbacks(void (*callback)(DETONATOR_s *, float &));
+void FUN_0050a950(DETONATOR_s *obj_, f32 *out);
 
 typedef struct DETONATORTYPE_s {
     f32 f00;
@@ -321,6 +1280,75 @@ typedef struct DETONATORTYPE_s {
     void *callback;  // 0x3c
 } DETONATORTYPE;
 
+u16 DetonatorSys_RegisterType(DETONATORTYPE *type);
+void FUN_0050bc50(struct Unk0050bc50Obj *p);
+extern f32 g_unk00965488;
+extern f32 g_unk0096548c;
+extern i32 (*g_unk00ace078)(void *obj);
+i32 Unk_004334c0(void);
+extern void (*g_unk00ace074)(GameObject_s *obj);
+void FUN_00433e00(char *);
+extern void (*g_unk00ab08a0)(GameObject_s *object);
+void FUN_0040f1e0(void *);
+extern i32 (*g_unk00ab08a4)(char *);
+i32 FUN_0040e790(char *);
+extern i32 (*g_unk00ab08a8)(char *);
+struct Unk40f840Obj;
+i32 Unk_0040f840(Unk40f840Obj *obj);
+extern i32 dat_00aca904;
+struct TRANSFORM_TYPE_s;
+void RegisterTransformTypes(TRANSFORM_TYPE_s *types, i32 count);
+extern TRANSFORM_TYPE_s g_unk009450e4[3];
+struct TORPEDO_TYPE_s;
+void RegisterTorpedoTypes(TORPEDO_TYPE_s *types, i32 count);
+extern TORPEDO_TYPE_s g_unk00944fd4[5];
+extern i16 *g_unk00a9585c;
+extern i16 g_unk009cd6ec;
+extern i16 *g_unk00a95860;
+extern i16 g_unk009cd6f0;
+extern i16 g_unk009cd6f8;
+extern i32 g_unk00acb7f0;
+extern f32 g_unk00965614;
+extern i32 g_unk00acb7e0;
+extern i32 g_unk00ace094;
+extern i32 g_unk00960e04;
+extern i32 g_unk009cceb0;
+extern i32 g_unk009cceb4;
+extern i32 g_unk00960a28;
+extern char g_unk00963c98[26];
+extern i32 g_unk0095fc20;
+extern i32 (*g_unk00a95d9c)(void);
+i32 NearbyPlayerCheck_00432eb0(void);
+extern i32 Unk009cb0ec;
+extern LEVELDATA_s *(*g_unk009638ac)(i32);
+
+struct Unk433f50Obj {
+    char pad0[0x64];
+    u32 flags;
+    char pad68[0xab - 0x68];
+    i8 area;
+};
+
+void *FUN_00433f50(struct Unk433f50Obj *obj);
+extern char *(*g_unk00a95d88)(void);
+i32 Unk_00433870(void);
+extern char *(*g_unk00a95d8c)(void);
+i32 Unk_00433860(void);
+
+typedef struct EXTRAMODEL_s {
+    i16 *required;
+    i32 type;
+    i16 *list;
+    u8 padc[0xf - 0xc];
+} EXTRAMODEL;
+
+extern EXTRAMODEL_s *g_unk009363ac;
+extern EXTRAMODEL g_unk00936eb0[7];
+extern i32 g_unk009c34f8;
+extern i32 g_unk00ac73a8;
+extern void *g_unk00ad39dc;
+void FUN_004159b0(nufpar_s *, void *);
+
 struct CHEATENTRY {
     CHEAT_s *cheat;
     u8 pad04[0x1c - 4];
@@ -330,6 +1358,70 @@ struct CHEATSYSTEM_s {
     CHEATENTRY *entries;
     i32 count;
 };
+
+extern CHEATSYSTEM_s *CheatSystem;
+extern i32 g_unk00ab0908;
+extern void *g_unk00a95818;
+extern i16 tNULL;
+extern i16 *g_unk00a9581c;
+extern i16 *g_unk00a95824;
+extern i16 g_unk009cd71c;
+extern void *g_unk00a95828;
+extern "C" i16 g_unk009cd878;
+extern i16 *g_unk00a9582c;
+extern i16 g_unk009cd7b8;
+extern i16 *g_unk00a95830;
+extern i16 g_unk009cd768;
+extern i16 *g_unk00a95834;
+extern i16 g_unk009cd8dc;
+extern i16 *g_unk00a95838;
+extern i16 g_unk009cd74c;
+extern void *g_unk00a9583c;
+extern i16 g_unk009cd710;
+extern i16 *g_unk00a95840;
+extern i16 g_unk009cd904;
+extern i16 *g_unk00a95844;
+extern i16 g_unk009cd6f4;
+extern i16 *g_unk00a95848;
+extern i16 g_unk009cd738;
+extern i16 *g_unk00a9584c;
+extern i16 g_unk009cd7bc;
+extern i16 *g_unk00a95850;
+extern i16 g_unk009cd758;
+extern i16 *g_unk00a95854;
+extern i16 g_unk009cd870;
+extern i16 *g_unk00a95858;
+extern i16 g_unk009cd760;
+extern i16 *g_unk00a9586c;
+extern i16 g_unk009cd770;
+extern i16 *g_unk00a95870;
+extern i16 g_unk009cd720;
+extern i16 *g_unk00a95874;
+extern i16 tON;
+extern i16 *g_unk00a95878;
+extern i16 tOFF;
+extern i16 *g_unk00a9587c;
+extern i16 g_unk009cd790;
+extern i16 *g_unk00a95868;
+extern i16 g_unk009cd708;
+extern i32 g_unk00967724;
+extern i32 g_unk00967728;
+extern i32 g_unk0096772c;
+extern i32 g_unk00967730;
+extern i32 g_unk00960b00;
+extern i32 g_unk00960b04;
+extern i32 g_unk00960b08;
+extern i32 g_unk00960b0c;
+extern i32 g_unk00960b10;
+extern i32 g_unk00961664;
+extern i32 g_unk00965318[];
+extern i32 g_unk0096531c;
+extern i32 (*g_unk00acd9ac)(void);
+i32 GetRandomCoinType();
+extern void *g_unk00acd9b0;
+void FUN_0048de90(i32, u8 *);
+extern void *g_unk00acd9b4;
+void FUN_0048ee10(u8 *, i32, i32, f32, f32, f32);
 
 // from saga-pc legogame/game_deb.cpp (exact there, same size)
 extern i16 temp_xrot;
@@ -367,8 +1459,8 @@ struct Funlb1x_439_6c0Inner {
     char pad0[0x24];
 
     struct {
-        char pad[0x13c];
-        u32 f13c;
+        char pad[0xf0];
+        u32 f13c; // 0xf0
     } *c;
 };
 
@@ -476,6 +1568,63 @@ void Unk_InlineUser_00434b70(f32 *v, f32 a, i32 i) {
 
 u8 Unk_00434ba0_s::Get() {
     return value;
+}
+
+i32 DebrisPreCheckCollisions(void *position, f32 radius);
+
+struct Fun4396c0Inner {
+    char pad0[0x24];
+
+    struct {
+        char pad[0xf0];
+        u32 f13c; // 0xf0
+    } *c;
+};
+
+struct Fun4396c0Obj {
+    char pad0[0x54];
+    Fun4396c0Inner *a;
+    char pad1[0x80 - 0x58];
+    nuvec_s pos;
+    char pad2[0xac - 0x8c];
+    f32 f0ac;
+    char pad3[0x1fc - 0xb0];
+    u32 f1fc;
+    char pad4[0x257 - 0x200];
+    u8 f257;
+    char pad5[0x1374 - 0x258];
+    u32 flags1374_low : 24; // 0x1374
+    u32 f1410 : 1;          // 0x1377 bit 0
+    u32 flags1374_high : 7;
+    char pad6[0x1498 - 0x1378];
+    f32 f1534; // 0x1498
+    f32 f1538; // 0x149c
+    char pad7[0x14b0 - 0x14a0];
+    f32 f154c; // 0x14b0
+};
+
+i32 CannotKill(struct Obj005dfb50 *obj);
+extern "C" i32 Player_HasInvincibility(void *object);
+i32 DebrisCollisionCheck3(nuvec_s *position, f32 radius, f32 y_scale);
+i32 ObjHitObj(GameObject_s *a, GameObject_s *target, i32 damage, i32 b, i32 c, i32 context);
+i32 DebrisTorusCollisionCheck3(nuvec_s *position, f32 radius, f32 y_scale);
+
+// from lb1 legogame/unk_004395a0.cpp
+void FUN_00434bb0(void) {
+    DebrisPreCheckCollisions((char *)GameCam + 0x11c, 50.0f);
+    f32 z = 0.0f;
+    for (Fun4396c0Obj **pp = (Fun4396c0Obj **)Player; (i32)pp < (i32)(((Fun4396c0Obj **)Player) + 8); pp++) {
+        Fun4396c0Obj *p = *pp;
+        if (p && (p->f1fc & 0x1000) && p->f257 == 0 && p->f154c <= z && !(p->f1534 > z) && !p->f1410 &&
+            CannotKill((struct Obj005dfb50 *)p) == 0 && Player_HasInvincibility(p) == 0 && !(p->a->c->f13c & 0x4008000)) {
+            if (DebrisCollisionCheck3(&p->pos, p->f0ac, p->f1538) != -1) {
+                ObjHitObj(0, (GameObject_s *)p, 1, 0, 0, 1);
+            }
+            if (DebrisTorusCollisionCheck3(&p->pos, p->f0ac, p->f1538) != -1) {
+                ObjHitObj(0, (GameObject_s *)p, 1, 0, 0, 1);
+            }
+        }
+    }
 }
 
 extern TERRSURFACE_s LayerTypes[17];
@@ -613,14 +1762,14 @@ void BuildRippleMtx(numtx_s *matrix, nuvec_s *normal, nuvec_s *position, u16, u1
     NuMtxTranslate(matrix, position);
 }
 
-struct BurnParams00435430 {
+struct BurnParams00435430_435430 {
     i32 enabled;
     i32 w1, w2, w3, w4;
     f32 intensity;
     i32 w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20;
 };
 
-struct CutStop00435430 {
+struct CutStop00435430_435430 {
     char pad0[0x50];
     u32 flags;
 };
@@ -634,11 +1783,10 @@ struct BurnWorld00439fd0 {
 struct BURN_SET;
 void edrtlCalculateBurnoutEx(struct BURN_SET *set, BURN_PARAMETERS *parameters, NUVEC *camera_position, f32 frame_time);
 extern "C" NUCAMERA global_camera;
-extern "C" f32 FRAMETIME;
 void Unk_SetPostBlock(void *unused, BURN_PARAMETERS *src);
 i32 Players_AveragePos(struct nuvec_s *position, SOCKPOSITION *socket_position);
 
-struct Light00435430 {
+struct Light00435430_435430 {
     char pad0[4];
     u8 enabled;
 };
@@ -683,6 +1831,59 @@ struct ShadowWorld_s {
     u8 pad134[0x5214 - 0x134];
     ShadowEditor_s *shadow_editor;
 };
+
+void UpdateShadowFlag(void);
+
+// from lb1 gameapi/lighting_unk.cpp
+void FUN_00435430(void *view) {
+    BurnParams00435430_435430 parameters;
+    nuvec_s average;
+    parameters.enabled = 0;
+    memset(&parameters.w1, 0, 0x50);
+    if (((CutStop00435430_435430 *)g_unk00ace880 == NULL || (((CutStop00435430_435430 *)g_unk00ace880)->flags & 0x80) == 0) &&
+        ((BurnWorld00439fd0 *)WORLD)->burnset != NULL) {
+        edrtlCalculateBurnoutEx((struct BURN_SET *)(((BurnWorld00439fd0 *)WORLD)->burnset), (BURN_PARAMETERS *)&parameters,
+                                (nuvec_s *)(((char *)(NUVEC *)&global_camera.mtx.m30)), FRAMETIME);
+    }
+    if (parameters.intensity > 0.0f) {
+        Unk_SetPostBlock(view, (BURN_PARAMETERS *)&parameters);
+    }
+    if ((Players_AveragePos(&average, NULL) != 0 || netclient != 0) && ((Light00435430_435430 *)PCShadowCurrentLight)->enabled != 0) {
+        NuRndrSetShadowCoefficient(0, ((ShadowEd00439fd0 *)((ShadowWorld_s *)WORLD)->shadow_editor)->c0);
+        NuRndrSetShadowCoefficient(1, ((ShadowEd00439fd0 *)((ShadowWorld_s *)WORLD)->shadow_editor)->c1);
+        NuRndrSetShadowCoefficient(2, ((ShadowEd00439fd0 *)((ShadowWorld_s *)WORLD)->shadow_editor)->c2);
+        UpdateShadowFlag();
+    }
+}
+
+struct BurnParams00435430 {
+    i32 enabled;
+    i32 w1, w2, w3, w4;
+    f32 intensity;
+    i32 w6, w7, w8, w9, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20;
+};
+
+struct CutStop00435430 {
+    char pad0[0x50];
+    u32 flags;
+};
+struct CutStopInfo_unk;
+extern CutStopInfo_unk *g_unk00ace880;
+
+struct BURN_SET;
+void edrtlCalculateBurnoutEx(struct BURN_SET *set, BURN_PARAMETERS *parameters, NUVEC *camera_position, f32 frame_time);
+extern "C" NUCAMERA global_camera;
+extern "C" f32 FRAMETIME;
+void Unk_SetPostBlock(void *unused, BURN_PARAMETERS *src);
+i32 Players_AveragePos(struct nuvec_s *position, SOCKPOSITION *socket_position);
+
+struct Light00435430 {
+    char pad0[4];
+    u8 enabled;
+};
+
+extern "C" nulight_s *PCShadowCurrentLight;
+extern "C" void NuRndrSetShadowCoefficient(i32 index, f32 value);
 
 void UpdateShadowFlag(void);
 

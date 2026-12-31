@@ -5,6 +5,7 @@
 #include "legoapi/world/world_shared.h"
 #include "nu2api/nucore/nustring.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/gameapi/area_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -176,6 +177,34 @@ void CharScenes_LevelLoad(CSWORLD *world) {
     }
 }
 
+struct CharSysView {
+    char pad0[0x10];
+    i32 count;
+    char pad14[4];
+    char *chars;
+};
+
+struct APICHARACTERMODELLIST_s {
+    i16 model_id; // 0x0
+    u8 load;
+    u8 pad3[0x4 - 0x3];
+};
+
+// from lb1 gameapi/characters_unk.cpp
+void CharScenes_AreaLoad(u8 *list, VARIPTR *buf, VARIPTR buf_end) {
+    if (CharScene_Area == NULL) {
+        return;
+    }
+    for (i32 i = 0; i < ((CharSysView *)apicharsys)->count; i++) {
+        i32 id = *(i16 *)(((CharSysView *)apicharsys)->chars + i * 0x6c);
+        if (CharScene_Area[id].scene == NULL && (((GCDATA *)GCDataList)[id].flags144 & 1)) {
+            if (InModelList((apicharactermodellist_s *)list, id, &i) != 0 && list[i * 4 + 2] != 0) {
+                CharScene_Load(id, (CHARSCENE *)&CharScene_Area[id], buf, buf_end);
+            }
+        }
+    }
+}
+
 void Unk_InlineUser_006006c0(i32 id, CHARSCENE *scene, VARIPTR *buf, VARIPTR buf_end) {
     CharScene_Load(id, scene, buf, buf_end);
 }
@@ -308,10 +337,7 @@ extern "C" {
         return count;
     }
 
-    struct APICHARACTERMODELLIST_s {
-        i16 model_id; // 0x0
-        u8 pad2[0x4 - 0x2];
-    };
+    extern AREADATA *ADataList;
 
     i32 Collection_Got(i32 id);
 

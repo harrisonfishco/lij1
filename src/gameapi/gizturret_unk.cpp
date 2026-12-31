@@ -801,10 +801,10 @@ struct TurretCandidate {
     u32 player_active : 1;
     u8 pad200[0x254 - 0x200];
     u8 model_draw_result; // 0x254
-    u8 pad255[0x112c - 0x255];
-    TurretPad *pad; // 0x112c
-    u8 pad1130[0x1158 - 0x1130];
-    void *rider; // 0x1158
+    u8 pad255[0x1114 - 0x255];
+    TurretPad *pad; // 0x1114
+    u8 pad1118[0x1140 - 0x1118];
+    void *rider; // 0x1140
 };
 struct BTWorld_s;
 struct BoltTypeKw_s;
@@ -813,8 +813,8 @@ struct BoltObj_s;
 struct TurretUpdateBoltType {
     u8 pad0[0x10];
     f32 speed; // 0x10
-    u8 pad14[0x3c - 0x14];
-    i32 spread; // 0x3c
+    u8 pad14[0x40 - 0x14];
+    i32 spread; // 0x40
 };
 
 struct TurretBolt {
@@ -850,14 +850,14 @@ extern "C" i32 IsSfxLooping(i32 id);
 
 extern "C" void GameAudio_PlaySfxById(i32 sfx_id, nuvec_s *position, i32 flags, i32 a);
 extern "C" u32 GAMEPAD_ACTION;
-extern f32 g_unklb1x00967a20;
-extern u16 g_unklb1x00967ad0;
+extern f32 g_unk00939f70;
+extern u16 g_unk0093a020;
 extern "C" i32 MiniCutCam;
 extern u16 temp_xrot;
 extern "C" u16 temp_yrot;
 extern "C" TurretCandidate *player;
 extern "C" TurretCandidate *player2;
-extern i32 g_unklb1x00ac9ccc;
+extern i32 g_unk00acbd84;
 
 void GizTurrets_Update(void *context, void *system_ptr, f32 frame_time) {
     numtx_s fallback_draw;
@@ -942,8 +942,8 @@ void GizTurrets_Update(void *context, void *system_ptr, f32 frame_time) {
                                 turret->pitch = SeekRot(turret->pitch, desired_pitch, pitch_rate);
                                 turret->yaw = SeekRot(turret->yaw, desired_yaw, yaw_rate);
                                 if (turret->fire_cooldown > 0.0f && (turret->controller->pad->buttons_pressed & GAMEPAD_ACTION)) {
-                                    if (turret->fire_cooldown > turret->ffc * g_unklb1x00967a20) {
-                                        turret->fire_cooldown = turret->ffc * g_unklb1x00967a20;
+                                    if (turret->fire_cooldown > turret->ffc * g_unk00939f70) {
+                                        turret->fire_cooldown = turret->ffc * g_unk00939f70;
                                     }
                                     turret->b6 = 1;
                                 }
@@ -951,7 +951,7 @@ void GizTurrets_Update(void *context, void *system_ptr, f32 frame_time) {
                                     ((turret->controller->pad->buttons_held & GAMEPAD_ACTION) || (turret->b6))) {
                                     should_fire = 1;
                                     if (turret->b6) {
-                                        turret->fire_cooldown = turret->ffc * g_unklb1x00967a20;
+                                        turret->fire_cooldown = turret->ffc * g_unk00939f70;
                                     } else {
                                         turret->fire_cooldown = turret->ffc;
                                     }
@@ -1117,9 +1117,8 @@ void GizTurrets_Update(void *context, void *system_ptr, f32 frame_time) {
                                 }
                                 // These are absolute differences of unsigned angles, not
                                 // wrapped rotation differences.
-                                if (nearby &&
-                                    (abs((static_cast<u16>(desired_pitch)) - (static_cast<u16>(turret->pitch))) > g_unklb1x00967ad0 ||
-                                     abs((static_cast<u16>(desired_yaw)) - (static_cast<u16>(turret->yaw))) > g_unklb1x00967ad0)) {
+                                if (nearby && (abs((static_cast<u16>(desired_pitch)) - (static_cast<u16>(turret->pitch))) > g_unk0093a020 ||
+                                               abs((static_cast<u16>(desired_yaw)) - (static_cast<u16>(turret->yaw))) > g_unk0093a020)) {
                                     if (!rotation_sound_playing || IsSfxLooping(turret->sfx126)) {
                                         GameAudio_PlaySfxById(turret->sfx126, position, 0, 0);
                                     }
@@ -1127,10 +1126,10 @@ void GizTurrets_Update(void *context, void *system_ptr, f32 frame_time) {
                                 }
                             }
                         }
-                        if (should_fire && bolt_type != NULL && (MiniCutCam == 0 || turret->b12) && (turret->flags108 & 0x4000) == 0) {
+                        if (should_fire && bolt_type != NULL && MiniCutCam == 0 && (turret->flags108 & 0x4000) == 0) {
                             if (turret->sfx12a != -1) {
                                 GameAudio_PlaySfxById(turret->sfx12a, (nuvec_s *)&reference->m30, 0, 0);
-                                g_unklb1x00ac9ccc = 1;
+                                g_unk00acbd84 = 1;
                             }
                             i32 scatter_pitch;
                             i32 scatter_yaw;
@@ -1178,7 +1177,7 @@ void GizTurrets_Update(void *context, void *system_ptr, f32 frame_time) {
                                 }
                                 i32 flags = turret->controller != NULL ? 4 : 2;
                                 if (muzzle != sound_muzzle) {
-                                    g_unklb1x00ac9ccc = 1;
+                                    g_unk00acbd84 = 1;
                                 }
                                 TurretBolt *bolt =
                                     (TurretBolt *)Bolt_Add(NULL, (nuvec_s *)&muzzle_matrix.m30, &direction_matrix, turret->b12d, flags);

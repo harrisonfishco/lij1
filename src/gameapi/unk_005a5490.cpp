@@ -12,6 +12,8 @@
 #include "lb1/gameapi/gameanim_unk.h"
 #include <stddef.h>
 #include <string.h>
+#include "lb1/nu2api/numath/nurand.h"
+#include "lb1/gameapi/sfx_unk.h"
 
 typedef struct SPINNERARM_s {
     numtx_s mtx;     // 0x00
@@ -86,6 +88,26 @@ extern char Spinner_OutputNameBuf[];
 
 extern "C" char *NuIToA(i32 value, char *buffer, i32 radix);
 
+extern i32 g_unk00933c34;
+extern GameObject_s *Player[8];
+
+// from lb1 gameapi/unk_005b2ce0.cpp
+static GameObject_s *FUN_005a43d0(void *key) {
+    if (g_unk00933c34 == -1) {
+        return 0;
+    }
+    for (i32 i = 0; i < 8; i++) {
+        if (Player[i] && Player[i]->b9db == g_unk00933c34 && Player[i]->techno == key) {
+            return Player[i];
+        }
+    }
+    return 0;
+}
+
+GameObject_s *Unk_InlineUser_005a43d0(void *key) {
+    return FUN_005a43d0(key);
+}
+
 char *GizSpinner_GetGizmoName(GIZMO *gizmo) {
     return gizmo != NULL ? ((SPINNER *)gizmo->object)->name : NULL;
 }
@@ -142,6 +164,22 @@ i32 FUN_005a5940(GameObject_s *object, nuvec_s *position) {
         return 0;
     }
     return GameAnimSet_GetAveragePos((struct GAMEANIMSET_s *)spinner->parts, position, 2, 1, 1);
+}
+
+void NewBuzzFrames(nupad_s *pad, i32 frames, i32 flags);
+i32 AddGameDebris(APIDEBRISSYS_s *page, i32 id, nuvec_s *pos);
+extern i16 GizSpinnerGDeb_Fail[3];
+
+// from lb1 gameapi/unk_005b2ce0.cpp
+void GizSpinner_PushFail(GameObject_s *object, SPINNER *unused) {
+    nuvec_s position;
+    NewBuzzFrames(object->p112c->pad, 1, 0);
+    position.x = ((SPINNER *)object->techno)->position.x;
+    position.y = ((SPINNER *)object->techno)->position.y + (qrand() * (1.0f / 65535.0f) * 0.25f + 0.15f);
+    position.z = ((SPINNER *)object->techno)->position.z;
+    AddGameDebris((APIDEBRISSYS_s *)WORLD->p138, GizSpinnerGDeb_Fail[1], &position);
+    AddGameDebris((APIDEBRISSYS_s *)WORLD->p138, GizSpinnerGDeb_Fail[2], &position);
+    GameAudio_PlaySfx(0x42, &position, 0, 0);
 }
 
 extern "C" i32 GameAnimSet_Play(GAMEANIMSET_s *set, f32 speed, i32 evaluate_state);

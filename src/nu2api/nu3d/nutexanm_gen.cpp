@@ -6,6 +6,7 @@
 #include "lb1/nu2api/numath/nutrig.h"
 #include "lb1/nu2api/nu3d/nu3d_types.h"
 #include <string.h>
+#include "lb1/nu2api/nufile/nufpar.h"
 
 // __FILE__ in the original.
 #define ORIGINAL_FILE "c:\\projects\\indy_branch\\nu2api\\nu3d\\nutexanm_gen.cpp"
@@ -511,6 +512,140 @@ extern "C" NuTexAnmProg *NuTexAnimProgReadScript(char *path, VARIPTR *buffer, VA
         NuFileClose(file);
     }
     return program;
+}
+
+extern i32 g_nuTexAnimUsePakFile;
+char *NuStrRChr(char *s, char c);
+__int64 NuFileSize(char *filepath);
+void *NuFilePakLoad(char *filepath, VARIPTR *buf, VARIPTR buf_end, i32 alignment);
+i32 NuFilePakGetItem(void *hdr_ptr, char *item_name);
+
+static void NuErrorUnk006fceb0(...) {
+}
+
+i32 NuFilePakGetItemInfo(void *hdr_ptr, i32 item_handle, void **addr, i32 *size);
+int NuMemFileOpen(void *buf, int buf_size, int mode);
+void NuDebugUnk006fced0(...);
+extern i32 g_unk029f3f54;
+NUFPAR *NuFParCreate(char *filename);
+void NuFParDestroy(nufpar_s *p);
+struct NuPadUnk006dd5b0;
+
+// from lb1 nu2api/nu3d/nutexanm_gen.cpp
+i32 NuTexAnimProgReadCFG(char *path, VARIPTR *buffer, VARIPTR end) {
+    VARIPTR cursor;
+    if (g_nuTexAnimUsePakFile != 0) {
+        char filename[128];
+        NuStrCpy(filename, path);
+        char *extension = NuStrRChr(filename, '.');
+        if (extension != NULL) {
+            *extension = '\0';
+        }
+        NuStrCat(filename, ".pak");
+        i32 size = (i32)NuFileSize(filename);
+        if (size == -1 || size == 0) {
+            return -1;
+        }
+        VARIPTR list;
+        list.addr = (end.addr - size) & ~15;
+        cursor = list;
+        void *pak = NuFilePakLoad(filename, &cursor, end, 16);
+        if (pak != NULL) {
+            char *name = NuStrRChr(path, '/');
+            if (name == NULL) {
+                name = NuStrRChr(path, '\\');
+            }
+            name = name == NULL ? path : name + 1;
+            NuStrCpy(filename, name);
+            extension = NuStrRChr(filename, '.');
+            if (extension != NULL) {
+                *extension = '\0';
+            }
+            NuStrCat(filename, ".cfg");
+
+            i32 item = NuFilePakGetItem(pak, filename);
+            if (item == 0) {
+                extension = NuStrRChr(filename, '.');
+                if (extension != NULL) {
+                    *extension = '\0';
+                }
+                NuStrCat(filename, ".txt");
+                item = NuFilePakGetItem(pak, filename);
+                if (item == 0) {
+                    NuErrorUnk006fceb0(filename);
+                }
+            }
+            void *data;
+            NuFilePakGetItemInfo(pak, item, &data, &size);
+            int file = NuMemFileOpen(data, size, 0);
+            if (file != 0) {
+                NUFPAR *parser = (NUFPAR *)NuFParOpen(file);
+                if (parser != NULL) {
+                    *--list.char_ptr = '\0';
+                    while (NuFParGetLine((NuParse *)parser)) {
+                        NuFParGetWord((NuParse *)parser);
+                        if (*parser->word_buf == '\0') {
+                            NuErrorUnk006fceb0(parser->line_num);
+                        }
+                        name = NuStrRChr(parser->word_buf, '/');
+                        if (name == NULL) {
+                            name = NuStrRChr(parser->word_buf, '\\');
+                        }
+                        name = name == NULL ? parser->word_buf : name + 1;
+                        list.char_ptr -= NuStrLen(name) + 1;
+                        NuStrCpy(list.char_ptr, name);
+                    }
+                    NuFParClose((NuParse *)parser);
+                }
+                NuFileClose(file);
+            }
+            for (cursor = list; *cursor.char_ptr != '\0'; cursor.char_ptr += NuStrLen(cursor.char_ptr) + 1) {
+                item = NuFilePakGetItem(pak, cursor.char_ptr);
+                if (item != 0) {
+                    NuFilePakGetItemInfo(pak, item, &data, &size);
+                    file = NuMemFileOpen(data, size, 0);
+                    if (file != 0) {
+                        if (NuTexAnimProgParseFile(file, buffer, list, 0) == 0) {
+                            NuDebugUnk006fced0(cursor.char_ptr);
+                        }
+                        NuFileClose(file);
+                    }
+                } else {
+                    NuDebugUnk006fced0(cursor.char_ptr);
+                }
+            }
+            return 0;
+        }
+        if (g_unk029f3f54 != 0) {
+            NuErrorUnk006fceb0(path);
+        } else {
+            NuDebugUnk006fced0(path);
+        }
+        buffer->addr = (buffer->addr + 15) & ~15;
+    }
+
+    VARIPTR list;
+    list.char_ptr = end.char_ptr - 1;
+    NUFPAR *parser = NuFParCreate(path);
+    if (parser != NULL) {
+        *list.char_ptr = '\0';
+        while (NuFParGetLine((NuParse *)parser)) {
+            NuFParGetWord((NuParse *)parser);
+            if (*parser->word_buf == '\0') {
+                NuErrorUnk006fceb0(parser->line_num);
+            }
+            list.char_ptr -= NuStrLen(parser->word_buf) + 1;
+            NuStrCpy(list.char_ptr, parser->word_buf);
+        }
+        NuFParDestroy((nufpar_s *)((struct NuPadUnk006dd5b0 *)parser));
+    }
+    for (cursor = list; *cursor.char_ptr != '\0'; cursor.char_ptr += NuStrLen(cursor.char_ptr) + 1) {
+        if (NuTexAnimProgReadScript(cursor.char_ptr, buffer, list, 0) == 0) {
+            NuDebugUnk006fced0(cursor.char_ptr);
+        }
+    }
+    buffer->addr = (buffer->addr + 15) & ~15;
+    return 0;
 }
 
 struct TexAnmDataB712620 {
@@ -2088,9 +2223,9 @@ extern i32 g_unk029f27b8;
 extern f32 g_unk029f27f0;
 extern i32 g_unk029f27d4;
 extern i32 g_unk029f27d8;
-extern i32 g_unklb1x029f2b7c;
-extern i32 g_unklb1x029f2b80;
-extern i32 g_unklb1x029f2b84;
+extern i32 g_unk029f27fc;
+extern i32 g_unk029f2800;
+extern i32 g_unk029f2804;
 extern i32 g_unk029f2874;
 extern i32 g_unk029f2894;
 extern i32 g_unk029f2890;
@@ -2098,7 +2233,7 @@ extern i32 g_unk029f2928;
 extern i32 g_unk029f2924;
 extern i32 g_unk029f293c;
 extern i32 g_unk029f29e8;
-extern i32 g_unklb1x029f2b30;
+extern i32 g_unk029f27b0;
 
 i32 FUN_006eb3c0(void) {
     g_unk029f27b8 = 0;
@@ -2109,9 +2244,9 @@ i32 FUN_006eb3c0(void) {
     *(i32 *)&g_unk029f2808 = 0;
     g_ShadowDirty = 0;
     g_unk029f27ec = 0;
-    g_unklb1x029f2b7c = 0;
-    g_unklb1x029f2b80 = 0;
-    g_unklb1x029f2b84 = 0;
+    g_unk029f27fc = 0;
+    g_unk029f2800 = 0;
+    g_unk029f2804 = 0;
     *(i32 *)&g_unk029f285c = 0;
     g_unk029f2874 = 0;
     g_unk029f2894 = 0;
@@ -2120,9 +2255,8 @@ i32 FUN_006eb3c0(void) {
     g_unk029f2924 = 0;
     g_unk029f293c = 0;
     g_unk029f29e8 = 0;
-    g_unklb1x029f2d84 = 0;
     g_unk029f29ec = 0;
-    g_unklb1x029f2b30 = -1;
+    g_unk029f27b0 = -1;
     return 1;
 }
 
@@ -2173,12 +2307,15 @@ struct Unk714f20Cam {
     u8 lightBits;
 };
 
+extern i32 g_unk029dcc24;
+i32 Unk_006ff520(void);
+
 struct Unk714f20Col {
     u32 r, g, b;
     f32 a;
 };
 
-struct Unklb1x_714_f20Light {
+struct Unk714f20Light {
     i32 type;
     u8 active;
     char pad5[0x1b];
@@ -2192,6 +2329,8 @@ struct Unklb1x_714_f20Light {
     char padac[0xe4 - 0xac];
     numtx_s mtx;
 };
+
+i32 Unk_006ff530(void);
 
 struct Unklb1x_714_f20Vec {
     f32 x, y, z, w;
@@ -2209,6 +2348,24 @@ struct Unk714f20Buf {
     Unk714f20Col pointCol[4];
     f32 pointExtra[4];
     Unklb1x_714_f20Spot spot;
+};
+
+extern Unk714f20Buf g_unk02a10a60;
+void FUN_00692d10(i32 id, void *data);
+
+struct Unklb1x_714_f20Light {
+    i32 type;
+    u8 active;
+    char pad5[0x1b];
+    Unk714f20Col col;
+    char pad30[0x10];
+    f32 nearDist;
+    f32 farDist;
+    char pad48[0x9c - 0x48];
+    f32 pos[3];
+    f32 spot;
+    char padac[0xe4 - 0xac];
+    numtx_s mtx;
 };
 
 // from lb1 nu2api/nu3d/nuanim_gen.cpp

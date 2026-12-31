@@ -9,10 +9,12 @@
 #include "lb1/nu2api/numath/nutrig_unk.h"
 #include "lb1/nu2api/nucore/numem.h"
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numusic/numusic_unk.h"
+#include "lb1/nu2api/numath/nurand.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
-extern f32 LevTime;
+extern f32 LevTime[16];
 
 extern f32 g_unk_00acc8cc;
 
@@ -96,6 +98,20 @@ struct Unk_004a7e30_s {
 
 i32 Unk_004a7e30_s::Get() {
     return value;
+}
+
+struct Unk_004a7e40_s {
+    u8 pad0[0x30];
+    i32 state; // 0x30
+    u8 pad34[0x398 - 0x34];
+    f32 value;
+    void Clear();
+};
+
+// from lb1 legogame/worldmap_unk.cpp
+void Unk_004a7e40_s::Clear() {
+    state = 0;
+    value = 0.0f;
 }
 
 // from lb1 legogame/credits_unk.cpp
@@ -191,7 +207,7 @@ void Titles_Update(WORLDINFO_s *world) {
     }
     g_unk009c3318 = SeekLinearF(g_unk009c3318, 1.0f, FRAMETIME + FRAMETIME);
     g_unk_00acc8cc = (GetMenuID() == 0 && GameTimer.time_elapsed >= 4.0f) ? 1.0f : 0.0f;
-    LevTime = SeekLinearF(LevTime, g_unk_00acc8cc, FRAMETIME + FRAMETIME);
+    LevTime[0] = SeekLinearF(LevTime[0], g_unk_00acc8cc, FRAMETIME + FRAMETIME);
 }
 
 struct UnkBitWorld {
@@ -290,6 +306,32 @@ void FUN_004a92c0(u32 *p) {
 void GizmoSysClearLevelProgress(void *world, i32 progress_index);
 void GameAnimSys_ClearProgress(i32 index);
 
+struct LevelProgress_004a92e0 {
+    u8 data[0x2800];
+    u8 pad2800[0x2814 - 0x2800];
+    f32 f2814; // 0x2814
+    u8 pad2818[0x2824 - 0x2818];
+    i32 f2824; // 0x2824
+    u8 pad2828[0x2e40 - 0x2828];
+};
+
+// from lb1 legogame/credits_unk.cpp
+void FUN_004a92e0(i32 index, char *src) {
+    if (index >= 0) {
+        memset(&((LevelProgress_004a92e0 *)LevelProgressData)[index], 0, sizeof(LevelProgress_004a92e0));
+        ((LevelProgress_004a92e0 *)LevelProgressData)[index].f2824 = 0;
+        ((LevelProgress_004a92e0 *)LevelProgressData)[index].f2814 = 2000000.0f;
+        if (src) {
+            memcpy(&((LevelProgress_004a92e0 *)LevelProgressData)[index], src + 0x164, 0x2800);
+        }
+    }
+    GizmoSysClearLevelProgress(0, index);
+    GameAnimSys_ClearProgress(index);
+}
+
+void GizmoSysClearLevelProgress(void *world, i32 progress_index);
+void GameAnimSys_ClearProgress(i32 index);
+
 // 0xdc-byte entries of WORLDINFO_s::processors.
 struct LEVELSCRIPTPROCESS_s {
     char name[0x10]; // 0x00
@@ -357,6 +399,213 @@ void LevelScriptReStoreProgress(WORLDINFO_s *world, LEVELSCRIPTPROCESS_s *proces
             }
             break;
         }
+    }
+}
+
+void FUN_004a7890(WORLDINFO_s *world, LEVELSCRIPTPROCESS_s *processor, LEVEL_PROGRESS *progress);
+
+// from lb1 legogame/credits_unk.cpp
+static void FUN_004a9580(WORLDINFO_s *world, LEVEL_PROGRESS *progress) {
+    i32 index;
+    for (index = 0; index < world->processor_count; ++index) {
+        FUN_004a9390(world, &((LEVELSCRIPTPROCESS_s *)world->processors)[index], progress);
+    }
+}
+
+void Unk_InlineUser_004a9580(WORLDINFO_s *world, LEVEL_PROGRESS *progress) {
+    FUN_004a9580(world, progress);
+}
+
+struct Unk4a6580Area {
+    char file[0x78 - 0x40];
+    i16 s38;
+    i16 s3a;
+    u8 pad3c[0x7c - 0x3c];
+
+    union {
+        u32 flags;
+
+        struct {
+            u32 : 2;
+            u32 bonus_area : 1;
+        };
+    };
+
+    u8 gap80[0x8a - 0x80];
+    i8 b8a;
+    u8 pad8b[0x9c - 0x8b];
+    i16 first_line;
+    u8 line_count;
+    u8 pad9f[0xa4 - 0x9f];
+    Unk4a64e0Entry *hub_ids;
+    void *player_item_types;
+};
+
+extern AREADATA_s *ADataList;
+extern APICHARACTERMODELLIST_s Hub_ModelList[16];
+extern i32 FreePlay;
+struct MISSIONDATA_s;
+struct MISSIONSYS_s;
+MISSIONDATA_s *Mission_Active(MISSIONSYS_s *ms);
+extern APICHARACTERMODELLIST_s Area_MissionModelList[];
+extern APICHARACTERMODELLIST_s Area_StoryModelList[];
+
+// from lb1 legogame/credits_unk.cpp
+static void FUN_004a9980(i32 area, Unk4a64e0Entry **list, Unk4a64e0Entry **story) {
+    if (area != -1 && (((Unk4a6580Area *)ADataList)[area].flags & 0x40)) {
+        *list = ((Unk4a64e0Entry *)Hub_ModelList);
+    } else if (FreePlay != 0) {
+        *list = ((Unk4a64e0Entry *)FreePlayModelList);
+    } else if (Mission_Active(NULL) != NULL) {
+        *list = ((Unk4a64e0Entry *)Area_MissionModelList);
+    } else {
+        *list = ((Unk4a64e0Entry *)Area_StoryModelList);
+    }
+    if (area != -1 && (((Unk4a6580Area *)ADataList)[area].flags & 0x40)) {
+        *story = ((Unk4a64e0Entry *)Hub_ModelList);
+    } else if (Mission_Active(NULL) != NULL) {
+        *story = ((Unk4a64e0Entry *)Area_MissionModelList);
+    } else {
+        *story = ((Unk4a64e0Entry *)Area_StoryModelList);
+    }
+}
+
+struct bgprocinfo_s;
+extern i32 g_unk00aca8c4;
+extern i32 g_unk009629c4;
+extern i32 g_unk0093fa98;
+i32 FUN_005fa160(i32 area);
+extern i32 g_unk00aca34c;
+i32 FUN_006115a0();
+extern variptr_u characterbuffer_ptr;
+extern "C" void NuWin32SetDFS(i32 index);
+extern nugscn_s *area_scene;
+extern variptr_u characterbuffer_end;
+
+struct Unk4a9310DisplayList {
+    u8 pad0[0x74];
+    u32 flags; // 0x74
+};
+struct PLAYERITEMTYPESYS_s;
+PLAYERITEMTYPESYS_s *PlayerItemTypeSys_Load(char *file, nugscn_s *scene, variptr_u *buffer, variptr_u *buffer_end);
+extern nugscn_s *vehicle_scene;
+extern "C" i32 NuMtlSetCurrentRenderPlane(i32 render_plane);
+extern nugscn_s *big_icon_scene;
+extern char g_unk00963c98[];
+extern i32 g_unk009ca1dc;
+void MakeFreePlayModelList(i32 model1, i32 model2, i32 area, i32 level, i32 mode);
+extern APICHARACTERMODELLIST_s Area_PlayerModelList[9];
+extern i32 Area_PlayerModelCount;
+extern i16 id_DEFAULTCHARACTER[2];
+void FUN_004a9250(i32 area, Unk4a64e0Entry **list, Unk4a64e0Entry **story);
+extern struct apicharactermodellist_s *CurrentCList;
+struct ICONLISTENT_s;
+void IconScenes_Load(ICONLISTENT_s *list, i32 unused, VARIPTR *buf_a, VARIPTR *buf_end);
+extern i32 g_unk009ca224;
+void Customiser_ClearFlags_00610c80(i32 keep);
+void *CutScenePlayer_Active(void);
+extern i32 g_unk00a94750;
+extern i32 g_unk00963fc4;
+void APIResetCharacterRemap(void);
+void GameLoadCharacterModels(APICHARACTERMODELLIST_s *list, i32 append, VARIPTR *buf, VARIPTR *buf_end, i32 area_models, i32 area, void *a,
+                             void *b);
+extern WORLDINFO_s WorldInfo[2];
+extern i32 g_unk00acb83c;
+extern variptr_u characterbuffer_base;
+
+struct Unk4a9310CharEntry {
+    i16 id;
+    i16 pad2;
+    void *ptr; // 0x04
+    u8 pad8[0x6c - 8];
+};
+
+struct Unk4a9310CharSys {
+    u8 pad0[0x10];
+    i32 count; // 0x10
+    u8 pad14[4];
+    Unk4a9310CharEntry *entries; // 0x18
+    i16 *remap;                  // 0x1c
+};
+struct APICHARSYS_s;
+extern APICHARSYS_s *apicharsys;
+void NuHGobjDestroy(void *p);
+void CharScenes_AreaLoad(u8 *list, VARIPTR *buf, VARIPTR buf_end);
+void FUN_006125f0(i32 list, void *buf, u32 buf_end, i32 mode);
+void SetupWorldBuffers(i32 size, i32 mode);
+extern struct apicharactermodellist_s *CurrentStoryCList;
+extern i32 g_unk009ca998;
+
+struct StreamState00ab39d0 {
+    i32 abort;   // 0x0
+    f32 timer;   // 0x4
+    i32 target;  // 0x8
+    i32 current; // 0xc, waiting_for_level
+};
+
+extern StreamState00ab39d0 g_unk00ab39d0;
+void FUN_005c9860(i32 a);
+extern i32 g_unk0093fa20;
+
+void Unk_InlineUser_004a9980(i32 area, Unk4a64e0Entry **list, Unk4a64e0Entry **story) {
+    FUN_004a9980(area, list, story);
+}
+
+struct Obj4a9b20 {
+    u8 gap0[0x1f8 - 0x0];
+    u32 f1f8;
+    u8 f1fc;
+    u8 pad1fd[0x1134 - 0x1fd];
+    void *f1134;
+    u8 pad1138[0x15b0 - 0x1138];
+};
+
+void FreeTorpedoPacket(struct TORPEDOPACKET_s **packet);
+void RemoveGameObject(GameObject_s *object, i32 unused);
+extern i32 g_unk00935f14;
+extern i32 g_unk00acc650;
+i32 Customiser_GetUnk005f2aa0(void);
+void CustomiserFlushMaterials(void);
+void FUN_005f60b0(struct CustOwner00612c20 *owner);
+void APIDumpCharacterModels(i32 mode);
+void IconScenes_Dump();
+void CharScenes_AreaDump();
+extern nugscn_s *big_icon_scene;
+void NuGScnRemove(nugscn_s *scene);
+extern nugscn_s *area_scene;
+extern nugscn_s *vehicle_scene;
+void Particles_DumpAreaPage();
+
+// from lb1 legogame/credits_unk.cpp
+void FUN_004aa320() {
+    for (i32 i = 0; i < HIGHGAMEOBJECT; i++) {
+        if (((Obj4a9b20 *)Obj)[i].f1fc & 1) {
+            FreeTorpedoPacket((struct TORPEDOPACKET_s **)(&((Obj4a9b20 *)Obj)[i].f1134));
+            RemoveGameObject((GameObject_s *)((char *)&((Obj4a9b20 *)Obj)[i]), 1);
+        }
+    }
+    if (g_unk00935f14 == -1 || g_unk00935f14 != g_unk00acc650) {
+        if (Customiser_GetUnk005f2aa0() == 1) {
+            CustomiserFlushMaterials();
+        } else if (Customiser_GetUnk005f2aa0() == 2) {
+            FUN_005f60b0(0);
+        }
+        APIDumpCharacterModels(0);
+        IconScenes_Dump();
+        CharScenes_AreaDump();
+        if ((*(void **)&big_icon_scene)) {
+            NuGScnRemove((nugscn_s *)(*(void **)&big_icon_scene));
+        }
+        (*(void **)&big_icon_scene) = 0;
+        if (area_scene) {
+            NuGScnRemove((nugscn_s *)area_scene);
+        }
+        area_scene = (nugscn_s *)(0);
+        if ((*(void **)&vehicle_scene)) {
+            NuGScnRemove((nugscn_s *)(*(void **)&vehicle_scene));
+        }
+        (*(void **)&vehicle_scene) = 0;
+        Particles_DumpAreaPage();
     }
 }
 
@@ -950,6 +1199,32 @@ static void DemoLevelPath(char *dst) {
     }
 }
 
+struct Unk_LastAData {
+    u8 gap0[0x8a - 0x0];
+    char b8a;
+};
+
+extern Unk_LastAData *LastAData;
+
+// Episode data entries indexed by WORLDINFO_s::i2974; bit 0 of +0x1b
+// selects hero vs villain.
+struct EDATA_s {
+    u8 pad0[0x1b];
+    u8 flags1b; // 0x1b
+    u8 pad1[0x20 - 0x1c];
+};
+
+extern EDATA_s *EDataList;
+
+extern char *(*g_unk00a95d88)(void);
+void Credits_Init(void);
+void Credits_Init_Game(WORLDINFO_s *world);
+extern f32 g_unk0093fc68;
+extern __declspec(align(16)) numtx_s g_unk009ca720;
+extern f32 g_unk009ca9a8;
+extern f32 g_unk0093fc6c;
+extern i32 g_unk009686d4;
+
 void Unk_InlineUser_004ac8e0(char *dst) {
     DemoLevelPath(dst);
 }
@@ -965,7 +1240,7 @@ void Credits_Update_Game(void) {
 
     Credits_GetInfo(0, &flag, 0);
     g_unk_00acc8cc = (flag == 0) ? 1.0f : 0.0f;
-    LevTime = SeekLinearF(LevTime, g_unk_00acc8cc, FRAMETIME * 2.0f);
+    LevTime[0] = SeekLinearF(LevTime[0], g_unk_00acc8cc, FRAMETIME * 2.0f);
 }
 
 extern "C" i32 GAMEDEMO;
@@ -978,20 +1253,72 @@ extern "C" numtx_s *NuSpecialGetDrawMtx(nuhspecial_s *sp);
 
 void FUN_004acf90(void) {
     f32 ft = FRAMETIME;
-    LevTime = LevTime + ft;
-    if (LevTime > 9.3f && GAMEDEMO == 1 && NewLData == 0) {
-        LevTime = 9.3f;
+    LevTime[0] = LevTime[0] + ft;
+    if (LevTime[0] > 9.3f && GAMEDEMO == 1 && NewLData == 0) {
+        LevTime[0] = 9.3f;
     }
-    if (NuSpecialExistsFn(g_unk009c33b8) != 0 && LevTime < 9.9f) {
+    if (NuSpecialExistsFn(g_unk009c33b8) != 0 && LevTime[0] < 9.9f) {
         numtx_s mtx = *NuSpecialGetDrawMtx(g_unk009c33b8);
         f32 alpha;
-        if (LevTime <= 9.3f) {
+        if (LevTime[0] <= 9.3f) {
             alpha = 1.0f;
         } else {
-            alpha = NuSinApprox(0x4000 - (i32)(((LevTime - (f64)9.3f) / (f64)0.6f) * -16384.0));
+            alpha = NuSinApprox(0x4000 - (i32)(((LevTime[0] - (f64)9.3f) / (f64)0.6f) * -16384.0));
         }
         NuSpecialDrawAtAlpha(g_unk009c33b8, &mtx, alpha);
     }
+}
+
+// from lb1 legogame/credits_unk.cpp
+void FUN_004ad640(LEVELDATA_s *level) {
+    level->max_gameantinodes = 0x100;
+    level->max_gizmoblowups = 0x40;
+    level->max_pickups = 0x100;
+    level->max_obstacle_objects = 0x80;
+    level->max_buildit_objects = 0x80;
+    level->maxdig_objects = 0x80;
+    level->max_force_objects = 0x80;
+    level->max_bombgen_objects = 0x10;
+
+    level->max_tightropes = 10;
+    level->max_gizmoblowuptypes = 0x20;
+    level->max_timers = 8;
+    level->max_signals = 10;
+    level->max_levers = 10;
+    level->max_technos = 10;
+    level->max_zipups = 10;
+    level->max_grapples = 10;
+    level->max_obstacles = 0x20;
+    level->max_buildits = 0x10;
+    level->maxdig = 0x10;
+    level->max_shards = 0x40;
+    level->max_spinners = 4;
+    level->max_minicuts = 8;
+    level->max_minicutParts = 2;
+    level->max_gizspecials = 0x20;
+    level->max_attractos = 5;
+    level->max_whippers = 0x10;
+    level->max_climb_objects = 10;
+    level->max_ledges = 0x60;
+    level->max_securitydoors = 5;
+    level->max_tubes = 5;
+    level->max_gizpanels = 8;
+    level->max_force = 0x20;
+    level->max_pushblocks = 0x10;
+    level->max_pushblock_endpos = 8;
+    level->max_doors = 0x10;
+    level->max_teleports = 4;
+    level->max_puzzles = 2;
+    level->max_gizrandoms = 8;
+    level->max_torpmachines = 2;
+    level->max_spinneranim_objs = 0x28;
+    level->max_turrets = 0x10;
+    level->max_bombgens = 8;
+    level->max_plugs = 10;
+    level->max_railcreatures = 0;
+
+    level->wind_size = 512.0f;
+    level->wind_speed = 3.0f;
 }
 
 extern "C" void *TITLES_LDATA;
@@ -1008,6 +1335,48 @@ void CreditsGetUnk004ad840(char *obj, i32 *out) {
         *out = 0x14;
     }
 }
+
+extern "C" i32 StartupGameFlag0;
+void FUN_004b7550(void);
+extern "C" void GizSpinners_InitTerrain(WORLDINFO_s *world);
+void Signals_InitTerrain(struct PickupHolder_s *w);
+void Attractos_InitTerrain(WORLDINFO_s *world);
+void Unk_004e7910(struct Unk629eb0Obj *obj);
+void Levers_InitTerrain(WORLDINFO_s *world);
+void FUN_0048d630(struct Unk0048f030World *w);
+void ZipUps_InitTerrain(WORLDINFO_s *world);
+void Whippers_RestartSfxUnk005e50f0(WORLDINFO_s *world);
+void Techno_InitPickups(struct PickupWorld *world);
+void FUN_005c3120(WORLDINFO_s *world);
+void FUN_005c7500(struct Unk5e4b30World *w);
+void FUN_005ef480(struct Unk60c770World *opaque, void *progress);
+
+// from lb1 legogame/credits_unk.cpp
+void FUN_004ad880(WORLDINFO_s *world) {
+    if (StartupGameFlag0) {
+        FUN_004b7550();
+    }
+    GizSpinners_InitTerrain(world);
+    Signals_InitTerrain((struct PickupHolder_s *)world);
+    Attractos_InitTerrain(world);
+    Unk_004e7910((struct Unk629eb0Obj *)world);
+    Levers_InitTerrain(world);
+    FUN_0048d630((struct Unk0048f030World *)world);
+    ZipUps_InitTerrain(world);
+    Whippers_RestartSfxUnk005e50f0(world);
+    Techno_InitPickups((struct PickupWorld *)world);
+    FUN_005c3120(world);
+    FUN_005c7500((struct Unk5e4b30World *)world);
+    FUN_005ef480((struct Unk60c770World *)world, 0);
+}
+
+void FUN_0041e450(char *out);
+void Unk00601f70(char *a, char *b);
+void GizmoSysStoreProgress(GIZMOSYS_s *gizmo_sys, void *world, i32 progress_index);
+void FUN_00655110(char *src, unsigned int *dst);
+void GameAnimSys_StoreProgress(GAMEANIMSYS_s *system, i32 index);
+void FUN_004a7a80(WORLDINFO_s *world, LEVEL_PROGRESS *progress);
+void NuMemCpy(void *destination, const void *source, u32 count);
 
 void FUN_0061b610(CreditsObj_s *obj);
 

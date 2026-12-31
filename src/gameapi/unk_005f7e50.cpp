@@ -4,6 +4,8 @@
 
 #include <stddef.h>
 #include "nu2api/nucore/nuvuvec.h"
+#include "lb1/nu2api/numath/nuinline_unk.h"
+#include "lb1/nu2api/numath/nutrig_unk.h"
 
 SAGA_DEFINE_VUVEC_CONSTANTS()
 
@@ -1577,6 +1579,29 @@ void MenuReset(void);
 extern "C" void ResumeGame(i32 play_sound);
 void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume);
 extern "C" void BackupMenu(void);
+
+extern i32 g_unk00933c08;
+
+// Same layout as LEVELDATA_s, but the name Hub_ActivateDoorMenu mangles.
+struct HIDOORLEVEL_s {
+    u8 pad00[0x64];
+    u32 flags; // 0x64
+    u8 pad68[0xab - 0x68];
+    i8 area_index; // 0xab
+};
+
+extern LEVELDATA *NewLData;
+extern i32 g_unk00933cc0;
+extern i32 g_unk00960548;
+typedef struct MISSIONDATA_s MISSIONDATA;
+typedef struct MISSIONSYS_s MISSIONSYS;
+MISSIONDATA *Mission_Active(MISSIONSYS *ms);
+i32 NuPtInPoly(NUVEC *pnt, NUVEC *t0, NUVEC *t1, NUVEC *t2, NUPLANE *plane);
+typedef i32 (*DoorCheckCallback)(WORLDINFO_s *world, DOOR_s *door, GameObject_s *object);
+extern DoorCheckCallback g_unk00acb074;
+void FUN_006158f0(WORLDINFO_s *world, DOOR_s *door, struct GameObject_s *object, i32 mode);
+
+void Doors_Check(WORLDINFO_s *world, GameObject_s *object);
 
 // from lb1 gameapi/doors_unk.cpp
 void FUN_005f7c70(MENU_s *menu) {
